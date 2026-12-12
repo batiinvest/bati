@@ -1031,6 +1031,23 @@ textarea.nt-textarea-sm { min-height:240px; }
 .so-c { position:relative; height:110px; margin:4px 0 2px; }
 .so-f { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; font-size:calc(11px*var(--m-label)); color:var(--text1); }
 @media(max-width:900px) { .so-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+/* STRATEGY '월간 비중 요약'(strat-home.js) — 원본 홈처럼 국장 · 미장 두 칸 */
+.sth-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; align-items:start; }
+.sth-t { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin:0 0 8px; font-size:calc(16px*var(--m-title)); color:var(--text); }
+.sth-t small { font-size:calc(11px*var(--m-label)); color:var(--text2); font-weight:500; }
+.sth-go { margin-left:auto; cursor:pointer; font-size:calc(12px*var(--m-sub)); color:var(--accent); font-weight:600; }
+.sth-card { padding:12px 14px; margin-bottom:10px; }
+.sth-l { font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.sth-w { display:flex; justify-content:space-between; gap:8px; margin:6px 0; font-size:calc(14px*var(--m-body)); color:var(--text1); }
+.sth-w b { font-size:calc(20px*var(--m-title)); color:var(--text); font-variant-numeric:tabular-nums; }
+.sth-bar { height:8px; border-radius:4px; background:var(--border); overflow:hidden; }
+.sth-bar i { display:block; height:100%; background:var(--accent); }
+.sth-m { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.sth-m small { font-size:calc(11px*var(--m-label)); color:var(--text2); }
+.sth-h { margin-top:6px; }
+.sth-d { font-size:calc(12px*var(--m-sub)); color:var(--text1); margin:-2px 2px 6px; }
+.sth-foot { grid-column:1 / -1; }
+@media(max-width:760px) { .sth-grid { grid-template-columns:minmax(0,1fr); } }
 /* DISCOVER 'ETF 좌수증가'(etf-shares.js) */
 .etfs-chips { display:flex; flex-wrap:wrap; gap:4px; padding:0 16px 10px; }
 .etfs-chips b { margin-left:3px; }
