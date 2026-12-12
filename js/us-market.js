@@ -1,14 +1,16 @@
 // us-market.js — MARKET '미국 지표' 페이지 (11-12)
 // [원본] 태린이아빠 Market Dashboard(공개 소스 app.py)의 미국 지표 세 화면을 한 페이지로 옮김
-//   ① 미국 위험신호 canary()  — QQQ · TIP 각각 21 · 63 · 126 · 252거래일 수익률의 평균. 둘 다 양수면 공격, 아니면 방어.
+//   ① 미국 위험신호 — 원본 v11.75부터 '미국 인버스 혼용' V2.0과 같은 계산 결과를 보여 준다(옛 canary() 삭제).
+//        QQQ · TIP 월봉 6개월선 · HYG/IEI 4개월선 · 가을 첫 달 유예 → 위험 결정. 백엔드 collect_us_inverse.py가 계산하고
+//        여기서는 market_snapshot(kind='us_inverse')을 읽어 us-inverse.js의 uinvRiskBlockHtml()로 원본과 같은 네 칸을 그린다.
 //   ② 미국 피어앤그리드 FG_SRC — 125일 이격 · HYG÷IEF · VIX(역방향) · 10년−5년 금리 · RSI 10일 각 20%
 //        → 2024-01부터 전체 구간 MinMax → EMA20, 오실레이터 = MACD(12, 26) − 시그널 9. 그래프는 최근 6개월.
 //        계산·그림은 한국 피어앤그리드(fear-greed.js)의 공용 함수(fgComputeCore · fgDrawCharts · _fgScaleHTML)를 그대로 쓴다.
 //   ③ 미국 유동성 체크 LIQ_SRC — 계산은 백엔드 collect_us_liquidity.py(FRED 15종), 여기서는 판정 코드에 문장을 붙여 보여 준다.
-// [원본과 다른 점] 원본은 ①카드 3칸 ②그림 2장 ③글 출력. 여기는 ①에 기간별 수익률과 최근 120거래일 신호 띠,
-//   ②에 오늘 위치 띠·구성 요소 점수, ③은 표·점검 목록으로 정리했다(숫자·판정 기준은 원본 그대로, 2026-11-12 대조 일치).
-// 데이터: us_index_daily(평일 06:50 · 08:10) · us_liquidity_daily(매일 07:10 · 12:10)
-// 의존: config.js (sb, fetchAllPages, escapeHtml, escAttr, setAsOf, _ICO), fear-greed.js, Chart.js
+// [원본과 다른 점] 원본은 ①카드 4칸 ②그림 2장 ③글 출력. 여기는 ②에 오늘 위치 띠·구성 요소 점수,
+//   ③은 표·점검 목록으로 정리했다(숫자·판정 기준은 원본 그대로, 2026-11-12 대조 일치).
+// 데이터: market_snapshot us_inverse(매일 07:35 · 08:45) · us_index_daily(평일 06:50 · 08:10) · us_liquidity_daily(매일 07:10 · 12:10)
+// 의존: config.js (sb, fetchAllPages, escapeHtml, escAttr, setAsOf, _ICO), us-inverse.js(uinvRiskBlockHtml), fear-greed.js, Chart.js
 
 const USM = {
   rows: null,                    // us_index_daily 오름차순
@@ -19,8 +21,6 @@ const USM = {
   missing: false,                // 테이블 없음 (sql/us_indicators.sql 실행 전)
 };
 
-const USM_HORIZONS = [[21, '1개월'], [63, '3개월'], [126, '6개월'], [252, '12개월']];   // 원본 canary()
-const USM_STRIP = 120;           // 위험신호 띠에 보이는 거래일 수
 const USM_FG_MONTHS = 6;         // 원본 DISPLAY_MONTHS
 const USM_FG_NEED = ['spx', 'ndx', 'vix', 'tnx', 'fvx', 'hyg', 'ief', 'qqq'];   // 원본 data.dropna() — 하나라도 비면 그날은 뺀다
 const USM_FG_NAME = { spx: 'S&P500', ndx: '나스닥' };
@@ -36,7 +36,7 @@ function pUsMarket() {
   <div class="card" id="usm-canary" style="margin-bottom:1rem">
     <div class="card-header" style="flex-wrap:wrap;gap:6px">
       <span class="card-title">${_ICO.flag || ''}위험신호</span>
-      <span class="card-sub">QQQ · TIP 1 · 3 · 6 · 12개월 평균 모멘텀</span>
+      <span class="card-sub">QQQ · TIP 6개월선 · HYG/IEI 4개월선 — 인버스 혼용 V2.0과 같은 계산</span>
       <span id="usc-date" style="${lbl};margin-left:auto"></span>
     </div>
     <div id="usc-body"><div class="usm-msg">불러오는 중...</div></div>
@@ -89,25 +89,32 @@ const _usmMissing = e => /42P01|PGRST205|does not exist|Could not find/.test(`${
 
 async function loadUsMarket() {
   if (!document.getElementById('usc-body')) return;
-  const [idx, liq] = await Promise.allSettled([
-    fetchAllPages(sb.from('us_index_daily').select('base_date,spx,ndx,vix,tnx,fvx,hyg,ief,qqq,tip').order('base_date')),
+  const [idx, liq, inv] = await Promise.allSettled([
+    fetchAllPages(sb.from('us_index_daily').select('base_date,spx,ndx,vix,tnx,fvx,hyg,ief,qqq').order('base_date')),
     sb.from('us_liquidity_daily').select('base_date,payload').order('base_date', { ascending: false }).limit(1)
+      .then(r => { if (r.error) throw r.error; return r.data; }),
+    sb.from('market_snapshot').select('base_date,payload').eq('kind', 'us_inverse').order('base_date', { ascending: false }).limit(1)
       .then(r => { if (r.error) throw r.error; return r.data; }),
   ]);
   if (!document.getElementById('usc-body')) return;   // 그 사이 다른 페이지로 넘어감
 
-  // ①② 지수·ETF 종가
+  // ① 위험신호 — 인버스 혼용 V2.0 결과
+  if (inv.status === 'fulfilled') usRiskRender((inv.value || [])[0]?.payload || null);
+  else {
+    if (!_usmMissing(inv.reason)) console.warn('[미국 지표] 위험신호 로드 실패', inv.reason);
+    document.getElementById('usc-body').innerHTML = `<div class="usm-msg">${_usmMissing(inv.reason)
+      ? '준비 중 — 데이터 테이블이 아직 없습니다.' : '불러오지 못했습니다 — ' + escapeHtml(inv.reason?.message || '조회 실패')}</div>`;
+  }
+
+  // ② 지수·ETF 종가
   if (idx.status === 'fulfilled') {
     USM.rows = idx.value || [];
     USM.fg = { spx: computeUsFearGreed(USM.rows, 'spx'), ndx: computeUsFearGreed(USM.rows, 'ndx') };
     USM.missing = false;
-    usCanaryRender();
   } else {
     USM.rows = []; USM.fg = { spx: [], ndx: [] };
     USM.missing = _usmMissing(idx.reason);
     if (!USM.missing) console.warn('[미국 지표] 지수 로드 실패', idx.reason);
-    document.getElementById('usc-body').innerHTML = `<div class="usm-msg">${USM.missing
-      ? '준비 중 — 데이터 테이블이 아직 없습니다.' : '불러오지 못했습니다 — ' + escapeHtml(idx.reason?.message || '조회 실패')}</div>`;
   }
   renderUsFg();
 
@@ -133,75 +140,26 @@ const _usmMD = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '—';
 
 // ── ① 위험신호 ─────────────────────────────────────────────────────────
 
-// 종목별(원본은 종목마다 dropna) 기간 수익률 평균 → {date: {avg, rets[4]}}
-function usCanarySeries(rows, col) {
-  const rs = rows.filter(r => r[col] != null);
-  const c = rs.map(r => +r[col]);
-  const need = USM_HORIZONS[USM_HORIZONS.length - 1][0];
-  const out = {};
-  for (let i = need; i < rs.length; i++) {
-    const rets = USM_HORIZONS.map(([n]) => c[i] / c[i - n] - 1);
-    out[rs[i].base_date] = { avg: rets.reduce((s, v) => s + v, 0) / rets.length, rets };
-  }
-  return out;
-}
-
-function usCanaryRender() {
+// 원본 '미국 위험신호' 화면과 같은 순서: 월중 예비(있으면) → 월말 확정. p = market_snapshot(kind='us_inverse').payload
+function usRiskRender(p) {
   const body = document.getElementById('usc-body');
   if (!body) return;
-  const q = usCanarySeries(USM.rows, 'qqq'), t = usCanarySeries(USM.rows, 'tip');
-  const dates = Object.keys(q).filter(d => t[d]).sort();
-  if (!dates.length) {
-    body.innerHTML = '<div class="usm-msg">아직 계산할 자료가 없습니다 — 평일 아침 7시쯤 채워집니다.</div>';
+  if (!p) {
+    body.innerHTML = '<div class="usm-msg">아직 계산된 날이 없습니다 — 매일 아침 미국 장 마감 뒤 채워집니다.</div>';
     setAsOf('usc-date', null);
     return;
   }
-  const on = d => q[d].avg > 0 && t[d].avg > 0;      // 공격 = 둘 다 양수
-  const last = dates[dates.length - 1], mode = on(last);
-  let run = 1;
-  while (dates.length - 1 - run >= 0 && on(dates[dates.length - 1 - run]) === mode) run++;
-  const since = dates[dates.length - run];
-  const whole = run === dates.length;                 // 계산 가능한 첫날부터 줄곧 같은 신호
-  setAsOf('usc-date', last);
-
-  const maxAbs = Math.max(...[q[last], t[last]].flatMap(x => x.rets.map(Math.abs)), 0.0001);
-  const tile = (name, desc, x) => `
-    <div class="usm-tile">
-      <div class="usm-tile-n">${name} <span>${desc}</span></div>
-      <div class="usm-tile-v" style="color:${_usmSignColor(x.avg)}">${_usmPct(x.avg * 100)}</div>
-      <div class="usm-bars">${USM_HORIZONS.map(([, label], i) => {
-        const v = x.rets[i], w = (Math.abs(v) / maxAbs * 50).toFixed(1);
-        return `<div class="usm-bar-row"><span>${label}</span>
-          <span class="usm-bar"><i style="${v >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${_usmSignColor(v)}"></i></span>
-          <b style="color:${_usmSignColor(v)}">${_usmPct(v * 100, 1)}</b></div>`;
-      }).join('')}</div>
-    </div>`;
-
-  const show = dates.slice(-USM_STRIP);
-  const cells = show.map(d => `<i class="${on(d) ? 'on' : 'off'}" title="${escAttr(`${d} · ${on(d) ? '공격' : '방어'} — QQQ ${_usmPct(q[d].avg * 100)} · TIP ${_usmPct(t[d].avg * 100)}`)}"></i>`).join('');
-
+  setAsOf('usc-date', p.asof);
+  if (typeof uinvRiskBlockHtml !== 'function' || !_uinvV2(p)) {
+    body.innerHTML = '<div class="usm-msg">V2.0(가을 첫 달 유예) 결과가 아직 없습니다 — 다음 아침 계산부터 이 카드와 STRATEGY \'미국 인버스 혼용\'에 함께 보입니다.</div>';
+    return;
+  }
   body.innerHTML = `
-    <div class="usm-tiles">
-      <div class="usm-tile usm-mode ${mode ? 'on' : 'off'}">
-        <div class="usm-tile-n">현재 신호</div>
-        <div class="usm-tile-v">${mode ? '공격 모드' : '방어 모드'}</div>
-        <div class="usm-tile-s">${whole ? `${_usmMD(since)} 이전부터` : `${_usmMD(since)}부터`} ${run}거래일째</div>
-        <div class="usm-tile-s">${mode ? 'QQQ · TIP 모멘텀이 둘 다 양수입니다.'
-          : `${[q[last].avg <= 0 ? 'QQQ' : '', t[last].avg <= 0 ? 'TIP' : ''].filter(Boolean).join(' · ')} 모멘텀이 0 이하입니다.`}</div>
-      </div>
-      ${tile('QQQ', '나스닥100', q[last])}
-      ${tile('TIP', '물가연동국채', t[last])}
-    </div>
-    <div class="usm-strip-wrap">
-      <div class="usm-strip-h"><span>최근 ${show.length}거래일 신호</span><span>${_usmMD(show[0])} → ${_usmMD(last)}</span></div>
-      <div class="usm-strip">${cells}</div>
-    </div>
-    <div class="usm-foot">
-      <span><i class="usm-sw on"></i>공격 — 둘 다 양수</span>
-      <span><i class="usm-sw off"></i>방어 — 하나라도 0 이하</span>
-      <div class="usm-note">모멘텀 = 1 · 3 · 6 · 12개월(21 · 63 · 126 · 252거래일) 수익률의 평균. QQQ는 성장주 모멘텀, TIP는 금리·물가 환경을 봅니다.
-        한쪽이라도 꺾이면 위험자산 비중을 늘리기 전에 한 번 더 점검하는 신호로 씁니다. 배당을 반영하지 않은 종가 기준(원본과 같음).</div>
-    </div>`;
+    ${p.provisional && p.preview ? uinvRiskBlockHtml(p.preview, `최신 월중 위험신호 · 다음 달 예비 (${_usmMD(p.preview.sd)} 종가)`) : ''}
+    ${uinvRiskBlockHtml(p.confirmed, `최근 월말 확정 신호 · 실제 운용 기준 (${_usmMD(p.confirmed.sd)} 월말)`)}
+    <div class="usm-foot"><div class="usm-note">전월 QQQ · TIP 모두 6개월선 상회 → 이번 월말 한 종목만 상회하면 다음 한 달은 QQQ 50% · 현금 50%.
+      혼조 지속 또는 둘 다 6개월선 이하이면 즉시 기존 방어 규칙(SPMO 50% · PSQ 50%). 공격 국면에서는 QQQ 20일 변동성 2배 충격이나
+      HYG/IEI가 4개월선 이하이면 QQQ 50% · 현금 50%. 자세한 비중 · 성과는 STRATEGY '미국 인버스 혼용'.</div></div>`;
 }
 
 // ── ② 미국 피어앤그리드 ────────────────────────────────────────────────
