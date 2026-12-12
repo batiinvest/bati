@@ -700,6 +700,7 @@ td.ctr, th.ctr { text-align:center; }
 .fg-legend { display:flex; flex-wrap:wrap; gap:4px 14px; padding:0 1rem .75rem; font-size:calc(11px*var(--m-label)); color:var(--text2); }
 .fg-legend span { display:inline-flex; align-items:center; gap:5px; }
 .fg-legend i { display:inline-block; width:14px; height:2px; border-radius:1px; }
+.fg-legend-note { flex-basis:100%; color:var(--text2); }
 
 /* ── 주도 업종 카드 머리 — 왼쪽 업종 국면·쏠림지수 | 오른쪽 순위 사다리 (sector-lead.js) ──
    사다리가 이 카드에서 가장 먼저 읽히는 곳: 모멘텀 상위와 매수 상위를 마주 세우고,

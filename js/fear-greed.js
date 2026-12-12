@@ -1,25 +1,32 @@
 // fear-greed.js — 오늘의 시황: 한국 피어앤그리드(Fear & Greed) 카드 (코스피·코스닥)
-// [원본] 태린이아빠 「한국 피어앤그리드오실레이터」(2026-09-18 자료) 계산을 그대로 옮김
-//   5요소 × 20%: ① 125일 모멘텀 ② ATM 풋/콜(5일 평균 매수 거래량, 역방향) ③ VKOSPI(역방향)
-//               ④ 10년 − 5년 국채선물지수 ⑤ RSI 10일
+// [원본] 태린이아빠 대시보드 v11.82~83 '한국 피어앤그리드 오실레이터'(Option 2 + MA60) 계산을 그대로 옮김
+//   6요소: ① 125일 모멘텀 20% ② ATM 풋/콜(5일 평균 매수 거래량, 역방향) 20% ③ VKOSPI(역방향) 20%
+//          ④ 국고채 10년 − 5년 금리(금투협 최종호가수익률) 10% ⑤ 10년 − 5년 국채선물지수 10% ⑥ RSI 10일 20%
 //   각 요소를 계산 구간 안에서 MinMax(0~1)로 맞춘 뒤 가중합 → 0~100.
 //   EMA20 = 지수의 20일 지수이동평균, 오실레이터 = 지수(0~1)의 MACD(12,26) − 시그널(9).
+//   국면 = 지수 종가 대 60일선 — 첫 60일선 날의 위/아래로 시작, 반대가 3거래일 연속이면 그날부터 바꿈.
+//   P10 · P90 = 계산 구간 전체 오실레이터의 10% · 90% 분위(원본도 '사후 참고선'이라고 적음).
 //   계산 구간 = 최근 1년 원자료(원본이 1년치 엑셀로 돌리는 것과 같게). 125일 이동평균이
 //   앞 반년을 쓰므로 지수는 뒤 반년쯤만 나온다(원본과 같음).
-// 데이터: fear_greed_daily (백엔드 collect_fear_greed.py가 평일 18:22 수집)
+//   국고채 금리(market_snapshot kind='kr_ktb_yields')가 아직 없으면 옛 식(09-18판: 5요소 × 20%, ④ 없음)으로 그린다.
+// 데이터: fear_greed_daily (백엔드 collect_fear_greed.py가 평일 18:22 수집) + 국고채 금리(같은 잡, ECOS)
 // 의존: config.js (sb, chartTheme, setAsOf), Chart.js
 
 const FG = {
   market: 'kospi',   // kospi | kosdaq
   rows: null,        // 원자료 (오름차순)
-  result: null,      // { kospi: [...], kosdaq: [...] } 계산 결과 캐시
+  ktb: null,         // 국고채 금리 { 'YYYY-MM-DD': [5년, 10년] } (없으면 옛 식)
+  result: null,      // { kospi: [...], kosdaq: [...] } 계산 결과 캐시 (배열에 p10 · p90 · v2 속성)
   chart: null,
   oscChart: null,
   missing: false,    // 테이블 미생성 (sql/fear_greed.sql 실행 전)
 };
 
 const FG_WINDOW_DAYS = 365;      // 계산 구간(원자료)
-const FG_COLORS = { fg: '#1565C0', ema: '#F57C00', price: '#8590ad' };
+// 원본 v11.82~83 'Option 2' — 모멘텀 · 풋/콜 · VKOSPI · RSI 20%씩, 국고채 금리차 · 국채선물 차이 10%씩
+const FG_KR_W = { mom: .2, pc: .2, vol: .2, ktb: .1, fut: .1, rsi: .2 };
+const FG_REGIME_MA = 60, FG_REGIME_CONFIRM = 3;
+const FG_COLORS = { fg: '#1565C0', ema: '#F57C00', price: '#8590ad', ma: SERIES_PAL[2] };
 // 두 차트의 x축을 맞추려고 좌·우 축 폭을 고정한다
 const FG_AXIS_L = 40, FG_AXIS_R = 46;
 const _fgFixW = w => ({ afterFit: sc => { sc.width = w; } });
@@ -77,9 +84,35 @@ function _fgMa5Loose(arr) {
   });
 }
 
-// rows: 오름차순 원자료, col: 'kospi' | 'kosdaq'
-// 반환: [{date, price, fg, ema20, osc, comp:{mom,pc,vol,bond,rsi}}] (fg 있는 날만)
-function computeFearGreed(rows, col) {
+// 60일선 국면 — 원본 build_fg_from_excel: 첫 60일선 날의 위/아래로 시작하고,
+//   반대 쪽이 confirm 거래일 연속이면 그날부터 바꾼다(값이 없는 날은 연속 수를 0으로).
+function _fgRegime(price, ma = FG_REGIME_MA, confirm = FG_REGIME_CONFIRM) {
+  const avg = _fgRolling(price, ma, _fgMean);
+  let state = null, streak = 0;
+  const regime = price.map((p, i) => {
+    const m = avg[i];
+    if (p == null || m == null) { streak = 0; return null; }
+    const raw = p > m ? 'bull' : 'bear';
+    if (state == null) state = raw;
+    else if (raw === state) streak = 0;
+    else if (++streak >= confirm) { state = raw; streak = 0; }
+    return state;
+  });
+  return { avg, regime };
+}
+
+// pandas Series.quantile(q) 기본값(linear 보간)
+function _fgQuantile(vs, q) {
+  const s = [...vs].sort((a, b) => a - b);
+  if (!s.length) return null;
+  const h = (s.length - 1) * q, lo = Math.floor(h);
+  return lo + 1 < s.length ? s[lo] + (h - lo) * (s[lo + 1] - s[lo]) : s[lo];
+}
+
+// rows: 오름차순 원자료, col: 'kospi' | 'kosdaq', ktb: { 'YYYY-MM-DD': [5년, 10년] } | null
+// 반환: [{date, price, fg, ema20, osc, ma60, regime, comp:{mom,pc,vol,ktb?,fut,rsi}}] (fg 있는 날만)
+//   배열 속성: v2(새 식 여부) · p10 · p90(오실레이터 분위)
+function computeFearGreed(rows, col, ktb = null) {
   const rs = rows.filter(r => r[col] != null);
   const price = rs.map(r => +r[col]);
   const ma125 = _fgRolling(price, 125, _fgMean);
@@ -91,17 +124,34 @@ function computeFearGreed(rows, col) {
       return put.map((p, i) => (p == null || !call[i]) ? null : p / call[i]);
     })(),
     vol:  rs.map(r => r.vkospi == null ? null : +r.vkospi),
-    bond: rs.map(r => (r.bond10 == null || r.bond5 == null) ? null : r.bond10 - r.bond5),
+    fut:  rs.map(r => (r.bond10 == null || r.bond5 == null) ? null : r.bond10 - r.bond5),
     rsi:  _fgRsi(price, 10),
   };
+  // 새 식: 국고채 10년 − 5년 금리차를 더하고 채권 두 요소는 10%씩. 금리가 없는 날은 계산에서 빠진다(원본은 오류).
+  //   다만 ECOS가 그날 금리를 늦게 올리면 마지막 금리 날짜 뒤(꼬리)만 그 값을 이어 쓴다 — 다음 수집 때 바로잡힌다.
+  const v2 = !!ktb;
+  const ktbLast = v2 ? Object.keys(ktb).sort().pop() : null;
+  if (v2) feat.ktb = rs.map(r => {
+    const y = ktb[r.base_date] || (r.base_date > ktbLast ? ktb[ktbLast] : null);
+    return y ? y[1] - y[0] : null;
+  });
   // 탐욕 쪽이 1이 되게 — 풋/콜·변동성은 뒤집는다
-  return fgComputeCore(rs.map(r => r.base_date), price, feat, ['pc', 'vol']);
+  const res = fgComputeCore(rs.map(r => r.base_date), price, feat, ['pc', 'vol'], v2 ? FG_KR_W : null);
+  const { avg, regime } = _fgRegime(price);
+  const at = new Map(rs.map((r, i) => [r.base_date, i]));
+  res.forEach(r => { const i = at.get(r.date); r.ma60 = avg[i]; r.regime = regime[i]; });
+  res.v2 = v2;
+  res.ktbCarried = v2 && res.length > 0 && res[res.length - 1].date > ktbLast ? ktbLast : null;   // 이어 쓴 마지막 금리 날짜
+  res.p10 = _fgQuantile(res.map(r => r.osc), 0.10);
+  res.p90 = _fgQuantile(res.map(r => r.osc), 0.90);
+  return res;
 }
 
 // 공통 계산 — 한국(위)과 미국(us-market.js)이 같이 쓴다.
-//   dates · price: 같은 길이 배열, feat: {요소 키: 값 배열}(키 순서대로 같은 비중), invert: 뒤집을 키(낮을수록 탐욕)
+//   dates · price: 같은 길이 배열, feat: {요소 키: 값 배열}, invert: 뒤집을 키(낮을수록 탐욕)
+//   weights: {요소 키: 비중} — 없으면 모든 요소 같은 비중(미국 · 옛 한국 식)
 //   반환: [{date, price, fg, ema20, osc, comp:{키: 0~100}}] (모든 요소가 있는 날만)
-function fgComputeCore(dates, price, feat, invert = []) {
+function fgComputeCore(dates, price, feat, invert = [], weights = null) {
   const keys = Object.keys(feat);
   const valid = dates.map((_, i) => keys.every(k => feat[k][i] != null && isFinite(feat[k][i])));
 
@@ -114,11 +164,11 @@ function fgComputeCore(dates, price, feat, invert = []) {
   });
 
   const comp = i => Object.fromEntries(keys.map(k => [k, invert.includes(k) ? 1 - scaled[k][i] : scaled[k][i]]));
-  const w = 1 / keys.length;
+  const w = k => weights ? weights[k] : 1 / keys.length;
   const idx = dates.map((_, i) => {
     if (!valid[i]) return null;
     const c = comp(i);
-    return keys.reduce((s, k) => s + c[k], 0) * w;
+    return keys.reduce((s, k) => s + c[k] * w(k), 0);
   });
 
   const e12 = _fgEwm(idx, 12), e26 = _fgEwm(idx, 26);
@@ -226,13 +276,28 @@ function _fgPlaceScale(el) {
 }
 
 // 차트 범례 — 차트 바로 아래 (선 색은 FG_COLORS와 같게)
-function _fgLegendHTML(mktName) {
+//   res(한국 카드만): 60일선 · 국면 띠 · P10/P90 열쇠와 지금 국면 한 줄을 더한다(미국 카드는 넘기지 않음)
+function _fgLegendHTML(mktName, res = null) {
   const key = (sw, text) => `<span><i style="${sw}"></i>${text}</span>`;
-  return key(`background:${FG_COLORS.fg}`, '피어앤그리드')
+  let html = key(`background:${FG_COLORS.fg}`, '피어앤그리드')
     + key(`background:${FG_COLORS.ema}`, 'EMA20')
     + key(`background:${FG_COLORS.price}`, `${mktName} 지수 (오른쪽 눈금)`)
     + key('height:0;border-top:1px dashed rgba(168,173,196,.7)', '기준선 20, 50, 80')
     + key('height:8px;width:10px;background:linear-gradient(var(--up) 50%,var(--down) 50%)', '오실레이터 = 지수의 MACD − 시그널');
+  const last = res?.[res.length - 1];
+  if (last?.regime) {
+    html += key(`height:0;border-top:1px dashed ${FG_COLORS.ma}`, `${mktName} ${FG_REGIME_MA}일선`)
+      + key('height:8px;width:10px;background:color-mix(in srgb,var(--up) 22%,transparent)', '상승 국면')
+      + key('height:8px;width:10px;background:color-mix(in srgb,var(--down) 22%,transparent)', '하락 국면');
+    if (res.p10 != null) html += key('height:0;border-top:1px dashed var(--text2)', '오실레이터 P10 · P90 (계산 구간 전체 분위, 사후 참고선)');
+    const up = last.regime === 'bull';
+    html += `<div class="fg-legend-note">지금 <b style="color:${up ? 'var(--up)' : 'var(--down)'}">${up ? '상승' : '하락'} 국면</b>
+      — 종가 ${last.price.toLocaleString(undefined, { maximumFractionDigits: 2 })} · ${FG_REGIME_MA}일선 ${last.ma60.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+      (반대 쪽이 ${FG_REGIME_CONFIRM}거래일 이어져야 바뀜)</div>`;
+  }
+  if (res?.ktbCarried) html += `<div class="fg-legend-note">국고채 금리가 ${res.ktbCarried}까지만 올라와 있어 그 뒤 날은 마지막 금리로 계산했습니다 — 다음 수집 때 바로잡힙니다.</div>`;
+  if (res && !res.v2) html += '<div class="fg-legend-note">국고채 금리 자료가 아직 없어 옛 식(5요소 20%씩)으로 계산했습니다. 금리가 들어오면 원본 새 식(금리차 · 국채선물 각 10%)으로 바뀝니다.</div>';
+  return html;
 }
 
 // ── 로드·렌더 ──────────────────────────────────────────────────────────
@@ -240,16 +305,23 @@ function _fgLegendHTML(mktName) {
 async function loadFearGreed() {
   if (!document.getElementById('fg-chart')) return;
   try {
-    const { data, error } = await sb.from('fear_greed_daily')
-      .select('base_date,kospi,kosdaq,vkospi,bond10,bond5,call_vol,put_vol')
-      .order('base_date', { ascending: false })
-      .limit(600);
+    const [{ data, error }, ktbRes] = await Promise.all([
+      sb.from('fear_greed_daily')
+        .select('base_date,kospi,kosdaq,vkospi,bond10,bond5,call_vol,put_vol')
+        .order('base_date', { ascending: false })
+        .limit(600),
+      sb.from('market_snapshot').select('payload').eq('kind', 'kr_ktb_yields')
+        .order('base_date', { ascending: false }).limit(1),
+    ]);
     if (error) throw error;
     const all = (data || []).reverse();
     const last = all.length ? all[all.length - 1].base_date : null;
     const from = last ? new Date(new Date(last).getTime() - FG_WINDOW_DAYS * 86400e3).toISOString().slice(0, 10) : null;
     FG.rows = last ? all.filter(r => r.base_date > from) : [];
-    FG.result = { kospi: computeFearGreed(FG.rows, 'kospi'), kosdaq: computeFearGreed(FG.rows, 'kosdaq') };
+    // 국고채 금리 — 없거나 읽기 실패면 옛 식(FG.ktb = null)
+    const kp = ktbRes?.data?.[0]?.payload;
+    FG.ktb = kp?.dates?.length ? Object.fromEntries(kp.dates.map((d, i) => [d, [kp.y5[i], kp.y10[i]]])) : null;
+    FG.result = { kospi: computeFearGreed(FG.rows, 'kospi', FG.ktb), kosdaq: computeFearGreed(FG.rows, 'kosdaq', FG.ktb) };
     FG.missing = false;
   } catch (e) {
     // 42P01/PGRST205 = 테이블 없음 (sql/fear_greed.sql 실행 전)
@@ -308,21 +380,25 @@ function renderFearGreed() {
     _fgPlaceScale(scaleEl);
   }
   const legendEl = document.getElementById('fg-legend');
-  if (legendEl) legendEl.innerHTML = _fgLegendHTML(mktName);
+  if (legendEl) legendEl.innerHTML = _fgLegendHTML(mktName, res);
 
   // ── 원저자 시장 규칙 — 원문 + 사실(판정 없음) ──
   if (rulesEl) rulesEl.innerHTML = _fgRulesHTML(res, FG.rows);
 
   // ── 구성 요소: 탐욕 쪽 점수(0~100) — 무엇이 지수를 끌어올리고 내리나 ──
   if (compEl) {
+    const wt = k => res.v2 ? ` · ${Math.round(FG_KR_W[k] * 100)}%` : '';
     const items = [
-      { k: 'mom',  name: '125일 모멘텀' },
-      { k: 'pc',   name: '풋/콜 (낮을수록 탐욕)' },
-      { k: 'vol',  name: 'VKOSPI (낮을수록 탐욕)' },
-      { k: 'bond', name: '10년−5년 국채선물' },
-      { k: 'rsi',  name: 'RSI 10일' },
+      { k: 'mom', name: `125일 모멘텀${wt('mom')}` },
+      { k: 'pc',  name: `풋/콜 (낮을수록 탐욕)${wt('pc')}` },
+      { k: 'vol', name: `VKOSPI (낮을수록 탐욕)${wt('vol')}` },
+      ...(res.v2 ? [{ k: 'ktb', name: `국고채 10년−5년 금리${wt('ktb')}` }] : []),
+      { k: 'fut', name: `10년−5년 국채선물${wt('fut')}` },
+      { k: 'rsi', name: `RSI 10일${wt('rsi')}` },
     ];
     compEl.innerHTML = fgCompHTML(items, last.comp);
+    const compH = document.getElementById('fg-comp-h');
+    if (compH) compH.textContent = `구성 요소별 탐욕 점수 (${res.v2 ? '이름 옆 %는 비중' : '각 20%'})`;
   }
 
   fgDrawCharts(FG, canvas, oscCv, res, mktName);
@@ -358,15 +434,43 @@ function fgDrawCharts(store, canvas, oscCv, res, mktName) {
     label, data, yAxisID: axis, borderColor: color, backgroundColor: color + '15',
     borderWidth: width, pointRadius: 0, pointHoverRadius: 4, tension: 0.2, fill: false, spanGaps: true,
   });
+  // 한국 카드만: 60일선(오른쪽 눈금) · 국면 배경 띠(전환일부터, 원본 axvspan과 같게)
+  const css = getComputedStyle(document.documentElement);
+  const upC = css.getPropertyValue('--up').trim() || '#f5365c';
+  const dnC = css.getPropertyValue('--down').trim() || '#4a9eff';
+  const hasMa = res.some(r => r.ma60 != null);
+  const regimeBg = {
+    id: 'fgRegime',
+    beforeDatasetsDraw(chart) {
+      const reg = res.map(r => r.regime || null);
+      if (!reg.some(Boolean)) return;
+      const { ctx, chartArea: a, scales: { x } } = chart;
+      const px = i => i >= reg.length ? a.right : Math.max(a.left, x.getPixelForValue(i));
+      ctx.save();
+      ctx.globalAlpha = 0.13;
+      for (let s = 0, i = 1; i <= reg.length; i++) {
+        if (i < reg.length && reg[i] === reg[s]) continue;
+        if (reg[s]) {
+          ctx.fillStyle = reg[s] === 'bull' ? upC : dnC;
+          const x0 = s === 0 ? a.left : px(s);
+          ctx.fillRect(x0, a.top, px(i) - x0, a.bottom - a.top);
+        }
+        s = i;
+      }
+      ctx.restore();
+    },
+  };
   if (store.chart) { store.chart.destroy(); store.chart = null; }
   store.chart = new Chart(canvas.getContext('2d'), {
     type: 'line',
+    plugins: [regimeBg],
     data: {
       labels,
       datasets: [
         line('피어앤그리드', res.map(r => r.fg), FG_COLORS.fg, 'y', 2.2),
         line('EMA20', res.map(r => r.ema20), FG_COLORS.ema, 'y', 1.8),
         line(mktName, res.map(r => r.price), FG_COLORS.price, 'y1', 1.4),
+        ...(hasMa ? [{ ...line(`${FG_REGIME_MA}일선`, res.map(r => r.ma60), FG_COLORS.ma, 'y1', 1.2), borderDash: [5, 4] }] : []),
         guide(20), guide(50), guide(80),
       ],
     },
@@ -395,11 +499,13 @@ function fgDrawCharts(store, canvas, oscCv, res, mktName) {
     },
   });
 
-  // ── 차트 ② 오실레이터 (0선 위=빨강 / 아래=파랑, 한국식 색) ──
+  // ── 차트 ② 오실레이터 (0선 위=빨강 / 아래=파랑, 한국식 색) · 한국 카드는 P10 · P90 점선 ──
   if (store.oscChart) { store.oscChart.destroy(); store.oscChart = null; }
   if (oscCv) {
-    const upC = getComputedStyle(document.documentElement).getPropertyValue('--up').trim() || '#f5365c';
-    const dnC = getComputedStyle(document.documentElement).getPropertyValue('--down').trim() || '#4a9eff';
+    const pLine = (label, v, color) => ({
+      type: 'line', label, data: labels.map(() => v), borderColor: color, borderDash: [4, 3], borderWidth: 1,
+      pointRadius: 0, pointHoverRadius: 0, fill: false,
+    });
     store.oscChart = new Chart(oscCv.getContext('2d'), {
       type: 'bar',
       data: {
@@ -411,7 +517,8 @@ function fgDrawCharts(store, canvas, oscCv, res, mktName) {
           borderWidth: 0,
           barPercentage: 1,
           categoryPercentage: 0.9,
-        }],
+        },
+        ...(res.p10 != null ? [pLine('P90', res.p90, upC), pLine('P10', res.p10, dnC)] : [])],
       },
       options: {
         responsive: true,
@@ -419,7 +526,7 @@ function fgDrawCharts(store, canvas, oscCv, res, mktName) {
         layout: { padding: { right: FG_AXIS_R } },
         plugins: {
           legend: { display: false },
-          tooltip: { callbacks: { label: ctx => `오실레이터: ${_fgSigned(ctx.parsed.y)}` } },
+          tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${_fgSigned(ctx.parsed.y)}` } },
         },
         scales: {
           x: { display: false, offset: false },   // 선 차트와 같은 위치에 막대

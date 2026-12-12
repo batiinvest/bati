@@ -81,7 +81,7 @@ function pInvestment() {
       <div class="fg-col-side">
         <div id="fg-rules"></div>
         <div style="padding:.6rem 1rem .75rem">
-          <div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-bottom:4px">구성 요소별 탐욕 점수 (각 20%)</div>
+          <div id="fg-comp-h" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-bottom:4px">구성 요소별 탐욕 점수 (각 20%)</div>
           <div id="fg-comp"></div>
           <div style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-top:8px;line-height:1.5">
             최근 1년 안에서 각 요소를 0~100으로 맞춘 상대 점수라, 새 고점·저점이 생기면 과거 값도 조금 바뀝니다.
