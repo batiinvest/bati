@@ -1017,6 +1017,21 @@ textarea.nt-textarea-sm { min-height:240px; }
 .usm-tiles { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.3fr); border-bottom:1px solid var(--border); }
 .usm-tiles.usm-tiles4 { grid-template-columns:minmax(0,1.1fr) repeat(3, minmax(0,1fr)); }   /* 위험신호 V2.0 네 칸(us-inverse.js uinvRiskBlockHtml) */
 .uinv-risk-h { padding:10px 16px 0; font-size:calc(12px*var(--m-sub)); font-weight:700; color:var(--text); }
+/* DISCOVER '업종 수급'(sector-osc.js) — 원본처럼 3열 작은 그림 */
+.so-bar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:10px; }
+.so-chips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+.so-lbl { font-size:calc(11px*var(--m-label)); color:var(--text2); margin-right:4px; }
+.so-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
+.so-card { cursor:pointer; padding:10px 12px 8px; min-width:0; }
+.so-card.open { box-shadow:0 0 0 1.5px var(--accent); }
+.so-h { display:flex; align-items:baseline; gap:6px; min-width:0; }
+.so-h b { font-size:calc(13px*var(--m-body)); color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.so-h small { font-size:calc(10px*var(--m-label)); color:var(--text3); }
+.so-v { margin-left:auto; font-size:calc(12px*var(--m-sub)); font-weight:700; font-variant-numeric:tabular-nums; }
+.so-c { position:relative; height:110px; margin:4px 0 2px; }
+.so-f { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; font-size:calc(11px*var(--m-label)); color:var(--text1); }
+@media(max-width:900px) { .so-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+@media(max-width:560px) { .so-grid { grid-template-columns:minmax(0,1fr); } }
 .usm-tile { padding:12px 16px 13px; border-left:1px solid var(--border); min-width:0; }
 .usm-tile:first-child { border-left:none; }
 .usm-tile-n { font-size:calc(12px*var(--m-sub)); color:var(--text1); }

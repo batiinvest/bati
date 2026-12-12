@@ -390,8 +390,46 @@ function setSlOscMkt(m) {
   _renderSectorLead();
 }
 
-// 원본 차트와 같게 — 「업종_시가총액_오실레이터」(2026-10-28): 업종 시가총액 선(좌) + 오실레이터 선(우, 빨강)
-// + '최근 OSC', 아래에 수급 위치 가로바(종목 퍼센타일 파일과 같은 계산). 칸은 아래 글줄로만
+// 업종 수급 오실레이터 그림 — 원본 「업종_시가총액_오실레이터」(2026-10-28): 업종 시가총액 선(좌) + 오실레이터 선(우, 빨강).
+// 주도 업종 카드 펼침과 DISCOVER '업종 수급'(sector-osc.js) 페이지가 함께 쓴다.
+// rows: sector_flow_osc 행(base_date 오름차순, osc 있는 것) · cap: {날짜: 시가총액(원)} 또는 null(선 없이 0선만) · small: 작은 그림
+function slOscChart(canvas, rows, cap, small = false) {
+  const t = chartTheme();
+  const oscC = SERIES_PAL[3];
+  const labels = rows.map(r => r.base_date);
+  const datasets = [];
+  if (cap) datasets.push({ type: 'line', label: '시가총액', data: labels.map(d => cap[d] ? cap[d] / 1e12 : null), yAxisID: 'y',
+    borderColor: '#cfd4e4', borderWidth: 1.5, pointRadius: 0, tension: 0.2, spanGaps: true, order: 1 });
+  else datasets.push({ type: 'line', label: '0', data: labels.map(() => 0), yAxisID: 'y1',
+    borderColor: t.tick, borderWidth: 1, borderDash: [3, 3], pointRadius: 0, order: 1 });
+  datasets.push({ type: 'line', label: '오실레이터', data: rows.map(r => r.osc), yAxisID: 'y1',
+    borderColor: oscC, borderWidth: small ? 1.3 : 1.6, pointRadius: 0, tension: 0.2, order: 0 });
+  return new Chart(canvas.getContext('2d'), {
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: small ? false : undefined,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          filter: it => it.dataset.label !== '0',
+          callbacks: { label: ctx => ctx.dataset.yAxisID === 'y'
+            ? `시가총액 ${ctx.parsed.y?.toFixed(1)}조`
+            : `오실레이터 ${ctx.parsed.y >= 0 ? '+' : ''}${ctx.parsed.y?.toFixed(4)}%` },
+        },
+      },
+      scales: {
+        x:  { ticks: { color: t.tick, maxTicksLimit: small ? 3 : 6, maxRotation: 0, font: { size: small ? 9 : 10 } }, grid: { color: t.grid, display: !small } },
+        y:  { display: !!cap, position: 'left', ticks: { color: '#cfd4e4', maxTicksLimit: 5, font: { size: 10 }, callback: v => v + '조' },
+              grid: { drawOnChartArea: false } },
+        y1: { position: 'right', ticks: { color: oscC, maxTicksLimit: small ? 3 : 5, font: { size: small ? 9 : 10 }, callback: v => v.toFixed(small ? 2 : 3) + '%' },
+              grid: { color: t.grid } },
+      },
+    },
+  });
+}
+
+// 주도 업종 카드 — 펼친 업종의 그림 + '최근 OSC', 아래에 수급 위치 가로바(종목 퍼센타일 파일과 같은 계산). 칸은 아래 글줄로만
 async function _slRenderOscChart() {
   const mid = SL.open, mkt = SL.oscMkt;
   if (!mid || !document.getElementById('sl-osc-chart')) return;
@@ -411,41 +449,10 @@ async function _slRenderOscChart() {
     (drows || []).forEach(r => { cap[r.base_date] = (cap[r.base_date] || 0) + (r.cap || 0); });
     const rows = (orows || []).filter(r => r.osc != null);
     if (!rows.length) { if (info) info.textContent = '이력이 아직 없습니다'; return; }
-    const labels = rows.map(r => r.base_date);
     const last = rows[rows.length - 1];
     const lv = last.gauge?.lv || [];
-    const t = chartTheme();
     const oscC = SERIES_PAL[3];   // 원본 오실레이터 = 빨간 선
-    SL.chart = new Chart(canvas.getContext('2d'), {
-      data: {
-        labels,
-        datasets: [
-          { type: 'line', label: '시가총액', data: labels.map(d => cap[d] ? cap[d] / 1e12 : null), yAxisID: 'y',
-            borderColor: '#cfd4e4', borderWidth: 1.5, pointRadius: 0, tension: 0.2, spanGaps: true, order: 1 },
-          { type: 'line', label: '오실레이터', data: rows.map(r => r.osc), yAxisID: 'y1',
-            borderColor: oscC, borderWidth: 1.6, pointRadius: 0, tension: 0.2, order: 0 },
-        ],
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: { label: ctx => ctx.dataset.yAxisID === 'y'
-              ? `시가총액 ${ctx.parsed.y?.toFixed(1)}조`
-              : `오실레이터 ${ctx.parsed.y >= 0 ? '+' : ''}${ctx.parsed.y?.toFixed(4)}%` },
-          },
-        },
-        scales: {
-          x:  { ticks: { color: t.tick, maxTicksLimit: 6, maxRotation: 0, font: { size: 10 } }, grid: { color: t.grid } },
-          y:  { position: 'left', ticks: { color: '#cfd4e4', maxTicksLimit: 5, font: { size: 10 }, callback: v => v + '조' },
-                grid: { drawOnChartArea: false } },
-          y1: { position: 'right', ticks: { color: oscC, maxTicksLimit: 5, font: { size: 10 }, callback: v => v.toFixed(3) + '%' },
-                grid: { color: t.grid } },
-        },
-      },
-    });
+    SL.chart = slOscChart(canvas, rows, cap);
     const f = v => (v >= 0 ? '+' : '') + v.toFixed(4) + '%';
     if (info) info.innerHTML = `<span style="color:#cfd4e4">— 시가총액</span> · <span style="color:${oscC}">— 오실레이터</span>`
       + ` · ${last.base_date} 최근 OSC <b style="color:${oscC}">${f(last.osc)}</b>`;
