@@ -1,0 +1,88 @@
+// etf-shares.js — DISCOVER 'ETF 좌수증가' 페이지 (12-12)
+// [원본] 태린이아빠 Market Dashboard v11.70 '한국 ETF 좌수증가'(공개 소스 app.py run_etf_share_top30 · _etfs_*).
+//   상장좌수(설정 · 환매로 늘고 준다)가 최근 늘어난 국내 업종 ETF Top30 — 돈이 들어오는 업종을 ETF 설정으로 확인한다.
+//   · 대상: 이름으로 나눈 '업종 대상'(레버리지·인버스 · 커버드콜 · 채권·금리 · 원자재 · 해외 · 코스피/코스닥 등 시장대표지수가 아닌
+//     국내 주식형 가운데 업종 단어가 걸리는 것). · 1일 · 3거래일 · 5거래일 좌수증감률.
+//   · 정렬: 날짜 6개면 5거래일 증감률이 0보다 큰 것 중 큰 순 30개 → 1일 증감률 큰 순으로 다시 놓음(원본과 같음).
+// [원본과 다른 점] 원본은 관리자가 올린 엑셀(날짜 시트별 상장좌수)로 계산하고 표 1장. 여기는 KRX 'ETF 전종목 시세' 상장좌수를
+//   백엔드(collect_etf_shares.py, 평일 19:40)가 최근 6거래일 직접 받아 계산하고, 업종 묶음 칩과 업종 칸을 더했다.
+// 데이터: market_snapshot(kind = 'kr_etf_shares', payload)
+// 의존: config.js (sb, escapeHtml, escAttr), us-52w.js의 u5-* 꾸밈(표 · 머리글)
+
+const ETFS = { p: null, sector: null };
+
+function pEtfShares() {
+  return `
+  <div class="u5-head">
+    <div class="u5-lede"><b>상장좌수가 늘어난 국내 업종 ETF Top30</b> — ETF 좌수는 투자자가 새로 사려고 설정하면 늘고 환매하면 줄어,
+      어느 업종으로 돈이 들어오는지 가격보다 먼저 보이기도 합니다. 시장대표지수 · 레버리지 · 해외 · 채권형은 빼고 업종 ETF만 봅니다.</div>
+    <div id="etfs-asof" class="u5-asof"></div>
+  </div>
+  <div id="etfs-body"><div class="u5-msg">불러오는 중...</div></div>`;
+}
+
+async function loadEtfShares() {
+  const body = document.getElementById('etfs-body');
+  if (!body) return;
+  try {
+    const { data, error } = await sb.from('market_snapshot').select('base_date,payload')
+      .eq('kind', 'kr_etf_shares').order('base_date', { ascending: false }).limit(1);
+    if (error) throw error;
+    if (!document.getElementById('etfs-body')) return;
+    ETFS.p = data?.[0]?.payload || null;
+    if (!ETFS.p) { body.innerHTML = '<div class="u5-msg">아직 계산된 날이 없습니다 — 평일 저녁 7시 40분쯤 채워집니다.</div>'; return; }
+    etfsRender();
+  } catch (e) {
+    const missing = /42P01|PGRST205|does not exist|Could not find/.test(`${e?.code} ${e?.message}`);
+    if (!missing) console.warn('[ETF 좌수증가]', e);
+    body.innerHTML = `<div class="u5-msg">${missing ? '준비 중 — 데이터 테이블이 아직 없습니다.' : '불러오지 못했습니다 — ' + escapeHtml(e.message || '조회 실패')}</div>`;
+  }
+}
+
+function setEtfsSector(s) {
+  ETFS.sector = ETFS.sector === s ? null : s;
+  etfsRender();
+}
+
+const _etfsPct = v => v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v * 100).toFixed(2)}%`;
+const _etfsColor = v => v > 0 ? 'var(--up)' : v < 0 ? 'var(--down)' : 'var(--text2)';
+const _etfsMD = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '—';
+
+function etfsRender() {
+  const p = ETFS.p, body = document.getElementById('etfs-body');
+  if (!body || !p) return;
+  const asof = document.getElementById('etfs-asof');
+  const ds = p.dates || [];
+  if (asof) asof.innerHTML = `<b>${escapeHtml(p.asof)} 상장좌수 기준</b> · ${_etfsMD(ds[0])} ~ ${_etfsMD(ds[ds.length - 1])} ${p.observations}거래일 · 정렬 ${escapeHtml(p.sort_basis || '')}`;
+  const key = p.sort_key || 'g5';
+  const rows = (p.table || []).filter(r => !ETFS.sector || r.sector === ETFS.sector);
+  const th = (k, n, tip) => `<th${k === key ? ' class="etfs-key"' : ''} title="${escAttr(tip)}">${n}</th>`;
+  body.innerHTML = `
+    <div class="card u5-perf-card">
+      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+        <span class="card-title">좌수증가 Top${(p.table || []).length}</span>
+        <span class="card-sub">ETF ${p.n_etf?.toLocaleString() || '—'}개 중 업종 대상 ${p.n_target ?? '—'}개 · ${escapeHtml(p.sort_basis || '')} 0 초과 ${p.n_positive ?? '—'}개 → 큰 순 30개를 1일 증감률 순으로</span>
+      </div>
+      ${(p.by_sector || []).length ? `<div class="etfs-chips">${p.by_sector.map(([s, n]) =>
+        `<button class="chip chip-sm${ETFS.sector === s ? ' active' : ''}" onclick="setEtfsSector('${escAttr(s)}')">${escapeHtml(s)} <b>${n}</b></button>`).join('')}
+        ${ETFS.sector ? '<button class="chip chip-sm" onclick="setEtfsSector(null)">전체</button>' : ''}</div>` : ''}
+      <div class="u5-scroll"><table class="u5-tbl etfs-tbl">
+        <thead><tr><th>순위</th><th style="text-align:left">ETF</th><th style="text-align:left">업종</th>
+          ${th('g1', '1일', '최신 상장좌수 ÷ 하루 전 − 1')}${th('g3', '3거래일', '최신 상장좌수 ÷ 3거래일 전 − 1')}${th('g5', '5거래일', '최신 상장좌수 ÷ 5거래일 전 − 1')}
+          <th title="최신 상장좌수">상장좌수</th></tr></thead>
+        <tbody>${rows.length ? rows.map(r => `<tr>
+          <td class="u5-n u5-rk">${(p.table || []).indexOf(r) + 1}</td>
+          <td class="u5-name"><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.code)}</small></td>
+          <td class="u5-why">${escapeHtml(r.sector)}</td>
+          ${['g1', 'g3', 'g5'].map(k => `<td class="u5-n${k === key ? ' etfs-key' : ''}" style="color:${_etfsColor(r[k])}">${_etfsPct(r[k])}</td>`).join('')}
+          <td class="u5-n">${r.shares == null ? '—' : Math.round(r.shares).toLocaleString()}</td></tr>`).join('')
+          : '<tr><td colspan="7" class="u5-msg">조건에 맞는 ETF가 없습니다.</td></tr>'}</tbody>
+      </table></div>
+    </div>
+    <div class="u5-foot">
+      <b>대상</b> — ETF 이름으로 유형을 나눠 레버리지·인버스 · 커버드콜·옵션 · 채권·금리·현금 · 원자재·통화 · 해외주식 · 국내 시장대표지수(코스피 · 코스닥 · KRX · 200 등)를 빼고,
+      남은 국내 주식형 가운데 업종 단어(반도체 · 2차전지 · 전력/원전 · 방산 · 조선 · 바이오 · 금융 · 로봇/AI 등)가 걸리는 ETF만 봅니다.<br>
+      <b>순위</b> — 날짜가 6개면 5거래일 좌수증감률(4개 이상이면 3거래일)이 0보다 큰 ETF를 큰 순으로 30개 고른 뒤, 1일 증감률 큰 순으로 다시 놓습니다. 그 사이 날짜에 빠진 ETF는 그 칸이 —.<br>
+      <b>자료</b> — KRX 정보데이터시스템 'ETF 전종목 시세'의 날짜별 상장좌수. 태린이아빠 '한국 ETF 좌수증가'와 같은 계산(원본은 관리자가 올린 엑셀로 계산).
+    </div>`;
+}

@@ -23,6 +23,7 @@ const PAGE_META = {
   flowrank:   { title: '일별 수급',     fn: 'pFlowRank',    onLoad: 'loadFlowRank' },
   sectorosc:  { title: '업종 수급',     fn: 'pSectorOsc',   onLoad: 'loadSectorOsc', onUnload: 'unloadSectorOsc' },
   activeetf:  { title: '액티브 ETF',    fn: 'pActiveEtf',   onLoad: 'loadActiveEtf' },
+  etfshares:  { title: 'ETF 좌수증가',  fn: 'pEtfShares',   onLoad: 'loadEtfShares' },
   warnrelease:{ title: '투자경고 해제', fn: 'pWarnRelease', onLoad: 'loadWarnRelease' },
   estage:     { title: '실적 국면',     fn: 'pEarnStage',   onLoad: 'loadEarnStage', onUnload: 'unloadEarnStage' },
   financials: { title: '기업 분석',     fn: 'pFinancials',  onLoad: 'initFinancials' },
