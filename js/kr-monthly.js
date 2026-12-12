@@ -1,8 +1,8 @@
-// kr-monthly.js — STRATEGY '국내 월 리밸런싱' 페이지 (11-18, 11-23 V2.6)
-// [원본] 태린이아빠 Market Dashboard '한국 월단위 리밸런싱 투자전략' V2.6(공개 소스 app.py KR_MONTHLY_REBALANCE_SRC, v11.59)
+// kr-monthly.js — STRATEGY '국내 월 리밸런싱' 페이지 (11-18, 11-23 V2.6, 12-12 V2.7 B안)
+// [원본] 태린이아빠 Market Dashboard '한국 월단위 리밸런싱 투자전략' V2.7 B안(공개 소스 app.py KR_MONTHLY_REBALANCE_SRC, v11.85)
 //   매달 마지막 거래일 종가로 업종 26개의 120일선 위 비율(Breadth)을 보고 네 구간으로 나눠 다음 달 비중을 정한다.
 //   업종 순위 = 6개월 RS + 0.10 × 최근 26주 주간 상위 30% 횟수 ÷ 26(V2.4).
-//   추세(≥60%) 순위 상위 3 · 100%(60~75%는 3개월 RS 순, V2.6) / 비추세(40~60%) 상위 3 평균 RS로 25~100%(약세면 −75%p) /
+//   추세(≥60%) 순위 상위 3 · 100%(60~75%는 3개월 RS 순, V2.6) / 비추세(40~60%) 52주 고점 근접도 순(V2.7) 상위 3 평균 RS로 25~100%(약세면 −75%p) /
 //   회복(30~40%) 과거 리더 눌림 최대 3개 · 50% / 역추세(<30%) 코스피 낙폭 단계 50~100%, F&G 과매도 반등이면 한 단계 더,
 //   낙폭 ≤ −24% ∧ 60일 변동성 ≥ 3년 중앙값 × 2면 절반(V2.5).
 // [원본과 다른 점] 원본은 계산 결과를 글(콘솔 출력) · 표 · 그림 3장으로 보인다. 여기는 확정 · 예상 포지션을 카드로,
@@ -10,6 +10,7 @@
 //   자료는 원본 엑셀과 같은 WICS 업종지수 26개(wiseindex) — 원본 사이트 최신판은 업종 ETF 26개라 업종 이름 · 수익률이 다르다.
 //   계산은 백엔드 collect_kr_monthly.py — 코스피로 정해지는 값(F&G · 낙폭 · 200일선 · 6개월 모멘텀 · 60일 변동성 · 확대 발동일)은
 //   원본 화면과 일치(11-23). payload.version이 없으면 11-22 이전 V2.3 자료 — 옛 모양 그대로 그린다(봇 재시작 전 과도기).
+//   payload.version 'V2.6' 자료는 V2.6 · V2.5 비교로, 'V2.7' 자료는 V2.7 B안 · V2.6 비교로 그린다.
 // 데이터: market_snapshot(kind = 'kr_monthly', payload)
 // 의존: config.js (sb, escapeHtml, escAttr, chartTheme, SERIES_PAL), Chart.js, us-52w.js의 u5-* 꾸밈(카드 · 표 · 그림 틀)
 
@@ -21,8 +22,8 @@ const KM = {
 // 원본 Mode → 화면 이름 · 설명
 const KM_MODE = {
   TREND:                               ['추세', 'up', 'Breadth 60% 이상 — 적격 업종 순위 상위 3에 100%(60~75%는 3개월 RS 순)'],
-  NON_TREND:                           ['비추세', '', 'Breadth 40~60% — 상위 3 평균 RS에 따라 25~100%'],
-  NON_TREND_V22_NEUTRAL_NON_TREND:     ['비추세', '', 'Breadth 40~60% — 상위 3 평균 RS에 따라 25~100%'],
+  NON_TREND:                           ['비추세', '', 'Breadth 40~60% — 상위 3 평균 RS에 따라 25~100%(V2.7은 52주 고점 근접도 순으로 고름)'],
+  NON_TREND_V22_NEUTRAL_NON_TREND:     ['비추세', '', 'Breadth 40~60% — 상위 3 평균 RS에 따라 25~100%(V2.7은 52주 고점 근접도 순으로 고름)'],
   NON_TREND_V22_WEAK_NON_TREND:        ['비추세 · 약세 보정', 'down', '코스피 200일선 아래 · 6개월 −5% 아래 · 낙폭 −15% 이하라 −75%p'],
   RECOVERY_LEADER_PULLBACK:            ['회복 · 눌림 매수', '', 'Breadth 30~40% — 최근 6개월 리더 중 20일 고점 대비 −15~−5% 눌린 업종에 50%'],
   RECOVERY_CASH:                       ['회복 · 현금', '', 'Breadth 30~40%인데 눌림 조건을 맞춘 과거 리더가 없음'],
@@ -30,8 +31,10 @@ const KM_MODE = {
   CONTRARIAN_KOSPI_FG_BOOST:           ['역추세 · 코스피(확대)', 'down', 'Breadth 30% 미만 — 낙폭 단계 + F&G 과매도 반등으로 한 단계 확대'],
   CASH:                                ['현금', '', '투자할 조건이 없음(역추세인데 코스피 낙폭이 −12%보다 얕음 등)'],
 };
-// [키, 이름, 색 번호(SERIES_PAL, −1 = 회색), 굵기] — 첫 줄이 최종 전략. V2.6 자료(version 있음)와 11-22 이전 V2.3 자료
-const _kmSeries = p => p?.version
+// [키, 이름, 색 번호(SERIES_PAL, −1 = 회색), 굵기] — 첫 줄이 최종 전략. V2.7 · V2.6 자료(version 있음)와 11-22 이전 V2.3 자료
+const _kmSeries = p => p?.version === 'V2.7'
+  ? [['v27', 'V2.7 B안 (최종)', 1, 2.4], ['v26', 'V2.6', 4, 1.3], ['kospi', '코스피', -1, 1.5]]
+  : p?.version
   ? [['v26', 'V2.6 (최종)', 1, 2.4], ['v25', 'V2.5', 4, 1.3], ['kospi', '코스피', -1, 1.5]]
   : [['v23', 'V2.3 (최종)', 1, 2.4], ['v21', 'V2.1', 4, 1.3], ['v2', 'V2', 0, 1.1], ['kospi', '코스피', -1, 1.5]];
 
@@ -136,7 +139,8 @@ function _kmCard(s, title, sub, isPreview) {
   if (nonTrend) rows.push(['상위 3 평균 RS', `<span style="color:${_kmColor(s.top3_rs)}">${_kmSignedPct(s.top3_rs)}</span>`, '<5 · 5~12 · 12~22 · ≥22% → 25 · 50 · 75 · 100%'],
     ['기본 비중', _kmPct(s.nt_base, 0), s.nt_regime === 'WEAK_NON_TREND' ? '약세 보정 −75%p 적용' : '약세 보정 없음']);
   rows.push(['코스피 6개월', `<span style="color:${_kmColor(s.mom6)}">${_kmSignedPct(s.mom6)}</span>`, `200일선 ${s.ma200 == null ? '—' : s.ma200.toLocaleString(undefined, { maximumFractionDigits: 0 })}`]);
-  const topLabel = !v26 ? '적격 RS 상위 5' : s.rs3 ? '3개월 RS 순 상위 5 · 숫자는 6개월 RS' : '순위 상위 5 · 숫자는 6개월 RS';
+  const topLabel = !v26 ? '적격 RS 상위 5' : s.high ? '52주 고점 근접도 순 상위 5 · 숫자는 6개월 RS'
+    : s.rs3 ? '3개월 RS 순 상위 5 · 숫자는 6개월 RS' : '순위 상위 5 · 숫자는 6개월 RS';
   const lists = [[topLabel, (s.top5 || []).length ? s.top5.map((n, i) => `<b class="${(s.top3 || []).includes(n) ? 'on' : ''}">${i + 1}. ${escapeHtml(n)} <i>${_kmSignedPct(s.top5_rs?.[i], 1)}</i></b>`).join('') : '<em>적격 업종 없음(120일선 위 ∧ 코스피보다 강한 업종이 없음)</em>']];
   if ((s.rec || []).length) lists.push(['회복 후보', s.rec.map(n => `<b class="on">${escapeHtml(n)}</b>`).join('')]);
   return _kmCardHtml({ title, sub, preview: isPreview, name, cls, desc, exp: s.exp, cash: s.cash, hold: _kmHold(s), rows, lists });
@@ -192,7 +196,8 @@ function kmRender() {
   const pf = p.perf || {}, yr = p.yearly || {};
   const nowRows = p.now || [];
   const above = nowRows.filter(r => (r.ma_gap ?? -1) > 0).length;
-  const S = _kmSeries(p), top = S[0][0], NEW = !!p.version;
+  const S = _kmSeries(p), top = S[0][0], NEW = !!p.version, V27 = p.version === 'V2.7';
+  const topName = S[0][1].replace(' (최종)', '');
   const sigs = p.signals || [];
 
   body.innerHTML = `
@@ -209,16 +214,17 @@ function kmRender() {
     <div class="card u5-perf-card">
       <div class="card-header" style="flex-wrap:wrap;gap:6px">
         <span class="card-title">지금 업종 현황</span>
-        <span class="card-sub">${_kmMD(p.asof)} · 120일선 위 ${above}/${nowRows.length} · 적격 = 120일선 위 ∧ 6개월 코스피 대비 RS > 0${NEW ? ` · 순위 = 6개월 RS + 주간 가점${v.rs3 ? '(지금은 Breadth 60~75%라 3개월 RS 순)' : ''}` : ''} (원본 화면엔 없는 표)</span>
+        <span class="card-sub">${_kmMD(p.asof)} · 120일선 위 ${above}/${nowRows.length} · 적격 = 120일선 위 ∧ 6개월 코스피 대비 RS > 0${NEW ? ` · 순위 = 6개월 RS + 주간 가점${v.high ? '(지금은 Breadth 40~60%라 52주 고점 근접도 순)' : v.rs3 ? '(지금은 Breadth 60~75%라 3개월 RS 순)' : ''}` : ''} (원본 화면엔 없는 표)</span>
       </div>
       <div class="u5-scroll"><table class="u5-tbl km-now">
-        <thead><tr><th>순위</th><th>업종</th><th title="종가 ÷ 120일선 − 1">120일선 대비</th><th title="(업종 ÷ 코스피)가 126거래일 전보다 몇 % 올랐나">6개월 RS</th>${NEW ? '<th title="(업종 ÷ 코스피)가 63거래일 전보다 몇 % 올랐나 — Breadth 60~75%일 때 이 순서">3개월 RS</th><th title="최근 26주 가운데 주간 수익률이 업종 상위 30%에 든 주 수 — 가점 = 0.10 × 횟수 ÷ 26">주간 상위 30%</th><th title="6개월 RS + 주간 가점 — 평소 순위 기준">점수</th>' : ''}<th title="최근 20거래일 최고 대비">20일 고점 대비</th><th>1개월</th><th>상태</th></tr></thead>
+        <thead><tr><th>순위</th><th>업종</th><th title="종가 ÷ 120일선 − 1">120일선 대비</th><th title="(업종 ÷ 코스피)가 126거래일 전보다 몇 % 올랐나">6개월 RS</th>${NEW ? '<th title="(업종 ÷ 코스피)가 63거래일 전보다 몇 % 올랐나 — Breadth 60~75%일 때 이 순서">3개월 RS</th><th title="최근 26주 가운데 주간 수익률이 업종 상위 30%에 든 주 수 — 가점 = 0.10 × 횟수 ÷ 26">주간 상위 30%</th><th title="6개월 RS + 주간 가점 — 평소 순위 기준">점수</th>' : ''}<th title="최근 20거래일 최고 대비">20일 고점 대비</th>${V27 ? '<th title="종가 ÷ 최근 252거래일 최고가 − 1 (최소 126개) — Breadth 40~60%일 때 0에 가까운 순(V2.7)">52주 고점 대비</th>' : ''}<th>1개월</th><th>상태</th></tr></thead>
         <tbody>${nowRows.map(r => `<tr class="${r.elig ? 'u5-held' : ''}">
           <td class="u5-n u5-rk">${r.rank ?? ''}</td><td class="u5-name"><b>${escapeHtml(r.n)}</b><small>${escapeHtml(r.code || '')}</small></td>
           <td class="u5-n" style="color:${_kmColor(r.ma_gap)}">${_kmSignedPct(r.ma_gap)}</td>
           <td class="u5-n" style="color:${_kmColor(r.rs)}">${_kmSignedPct(r.rs)}</td>
           ${NEW ? `<td class="u5-n" style="color:${_kmColor(r.rs3)}">${_kmSignedPct(r.rs3)}</td><td class="u5-n">${r.wk == null ? '—' : `${r.wk}<small>/26</small>`}</td><td class="u5-n">${r.score == null ? '—' : _kmNum(r.score * 100, 1)}</td>` : ''}
           <td class="u5-n" style="color:${_kmColor(r.dd20)}">${_kmSignedPct(r.dd20)}</td>
+          ${V27 ? (() => { const g = r.nh == null ? null : r.nh - 1; return `<td class="u5-n" style="color:${_kmColor(g)}">${_kmSignedPct(g)}</td>`; })() : ''}
           <td class="u5-n" style="color:${_kmColor(r.r1m)}">${_kmSignedPct(r.r1m)}</td>
           <td>${r.elig ? '<span class="u5-tag u5-o-52">적격</span>' : (r.ma_gap ?? -1) <= 0 ? '<span class="u5-tag">120일선 아래</span>' : '<span class="u5-tag">코스피보다 약함</span>'}</td></tr>`).join('')}</tbody>
       </table></div>
@@ -249,10 +255,14 @@ function kmRender() {
         </table>`}
         <div class="u5-side">
           <table class="u5-tbl">
-            <thead><tr><th>연도</th>${S.map(([, n]) => `<th>${n.replace(' (최종)', '')}</th>`).join('')}${NEW ? '<th title="V2.6 − 코스피">코스피 대비</th>' : ''}</tr></thead>
-            <tbody>${(yr.years || []).map((y, i) => `<tr><td>${y}${i === 0 && !NEW ? '<small> (일부)</small>' : i === yr.years.length - 1 ? '<small> (연중)</small>' : ''}</td>${S.map(([k]) => `<td class="u5-n" style="color:${_kmColor(yr[k]?.[i])}">${_kmSignedPct(yr[k]?.[i], 1)}</td>`).join('')}${NEW ? (() => { const d = yr.v26?.[i] == null || yr.kospi?.[i] == null ? null : yr.v26[i] - yr.kospi[i]; return `<td class="u5-n" style="color:${_kmColor(d)}">${_kmSignedPct(d, 1, '%p')}</td>`; })() : ''}</tr>`).join('')}</tbody>
+            <thead><tr><th>연도</th>${S.map(([, n]) => `<th>${n.replace(' (최종)', '')}</th>`).join('')}${NEW ? `<th title="${escAttr(topName)} − 코스피">코스피 대비</th>` : ''}</tr></thead>
+            <tbody>${(yr.years || []).map((y, i) => `<tr><td>${y}${i === 0 && !NEW ? '<small> (일부)</small>' : i === yr.years.length - 1 ? '<small> (연중)</small>' : ''}</td>${S.map(([k]) => `<td class="u5-n" style="color:${_kmColor(yr[k]?.[i])}">${_kmSignedPct(yr[k]?.[i], 1)}</td>`).join('')}${NEW ? (() => { const d = yr[top]?.[i] == null || yr.kospi?.[i] == null ? null : yr[top][i] - yr.kospi[i]; return `<td class="u5-n" style="color:${_kmColor(d)}">${_kmSignedPct(d, 1, '%p')}</td>`; })() : ''}</tr>`).join('')}</tbody>
           </table>
-          <div class="u5-note">${NEW
+          <div class="u5-note">${V27
+            ? `V2.6 = V2.3(비추세 약세 보정 · F&G 과매도 확대) + 주간 순위 가점(V2.4) + 역추세 고변동성 절반 제한(V2.5) + 추세 60~75%에서 3개월 RS 순,
+            V2.7 B안 = V2.6 + 비추세 40~60%에서 52주 고점 근접도 순(최종).
+            원본처럼 두 전략 중 늦게 운용을 시작한 날(${escapeHtml(p.cmp_start || '')})부터, 그 전날을 기준으로 비교합니다. 표본 안의 결과이고, 원본은 업종 ETF 종가라 숫자가 다릅니다.`
+            : NEW
             ? `V2.5 = V2.3(비추세 약세 보정 · F&G 과매도 확대) + 주간 순위 가점(V2.4) + 역추세 고변동성 절반 제한, V2.6 = V2.5 + 추세 60~75%에서 3개월 RS 순(최종).
             원본처럼 두 전략 중 늦게 운용을 시작한 날(${escapeHtml(p.cmp_start || '')})부터 비교합니다. 표본 안의 결과입니다.`
             : `V2 = 기본 규칙, V2.1 = 역추세에서 F&G 과매도 반등 시 한 단계 확대, V2.3 = V2.1 + 비추세 약세 보정(최종).
@@ -283,12 +293,12 @@ function kmRender() {
 
     <div class="u5-grid">
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">최근 ${sigs.length}개 월말 신호</span><span class="card-sub">${escapeHtml(p.version || 'V2.3')} · 맨 아래 줄은 오늘을 월말로 친 예상${NEW ? ' · 3M = 3개월 RS 순 · ½ = 고변동성 절반 제한' : ''}</span></div>
+        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">최근 ${sigs.length}개 월말 신호</span><span class="card-sub">${escapeHtml(p.version || 'V2.3')} · 맨 아래 줄은 오늘을 월말로 친 예상${NEW ? `${V27 ? ' · 52W = 52주 고점 근접도 순' : ''} · 3M = 3개월 RS 순 · ½ = 고변동성 절반 제한` : ''}</span></div>
         <div class="u5-scroll"><table class="u5-tbl">
           <thead><tr><th>신호일</th><th style="text-align:left">구간</th><th>Breadth</th><th>코스피 낙폭</th><th>F&G</th><th>비중</th><th style="text-align:left">투자 대상</th><th style="text-align:left">전월 대비</th></tr></thead>
           <tbody>${sigs.map((s, i) => { const [n, cls] = _kmMode(s.mode); return `<tr${s.ed ? '' : ' class="u5-hl"'}>
             <td class="u5-n u5-rk">${escapeHtml(s.sd.slice(2).replace(/-/g, '.'))}${s.ed ? '' : '<small>예상</small>'}</td>
-            <td><span class="km-mode ${cls}">${escapeHtml(n)}</span>${s.rs3 ? ' <b style="color:var(--warn)" title="Breadth 60~75% — 3개월 RS 순으로 고름(V2.6)">3M</b>' : ''}</td>
+            <td><span class="km-mode ${cls}">${escapeHtml(n)}</span>${s.high ? ' <b style="color:var(--warn)" title="Breadth 40~60% — 52주 고점 근접도 순으로 고름(V2.7)">52W</b>' : ''}${s.rs3 ? ' <b style="color:var(--warn)" title="Breadth 60~75% — 3개월 RS 순으로 고름(V2.6)">3M</b>' : ''}</td>
             <td class="u5-n">${_kmPct(s.breadth)}</td><td class="u5-n" style="color:${_kmColor(s.dd)}">${_kmSignedPct(s.dd)}</td>
             <td class="u5-n">${_kmNum(s.fg, 1)}${s.boost ? ' <b style="color:var(--warn)" title="과매도 확대 발동">▲</b>' : ''}</td><td class="u5-n"><b>${_kmPct(s.exp, 0)}</b>${s.cap ? ' <b style="color:var(--down)" title="고변동성 절반 제한(V2.5)">½</b>' : ''}</td>
             <td class="u5-why">${escapeHtml((s.hold || []).map(h => h === 'KOSPI' ? '코스피' : h).join(', ') || '현금')}</td>
@@ -296,7 +306,7 @@ function kmRender() {
         </table></div>
       </div>
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">F&G 과매도 확대 발동</span><span class="card-sub">${NEW ? 'V2.6 신호' : 'V2.1'} · Breadth 30% 미만 역추세에서 한 단계 늘린 월말</span></div>
+        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">F&G 과매도 확대 발동</span><span class="card-sub">${NEW ? `${escapeHtml(p.version)} 신호` : 'V2.1'} · Breadth 30% 미만 역추세에서 한 단계 늘린 월말</span></div>
         <div class="u5-scroll"><table class="u5-tbl">
           <thead><tr><th>신호일</th><th>Breadth</th><th>코스피 낙폭</th><th>F&G</th><th title="이번 월말 / 직전 월말">히스토그램</th><th>비중</th></tr></thead>
           <tbody>${(p.boost || []).length ? [...p.boost].reverse().map(b => `<tr>
@@ -310,7 +320,7 @@ function kmRender() {
 
     <div class="u5-foot">
       <b>구간</b> — 월말 Breadth(120일선 위 업종 비율)가 60% 이상 추세: 적격 업종(종가 > 120일선 ∧ 6개월 코스피 대비 상대모멘텀 > 0) 순위 상위 3을 같은 비중으로 100%, 이미 든 업종은 5위까지 남김${NEW ? '(60~75%는 3개월 RS 순)' : ''}.
-      40~60% 비추세: 같은 방식으로 고르되 상위 3 평균 RS가 5 · 12 · 22% 미만/이상에 따라 25 · 50 · 75 · 100%, 코스피가 200일선 아래 ∧ 6개월 −5% 아래 ∧ 252일 고점 대비 −15% 이하면 −75%p.
+      40~60% 비추세: 같은 방식으로 고르되${V27 ? ' 순서는 52주 고점 근접도(종가 ÷ 최근 252거래일 최고가, 최소 126개) 높은 순(V2.7 B안),' : ''} 상위 3 평균 RS가 5 · 12 · 22% 미만/이상에 따라 25 · 50 · 75 · 100%, 코스피가 200일선 아래 ∧ 6개월 −5% 아래 ∧ 252일 고점 대비 −15% 이하면 −75%p.
       30~40% 회복: 직전 6개 월말 상위 3에 들었던 업종 중 지금도 적격이고 20일 고점 대비 −15~−5%인 것 최대 3개에 50%. 30% 미만 역추세: 코스피 252일 고점 대비 −12 · −18 · −24% 이하이면 코스피 50 · 75 · 100%,
       F&G ≤ 30 ∧ 히스토그램 > 0 ∧ 직전 월말보다 크면 한 단계 더${NEW ? ', 그 뒤 낙폭 ≤ −24% ∧ 60일 변동성 ≥ 과거 3년 중앙값 × 2면 절반' : ''}.<br>
       ${NEW ? '<b>순위</b> — 6개월 RS + 0.10 × (최근 26주 중 주간 수익률이 업종 상위 30%에 든 주 수 ÷ 26). 26주 자료가 모자란 업종은 가점 0.<br>' : ''}
