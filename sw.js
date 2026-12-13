@@ -3,12 +3,15 @@
 // 무엇을 어떻게 담아 두나
 //   · 화면(index.html) : 네트워크 먼저. 배포하면 다음 실행에 바로 새 화면이 뜬다.
 //                        담아 둔 화면이 있으면 4초까지만 기다리고(느린 와이파이), 끊기면 담아 둔 것.
-//   · js/css (?v=N)    : 주소가 곧 버전(pre-commit 훅이 +1) → 담아 둔 것 먼저. 같은 파일의 옛 번호는 지운다.
+//   · js/css (?v=N)    : 주소가 곧 버전(pre-commit 훅이 +1) → 담아 둔 것을 바로 쓰고 뒤에서도 새로 받아 둔다.
+//                        (훅이 ?v=를 못 올린 커밋도 다음 실행엔 반영되게 — 10-18 OneDrive 잠금 사례)
+//                        같은 파일의 옛 번호는 지운다.
 //   · 아이콘·매니페스트, jsdelivr(Supabase SDK·Chart.js·Pretendard) : 담아 둔 것을 바로 쓰고 뒤에서 갱신.
 //   · 그 밖(Supabase 데이터·로그인, 네이버 로고 등)은 손대지 않는다 — 데이터는 언제나 서버에서 새로.
 //
-// 이 파일을 고치면 VER를 올릴 것: 브라우저가 sw.js가 바뀐 걸 보고 새 워커를 깔고,
-// activate에서 이름이 다른 옛 캐시를 지운다.
+// sw.js가 한 글자라도 바뀌면 브라우저가 새 워커를 깐다. 담는 방식이 바뀌어 옛 캐시를 버려야 하면
+// VER를 올릴 것 — activate에서 이름이 다른 옛 캐시를 지운다.
+// 로컬 미리보기(http://localhost)에선 js/pwa.js가 등록하지 않는다(커밋 전 수정분이 가려지지 않게).
 
 const VER = 'v1';
 const C_SHELL = `bati-shell-${VER}`;   // index.html
@@ -56,7 +59,7 @@ self.addEventListener('fetch', e => {
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate') return e.respondWith(pageFirst(e));
     if (/^\/(js|css)\//.test(url.pathname)) {
-      return e.respondWith(url.searchParams.has('v') ? assetFirst(e, url) : fetch(req));
+      return e.respondWith(url.searchParams.has('v') ? assetSWR(e, url) : fetch(req));
     }
     if (url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest') {
       return e.respondWith(staleWhileRevalidate(e, C_ASSET, false));
@@ -90,23 +93,29 @@ function pageFirst(e) {
   })();
 }
 
-// js/css(?v=N): 담아 둔 것 먼저. 새 번호를 담으면 같은 파일의 옛 번호는 지운다.
-async function assetFirst(e, url) {
+// js/css(?v=N): 담아 둔 것을 바로 주고 뒤에서 새로 받아 둠(내용이 같으면 ETag로 보고 건너뜀).
+// 새 번호를 처음 담을 때 같은 파일의 옛 번호는 지운다.
+async function assetSWR(e, url) {
   const c = await caches.open(C_ASSET);
   const hit = await c.match(e.request);
-  if (hit) return hit;
-  const res = await fetch(e.request);
-  if (res.ok) {
-    const copy = res.clone();
-    e.waitUntil((async () => {
-      await c.put(e.request, copy);
-      for (const k of await c.keys()) {
-        const u = new URL(k.url);
-        if (u.pathname === url.pathname && u.search !== url.search) await c.delete(k);
-      }
-    })().catch(() => {}));
-  }
-  return res;
+  let saved = Promise.resolve();
+  const net = fetch(e.request).then(res => {
+    const same = hit && res.headers.get('etag') && res.headers.get('etag') === hit.headers.get('etag');
+    if (res.ok && !same) {
+      const copy = res.clone();
+      saved = (async () => {
+        await c.put(e.request, copy);
+        if (hit) return;
+        for (const k of await c.keys()) {
+          const u = new URL(k.url);
+          if (u.pathname === url.pathname && u.search !== url.search) await c.delete(k);
+        }
+      })();
+    }
+    return res;
+  });
+  e.waitUntil(net.then(() => saved).catch(() => {}));
+  return hit || net;
 }
 
 // 담아 둔 것을 바로 주고 뒤에서 새로 받아 둠.
