@@ -1,7 +1,9 @@
 // kr-backlog.js — RESEARCH '주요 수주잔고' 페이지 (12-13)
 // [원본] 태린이아빠 Market Dashboard v11.85 '주요수주잔고' — 관리자가 올린 원저자 엑셀 「카페라떼 회원용 일정 및 수주잔고」
-//   '주요수주잔고' 시트의 그림(PNG) 29개를 엑셀 배치 순서대로 3열로 보여 준다('총 N개 그래프 · 엑셀 배치 순서', 재계산 없음).
-// [여기] 올린 그림 대신 우리 값으로 그린다(사용자 결정 12-12): 원저자 '수주잔고' 시트 130곳의 분기 말 수주잔고를
+//   '주요수주잔고' 시트의 그림(PNG) 26개(12-10 판 — 10-11 판은 29개)를 엑셀 배치 순서대로 3열로 보여 준다
+//   ('총 N개 그래프 · 엑셀 배치 순서', 재계산 없음). 그림에 숫자 라벨은 없다(막대만).
+// [여기] 올린 그림 대신 우리 값으로 그린다(사용자 결정 12-12): 원저자 '수주잔고' 시트 130곳(10-11 판) + 12-10 판 그림에
+//   새로 나온 3곳(티엘비 · 와이씨 · 한국피아이엠 — 시트를 못 봐 표 맨 끝, 업종 · 제품은 우리 종목 정보)의 분기 말 수주잔고를
 //   DART 정기보고서 '매출 및 수주상황'에서 모은 dart_segment_revenue(collect_backlog.py, 매일 20:20)로.
 //   단위(원 · 천원 · 백만원 · 억원 · 달러)와 메모(피엔티 누적 수주 · 하이록코리아 · 태광 수주총액 기준)는 원저자 시트를 따르고,
 //   그림 아래에 시트처럼 130곳 표(분기별 · 전분기 · 전년동분기)를 둔다 — 줄을 누르면 그 회사 그림을 펼친다.
@@ -9,7 +11,8 @@
 //   그중 단위 실수로 보이는 5곳 · 기준을 바꾼 11곳(82칸)은 사용자 결정으로 원저자 값을 쓴다 — 그 기준을 계속 쓰는 4곳
 //   (한전KPS · SNT에너지 · 삼성E&A · 이노스페이스)은 수집기가 그 분기부터 원저자 기준으로 따로 모으고(backlog_author,
 //   사용자 결정 12-13 "원저자 기준으로" — 3Q26부터도), 나머지 51칸은 고정 표 KB_AUTHOR.
-// 데이터: dart_segment_revenue — backlog_total(백만원) · backlog_native(외화 원래 금액, 천 단위) · order_q(분기 수주총액) · order_total(누적 수주)
+// 데이터: dart_segment_revenue — backlog_total(백만원) · backlog_native(외화 원래 금액, 천 단위) · order_q(분기 수주총액)
+//   · order_ytd(누적 수주총액 — 저스템 2Q26~, KB_SEG_FROM) · order_total(누적 수주)
 //   · backlog_author(원저자 기준 값, 백만원 — 위 4곳, 그 기준 표가 없는 분기는 없음 → DART 합계)
 //   · exact_won(같은 칸의 원 단위 값, category = 위 segment — 원저자 단위가 천원 · 원인 15곳은 백만원 반올림 끝자리까지 이것으로)
 // 의존: config.js (sb, fetchAllPages, escapeHtml, escAttr, chartTheme, SERIES_PAL), Chart.js
@@ -155,24 +158,33 @@ const KB_LIST = [
   ['035150', '백산', '화장품,의류,완구', '합성피혁', '백만원'],
   ['033500', '동성화인텍', '화학', '초저온보냉재 등', '백만원'],
   ['001390', 'KG케미칼', '화학', '비료', '백만원'],
+  // 원본 12-10 판 그림에 새로 나온 3곳 — 원저자 12-10 판 시트를 못 봐 맨 끝, 업종 · 제품은 우리 종목 정보(companies),
+  // 단위는 원본 막대 크기와 DART 값으로 맞춤(12-13)
+  ['356860', '티엘비', '반도체', 'SSD Module / DRAM Module PCB', '억원'],
+  ['232140', '와이씨', '반도체', '메모리 웨이퍼 테스터', '백만원'],
+  ['448900', '한국피아이엠', '로봇', '내연기관 부품(터보차저, DCT변속기), IT 부품(스마트워치/스마트링), 자율주행 부품(카메라 모듈 케이스)', '천원'],
 ];
 const KB_META = Object.fromEntries(KB_LIST.map(x => [x[0], x]));
 
-// 원저자 '주요수주잔고' 시트 그림 29개 — 엑셀 배치 순서(위 → 아래, 왼쪽 → 오른쪽)
+// 원저자 '주요수주잔고' 시트 그림 26개 — 원본 앱 12-10 판(12-10 07:31 갱신, 사용자 결정 12-13 "12-10 판에 맞춰")의
+// 엑셀 배치 순서(위 → 아래, 왼쪽 → 오른쪽). 10-11 판 29개에서 14곳 빠지고 11곳 들어옴.
 const KB_GRAPHS = [
-  '000500', '001440', '006260', '267260', '010120', '103590', '062040', '298040', '007660', '353200',
-  '222800', '007810', '089030', '011930', '064290', '079370', '080220', '064760', '036930', '084370',
-  '095610', '003160', '036200', '240810', '131290', '420770', '140860', '317400', '034020',
+  '353200', '356860', '222800', '007810', '007660', '039440', '064290', '064760', '036930', '084370',
+  '232140', '281820', '028050', '119850', '045100', '083450', '131290', '420770', '079370', '417840',
+  '001440', '103590', '298040', '062040', '448900', '218410',
 ];
 
 // 잔고 대신 다른 값을 적은 회사 — 수집기 BASIS와 같이(나머지는 backlog_total)
 const KB_SEG = { '137400': 'order_total', '013030': 'order_q', '023160': 'order_q', '014620': 'order_q', '417840': 'order_q' };
+// 원저자가 그 분기부터 다른 값을 적는 곳 — {코드: [분기 key, segment]}. 저스템: 원본 12-10 판이 2Q26부터 누적 수주총액
+// (10-11 판 2Q26 31,032 → 90,584, 3Q26 110,505 — 수집기 order_ytd와 같음, 사용자 결정 12-13 "12-10 판에 맞춰")
+const KB_SEG_FROM = { '417840': [20262, 'order_ytd'] };
 const KB_NOTE = {
   '137400': '누적 수주 — 원저자 메모 「누적 수주상황임」',
   '013030': '분기 수주총액 — 원저자 메모 「수주총액기준」',
   '023160': '분기 수주총액 — 원저자 메모 「수주총액기준」',
   '014620': '분기 수주총액(원저자 값 기준)',
-  '417840': '분기 수주총액(누적 수주총액의 분기 차이)',
+  '417840': '분기 수주총액(누적의 분기 차이) · 2Q26부터 누적 수주총액(원저자 12-10 판)',
   '298040': '중공업 부문 잔고(건설 부문 제외)',
   '064350': "'사업의 개요' 수주잔고",
 };
@@ -222,15 +234,15 @@ const kbPct = r => (r == null ? '<span style="color:var(--text3)">–</span>'
 function pKrBacklog() {
   return `
   <div class="u5-head">
-    <div class="u5-lede">원저자 「카페라떼 회원용 일정 및 수주잔고」의 <b>주요 수주잔고 그림 29개</b>를 같은 순서로,
+    <div class="u5-lede">원저자 「카페라떼 회원용 일정 및 수주잔고」(12-10 판)의 <b>주요 수주잔고 그림 26개</b>를 같은 순서로,
       우리가 DART 정기보고서 '매출 및 수주상황'에서 모은 <b>분기 말 수주잔고</b>로 다시 그렸습니다.
-      단위는 원저자 표를 따르고, 아래 표는 원저자 '수주잔고' 시트 130곳입니다 — 줄을 누르면 그림을 펼칩니다.</div>
+      단위는 원저자 표를 따르고, 아래 표는 원저자 '수주잔고' 시트 130곳에 12-10 판 그림에 새로 나온 3곳을 더했습니다 — 줄을 누르면 그림을 펼칩니다.</div>
     <div id="kb-asof" class="u5-asof"></div>
   </div>
   <div id="kb-grid" class="kb-grid"><div class="u5-msg">불러오는 중...</div></div>
   <div class="card kb-tcard">
-    <div class="card-header"><span class="card-title">수주잔고 130곳</span>
-      <span class="card-sub">원저자 '수주잔고' 시트 순서 · 전분기 · 전년동분기 = 최신 분기 대비</span></div>
+    <div class="card-header"><span class="card-title">수주잔고 ${KB_LIST.length}곳</span>
+      <span class="card-sub">원저자 '수주잔고' 시트 순서(맨 끝 3곳은 12-10 판 그림에 새로 나온 회사) · 전분기 · 전년동분기 = 최신 분기 대비</span></div>
     <div id="kb-table" class="kb-wrap"><div class="u5-msg">불러오는 중...</div></div>
   </div>`;
 }
@@ -241,7 +253,7 @@ async function loadKrBacklog() {
   try {
     const rows = await fetchAllPages(sb.from('dart_segment_revenue')
       .select('stock_code,bsns_year,quarter,segment_type,category,revenue')
-      .in('segment_type', ['backlog_total', 'backlog_native', 'order_q', 'order_total', 'backlog_author', 'exact_won'])
+      .in('segment_type', ['backlog_total', 'backlog_native', 'order_q', 'order_ytd', 'order_total', 'backlog_author', 'exact_won'])
       .in('stock_code', KB_LIST.map(x => x[0])).gte('bsns_year', 2020)
       .order('stock_code').order('bsns_year').order('quarter').order('segment_type').order('category'));
     if (!document.getElementById('kb-grid')) return;   // 그새 다른 페이지
@@ -252,7 +264,8 @@ async function loadKrBacklog() {
       const m = KB_META[r.stock_code];
       const k = r.bsns_year * 10 + Number(String(r.quarter).slice(1));
       if (!m || r.revenue == null || !(k >= 20204)) return;
-      const u = kbUnit(m[4]), seg = KB_SEG[r.stock_code] || 'backlog_total';
+      const sw = KB_SEG_FROM[r.stock_code];
+      const u = kbUnit(m[4]), seg = sw && k >= sw[0] ? sw[1] : (KB_SEG[r.stock_code] || 'backlog_total');
       if (r.segment_type === 'exact_won') {   // 원 단위 값 — 원저자 단위가 천원 · 원일 때만(태광 69,722,126천원)
         if (u.ccy === 'KRW' && u.f > 1 && r.category === seg) put(won, r.stock_code, k, r.revenue / (1e6 / u.f));
         if (u.ccy === 'KRW' && u.f > 1 && r.category === 'backlog_author') put(wonA, r.stock_code, k, r.revenue / (1e6 / u.f));
