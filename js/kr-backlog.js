@@ -6,8 +6,11 @@
 //   단위(원 · 천원 · 백만원 · 억원 · 달러)와 메모(피엔티 누적 수주 · 하이록코리아 · 태광 수주총액 기준)는 원저자 시트를 따르고,
 //   그림 아래에 시트처럼 130곳 표(분기별 · 전분기 · 전년동분기)를 둔다 — 줄을 누르면 그 회사 그림을 펼친다.
 //   원저자 값과 다른 칸(원저자 쪽 단위 실수 · 기준 바뀜 · 옮겨 적기 실수 등, 12-13 대조)은 기억 peer_backlog_compare —
-//   그중 단위 실수로 보이는 5곳 · 기준을 바꾼 11곳(82칸)은 사용자 결정으로 원저자 값(KB_AUTHOR)을 덮어 쓴다.
+//   그중 단위 실수로 보이는 5곳 · 기준을 바꾼 11곳(82칸)은 사용자 결정으로 원저자 값을 쓴다 — 그 기준을 계속 쓰는 4곳
+//   (한전KPS · SNT에너지 · 삼성E&A · 이노스페이스)은 수집기가 그 분기부터 원저자 기준으로 따로 모으고(backlog_author,
+//   사용자 결정 12-13 "원저자 기준으로" — 3Q26부터도), 나머지 51칸은 고정 표 KB_AUTHOR.
 // 데이터: dart_segment_revenue — backlog_total(백만원) · backlog_native(외화 원래 금액, 천 단위) · order_q(분기 수주총액) · order_total(누적 수주)
+//   · backlog_author(원저자 기준 값, 백만원 — 위 4곳, 그 기준 표가 없는 분기는 없음 → DART 합계)
 //   · exact_won(같은 칸의 원 단위 값, category = 위 segment — 원저자 단위가 천원 · 원인 15곳은 백만원 반올림 끝자리까지 이것으로)
 // 의존: config.js (sb, fetchAllPages, escapeHtml, escAttr, chartTheme, SERIES_PAL), Chart.js
 // ⚠️ 회사를 더하거나 빼면 backend collect_backlog.py AUTHOR_CODES · BASIS도 같이 고친다.
@@ -177,7 +180,8 @@ const KB_NOTE = {
 // 사용자 결정(12-13 "원저자 값으로"): 원저자 엑셀과 다른 칸 중 단위 실수로 보이는 5곳 · 기간 중간에 기준을 바꾼 11곳은
 // 원저자 값을 그대로 쓴다(원저자 단위 그대로 — 변환 없음, 원저자 10-11 사본). DB backlog_total은 DART 값 그대로라
 // 동종비교 · 기업 비교엔 영향이 없고, 수집기(매일 20:20 · 재수집)는 이 표를 건드리지 않는다.
-// 칸 목록 = 12-13 차이 목록 1 · 2절(기억 peer_backlog_compare). 화면에 따로 표시하지 않는다(원본에 없는 표시 — 하려면 사용자에게 먼저).
+// 칸 목록 = 12-13 차이 목록 1 · 2절(기억 peer_backlog_compare) 중 수집기가 원저자 기준으로 못 모으는 칸(31칸은 backlog_author).
+// 화면에 따로 표시하지 않는다(원본에 없는 표시 — 하려면 사용자에게 먼저).
 const KB_AUTHOR = {
   '007210': { '4Q24': 1249689.17 },   // 벽산 — 단위 실수로 보임(DART 124,968 — 10배)
   '078150': { '1Q25': 6978500, '2Q25': 5059300, '3Q25': 6498400, '4Q25': 4117900, '1Q26': 3987600, '2Q26': 4539800 },   // HB테크놀러지 — 단위 실수로 보임(천원 칸에 DART 백만원 × 100 — 10분의 1)
@@ -186,11 +190,9 @@ const KB_AUTHOR = {
   '080220': { '1Q23': 175762 },   // 제주반도체 — 단위 실수로 보임(DART 16,788 — 약 10.5배)
   '034020': { '4Q20': 142934, '1Q21': 144077, '2Q21': 125797.14, '3Q21': 128203, '4Q21': 158395, '1Q22': 151723, '2Q22': 162557, '3Q22': 148857, '4Q22': 144033, '1Q23': 174110 },   // 두산에너빌리티 — 2023.1Q까지 지배회사(두산중공업) 행 — 2023.2Q~ 합계
   '010120': { '4Q20': 9323, '1Q21': 9336, '2Q21': 11201, '3Q21': 11195, '4Q21': 11534 },   // LS ELECTRIC — 2020~21 본사 표 + LS메탈 표 합 — 2022~ 본사
-  '051600': { '2Q21': 100633, '3Q21': 93158, '4Q21': 88860, '1Q22': 1449107, '2Q22': 1478785, '3Q22': 1443803, '4Q22': 1428122, '1Q23': 1277769, '2Q23': 1225564, '3Q23': 1225534, '4Q23': 1203025, '1Q24': 1171478, '2Q24': 1110516, '3Q24': 1224099, '4Q24': 1100108, '1Q25': 1205285, '2Q25': 1176251, '3Q25': 1530482, '4Q25': 1504564, '1Q26': 1484941, '2Q26': 1477885 },   // 한전KPS — 부문 표의 한 행(2021과 2022~ 다른 행으로 보임) — DART 합계와 다름
-  '100840': { '3Q25': 626102886, '4Q25': 508627227, '1Q26': 362796490, '2Q26': 301932011 },   // SNT에너지 — 2025.3Q~ 뒤 표(주요 계약 5% 이상) 합계
-  '028050': { '3Q23': 130910, '3Q25': 132063, '4Q25': 127915, '1Q26': 137205, '2Q26': 140476 },   // 삼성E&A — 2025.3Q~ 본문 요약 표 해외 행(2023.3Q는 숫자 한 자리 차이)
+  '051600': { '2Q21': 100633, '3Q21': 93158, '4Q21': 88860 },   // 한전KPS — 2021은 부문 표의 다른 행(화력으로 보임). 2022~ '해외' 행은 backlog_author
+  '028050': { '3Q23': 130910 },   // 삼성E&A — 2023.3Q 숫자 한 자리 차이(DART 133,910). 2025.3Q~ 본문 요약 표 '해외' 행은 backlog_author
   '009470': { '1Q23': 123823, '2Q23': 79885, '3Q23': 82866, '4Q23': 109279, '1Q24': 125201, '2Q24': 109115, '3Q24': 72072 },   // 삼화전기 — 2023.1Q~2024.3Q 본사 + 자회사 3곳 표를 통화 환산 없이 합
-  '462350': { '2Q25': 8342, '3Q25': 7374, '4Q25': 9065, '1Q26': 8148, '2Q26': 5923 },   // 이노스페이스 — 2025.2Q~ 원화 계약 표(백만원) 값 — 단위 표기는 USD 1000 그대로
   '006360': { '3Q22': 48684703, '4Q22': 40345213 },   // GS건설 — 2022 하반기 자회사 표(GS Inima 해외 · 자이에스앤디 민간)
   '137400': { '2Q21': 604485, '3Q21': 827609, '4Q21': 904335 },   // 피엔티 — 2021 회사 표 + 종속회사 표 합
   '001390': { '3Q21': 17489, '4Q21': 23729 },   // KG케미칼 — 2021 하반기 부문 소계(철골 등)
@@ -239,11 +241,12 @@ async function loadKrBacklog() {
   try {
     const rows = await fetchAllPages(sb.from('dart_segment_revenue')
       .select('stock_code,bsns_year,quarter,segment_type,category,revenue')
-      .in('segment_type', ['backlog_total', 'backlog_native', 'order_q', 'order_total', 'exact_won'])
+      .in('segment_type', ['backlog_total', 'backlog_native', 'order_q', 'order_total', 'backlog_author', 'exact_won'])
       .in('stock_code', KB_LIST.map(x => x[0])).gte('bsns_year', 2020)
       .order('stock_code').order('bsns_year').order('quarter').order('segment_type').order('category'));
     if (!document.getElementById('kb-grid')) return;   // 그새 다른 페이지
-    const val = {}, won = {};
+    const val = {}, won = {}, auth = {}, wonA = {};
+    const put = (o, c, k, v) => { (o[c] = o[c] || {})[k] = v; };
     let last = 0;
     (rows || []).forEach(r => {
       const m = KB_META[r.stock_code];
@@ -251,18 +254,24 @@ async function loadKrBacklog() {
       if (!m || r.revenue == null || !(k >= 20204)) return;
       const u = kbUnit(m[4]), seg = KB_SEG[r.stock_code] || 'backlog_total';
       if (r.segment_type === 'exact_won') {   // 원 단위 값 — 원저자 단위가 천원 · 원일 때만(태광 69,722,126천원)
-        if (u.ccy === 'KRW' && u.f > 1 && r.category === seg) (won[r.stock_code] = won[r.stock_code] || {})[k] = r.revenue / (1e6 / u.f);
+        if (u.ccy === 'KRW' && u.f > 1 && r.category === seg) put(won, r.stock_code, k, r.revenue / (1e6 / u.f));
+        if (u.ccy === 'KRW' && u.f > 1 && r.category === 'backlog_author') put(wonA, r.stock_code, k, r.revenue / (1e6 / u.f));
+        return;
+      }
+      if (r.segment_type === 'backlog_author') {
+        // 원저자 기준 값(백만원) — 이노스페이스는 원저자가 원화 표 백만원 숫자를 'USD 1000' 칸에 그대로 적어 변환 없이
+        put(auth, r.stock_code, k, u.ccy === 'KRW' ? r.revenue * u.f : r.revenue);
         return;
       }
       const ok = u.ccy === 'USD' ? r.segment_type === 'backlog_native' && r.category === 'USD' : r.segment_type === seg;
       if (!ok) return;
-      (val[r.stock_code] = val[r.stock_code] || {})[k] = r.revenue * u.f;
+      put(val, r.stock_code, k, r.revenue * u.f);
       if (k > last) last = k;
     });
-    // 같은 칸(백만원 값)이 있을 때만 원 단위 값으로 바꾼다
-    Object.entries(won).forEach(([c, ks]) => Object.entries(ks).forEach(([k, v]) => {
+    // 같은 칸(DART 백만원 값)이 있을 때만 덮는다 — 원 단위 값 → 원저자 기준 값 → 그 원 단위 값 순
+    [won, auth, wonA].forEach(o => Object.entries(o).forEach(([c, ks]) => Object.entries(ks).forEach(([k, v]) => {
       if (val[c] && val[c][k] != null) val[c][k] = v;
-    }));
+    })));
     // 원저자 값 칸(KB_AUTHOR, 원저자 단위) — DART 값 위에 덮는다
     Object.entries(KB_AUTHOR).forEach(([c, cells]) => Object.entries(cells).forEach(([q, v]) => {
       (val[c] = val[c] || {})[kbKey(q)] = v;
