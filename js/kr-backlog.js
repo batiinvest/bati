@@ -8,6 +8,7 @@
 //   원저자 값과 다른 칸(원저자 쪽 단위 실수 · 기준 바뀜 · 옮겨 적기 실수 등, 12-13 대조)은 기억 peer_backlog_compare —
 //   그중 단위 실수로 보이는 5곳 · 기준을 바꾼 11곳(82칸)은 사용자 결정으로 원저자 값(KB_AUTHOR)을 덮어 쓴다.
 // 데이터: dart_segment_revenue — backlog_total(백만원) · backlog_native(외화 원래 금액, 천 단위) · order_q(분기 수주총액) · order_total(누적 수주)
+//   · exact_won(같은 칸의 원 단위 값, category = 위 segment — 원저자 단위가 천원 · 원인 15곳은 백만원 반올림 끝자리까지 이것으로)
 // 의존: config.js (sb, fetchAllPages, escapeHtml, escAttr, chartTheme, SERIES_PAL), Chart.js
 // ⚠️ 회사를 더하거나 빼면 backend collect_backlog.py AUTHOR_CODES · BASIS도 같이 고친다.
 
@@ -238,23 +239,30 @@ async function loadKrBacklog() {
   try {
     const rows = await fetchAllPages(sb.from('dart_segment_revenue')
       .select('stock_code,bsns_year,quarter,segment_type,category,revenue')
-      .in('segment_type', ['backlog_total', 'backlog_native', 'order_q', 'order_total'])
+      .in('segment_type', ['backlog_total', 'backlog_native', 'order_q', 'order_total', 'exact_won'])
       .in('stock_code', KB_LIST.map(x => x[0])).gte('bsns_year', 2020)
       .order('stock_code').order('bsns_year').order('quarter').order('segment_type').order('category'));
     if (!document.getElementById('kb-grid')) return;   // 그새 다른 페이지
-    const val = {};
+    const val = {}, won = {};
     let last = 0;
     (rows || []).forEach(r => {
       const m = KB_META[r.stock_code];
       const k = r.bsns_year * 10 + Number(String(r.quarter).slice(1));
       if (!m || r.revenue == null || !(k >= 20204)) return;
-      const u = kbUnit(m[4]);
-      const ok = u.ccy === 'USD' ? r.segment_type === 'backlog_native' && r.category === 'USD'
-        : r.segment_type === (KB_SEG[r.stock_code] || 'backlog_total');
+      const u = kbUnit(m[4]), seg = KB_SEG[r.stock_code] || 'backlog_total';
+      if (r.segment_type === 'exact_won') {   // 원 단위 값 — 원저자 단위가 천원 · 원일 때만(태광 69,722,126천원)
+        if (u.ccy === 'KRW' && u.f > 1 && r.category === seg) (won[r.stock_code] = won[r.stock_code] || {})[k] = r.revenue / (1e6 / u.f);
+        return;
+      }
+      const ok = u.ccy === 'USD' ? r.segment_type === 'backlog_native' && r.category === 'USD' : r.segment_type === seg;
       if (!ok) return;
       (val[r.stock_code] = val[r.stock_code] || {})[k] = r.revenue * u.f;
       if (k > last) last = k;
     });
+    // 같은 칸(백만원 값)이 있을 때만 원 단위 값으로 바꾼다
+    Object.entries(won).forEach(([c, ks]) => Object.entries(ks).forEach(([k, v]) => {
+      if (val[c] && val[c][k] != null) val[c][k] = v;
+    }));
     // 원저자 값 칸(KB_AUTHOR, 원저자 단위) — DART 값 위에 덮는다
     Object.entries(KB_AUTHOR).forEach(([c, cells]) => Object.entries(cells).forEach(([q, v]) => {
       (val[c] = val[c] || {})[kbKey(q)] = v;
