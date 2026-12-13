@@ -1058,6 +1058,32 @@ textarea.nt-textarea-sm { min-height:240px; }
 .ksch-tbl { min-width:720px; table-layout:fixed; }
 .u5-tbl.ksch-tbl th { position:static; text-align:left; }
 .u5-tbl.ksch-tbl td { white-space:pre-wrap; overflow-wrap:anywhere; vertical-align:top; text-align:left; line-height:1.55; }
+/* RESEARCH '주요 수주잔고'(kr-backlog.js) — 원저자 그림처럼 3열 · 130곳 표는 안에서 스크롤(머리글 · 종목명 고정) */
+.kb-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+.kb-card { padding:10px 12px 8px; min-width:0; }
+.kb-h { display:flex; align-items:baseline; gap:6px; min-width:0; }
+.kb-h b { font-size:calc(13px*var(--m-body)); color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.kb-h b[data-stock-open], .kb-link { cursor:pointer; }
+.kb-h small { font-size:calc(10px*var(--m-label)); color:var(--text3); white-space:nowrap; }
+.kb-v { margin-left:auto; font-size:calc(12px*var(--m-sub)); font-weight:700; color:var(--text); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.kb-c { position:relative; height:150px; margin:4px 0 2px; }
+.kb-c-big { height:230px; }
+.kb-f { font-size:calc(11px*var(--m-label)); color:var(--text2); }
+.kb-wrap { overflow:auto; max-height:72vh; }
+.u5-tbl.kb-tbl th, .u5-tbl.kb-tbl td { padding:5px 7px; }
+.u5-tbl.kb-tbl .kb-nm { position:sticky; left:0; z-index:2; background:var(--bg2); text-align:left; }
+.u5-tbl.kb-tbl th.kb-nm { z-index:3; }
+.u5-tbl.kb-tbl th.kb-tx { text-align:left; }
+.u5-tbl.kb-tbl .kb-nm small { color:var(--text3); }
+.u5-tbl.kb-tbl .kb-sec { color:var(--text2); }
+.u5-tbl.kb-tbl .kb-pd { color:var(--text1); max-width:170px; overflow:hidden; text-overflow:ellipsis; }
+.u5-tbl.kb-tbl .kb-last { font-weight:700; }
+.u5-tbl.kb-tbl tr.kb-row { cursor:pointer; }
+.u5-tbl.kb-tbl tr.kb-row:hover td, .u5-tbl.kb-tbl tr.kb-open td { background:var(--bg3); }
+.u5-tbl.kb-tbl tr.kb-bigrow td { padding:8px 0; }
+.kb-bigbox { position:sticky; left:12px; padding:0 2px; }
+@media(max-width:900px) { .kb-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+@media(max-width:560px) { .kb-grid { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:560px) { .so-grid { grid-template-columns:minmax(0,1fr); } }
 .usm-tile { padding:12px 16px 13px; border-left:1px solid var(--border); min-width:0; }
 .usm-tile:first-child { border-left:none; }

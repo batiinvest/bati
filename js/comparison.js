@@ -25,7 +25,8 @@ const CMP_METRICS = [
   { key: 'operating_cashflow', label: '영업현금흐름', unit: '억', scale: 1e8, chartType: 'bar'  },
   { key: 'fcf',                label: 'FCF',          unit: '억', scale: 1e8, chartType: 'bar'  },
   { key: 'gross_profit',       label: '매출총이익',   unit: '억', scale: 1e8, chartType: 'bar'  },
-  // financials 밖 — DART 정기보고서 수주잔고 합계(dart_segment_revenue 'backlog_total', 반도체 장비만). 재무 행에 붙여 씀.
+  // financials 밖 — DART 정기보고서 수주잔고 합계(dart_segment_revenue 'backlog_total' — 반도체 장비 + 원저자 '주요 수주잔고' 130곳,
+  // 12-13 확대. 수주총액 기준 회사(피엔티 · 하이록코리아 · 태광 · 성광벤드 · 저스템)는 order_* 라 여기엔 없음). 재무 행에 붙여 씀.
   // 선 차트 — 막대(10종목 × 8분기)는 큰 회사 하나에 눈금이 맞춰져 나머지가 안 보였다(10-18 사용자). 정규화(100 기준)도 선에서만 된다.
   // bars: 상세 표 칸 아래 분기별 최대 대비 막대. 잔고÷연매출 = 잔고 ÷ 최근 4분기 매출 — 회사 크기와 상관없이 비교
   { key: 'backlog',            label: '수주잔고',     unit: '억', scale: 1e8, chartType: 'line', src: 'backlog', bars: true },
@@ -833,7 +834,7 @@ function renderCmpDetailTable(metricKey) {
               <div style="display:flex;align-items:center;gap:6px;white-space:nowrap">
                 <span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></span>
                 <span style="font-weight:500;font-size:calc(12px*var(--m-sub))">${escapeHtml(s.name)}</span>
-                ${noData ? `<span title="보고서에 수주잔고를 싣지 않음(영업 기밀·NDA 등) 또는 수집 대상(반도체 장비) 밖"
+                ${noData ? `<span title="보고서에 수주잔고를 싣지 않음(영업 기밀·NDA 등) 또는 수집 대상(반도체 장비 · RESEARCH '주요 수주잔고' 회사) 밖"
                   style="font-size:calc(11px*var(--m-label));color:var(--text3)">잔고 없음</span>` : ''}
               </div>
             </td>

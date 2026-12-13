@@ -35,6 +35,7 @@ const PAGE_META = {
   twrev:      { title: '대만 월매출',   fn: 'pTwRevenue',   onLoad: 'loadTwRevenue', onUnload: 'unloadTwRevenue' },
   jptw:       { title: '일본·대만 시세', fn: 'pJpTw',        onLoad: 'loadJpTw', onUnload: 'unloadJpTw' },
   aihw:       { title: 'AI 하드웨어',   fn: 'pAiHw',        onLoad: 'loadAiHw', onUnload: 'unloadAiHw' },
+  krbacklog:  { title: '주요 수주잔고', fn: 'pKrBacklog',   onLoad: 'loadKrBacklog', onUnload: 'unloadKrBacklog' },
   strathome:  { title: '월간 비중 요약', fn: 'pStratHome',  onLoad: 'loadStratHome' },
   usetf:      { title: '미국 ETF',      fn: 'pUsEtf',       onLoad: 'loadUsEtf', onUnload: 'unloadUsEtf' },
   us52w:      { title: '미국 52주 전략', fn: 'pUs52w',       onLoad: 'loadUs52w', onUnload: 'unloadUs52w' },
