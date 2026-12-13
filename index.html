@@ -4,6 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BatiInvest 대시보드</title>
+  <meta name="description" content="투자 관리 대시보드">
+
+  <!-- ── 앱 설치(PWA) — manifest.webmanifest · sw.js · js/pwa.js ── -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#1a1d27">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BatiInvest">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
   <!-- ── 폰트 ── -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
@@ -16,7 +27,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 
   <!-- ── 스타일 ── -->
-  <link rel="stylesheet" href="css/style.css?v=64">
+  <link rel="stylesheet" href="css/style.css?v=65">
 
   <!-- (구 인라인 스타일 — --blue·#sidebar-overlay는 style.css로 이동) -->
 </head>
@@ -77,6 +88,12 @@
           <span style="color:var(--tg);cursor:pointer" onclick="showLogin()">로그인</span>
         </div>
       </div>
+
+      <!-- 앱 설치(PWA) — 설치할 수 있을 때만 js/pwa.js가 보이게 함 -->
+      <button class="btn btn-sm pwa-install hidden" data-pwa-install onclick="pwaInstall()">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8M4.8 7L8 10.2 11.2 7M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        앱으로 설치
+      </button>
     </div>
   </div>
 </div>
@@ -284,6 +301,10 @@
           <div class="user-email" id="user-email">—</div>
         </div>
       </div>
+      <button class="btn btn-sm pwa-install hidden" data-pwa-install onclick="pwaInstall()">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8M4.8 7L8 10.2 11.2 7M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        앱으로 설치
+      </button>
       <button class="btn btn-sm" style="width:100%" onclick="doLogout()">로그아웃</button>
     </div>
   </nav>
@@ -578,6 +599,7 @@
 <script src="js/taerin-picks.js?v=7"></script>
 <script src="js/investment.js?v=64"></script>
 <script src="js/card-capture.js?v=10"></script>
+<script src="js/pwa.js?v=2"></script>
 
 <script>
   // 앱 부팅

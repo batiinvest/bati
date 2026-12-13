@@ -1762,3 +1762,13 @@ textarea.nt-textarea-sm { min-height:240px; }
   .ex-asof { margin-left:0; }
   .ex-tbl .ex-name { max-width:130px; }
 }
+
+/* ── 앱 설치(PWA) — js/pwa.js · 버튼은 data-pwa-install, 설치할 수 있을 때만 보임 ── */
+.pwa-install { width:100%; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.pwa-install svg { width:13px; height:13px; flex:none; }
+.sidebar-footer .pwa-install { margin-bottom:6px; }
+.login-box .pwa-install { margin-top:1rem; }
+.pwa-steps { margin:0; padding-left:1.2rem; display:flex; flex-direction:column; gap:10px; font-size:calc(13px*var(--m-body)); line-height:1.6; color:var(--text2); }
+.pwa-steps b { color:var(--text); }
+.pwa-steps svg { width:15px; height:15px; vertical-align:-2px; color:var(--tg); }
+.pwa-note { margin-top:1rem; padding-top:.75rem; border-top:1px solid var(--border); font-size:calc(12px*var(--m-sub)); color:var(--text3); line-height:1.5; }
