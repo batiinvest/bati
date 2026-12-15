@@ -11,12 +11,14 @@
 //   그중 단위 실수로 보이는 5곳 · 기준을 바꾼 11곳(82칸)은 사용자 결정으로 원저자 값을 쓴다 — 그 기준을 계속 쓰는 4곳
 //   (한전KPS · SNT에너지 · 삼성E&A · 이노스페이스)은 수집기가 그 분기부터 원저자 기준으로 따로 모으고(backlog_author,
 //   사용자 결정 12-13 "원저자 기준으로" — 3Q26부터도), 나머지 51칸은 고정 표 KB_AUTHOR.
+//   원저자 값 뒤 분기가 끊기지 않게(사용자 결정 12-15 "고쳐줘"): 원저자 기준 4곳은 그 기준 표가 없는 분기를 빈칸으로
+//   (KB_BASIS_FROM — SNT에너지 3Q26), 단위 실수 2곳(AP위성 · HB테크놀러지)은 3Q26부터도 같은 배수로 이어 적는다(KB_SLIP).
 // 데이터: dart_segment_revenue — backlog_total(백만원) · backlog_native(외화 원래 금액, 천 단위) · order_q(분기 수주총액)
 //   · order_ytd(누적 수주총액 — 저스템 2Q26~, KB_SEG_FROM) · order_total(누적 수주)
-//   · backlog_author(원저자 기준 값, 백만원 — 위 4곳, 그 기준 표가 없는 분기는 없음 → DART 합계)
+//   · backlog_author(원저자 기준 값, 백만원 — 위 4곳, 그 기준 표가 없는 분기는 없음 → 화면은 빈칸, KB_BASIS_FROM)
 //   · exact_won(같은 칸의 원 단위 값, category = 위 segment — 원저자 단위가 천원 · 원인 15곳은 백만원 반올림 끝자리까지 이것으로)
 // 의존: config.js (sb, fetchAllPages, escapeHtml, escAttr, chartTheme, SERIES_PAL), Chart.js
-// ⚠️ 회사를 더하거나 빼면 backend collect_backlog.py AUTHOR_CODES · BASIS도 같이 고친다.
+// ⚠️ 회사를 더하거나 빼면 backend collect_backlog.py AUTHOR_CODES · BASIS도 같이 고친다(원저자 기준 4곳은 AUTHOR_BASIS = KB_BASIS_FROM).
 
 const KB = {
   val: null,       // {코드: {key: 원저자 단위 값}} — key = 연도 × 10 + 분기(20204 = 4Q20)
@@ -211,6 +213,17 @@ const KB_AUTHOR = {
   '340570': { '4Q20': 5819 },   // 티앤엘 — 해외 표만(DART 국내 819 + 해외 5,819)
 };
 
+// 사용자 결정(12-15 "고쳐줘"): 원저자 단위 실수가 2Q26까지 이어진 2곳은 3Q26부터도 같은 배수로 이어 적는다 —
+// 원저자 칸(KB_AUTHOR) 첫 분기부터 DART 값 × 배수(원저자 칸은 그 위에 원저자 값 그대로). 안 하면 표의 전분기 칸이
+// AP위성 −99.9% · HB테크놀러지 +757%로 보인다(실제 DART −31.9% · −14.3%). 원저자가 단위를 고쳐 적으면 두 표에서 같이 뺀다.
+const KB_SLIP = {
+  '211270': 1000,   // AP위성 — 천원 칸에 원 단위 값(= exact_won 원 값 그대로)
+  '078150': 0.1,    // HB테크놀러지 — 천원 칸에 DART 백만원 × 100
+};
+// 원저자 기준을 계속 쓰는 4곳(수집기 AUTHOR_BASIS와 같이) — 그 분기부터 원저자 기준 값(backlog_author)이 없는 분기는
+// DART 합계로 바꾸지 않고 빈칸(사용자 결정 12-15 "고쳐줘" — SNT에너지 3Q26: 주요 계약 표가 공시에 없어 합계로 바꾸면 +94%)
+const KB_BASIS_FROM = { '051600': 20221, '100840': 20253, '028050': 20253, '462350': 20252 };
+
 // 원저자 단위 → 값 = 저장값 × f (원화는 백만원, 달러는 천 달러로 저장)
 function kbUnit(u) {
   const s = String(u || '').toLowerCase();
@@ -285,6 +298,15 @@ async function loadKrBacklog() {
     [won, auth, wonA].forEach(o => Object.entries(o).forEach(([c, ks]) => Object.entries(ks).forEach(([k, v]) => {
       if (val[c] && val[c][k] != null) val[c][k] = v;
     })));
+    // 원저자 기준 4곳 — 기준 값이 없는 분기는 빈칸(DART 합계를 두면 기준이 섞여 전분기 칸이 가짜로 뛴다)
+    Object.entries(KB_BASIS_FROM).forEach(([c, k0]) => Object.keys(val[c] || {}).forEach(k => {
+      if (+k >= k0 && (auth[c] || {})[k] == null) delete val[c][k];
+    }));
+    // 원저자 단위 실수를 이어 적는 2곳 — 원저자 칸 첫 분기부터 DART 값 × 배수(원저자 값은 정수라 반올림)
+    Object.entries(KB_SLIP).forEach(([c, f]) => {
+      const k0 = Math.min(...Object.keys(KB_AUTHOR[c]).map(kbKey));
+      Object.keys(val[c] || {}).forEach(k => { if (+k >= k0) val[c][k] = Math.round(val[c][k] * f); });
+    });
     // 원저자 값 칸(KB_AUTHOR, 원저자 단위) — DART 값 위에 덮는다
     Object.entries(KB_AUTHOR).forEach(([c, cells]) => Object.entries(cells).forEach(([q, v]) => {
       (val[c] = val[c] || {})[kbKey(q)] = v;
