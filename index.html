@@ -30,7 +30,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 
   <!-- ── 스타일 ── -->
-  <link rel="stylesheet" href="css/style.css?v=75">
+  <link rel="stylesheet" href="css/style.css?v=76">
 
   <!-- (구 인라인 스타일 — --blue·#sidebar-overlay는 style.css로 이동) -->
 </head>
@@ -118,131 +118,146 @@
     <!-- 네비게이션 -->
     <div class="nav">
 
-      <!-- MARKET -->
-      <div class="nav-sec">MARKET</div>
-      <div class="nav-item" data-page="investment" onclick="go('investment')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M2 12l3-4 3 2 3-5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        오늘의 시황
-      </div>
-      <div class="nav-item" data-page="usmarket" onclick="go('usmarket')">
-        <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 2.5C6.5 4 5.5 5.8 5.5 8s1 4 2.5 5.5M8 2.5C9.5 4 10.5 5.8 10.5 8s-1 4-2.5 5.5M2.5 8h11" stroke="currentColor" stroke-width="1.3"/></svg>
-        미국 지표
-      </div>
-      <div class="nav-item" data-page="krsched" onclick="go('krsched')">
-        <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M2 6.2h12M5.2 1.8v2.6M10.8 1.8v2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M4.6 9h1.6M4.6 11.6h1.6M8 9h3.4M8 11.6h3.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-        주요일정
+      <!-- 즐겨찾기 — 메뉴 옆 ☆로 고정(nav.js navRenderFav, 기기마다 localStorage). 비어 있으면 숨김 -->
+      <div class="nav-sec nav-sec-fav hidden" id="nav-sec-fav">즐겨찾기</div>
+      <div class="nav-grp nav-fav" id="nav-fav"></div>
+
+      <!-- 묶음 = 투자할 때 묻는 순서(12-17 사용자 결정): 시장 → 종목 찾기 → 종목 공부 → 산업·해외 → 전략 → 내 투자.
+           묶음 이름을 누르면 접힘(navToggleSec) — 접어도 지금 보는 화면 메뉴는 보임 -->
+      <div class="nav-sec nav-sec-fold" data-sec="market" role="button" tabindex="0" aria-expanded="true" onclick="navToggleSec('market')">시장</div>
+      <div class="nav-grp" data-grp="market">
+        <div class="nav-item" data-page="investment" onclick="go('investment')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2 12l3-4 3 2 3-5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          오늘의 시황
+        </div>
+        <div class="nav-item" data-page="usmarket" onclick="go('usmarket')">
+          <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 2.5C6.5 4 5.5 5.8 5.5 8s1 4 2.5 5.5M8 2.5C9.5 4 10.5 5.8 10.5 8s-1 4-2.5 5.5M2.5 8h11" stroke="currentColor" stroke-width="1.3"/></svg>
+          미국 지표
+        </div>
+        <div class="nav-item" data-page="krsched" onclick="go('krsched')">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M2 6.2h12M5.2 1.8v2.6M10.8 1.8v2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M4.6 9h1.6M4.6 11.6h1.6M8 9h3.4M8 11.6h3.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          주요일정
+        </div>
+        <div class="nav-item" data-page="sectorosc" onclick="go('sectorosc')">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2.5" width="5" height="4.5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2.5" width="5" height="4.5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="5" height="4.5" rx="1" stroke="currentColor" stroke-width="1.3"/><path d="M9.3 12.5l1.4-1.6 1.2.8 1.8-2.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          업종 수급
+        </div>
       </div>
 
-      <!-- DISCOVER -->
-      <div class="nav-sec">DISCOVER</div>
-      <div class="nav-item" data-page="financials" data-page-alt="screener" onclick="go('financials')">
-        <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="8" width="3" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="6.5" y="5" width="3" height="9" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="3" width="3" height="11" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
-        기업 분석
-      </div>
-      <div class="nav-item" data-page="estage" onclick="go('estage')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M2 13h3V9H2zM6.5 13h3V6h-3zM11 13h3V3h-3z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M2.5 5.5l3-2 3 1.5 4.5-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        실적 국면
-      </div>
-      <div class="nav-item" data-page="highlow" onclick="go('highlow')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M2 12L6 7l3 3 5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        신고가·신저가
-      </div>
-      <div class="nav-item" data-page="flowrank" onclick="go('flowrank')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M2 4.5h8M2 8h11M2 11.5h5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M11.5 10.2l2 1.8-2 1.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        일별 수급
-      </div>
-      <div class="nav-item" data-page="sectorosc" onclick="go('sectorosc')">
-        <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2.5" width="5" height="4.5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2.5" width="5" height="4.5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="5" height="4.5" rx="1" stroke="currentColor" stroke-width="1.3"/><path d="M9.3 12.5l1.4-1.6 1.2.8 1.8-2.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        업종 수급
-      </div>
-      <div class="nav-item" data-page="activeetf" onclick="go('activeetf')">
-        <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M6 6.5V13" stroke="currentColor" stroke-width="1.5"/></svg>
-        액티브 ETF
-      </div>
-      <div class="nav-item" data-page="etfshares" onclick="go('etfshares')">
-        <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5 10.5V8M8 10.5V6.5M11 10.5V5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        ETF 좌수증가
-      </div>
-      <div class="nav-item" data-page="warnrelease" onclick="go('warnrelease')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M8 2l6.5 11.5h-13L8 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.5v3.2M8 11.6v.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        투자경고 해제
+      <div class="nav-sec nav-sec-fold" data-sec="find" role="button" tabindex="0" aria-expanded="true" onclick="navToggleSec('find')">종목 찾기</div>
+      <div class="nav-grp" data-grp="find">
+        <div class="nav-item" data-page="financials" data-page-alt="screener" onclick="go('financials')">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="8" width="3" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="6.5" y="5" width="3" height="9" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="3" width="3" height="11" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
+          기업 분석
+        </div>
+        <div class="nav-item" data-page="estage" onclick="go('estage')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2 13h3V9H2zM6.5 13h3V6h-3zM11 13h3V3h-3z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M2.5 5.5l3-2 3 1.5 4.5-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          실적 국면
+        </div>
+        <div class="nav-item" data-page="highlow" onclick="go('highlow')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2 12L6 7l3 3 5-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          신고가·신저가
+        </div>
+        <div class="nav-item" data-page="flowrank" onclick="go('flowrank')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2 4.5h8M2 8h11M2 11.5h5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M11.5 10.2l2 1.8-2 1.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          일별 수급
+        </div>
+        <div class="nav-item" data-page="activeetf" onclick="go('activeetf')">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M2 6.5h12M6 6.5V13" stroke="currentColor" stroke-width="1.5"/></svg>
+          액티브 ETF
+        </div>
+        <div class="nav-item" data-page="etfshares" onclick="go('etfshares')">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5 10.5V8M8 10.5V6.5M11 10.5V5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          ETF 좌수증가
+        </div>
+        <div class="nav-item" data-page="warnrelease" onclick="go('warnrelease')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M8 2l6.5 11.5h-13L8 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.5v3.2M8 11.6v.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          투자경고 해제
+        </div>
       </div>
 
-      <!-- RESEARCH -->
-      <div class="nav-sec">RESEARCH</div>
-      <div class="nav-item" data-page="report" onclick="go('report')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M8 2l1.5 3L13 6l-2.5 2 .5 3.5L8 10l-3 1.5.5-3.5L3 6l3.5-1L8 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-        종목 리포트
-      </div>
-      <div class="nav-item" data-page="comparison" onclick="go('comparison')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M3 4h4M3 8h4M3 12h4M9 4h4M9 8h4M9 12h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-        기업 비교
-      </div>
-      <div class="nav-item" data-page="sectorearn" onclick="go('sectorearn')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M3 13V7M7 13V3M11 13V9M14 13H2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        섹터 실적
-      </div>
-      <div class="nav-item" data-page="exports" onclick="go('exports')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M2 11.5h12M3.5 11.5l1-3h7l1 3M6 8.5V5h4v3.5M8 5V2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 14c1-.7 2-.7 3 0s2 .7 3 0 2-.7 3 0 2 .7 3 0" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-        수출 데이터
-      </div>
-      <div class="nav-item" data-page="twrev" onclick="go('twrev')">
-        <svg viewBox="0 0 16 16" fill="none"><rect x="4" y="4" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 2v2M9.5 2v2M6.5 12v2M9.5 12v2M2 6.5h2M2 9.5h2M12 6.5h2M12 9.5h2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-        대만 월매출
-      </div>
-      <div class="nav-item" data-page="jptw" onclick="go('jptw')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M2 13V3M2 13h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M4.5 10l2.5-3 2.5 1.5L13 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="4" r="1.2" fill="currentColor"/></svg>
-        일본·대만 시세
-      </div>
-      <div class="nav-item" data-page="aihw" onclick="go('aihw')">
-        <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 10.5l2.2-3 2 1.6 2.8-3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        AI 하드웨어
-      </div>
-      <div class="nav-item" data-page="krbacklog" onclick="go('krbacklog')">
-        <svg viewBox="0 0 16 16" fill="none"><rect x="2.5" y="2" width="11" height="12" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5.2 11V9M8 11V6M10.8 11V7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-        주요 수주잔고
+      <div class="nav-sec nav-sec-fold" data-sec="study" role="button" tabindex="0" aria-expanded="true" onclick="navToggleSec('study')">종목 공부</div>
+      <div class="nav-grp" data-grp="study">
+        <div class="nav-item" data-page="report" onclick="go('report')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M8 2l1.5 3L13 6l-2.5 2 .5 3.5L8 10l-3 1.5.5-3.5L3 6l3.5-1L8 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          종목 리포트
+        </div>
+        <div class="nav-item" data-page="comparison" onclick="go('comparison')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M3 4h4M3 8h4M3 12h4M9 4h4M9 8h4M9 12h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          기업 비교
+        </div>
+        <div class="nav-item" data-page="sectorearn" onclick="go('sectorearn')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M3 13V7M7 13V3M11 13V9M14 13H2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          섹터 실적
+        </div>
+        <div class="nav-item" data-page="krbacklog" onclick="go('krbacklog')">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="2.5" y="2" width="11" height="12" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5.2 11V9M8 11V6M10.8 11V7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          주요 수주잔고
+        </div>
       </div>
 
-      <!-- STRATEGY — 업종·ETF 순위와 전략 점검 (태린이아빠 대시보드 이식) -->
-      <div class="nav-sec">STRATEGY</div>
-      <div class="nav-item" data-page="strathome" onclick="go('strathome')">
-        <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.4"/><path d="M8 8V2.4A5.6 5.6 0 0 1 13.4 9.4z" fill="currentColor" opacity=".35"/><path d="M8 2.4V8l5.4 1.4" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
-        월간 비중 요약
-      </div>
-      <div class="nav-item" data-page="usetf" onclick="go('usetf')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M2 13h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><rect x="3" y="8" width="2.4" height="5" rx=".6" stroke="currentColor" stroke-width="1.3"/><rect x="6.8" y="5" width="2.4" height="8" rx=".6" stroke="currentColor" stroke-width="1.3"/><rect x="10.6" y="2.5" width="2.4" height="10.5" rx=".6" stroke="currentColor" stroke-width="1.3"/></svg>
-        미국 ETF
-      </div>
-      <div class="nav-item" data-page="us52w" onclick="go('us52w')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M2 12.5l3.2-3.6 2.6 2 4.2-5.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 3.2h12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="1.6 1.6"/><path d="M10.2 5.5H12v1.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        미국 52주 전략
-      </div>
-      <div class="nav-item" data-page="usinverse" onclick="go('usinverse')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M5 2.8v10.4M2.6 10.8L5 13.2l2.4-2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 13.2V2.8M8.6 5.2L11 2.8l2.4 2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        미국 인버스 혼용
-      </div>
-      <div class="nav-item" data-page="kretf" onclick="go('kretf')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M2 13h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><rect x="3" y="5.5" width="2.4" height="7.5" rx=".6" stroke="currentColor" stroke-width="1.3"/><rect x="6.8" y="2.5" width="2.4" height="10.5" rx=".6" stroke="currentColor" stroke-width="1.3"/><rect x="10.6" y="8" width="2.4" height="5" rx=".6" stroke="currentColor" stroke-width="1.3"/></svg>
-        한국 ETF
-      </div>
-      <div class="nav-item" data-page="krmonth" onclick="go('krmonth')">
-        <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M2 6.2h12M5.2 1.8v2.6M10.8 1.8v2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M5 11.2l2-2 1.6 1.2L11 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        국내 월 리밸런싱
-      </div>
-      <div class="nav-item" data-page="usmonth" onclick="go('usmonth')">
-        <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M2 6.2h12M5.2 1.8v2.6M10.8 1.8v2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M5 12V9.2M8 12V8M11 12V9.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-        미국 월 리밸런싱
+      <div class="nav-sec nav-sec-fold" data-sec="industry" role="button" tabindex="0" aria-expanded="true" onclick="navToggleSec('industry')">산업·해외</div>
+      <div class="nav-grp" data-grp="industry">
+        <div class="nav-item" data-page="exports" onclick="go('exports')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2 11.5h12M3.5 11.5l1-3h7l1 3M6 8.5V5h4v3.5M8 5V2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 14c1-.7 2-.7 3 0s2 .7 3 0 2-.7 3 0 2 .7 3 0" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          수출 데이터
+        </div>
+        <div class="nav-item" data-page="twrev" onclick="go('twrev')">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="4" y="4" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 2v2M9.5 2v2M6.5 12v2M9.5 12v2M2 6.5h2M2 9.5h2M12 6.5h2M12 9.5h2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          대만 월매출
+        </div>
+        <div class="nav-item" data-page="jptw" onclick="go('jptw')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2 13V3M2 13h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M4.5 10l2.5-3 2.5 1.5L13 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="4" r="1.2" fill="currentColor"/></svg>
+          일본·대만 시세
+        </div>
+        <div class="nav-item" data-page="aihw" onclick="go('aihw')">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 10.5l2.2-3 2 1.6 2.8-3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          AI 하드웨어
+        </div>
       </div>
 
-      <!-- PORTFOLIO -->
-      <div class="nav-sec">PORTFOLIO</div>
-      <div class="nav-item" data-page="watchlist" onclick="go('watchlist')">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M8 2l1.5 3.5L13 6l-2.5 2.5.5 3.5L8 10.5 5 12l.5-3.5L3 6l3.5-.5L8 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-        투자노트
+      <div class="nav-sec nav-sec-fold" data-sec="strategy" role="button" tabindex="0" aria-expanded="true" onclick="navToggleSec('strategy')">전략</div>
+      <div class="nav-grp" data-grp="strategy">
+        <div class="nav-item" data-page="strathome" onclick="go('strathome')">
+          <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.4"/><path d="M8 8V2.4A5.6 5.6 0 0 1 13.4 9.4z" fill="currentColor" opacity=".35"/><path d="M8 2.4V8l5.4 1.4" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+          월간 비중 요약
+        </div>
+        <div class="nav-item" data-page="krmonth" onclick="go('krmonth')">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M2 6.2h12M5.2 1.8v2.6M10.8 1.8v2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M5 11.2l2-2 1.6 1.2L11 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          국내 월 리밸런싱
+        </div>
+        <div class="nav-item" data-page="kretf" onclick="go('kretf')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2 13h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><rect x="3" y="5.5" width="2.4" height="7.5" rx=".6" stroke="currentColor" stroke-width="1.3"/><rect x="6.8" y="2.5" width="2.4" height="10.5" rx=".6" stroke="currentColor" stroke-width="1.3"/><rect x="10.6" y="8" width="2.4" height="5" rx=".6" stroke="currentColor" stroke-width="1.3"/></svg>
+          한국 ETF
+        </div>
+        <div class="nav-item" data-page="usmonth" onclick="go('usmonth')">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M2 6.2h12M5.2 1.8v2.6M10.8 1.8v2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M5 12V9.2M8 12V8M11 12V9.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          미국 월 리밸런싱
+        </div>
+        <div class="nav-item" data-page="usetf" onclick="go('usetf')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2 13h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><rect x="3" y="8" width="2.4" height="5" rx=".6" stroke="currentColor" stroke-width="1.3"/><rect x="6.8" y="5" width="2.4" height="8" rx=".6" stroke="currentColor" stroke-width="1.3"/><rect x="10.6" y="2.5" width="2.4" height="10.5" rx=".6" stroke="currentColor" stroke-width="1.3"/></svg>
+          미국 ETF
+        </div>
+        <div class="nav-item" data-page="us52w" onclick="go('us52w')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2 12.5l3.2-3.6 2.6 2 4.2-5.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 3.2h12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="1.6 1.6"/><path d="M10.2 5.5H12v1.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          미국 52주 전략
+        </div>
+        <div class="nav-item" data-page="usinverse" onclick="go('usinverse')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M5 2.8v10.4M2.6 10.8L5 13.2l2.4-2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 13.2V2.8M8.6 5.2L11 2.8l2.4 2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          미국 인버스 혼용
+        </div>
       </div>
 
-      <!-- ADMIN (접기) -->
-      <div class="nav-sec nav-sec-admin" id="nav-sec-admin" onclick="toggleAdminNav()">ADMIN</div>
+      <div class="nav-sec nav-sec-fold" data-sec="mine" role="button" tabindex="0" aria-expanded="true" onclick="navToggleSec('mine')">내 투자</div>
+      <div class="nav-grp" data-grp="mine">
+        <div class="nav-item" data-page="watchlist" onclick="go('watchlist')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M8 2l1.5 3.5L13 6l-2.5 2.5.5 3.5L8 10.5 5 12l.5-3.5L3 6l3.5-.5L8 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          투자노트
+        </div>
+      </div>
+
+      <!-- 관리 (접기, 관리자 전용) -->
+      <div class="nav-sec nav-sec-admin" id="nav-sec-admin" onclick="toggleAdminNav()">관리</div>
       <div class="nav-admin-items" id="nav-admin-items">
         <div class="nav-item" data-page="overview" onclick="go('overview')">
           <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
@@ -560,7 +575,7 @@
 <script src="js/config.js?v=55"></script>
 <script src="js/auth.js?v=6"></script>
 <script src="js/pages.js?v=43"></script>
-<script src="js/nav.js?v=7"></script>
+<script src="js/nav.js?v=8"></script>
 <script src="js/detail.js?v=7"></script>
 <script src="js/telegram.js?v=6"></script>
 <script src="js/rooms.js?v=13"></script>
