@@ -507,8 +507,8 @@ async function _sdMarket(body, code, name) {
       responsive:true, maintainAspectRatio:false, animation:false,
       plugins:{ legend:{display:false}, tooltip:{callbacks:{label:ctx=>fmt(ctx.raw)}} },
       scales:{
-        x:{ grid:{color:'rgba(255,255,255,.03)'}, ticks:{color:'rgba(255,255,255,.25)',maxTicksLimit:tickLimit,font:{size:9}} },
-        y:{ grid:{color:'rgba(255,255,255,.03)'}, ticks:{color:'rgba(255,255,255,.25)',font:{size:9},callback:v=>fmt(v)} },
+        x:{ grid:{color:chartTheme().grid}, ticks:{color:'rgba(255,255,255,.25)',maxTicksLimit:tickLimit,font:{size:9}} },
+        y:{ grid:{color:chartTheme().grid}, ticks:{color:'rgba(255,255,255,.25)',font:{size:9},callback:v=>fmt(v)} },
       },
     });
     const _makeChart = (id, type, data, color, fill, fmt) => {
@@ -887,13 +887,13 @@ async function _renderFinancialTab(body, code, name) {
               responsive: true, maintainAspectRatio: false,
               plugins: {
                 legend: { display: false },
-                tooltip: { backgroundColor: '#181733', titleColor: '#f0f2f8', bodyColor: '#a8adc4' },
+                tooltip: { backgroundColor: chartTheme().tooltipBg, titleColor: chartTheme().title, bodyColor: chartTheme().body },
               },
               scales: {
-                x: { ticks: { color: '#8b90a7', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
-                y: { ticks: { color: '#8b90a7', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                x: { ticks: { color: chartTheme().tick, font: { size: 9 } }, grid: { color: chartTheme().grid } },
+                y: { ticks: { color: chartTheme().tick, font: { size: 9 } }, grid: { color: chartTheme().grid } },
                 y2: {
-                  ticks: { color: '#a8adc4', font: { size: 9 }, callback: v => v + '%' },
+                  ticks: { color: chartTheme().tick, font: { size: 9 }, callback: v => v + '%' },
                   grid: { drawOnChartArea: false }, position: 'right',
                 },
               },
@@ -999,15 +999,15 @@ async function _renderFinancialTab(body, code, name) {
           responsive: true, maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: { labels: { color: '#a8adc4', font: { size: 11 }, boxWidth: 12 } },
-            tooltip: { backgroundColor: '#181733', titleColor: '#f0f2f8', bodyColor: '#a8adc4' },
+            legend: { labels: { color: chartTheme().tick, font: { size: 11 }, boxWidth: 12 } },
+            tooltip: { backgroundColor: chartTheme().tooltipBg, titleColor: chartTheme().title, bodyColor: chartTheme().body },
           },
           scales: {
-            x: { ticks: { color: '#8b90a7', font: { size: 10 }, maxRotation: 45 }, grid: { color: 'rgba(255,255,255,0.05)' } },
-            y: { ticks: { color: '#8b90a7', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' }, position: 'left' },
+            x: { ticks: { color: chartTheme().tick, font: { size: 10 }, maxRotation: 45 }, grid: { color: chartTheme().grid } },
+            y: { ticks: { color: chartTheme().tick, font: { size: 10 } }, grid: { color: chartTheme().grid }, position: 'left' },
             ...(hasY2 ? {
               y2: {
-                ticks: { color: '#a8adc4', font: { size: 10 }, callback: v => v + '%' },
+                ticks: { color: chartTheme().tick, font: { size: 10 }, callback: v => v + '%' },
                 grid: { drawOnChartArea: false },
                 position: 'right',
               }

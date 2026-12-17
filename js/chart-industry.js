@@ -149,7 +149,7 @@ async function loadIndTrendChart() {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#181733', titleColor: '#f0f2f8', bodyColor: '#a8adc4',
+          backgroundColor: chartTheme().tooltipBg, titleColor: chartTheme().title, bodyColor: chartTheme().body,
           callbacks: {
             // 툴팁도 수익률 순 정렬
             beforeBody: (items) => { items.sort((a,b) => b.parsed.y - a.parsed.y); return []; },
@@ -164,10 +164,10 @@ async function loadIndTrendChart() {
       },
       // onHover는 사용하지 않음 — mousemove로 직접 처리
       scales: {
-        x: { ticks: { color: '#8b90a7', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,.05)' } },
+        x: { ticks: { color: chartTheme().tick, font: { size: 10 } }, grid: { color: chartTheme().grid } },
         y: {
-          ticks: { color: '#8b90a7', font: { size: 11 }, callback: v => v.toFixed(0) },
-          grid: { color: 'rgba(255,255,255,.05)' }
+          ticks: { color: chartTheme().tick, font: { size: 11 }, callback: v => v.toFixed(0) },
+          grid: { color: chartTheme().grid }
         }
       }
     }

@@ -741,10 +741,10 @@ function renderCmpPriceCompare() {
       responsive: true, maintainAspectRatio: true,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { position: 'top', labels: { color: '#8b90a7', font: { size: 12 }, padding: 14, usePointStyle: true,
+        legend: { position: 'top', labels: { color: chartTheme().tick, font: { size: 12 }, padding: 14, usePointStyle: true,
           filter: it => it.text !== '기준 100' } },
         tooltip: {
-          backgroundColor: '#181733', borderColor: 'rgba(255,255,255,.1)', borderWidth: 1, titleColor: '#e8eaf0', bodyColor: '#c9cdd9',
+          backgroundColor: chartTheme().tooltipBg, borderColor: 'rgba(255,255,255,.1)', borderWidth: 1, titleColor: chartTheme().title, bodyColor: chartTheme().body,
           filter: it => it.dataset.label !== '기준 100',
           callbacks: {
             title: items => dates[items[0]?.dataIndex] || '',
@@ -753,8 +753,8 @@ function renderCmpPriceCompare() {
         },
       },
       scales: {
-        x: { ticks: { color: '#8b90a7', maxTicksLimit: 8, font: { size: 11 } }, grid: { color: 'rgba(255,255,255,.04)' } },
-        y: { ticks: { color: '#8b90a7', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,.05)' } },
+        x: { ticks: { color: chartTheme().tick, maxTicksLimit: 8, font: { size: 11 } }, grid: { color: chartTheme().grid } },
+        y: { ticks: { color: chartTheme().tick, font: { size: 11 } }, grid: { color: chartTheme().grid } },
       },
     },
   });
@@ -1157,14 +1157,14 @@ function drawCmpChart(canvas, datasets, labels, metaDef) {
       plugins: {
         legend: {
           position: 'top',
-          labels: { color: '#8b90a7', font: { size: 12 }, padding: 16, usePointStyle: true },
+          labels: { color: chartTheme().tick, font: { size: 12 }, padding: 16, usePointStyle: true },
         },
         tooltip: {
-          backgroundColor: '#181733',
+          backgroundColor: chartTheme().tooltipBg,
           borderColor: 'rgba(255,255,255,.1)',
           borderWidth: 1,
-          titleColor: '#e8eaf0',
-          bodyColor: '#8b90a7',
+          titleColor: chartTheme().title,
+          bodyColor: chartTheme().body,
           callbacks: {
             label: ctx => {
               const v = ctx.parsed.y;
@@ -1177,14 +1177,14 @@ function drawCmpChart(canvas, datasets, labels, metaDef) {
       },
       scales: {
         x: {
-          ticks: { color: '#8b90a7', font: { size: 11 } },
-          grid: { color: 'rgba(255,255,255,.04)' },
+          ticks: { color: chartTheme().tick, font: { size: 11 } },
+          grid: { color: chartTheme().grid },
           // bar 차트는 grouped
           ...(isBar && datasets.length > 1 ? {} : {}),
         },
         y: {
           ticks: {
-            color: '#8b90a7', font: { size: 11 },
+            color: chartTheme().tick, font: { size: 11 },
             callback: v => {
               if (CMP.normalize && !isBar) return v.toFixed(0) + '%';
               if (Math.abs(v) >= 10000) return metaDef.unit === '억'   // 1만억 → 1조
@@ -1193,7 +1193,7 @@ function drawCmpChart(canvas, datasets, labels, metaDef) {
               return v.toLocaleString() + metaDef.unit;
             },
           },
-          grid: { color: 'rgba(255,255,255,.06)' },
+          grid: { color: chartTheme().grid },
           // 음수 표현을 위해 0 기준선 강조
           ...(isBar ? {
             grid: {
@@ -1347,24 +1347,24 @@ function drawCmpRadar(stockDataMap) {
       plugins: {
         legend: {
           position: 'top',
-          labels: { color: '#8b90a7', font: { size: 12 }, padding: 12, usePointStyle: true },
+          labels: { color: chartTheme().tick, font: { size: 12 }, padding: 12, usePointStyle: true },
           onClick: (e, item) => {
             const code = CMP.selectedCodes[item.datasetIndex]?.code;
             if (code) highlightCmpRadar(code);
           },
         },
         tooltip: {
-          backgroundColor: '#181733', titleColor: '#e8eaf0', bodyColor: '#8b90a7',
+          backgroundColor: chartTheme().tooltipBg, titleColor: chartTheme().title, bodyColor: chartTheme().body,
           callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}점 (100점 만점)` },
         },
       },
       scales: {
         r: {
           min: 0, max: 100,
-          ticks: { color: '#8b90a7', font: { size: 10 }, stepSize: 25, backdropColor: 'transparent' },
+          ticks: { color: chartTheme().tick, font: { size: 10 }, stepSize: 25, backdropColor: 'transparent' },
           grid: { color: 'rgba(255,255,255,.08)' },
           angleLines: { color: 'rgba(255,255,255,.08)' },
-          pointLabels: { color: '#8b90a7', font: { size: 12 } },
+          pointLabels: { color: chartTheme().tick, font: { size: 12 } },
         },
       },
     },

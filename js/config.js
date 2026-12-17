@@ -210,9 +210,13 @@ function chartTheme() {
   const s = getComputedStyle(document.documentElement);
   const v = (name, fallback) => (s.getPropertyValue(name) || '').trim() || fallback;
   return {
-    tick:      v('--text2', '#b3b8cd'),
+    tick:      v('--text2', '#b3b8cd'),   // 눈금·범례 글자
     grid:      'rgba(255,255,255,.06)',
     tooltipBg: v('--bg2', '#181733'),
+    title:     v('--text', '#f0f2f8'),    // 툴팁 제목
+    body:      v('--text1', '#cfd4e4'),   // 툴팁 본문
+    up:        v('--up', '#f5365c'),
+    down:      v('--down', '#4a9eff'),
   };
 }
 

@@ -181,7 +181,7 @@ async function loadUskrChart() {
           display: true,
           position: 'top',
           labels: {
-            color: '#a8adc4',
+            color: chartTheme().tick,
             font: { size: 12 },
             padding: 16,
             usePointStyle: true,
@@ -195,7 +195,7 @@ async function loadUskrChart() {
                 const retStr = ret != null
                   ? ` ${ret >= 0 ? '+' : ''}${ret.toFixed(1)}%`
                   : '';
-                const retColor = ret == null ? '#a8adc4' : ret >= 0 ? '#ff6b6b' : '#4a9eff';
+                const retColor = ret == null ? chartTheme().tick : ret >= 0 ? chartTheme().up : chartTheme().down;
                 const isUS = ds.label.startsWith('🇺🇸');
                 return {
                   text: ds.label + retStr,
@@ -204,7 +204,7 @@ async function loadUskrChart() {
                   lineWidth: isUS ? 1.5 : 3,
                   lineDash: isUS ? [6, 3] : [],
                   pointStyle: 'line',
-                  fontColor: ret == null ? '#a8adc4' : retColor,
+                  fontColor: ret == null ? chartTheme().tick : retColor,
                   hidden: false,
                   datasetIndex: i,
                 };
@@ -213,10 +213,10 @@ async function loadUskrChart() {
           }
         },
         tooltip: {
-          backgroundColor: '#181733',
-          titleColor: '#f0f2f8',
+          backgroundColor: chartTheme().tooltipBg,
+          titleColor: chartTheme().title,
           titleFont: { size: 12, weight: '600' },
-          bodyColor: '#a8adc4',
+          bodyColor: chartTheme().body,
           bodyFont: { size: 12 },
           padding: 12,
           borderColor: 'rgba(255,255,255,.1)',
@@ -247,13 +247,13 @@ async function loadUskrChart() {
         }
       },
       scales: {
-        x: { ticks: { color:'#8b90a7', font:{size:10} }, grid:{color:'rgba(255,255,255,.05)'} },
+        x: { ticks: { color:chartTheme().tick, font:{size:10} }, grid:{color:chartTheme().grid} },
         y: {
-          ticks: { color:'#8b90a7', font:{size:11}, callback: v => {
+          ticks: { color:chartTheme().tick, font:{size:11}, callback: v => {
             const ret = v - 100;
             return (ret >= 0 ? '+' : '') + ret.toFixed(0) + '%';
           }},
-          grid: { color:'rgba(255,255,255,.05)' }
+          grid: { color:chartTheme().grid }
         }
       }
     }

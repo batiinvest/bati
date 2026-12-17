@@ -449,17 +449,17 @@ function _rpPeerDrawChart() {
       responsive: true, maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { position: 'top', labels: { color: '#8b90a7', font: { size: 12 }, usePointStyle: true, boxWidth: 8 } },
+        legend: { position: 'top', labels: { color: chartTheme().tick, font: { size: 12 }, usePointStyle: true, boxWidth: 8 } },
         tooltip: {
-          backgroundColor: '#181733', borderColor: 'rgba(255,255,255,.1)', borderWidth: 1,
-          titleColor: '#e8eaf0', bodyColor: '#8b90a7',
+          backgroundColor: chartTheme().tooltipBg, borderColor: 'rgba(255,255,255,.1)', borderWidth: 1,
+          titleColor: chartTheme().title, bodyColor: chartTheme().body,
           callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y == null ? '—' : ctx.parsed.y.toLocaleString('ko-KR')}${m.unit}` },
         },
       },
       scales: {
-        x: { ticks: { color: '#8b90a7', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,.04)' } },
-        y: { ticks: { color: '#8b90a7', font: { size: 11 }, callback: v => v.toLocaleString('ko-KR') + m.unit },
-             grid: { color: 'rgba(255,255,255,.06)' } },
+        x: { ticks: { color: chartTheme().tick, font: { size: 11 } }, grid: { color: chartTheme().grid } },
+        y: { ticks: { color: chartTheme().tick, font: { size: 11 }, callback: v => v.toLocaleString('ko-KR') + m.unit },
+             grid: { color: chartTheme().grid } },
       },
     },
   });

@@ -1003,8 +1003,8 @@ function _rpfDrawDonuts() {
         responsive: true, maintainAspectRatio: false, cutout: '60%',
         plugins: {
           title: { display: true, text: title, color: '#e8ecf1', font: { size: 12 } },
-          legend: { position: 'bottom', labels: { color: '#a8adc4', font: { size: 10 }, boxWidth: 10, padding: 6 } },
-          tooltip: { backgroundColor: '#181733', callbacks: { label: c => `${c.label}: ${c.parsed.toLocaleString()}억 (${(c.parsed / sum * 100).toFixed(1)}%)` } },
+          legend: { position: 'bottom', labels: { color: chartTheme().tick, font: { size: 10 }, boxWidth: 10, padding: 6 } },
+          tooltip: { backgroundColor: chartTheme().tooltipBg, callbacks: { label: c => `${c.label}: ${c.parsed.toLocaleString()}억 (${(c.parsed / sum * 100).toFixed(1)}%)` } },
         },
       },
     }));
@@ -1092,13 +1092,13 @@ function _rpfDrawChart() {
       responsive: true, maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { labels: { color: '#a8adc4', font: { size: 11 }, boxWidth: 12 } },
-        tooltip: { backgroundColor: '#181733', titleColor: '#f0f2f8', bodyColor: '#a8adc4' },
+        legend: { labels: { color: chartTheme().tick, font: { size: 11 }, boxWidth: 12 } },
+        tooltip: { backgroundColor: chartTheme().tooltipBg, titleColor: chartTheme().title, bodyColor: chartTheme().body },
       },
       scales: {
-        x: { ticks: { color: '#8b90a7', font: { size: 10 }, maxRotation: 45 }, grid: { color: 'rgba(255,255,255,0.05)' } },
-        y: { ticks: { color: '#8b90a7', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' }, position: 'left' },
-        ...(hasY2 ? { y2: { ticks: { color: '#a8adc4', font: { size: 10 }, callback: v => v + '%' }, grid: { drawOnChartArea: false }, position: 'right' } } : {}),
+        x: { ticks: { color: chartTheme().tick, font: { size: 10 }, maxRotation: 45 }, grid: { color: chartTheme().grid } },
+        y: { ticks: { color: chartTheme().tick, font: { size: 10 } }, grid: { color: chartTheme().grid }, position: 'left' },
+        ...(hasY2 ? { y2: { ticks: { color: chartTheme().tick, font: { size: 10 }, callback: v => v + '%' }, grid: { drawOnChartArea: false }, position: 'right' } } : {}),
       },
     },
   });
