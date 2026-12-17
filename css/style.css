@@ -1388,7 +1388,7 @@ textarea.nt-textarea-sm { min-height:240px; }
 .ah-sort:hover, .ah-sort.on { color:var(--text); }
 .ah-tag { display:inline-block; padding:1px 8px; border-radius:100px; background:var(--bg3); font-size:calc(11px*var(--m-label)); font-weight:600; color:var(--text1); white-space:nowrap; }
 .ah-tag.ah-up { background:var(--up); color:#fff; }
-.ah-tag.ah-down { background:var(--down); color:#fff; }
+.ah-tag.ah-down { background:var(--down); color:var(--bg); }   /* 흰 글자는 2.8:1 → 남색 6.9:1 (12-17) */
 .ah-tag.ah-dnsoft { background:color-mix(in srgb, var(--down) 24%, transparent); color:var(--down); }
 .ah-tag.ah-soft { background:color-mix(in srgb, var(--warn) 22%, transparent); color:var(--warn); }
 .ah-tag.ah-warn { background:var(--warn); color:#1a1300; }
