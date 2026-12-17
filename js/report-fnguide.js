@@ -191,14 +191,14 @@ function _rpPriceVolChart(prices) {
   const line = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
   const fill = `M0,${PH} L${line.split(' ').join(' L')} L${W},${PH} Z`;
   const lastP = vals[n - 1];
-  const lineColor = lastP >= vals[0] ? '#f87171' : '#60a5fa';
+  const lineColor = lastP >= vals[0] ? 'var(--up)' : 'var(--down)';
 
   // 거래량 바
   const maxV = Math.max(...pts.map(r => r.volume || 0), 1);
   const barW = Math.max(0.8, W / n - 0.4);
   const volBars = pts.map((r, i) => {
     const h = Math.max(0.5, (r.volume || 0) / maxV * VH);
-    const c = (r.price_change_rate ?? 0) >= 0 ? '#f87171' : '#60a5fa';
+    const c = (r.price_change_rate ?? 0) >= 0 ? 'var(--up)' : 'var(--down)';
     return `<rect x="${(X(i) - barW / 2).toFixed(1)}" y="${(PH + GAP + VH - h).toFixed(1)}"
       width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="${c}" opacity=".4"/>`;
   }).join('');
@@ -226,7 +226,7 @@ function _rpPriceVolChart(prices) {
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
       <span style="font-size:calc(11px*var(--m-label));font-weight:700;color:var(--text2)">주가 / 거래량 (최근 ${n}거래일)</span>
       ${periodRet != null ? `<span style="font-size:calc(11px*var(--m-label));font-weight:700;
-        color:${periodRet >= 0 ? '#f87171' : '#60a5fa'}">저점 대비 ${periodRet >= 0 ? '+' : ''}${periodRet.toFixed(1)}%</span>` : ''}
+        color:${periodRet >= 0 ? 'var(--up)' : 'var(--down)'}">저점 대비 ${periodRet >= 0 ? '+' : ''}${periodRet.toFixed(1)}%</span>` : ''}
     </div>
     <div style="position:relative">
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:190px;display:block">
@@ -241,25 +241,25 @@ function _rpPriceVolChart(prices) {
           stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
         <line x1="0" y1="${PH + GAP / 2}" x2="${W}" y2="${PH + GAP / 2}" stroke="var(--border)" stroke-width="0.6"/>
         ${volBars}
-        <circle cx="${X(minIdx).toFixed(1)}" cy="${Y(minP).toFixed(1)}" r="3.5" fill="#60a5fa" vector-effect="non-scaling-stroke"/>
-        <circle cx="${X(maxIdx).toFixed(1)}" cy="${Y(maxP).toFixed(1)}" r="3.5" fill="#f87171" vector-effect="non-scaling-stroke"/>
+        <circle cx="${X(minIdx).toFixed(1)}" cy="${Y(minP).toFixed(1)}" r="3.5" fill="var(--down)" vector-effect="non-scaling-stroke"/>
+        <circle cx="${X(maxIdx).toFixed(1)}" cy="${Y(maxP).toFixed(1)}" r="3.5" fill="var(--up)" vector-effect="non-scaling-stroke"/>
         <circle cx="${X(n - 1).toFixed(1)}" cy="${Y(lastP).toFixed(1)}" r="4" fill="white"
           stroke="${lineColor}" stroke-width="2" vector-effect="non-scaling-stroke"/>
       </svg>
       <div style="position:absolute;top:0;${lblPos(pctX(maxIdx))};pointer-events:none;white-space:nowrap">
-        <div style="font-size:calc(11px*var(--m-label));color:#f87171;font-weight:700;background:var(--bg2);
+        <div style="font-size:calc(11px*var(--m-label));color:var(--up);font-weight:700;background:var(--bg2);
           padding:1px 5px;border-radius:3px;border:1px solid #f8717150;line-height:1.4">
           ▲ ${fmtNum(maxP)} <span style="font-weight:400">${maxDate}</span></div>
       </div>
       <div style="position:absolute;top:calc(${pctY(minP).toFixed(1)}% + 6px);${lblPos(pctX(minIdx))};pointer-events:none;white-space:nowrap">
-        <div style="font-size:calc(11px*var(--m-label));color:#60a5fa;font-weight:700;background:var(--bg2);
+        <div style="font-size:calc(11px*var(--m-label));color:var(--down);font-weight:700;background:var(--bg2);
           padding:1px 5px;border-radius:3px;border:1px solid #60a5fa50;line-height:1.4">
           ▼ ${fmtNum(minP)} <span style="font-weight:400">${minDate}</span></div>
       </div>
       ${showCur ? `
       <div style="position:absolute;right:2px;top:calc(${pctY(lastP).toFixed(1)}% - 22px);pointer-events:none">
         <div style="font-size:calc(11px*var(--m-label));color:${lineColor};font-weight:700;background:var(--bg2);
-          padding:1px 5px;border-radius:3px;border:1px solid ${lineColor}50;white-space:nowrap">${fmtNum(lastP)}</div>
+          padding:1px 5px;border-radius:3px;border:1px solid ${tint(lineColor, 31)};white-space:nowrap">${fmtNum(lastP)}</div>
       </div>` : ''}
     </div>
     <div style="position:relative;height:15px;margin-top:2px">
@@ -274,7 +274,7 @@ function _rpPriceVolChart(prices) {
 // 계산은 report-tabs.js _rpConsensusSummary(최근 3개월 안 증권사별 마지막 의견) — 최근리포트 탭·DART 분석과 같은 숫자
 function _rpConsensusCard(analysts, currentPrice) {
   const esc   = escapeHtml;
-  const colMap = { BUY: '#22c55e', HOLD: '#f59e0b', SELL: '#ef4444' };
+  const colMap = { BUY: 'var(--buy)', HOLD: 'var(--warn)', SELL: 'var(--sell)' };
   const opOf = a => _rpOpIsBuy(a) ? 'BUY' : _rpOpIsSell(a) ? 'SELL' : 'HOLD';
 
   const c = _rpConsensusSummary(analysts, currentPrice);
@@ -910,13 +910,13 @@ function _rpfIsSummary(periods) {
 
   // 흑자/적자·전환 배지
   let status = null;
-  if (op != null && op < 0) status = (prevOp != null && prevOp >= 0) ? { t: '영업 적자전환', c: '#ef4444' } : { t: '영업 적자', c: '#f5a623' };
-  else if (op != null) status = (prevOp != null && prevOp < 0) ? { t: '영업 흑자전환', c: '#4ade80' } : { t: '영업 흑자', c: '#4ade80' };
+  if (op != null && op < 0) status = (prevOp != null && prevOp >= 0) ? { t: '영업 적자전환', c: 'var(--danger)' } : { t: '영업 적자', c: 'var(--warn)' };
+  else if (op != null) status = (prevOp != null && prevOp < 0) ? { t: '영업 흑자전환', c: 'var(--green)' } : { t: '영업 흑자', c: 'var(--green)' };
   // 마진 추세
   let mtrend = null;
-  if (opm != null && prevOpm != null) { const d = opm - prevOpm; if (Math.abs(d) >= 0.5) mtrend = { t: (d > 0 ? '마진 개선 +' : '마진 악화 ') + d.toFixed(1) + 'p', c: d > 0 ? '#4ade80' : '#f5a623' }; }
+  if (opm != null && prevOpm != null) { const d = opm - prevOpm; if (Math.abs(d) >= 0.5) mtrend = { t: (d > 0 ? '마진 개선 +' : '마진 악화 ') + d.toFixed(1) + 'p', c: d > 0 ? 'var(--green)' : 'var(--warn)' }; }
   // 판관비 경고 (판관비율 > GPM → 매출총이익으로 판관비 못 덮음)
-  const costWarn = (gpm != null && sgar != null && sgar > gpm) ? { t: '판관비 부담 (영업적자 압력)', c: '#ef4444' } : null;
+  const costWarn = (gpm != null && sgar != null && sgar > gpm) ? { t: '판관비 부담 (영업적자 압력)', c: 'var(--danger)' } : null;
   // 영업레버리지 (매출 증감 대비 영업이익 증감 배수) — 흑자→흑자 구간에서만(부호전환 제외)
   let lev = null;
   if (prev && prev.revenue && prevOp > 0 && op > 0 && revYoY != null && Math.abs(revYoY) >= 3) {
@@ -925,11 +925,11 @@ function _rpfIsSummary(periods) {
     if (isFinite(m) && Math.abs(m) < 30) lev = m;
   }
 
-  const scg = v => v == null ? 'var(--text3)' : v >= 0 ? '#f87171' : '#60a5fa';  // 성장률: 한국식 +빨강
-  const scm = v => v == null ? 'var(--text3)' : v >= 0 ? 'var(--text1)' : '#60a5fa';
+  const scg = v => v == null ? 'var(--text3)' : v >= 0 ? 'var(--up)' : 'var(--down)';  // 성장률: 한국식 +빨강
+  const scm = v => v == null ? 'var(--text3)' : v >= 0 ? 'var(--text1)' : 'var(--down)';
   const chip = (k, v, col) => `<span style="display:inline-flex;align-items:baseline;gap:4px">
     <span style="color:var(--text3);font-size:calc(11px*var(--m-label))">${k}</span><b style="color:${col || 'var(--text1)'};font-size:calc(12px*var(--m-sub))">${v}</b></span>`;
-  const badge = b => b ? `<span style="font-size:calc(10px*var(--m-label));padding:2px 9px;border-radius:100px;background:${b.c}20;color:${b.c};font-weight:700">${b.t}</span>` : '';
+  const badge = b => b ? `<span style="font-size:calc(10px*var(--m-label));padding:2px 9px;border-radius:100px;background:${tint(b.c, 13)};color:${b.c};font-weight:700">${b.t}</span>` : '';
 
   return `<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:9px 12px;margin-bottom:10px;
     background:var(--bg3);border-radius:var(--radius-sm)">
@@ -937,7 +937,7 @@ function _rpfIsSummary(periods) {
     ${chip('매출 YoY', revYoY != null ? (revYoY >= 0 ? '+' : '') + revYoY.toFixed(0) + '%' : '—', scg(revYoY))}
     ${chip('영업이익률', opm != null ? opm.toFixed(1) + '%' : '—', scm(opm))}
     ${chip('순이익률', npm != null ? npm.toFixed(1) + '%' : '—', scm(npm))}
-    ${lev != null ? chip('영업레버리지', lev.toFixed(1) + 'x', lev >= 0 ? '#f87171' : '#60a5fa') : ''}
+    ${lev != null ? chip('영업레버리지', lev.toFixed(1) + 'x', lev >= 0 ? 'var(--up)' : 'var(--down)') : ''}
     ${badge(status)}${badge(mtrend)}${badge(costWarn)}
   </div>`;
 }
@@ -946,20 +946,20 @@ function _rpfIsSummary(periods) {
 function _rpfCfSummary(periods) {
   const r = periods[periods.length - 1]; if (!r) return '';
   const eok = v => v == null ? '—' : (v < 0 ? '-' : '') + Math.abs(Math.round(v / 1e8)).toLocaleString() + '억';
-  const sc = v => v == null ? 'var(--text3)' : v >= 0 ? '#4ade80' : '#f87171';
+  const sc = v => v == null ? 'var(--text3)' : v >= 0 ? 'var(--green)' : 'var(--danger)';
   const op = r.operating_cashflow, inv = r.investing_cashflow, fin = r.financing_cashflow, ni = r.net_income;
   const net = [op, inv, fin].every(v => v != null) ? op + inv + fin : null;
   const label = String(r.bsns_year) + (RPF.view === 'annual' ? '년' : ' ' + r.quarter);
   let pat;
   if (op == null) pat = null;
-  else if (op < 0) pat = { t: '영업 현금유출 (주의)', c: '#ef4444' };
-  else if (inv < 0 && fin < 0) pat = { t: '우량 성숙형 (창출·투자·환원)', c: '#4ade80' };
+  else if (op < 0) pat = { t: '영업 현금유출 (주의)', c: 'var(--danger)' };
+  else if (inv < 0 && fin < 0) pat = { t: '우량 성숙형 (창출·투자·환원)', c: 'var(--green)' };
   else if (inv < 0 && fin >= 0) pat = { t: '성장 투자형 (외부조달 투자)', c: '#f5a623' };
   else if (inv >= 0) pat = { t: '자산 매각·회수형', c: '#22d3ee' };
   else pat = { t: '일반', c: 'var(--text2)' };
   let qual = null;
   if (op != null && ni != null) {
-    if (op > 0 && op >= ni) qual = { t: '현금창출 양호', c: '#4ade80' };
+    if (op > 0 && op >= ni) qual = { t: '현금창출 양호', c: 'var(--green)' };
     else if (op < ni) qual = { t: '이익 대비 현금 부진', c: '#f5a623' };
     else qual = { t: '보통', c: 'var(--text2)' };
   }
@@ -968,7 +968,7 @@ function _rpfCfSummary(periods) {
   const items = [['영업', op], ['투자', inv], ['재무', fin]];
   const maxAbs = Math.max(...items.map(([, v]) => Math.abs(v || 0)), 1);
   const bars = items.map(([lb, v]) => {
-    const w = Math.round(Math.abs(v || 0) / maxAbs * 100), col = v >= 0 ? '#4ade80' : '#fb923c';
+    const w = Math.round(Math.abs(v || 0) / maxAbs * 100), col = v >= 0 ? 'var(--green)' : 'var(--warn)';
     return `<div style="display:flex;align-items:center;gap:8px;font-size:calc(11px*var(--m-label))">
       <span style="width:40px;color:var(--text2)">${lb}CF</span>
       <div style="flex:1;height:8px;background:var(--bg2);border-radius:4px;overflow:hidden"><div style="width:${w}%;height:100%;background:${col};border-radius:4px"></div></div>
@@ -979,8 +979,8 @@ function _rpfCfSummary(periods) {
     <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
       <span style="font-size:calc(11px*var(--m-label));font-weight:700;color:var(--text2)">현금흐름 <span style="color:var(--text3);font-weight:400">(${label})</span></span>
       ${chip('순현금증감', eok(net), sc(net))}
-      ${pat ? `<span style="font-size:calc(10px*var(--m-label));padding:2px 9px;border-radius:100px;background:${pat.c}20;color:${pat.c};font-weight:700">${pat.t}</span>` : ''}
-      ${qual ? `<span style="font-size:calc(10px*var(--m-label));padding:2px 9px;border-radius:100px;background:${qual.c}20;color:${qual.c};font-weight:700">${qual.t}</span>` : ''}
+      ${pat ? `<span style="font-size:calc(10px*var(--m-label));padding:2px 9px;border-radius:100px;background:${tint(pat.c, 13)};color:${pat.c};font-weight:700">${pat.t}</span>` : ''}
+      ${qual ? `<span style="font-size:calc(10px*var(--m-label));padding:2px 9px;border-radius:100px;background:${tint(qual.c, 13)};color:${qual.c};font-weight:700">${qual.t}</span>` : ''}
     </div>
     <div style="display:flex;flex-direction:column;gap:5px;max-width:440px">${bars}</div>
   </div>`;
@@ -1327,11 +1327,11 @@ function rpiRender() {
   } else if (RPI.cat === 'stability') {
     // 자본잠식 상태 — 예전 재무분석 재무상태 뷰 스트립에 있던 것(최신 기간 기말)
     const L = periods[periods.length - 1], eq = L.total_equity, cap = L.capital_stock, re = L.retained_earnings;
-    const imp = eq == null ? null : eq < 0 ? { t: '완전자본잠식', c: '#ef4444' }
-      : cap != null && eq < cap ? { t: '부분자본잠식', c: '#f5a623' } : { t: '자본잠식 없음', c: '#4ade80' };
+    const imp = eq == null ? null : eq < 0 ? { t: '완전자본잠식', c: 'var(--danger)' }
+      : cap != null && eq < cap ? { t: '부분자본잠식', c: 'var(--warn)' } : { t: '자본잠식 없음', c: 'var(--green)' };
     charts = `<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:calc(12px*var(--m-sub))">
         <span style="color:var(--text2)">${labels[labels.length - 1]} 기말</span>
-        ${imp ? `<span style="padding:2px 9px;border-radius:100px;background:${imp.c}20;color:${imp.c};font-weight:700">${imp.t}</span>` : ''}
+        ${imp ? `<span style="padding:2px 9px;border-radius:100px;background:${tint(imp.c, 13)};color:${imp.c};font-weight:700">${imp.t}</span>` : ''}
         ${re != null ? `<span style="color:var(--text2)">이익잉여금 <b style="color:${re > 0 ? 'var(--text1)' : '#f5a623'}">${Math.round(re / 1e8).toLocaleString('ko-KR')}억</b></span>` : ''}
       </div>`
       + _rpfChart('안정성지표', labels, [],

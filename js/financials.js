@@ -278,8 +278,8 @@ const _finFlowQ   = r => FIN_FLOW_Q[_finFlowKey(r)] || null;
 // 주도업종 열 — 종목의 WICS 중분류가 주도 업종 보드에서 어디인지(시황 주도 업종 카드와 같은 태그)
 const _FIN_LEAD_TOP = 10;   // collect_leading LEAD_MOM_TOP·LEAD_BUY_TOP과 같게 — 바꾸면 셋 다(sector-lead.js)
 const FIN_LEAD_TAG = {
-  lead: { label: '주도',   prio: 3, color: '#f59e0b', bg: 'rgba(245,158,11,.16)' },
-  mom:  { label: '모멘텀', prio: 2, color: 'var(--tg)', bg: 'rgba(237,187,0,.12)' },
+  lead: { label: '주도',   prio: 3, color: 'var(--lead)', bg: 'color-mix(in srgb, var(--lead) 16%, transparent)' },
+  mom:  { label: '모멘텀', prio: 2, color: 'var(--mom)', bg: 'color-mix(in srgb, var(--mom) 14%, transparent)' },
   buy:  { label: '매수',   prio: 1, color: '#2dce89', bg: 'rgba(45,206,137,.13)' },
   none: { label: '—',      prio: 0, color: 'var(--text3)', bg: 'transparent' },
 };
@@ -1672,9 +1672,9 @@ function _riskTags(r) {
 
 function _riskCell(r) {
   const b = (t) => {
-    const c = _RISK_COLOR[t] || 'var(--yellow)';
+    const c = _RISK_COLOR[t] || 'var(--warn)';
     return `<span style="font-size:calc(10px*var(--m-label));padding:1px 4px;border-radius:3px;`
-      + `background:${c}22;color:${c};font-weight:600;white-space:nowrap">${escapeHtml(t)}</span>`;
+      + `background:${tint(c, 13)};color:${c};font-weight:600;white-space:nowrap">${escapeHtml(t)}</span>`;
   };
   const tags = _riskTags(r).map(b);
   return tags.length
@@ -1721,7 +1721,7 @@ function _finTaerinCell(r) {
             + (t.b ? 'B = RS 70↑ ∧ (거래대금 ∨ 기관·외국인 순매수 상위150) ∧ 수급 빈. ' : '')
             + why;
   const badge = txt => `<span style="display:inline-block;padding:0 5px;border-radius:3px;margin-right:3px;`
-    + `font-weight:800;background:rgba(245,158,11,.18);color:#f59e0b">${txt}</span>`;
+    + `font-weight:800;background:color-mix(in srgb, var(--lead) 18%, transparent);color:var(--lead)">${txt}</span>`;
   return `<td style="font-size:calc(11px*var(--m-label));white-space:nowrap" title="${escAttr(tip)}">`
     + (t.label ? badge(t.label) + `<span style="color:var(--text2)">${escapeHtml(flags.join('·'))}</span>`
                : `<span style="color:var(--text3)">—</span>`)
@@ -1756,7 +1756,7 @@ function _finRenderLeadBoard() {
       <td style="${td}">${x.flow_pos_days ?? '—'}/${x.flow_days ?? '—'}</td>
       <td style="${td}">${x.newhigh_5d ?? 0}</td>
       <td style="${td};color:var(--text2)">${x.n_stocks ?? '—'}</td>
-      <td style="${td};color:#f59e0b;font-weight:700">${x.leading ? '★' : ''}</td></tr>`).join('');
+      <td style="${td};color:var(--lead);font-weight:700">${x.leading ? '★' : ''}</td></tr>`).join('');
   box.innerHTML = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
       <span style="font-size:calc(12px*var(--m-sub));font-weight:700;color:var(--text1)">주도 업종</span>
       <span style="font-size:calc(11px*var(--m-label));color:var(--text3)" title="6개월 수익률 ÷ 하방 표준편차 상위 10 ∩ 사모·투신·연금·외국인 매수 상위 10 (WICS 중분류 ${secs[0].n_sectors}개, FnGuide 지수)">태린이아빠 ① · ${escapeHtml(FIN.flowInfo.date)}</span>

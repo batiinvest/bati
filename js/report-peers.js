@@ -349,7 +349,7 @@ function _rpPeerPosition(box, note) {
       <td style="${td};text-align:right;font-weight:700;color:var(--text1)">${ok ? fmt(m, v) : '<span style="color:var(--text3)">적자</span>'}</td>
       <td style="${td};text-align:right;color:var(--text2)">${med != null ? fmt(m, med) : '—'}</td>
       <td style="${td};text-align:right"><span style="font-weight:700;color:${dcol}">${diff}</span>${dlab
-        ? `<div><span style="font-size:calc(10px*var(--m-label));padding:1px 6px;border-radius:100px;background:${dcol}20;color:${dcol}">${dlab}</span></div>` : ''}</td>
+        ? `<div><span style="font-size:calc(10px*var(--m-label));padding:1px 6px;border-radius:100px;background:${tint(dcol, 13)};color:${dcol}">${dlab}</span></div>` : ''}</td>
       <td style="${td};text-align:right;color:var(--text1)">${rank ? `<b>${rank}</b><span style="color:var(--text3)">/${n}</span>
         <div style="${sm}">${m.low ? '낮은 순' : '높은 순'}</div>` : '—'}</td>
       <td style="${td};width:34%">${strip}</td>

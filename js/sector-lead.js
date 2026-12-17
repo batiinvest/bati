@@ -54,8 +54,8 @@ const _SL_REGIME = {
 
 const _SL_TOP = 10;   // collect_leading LEAD_MOM_TOP·LEAD_BUY_TOP과 같게 — 바꾸면 둘 다
 const _SL_TAG = {
-  lead: { txt: '주도',   color: '#f59e0b', bg: 'rgba(245,158,11,.16)', tip: `모멘텀 상위 ${_SL_TOP} ∩ 매수 상위 ${_SL_TOP} — 태린이아빠 주도 업종` },
-  mom:  { txt: '모멘텀', color: 'var(--tg)', bg: 'rgba(237,187,0,.12)', tip: `6개월 수익률 ÷ 하방 표준편차 상위 ${_SL_TOP}` },
+  lead: { txt: '주도',   color: 'var(--lead)', bg: 'color-mix(in srgb, var(--lead) 16%, transparent)', tip: `모멘텀 상위 ${_SL_TOP} ∩ 매수 상위 ${_SL_TOP} — 태린이아빠 주도 업종` },
+  mom:  { txt: '모멘텀', color: 'var(--mom)', bg: 'color-mix(in srgb, var(--mom) 14%, transparent)', tip: `6개월 수익률 ÷ 하방 표준편차 상위 ${_SL_TOP}` },
   buy:  { txt: '매수',   color: '#2dce89', bg: 'rgba(45,206,137,.13)', tip: `사모·투신·연금·외국인 매수 상위 ${_SL_TOP} (최근 20거래일)` },
 };
 

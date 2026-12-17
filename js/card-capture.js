@@ -22,7 +22,7 @@ const _CAP_LIGHT = {
   '--border': 'rgba(15,23,42,0.10)', '--border2': 'rgba(15,23,42,0.18)',
   '--text': '#0f172a', '--text1': '#1e293b', '--text2': '#475569', '--text3': '#64748b',
   '--tg': '#004D98', '--tg2': '#003a73', '--on-tg': '#ffffff', '--red': '#e11d48', '--up': '#e11d48', '--blue': '#2563eb', '--down': '#2563eb', '--sell': '#2563eb',
-  '--green': '#16a34a', '--buy': '#059669', '--warn': '#b7791f', '--accent': '#b7791f', '--danger': '#dc2626', '--yellow': '#ea580c',
+  '--green': '#16a34a', '--buy': '#059669', '--warn': '#b7791f', '--accent': '#b7791f', '--lead': '#b7791f', '--mom': '#0284c7', '--danger': '#dc2626', '--yellow': '#ea580c',
 };
 const _CAP_WEIGHTS = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black' };
 const _CAP_SEL = '.card:not([data-capture-off]), [data-capture]';

@@ -180,7 +180,7 @@ async function loadTodayDisclosures() {
                 : nm.includes('반기')      ? { bg: 'rgba(45,206,137,.15)',  color: '#2dce89', label: '반기' }
                 : nm.includes('분기')      ? { bg: 'rgba(251,99,64,.15)',   color: '#fb6340', label: '분기' }
                 :                            { bg: 'rgba(139,144,167,.15)', color: '#8b90a7', label: '공시' };
-    if (isAmended) return { ...base, label: base.label + '(정정)', bg: 'rgba(253,203,110,.15)', color: '#f59e0b' };
+    if (isAmended) return { ...base, label: base.label + '(정정)', bg: 'color-mix(in srgb, var(--warn) 15%, transparent)', color: 'var(--warn)' };
     return base;
   };
 

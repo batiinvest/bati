@@ -73,7 +73,7 @@ function toggleTpMore() {
 // 업종 태그 — 주도 업종 보드와 같은 기준(주도 · 모멘텀 상위 · 매수 상위)
 function _tpSecTag(s) {
   if (!s) return '';
-  const k = s.leading ? ['주도', '#f59e0b'] : (s.mom_rank != null && s.mom_rank <= _TP_LEAD_TOP) ? ['모멘텀', 'var(--tg)']
+  const k = s.leading ? ['주도', 'var(--lead)'] : (s.mom_rank != null && s.mom_rank <= _TP_LEAD_TOP) ? ['모멘텀', 'var(--mom)']
     : (s.buy_rank != null && s.buy_rank <= _TP_LEAD_TOP) ? ['매수', '#2dce89'] : null;
   return `<span title="${escAttr(`중분류 ${s.name} — 모멘텀 ${s.mom_rank ?? '—'}위 · 매수 ${s.buy_rank ?? '—'}위 / ${s.n_sectors}`)}" `
     + `class="tp-sec" style="font-size:calc(11px*var(--m-label));color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">`
@@ -100,7 +100,7 @@ function renderTaerinPicks() {
 
   const badge = t => `<span title="${escAttr(t.a && t.b ? 'A·B 둘 다' : t.a ? 'A — 주도 업종 빈집 + 확률 조건' : 'B — RS 70 일일 스크린')}" `
     + `style="font-size:calc(10.5px*var(--m-label));font-weight:800;padding:0 5px;border-radius:3px;flex-shrink:0;`
-    + `background:rgba(245,158,11,.18);color:#f59e0b">${t.label}</span>`;
+    + `background:color-mix(in srgb, var(--lead) 18%, transparent);color:var(--lead)">${t.label}</span>`;
   const tags = r => {
     const t = [];
     if (r.te.a) r.te.extra.forEach(k => t.push(TAERIN_TAGS[k]));

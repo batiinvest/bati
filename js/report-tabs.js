@@ -68,7 +68,7 @@ function _rpHolderTag(r, major) {
   if (_RP_INST.test(name)) return ['기관', '#2AABEE'];
   return r.report_type === 'insider' ? ['주요주주', '#c084fc'] : ['5% 보유', '#8b90a7'];   // 임원 소유보고인데 임원이 아니면 10% 이상 주주
 }
-const _rpTagChip = ([t, c]) => `<span style="display:inline-block;font-size:calc(10.5px*var(--m-label));font-weight:700;padding:0 6px;border-radius:4px;margin-right:4px;background:${c}22;color:${c}">${t}</span>`;
+const _rpTagChip = ([t, c]) => `<span style="display:inline-block;font-size:calc(10.5px*var(--m-label));font-weight:700;padding:0 6px;border-radius:4px;margin-right:4px;background:${tint(c, 13)};color:${c}">${t}</span>`;
 
 // 한 줄: [보유자 종류] 보고자(관계) · 사유 · ▲/▼주식 수 · 지분 전→후(대량보유) · (보유 주식 전→후 · 단가)
 function _rpOwnLine(r, major) {
@@ -144,7 +144,7 @@ function _rpInsBadge(s) {
   if (s.ratio_before != null && s.ratio_after != null)
     parts.push(`<span style="color:var(--text2)">${s.ratio_before}% → <b style="color:var(--text1)">${s.ratio_after}%</b></span>`);
   else if (s.ratio_after != null) parts.push(`<span style="color:var(--text2)">신규 <b style="color:var(--text1)">${s.ratio_after}%</b></span>`);
-  if (s.type === 'major') parts.push(`<span style="color:#f59e0b;font-weight:700">⚠ 최대주주 변동</span>`);
+  if (s.type === 'major') parts.push(`<span style="color:var(--warn);font-weight:700">⚠ 최대주주 변동</span>`);
   if (s.type === 'plan') parts.push(`<span style="color:var(--text2)">예정${s.period ? ' (' + escapeHtml(s.period) + ')' : ''}</span>`);
   if (s.type === 'insider' && s.scope !== 'report' && (s.buy || s.sell)) parts.push('<span style="color:var(--text3)">(그날 회사 합계)</span>');
   return parts.join(' ');
@@ -207,7 +207,7 @@ function _rpOwnershipParts({ discs, dp, s, dart, prices, latest, trades, majors 
     const Y = v => 8 + (1 - (v - minP) / range) * (PH - 16);
     const line = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
     const fill = `M0,${PH} L${line.split(' ').join(' L')} L${W},${PH} Z`;
-    const lineColor = vals[n - 1] >= vals[0] ? '#f87171' : '#60a5fa';
+    const lineColor = vals[n - 1] >= vals[0] ? 'var(--up)' : 'var(--down)';
 
     // 공시일 → 가격 인덱스 매핑 (해당일 없으면 직전 거래일)
     const dateIdx = {};
@@ -226,7 +226,7 @@ function _rpOwnershipParts({ discs, dp, s, dart, prices, latest, trades, majors 
     const markers = events.map(d => {
       const is = d.insider_summary || {};
       const isBuy = +is.buy > 0, isSell = +is.sell > 0;
-      const col = isBuy && !isSell ? '#f87171' : isSell && !isBuy ? '#60a5fa' : '#f59e0b';
+      const col = isBuy && !isSell ? 'var(--up)' : isSell && !isBuy ? 'var(--down)' : 'var(--text2)';
       const tip = `${d.base_date} ${d.category} — ${(d.report_nm || '').slice(0, 40)}`
         + (is.buy ? ` ▲${(+is.buy).toLocaleString()}주` : '') + (is.sell ? ` ▼${(+is.sell).toLocaleString()}주` : '');
       const vol = Math.max(+is.buy || 0, +is.sell || 0);
@@ -245,9 +245,9 @@ function _rpOwnershipParts({ discs, dp, s, dart, prices, latest, trades, majors 
 
     chartHTML = `
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px;font-size:calc(11px*var(--m-label));color:var(--text2)">
-        <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f87171"></span> 취득</span>
-        <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#60a5fa"></span> 처분</span>
-        <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b"></span> 보고/기타</span>
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--up)"></span> 취득</span>
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--down)"></span> 처분</span>
+        <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--text2)"></span> 보고/기타</span>
         <span style="margin-left:auto;color:var(--text3)">하단 바 = 내부자 거래량 · 마커에 마우스오버 시 상세</span>
       </div>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:200px;display:block" preserveAspectRatio="none">
@@ -283,12 +283,12 @@ function _rpOwnershipParts({ discs, dp, s, dart, prices, latest, trades, majors 
     const Y = v => 8 + (1 - (v - mn) / rg) * (H - 16);
     const line = fvals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
     const cur = fvals[n - 1], first = fvals[0];
-    const col = cur >= first ? '#f59e0b' : '#60a5fa';
+    const col = cur >= first ? 'var(--up)' : 'var(--down)';
     frHTML = box(`
       <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px">
         ${secT('외국인 지분율 추이')}
         <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">
-          최저 <b style="color:#60a5fa">${mn.toFixed(2)}%</b> · 최고 <b style="color:#f87171">${mx.toFixed(2)}%</b> ·
+          최저 <b style="color:var(--down)">${mn.toFixed(2)}%</b> · 최고 <b style="color:var(--up)">${mx.toFixed(2)}%</b> ·
           현재 <b style="color:${col}">${cur.toFixed(2)}%</b></span>
       </div>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:110px;display:block" preserveAspectRatio="none">
@@ -320,7 +320,7 @@ function _rpOwnershipParts({ discs, dp, s, dart, prices, latest, trades, majors 
             <td style="padding:6px 10px;color:var(--text3);font-variant-numeric:tabular-nums;
               border-bottom:1px solid var(--border)">${(d.base_date || '').slice(2)}</td>
             <td style="padding:6px 10px;border-bottom:1px solid var(--border)">
-              <span style="font-size:calc(11px*var(--m-label));padding:2px 8px;border-radius:100px;background:${c}20;
+              <span style="font-size:calc(11px*var(--m-label));padding:2px 8px;border-radius:100px;background:${tint(c, 13)};
                 color:${c};font-weight:700">${esc(d.category || '')}</span></td>
             <td style="padding:6px 10px;border-bottom:1px solid var(--border);max-width:340px;
               overflow:hidden;text-overflow:ellipsis">
@@ -403,8 +403,8 @@ async function _rpLoadAndRenderReports(body) {
         return `<span style="color:var(--blue);font-weight:700" title="직전 ${fmtNum(prev.target_price)}원 대비 하향">▼</span>`;
       return '<span style="color:var(--text3)" title="변동없음">=</span>';
     };
-    const opCol = o => ['1', '2'].includes(o.opinion_code) || /매수|BUY/i.test(o.opinion || '') ? '#22c55e'
-      : /매도|SELL/i.test(o.opinion || '') ? '#ef4444' : '#f59e0b';
+    const opCol = o => ['1', '2'].includes(o.opinion_code) || /매수|BUY/i.test(o.opinion || '') ? 'var(--buy)'
+      : /매도|SELL/i.test(o.opinion || '') ? 'var(--sell)' : 'var(--warn)';
 
     body.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:14px">
@@ -434,7 +434,7 @@ async function _rpLoadAndRenderReports(body) {
                 border-bottom:1px solid var(--border)">${(r.opinion_date || '').slice(2).replace(/-/g, '/')}</td>
               <td style="padding:7px 10px;color:var(--text1);font-weight:600;border-bottom:1px solid var(--border)">${esc(r.firm_name || '')}</td>
               <td style="padding:7px 10px;text-align:right;font-weight:800;color:${col};
-                border-bottom:1px solid var(--border)">${esc(r.opinion || '—')}${changed ? ' <span style="color:#f59e0b;font-weight:700" title="직전 의견에서 변경">●</span>' : ''}</td>
+                border-bottom:1px solid var(--border)">${esc(r.opinion || '—')}${changed ? ' <span style="color:var(--warn);font-weight:700" title="직전 의견에서 변경">●</span>' : ''}</td>
               <td style="padding:7px 10px;text-align:right;color:var(--text3);border-bottom:1px solid var(--border)">${esc(r.prev_opinion || '—')}</td>
               <td style="padding:7px 10px;text-align:right;font-weight:700;color:var(--text1);
                 font-variant-numeric:tabular-nums;border-bottom:1px solid var(--border)">${r.target_price ? fmtNum(r.target_price) : '—'}</td>

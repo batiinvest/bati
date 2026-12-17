@@ -849,9 +849,9 @@ function _msSwapRows(it, sw) {
     <div class="stock-row" data-stock-open="${x.code}" data-stock-name="${escAttr(x.name)}" data-stock-tab="market"
       style="display:flex;align-items:center;gap:8px;padding:5px 14px 5px 28px;border-top:1px dashed var(--border)">
       <span style="font-size:calc(12px*var(--m-sub));color:var(--text1);flex-shrink:0;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(x.name)}</span>
-      ${x.te?.a ? `<span title="태린 후보 A — 주도 업종 ∧ 수급 빈 ∧ 확률 조건" style="font-size:calc(10.5px*var(--m-label));font-weight:800;padding:0 5px;border-radius:3px;background:rgba(245,158,11,.18);color:#f59e0b;flex-shrink:0">A</span>` : ''}
+      ${x.te?.a ? `<span title="태린 후보 A — 주도 업종 ∧ 수급 빈 ∧ 확률 조건" style="font-size:calc(10.5px*var(--m-label));font-weight:800;padding:0 5px;border-radius:3px;background:color-mix(in srgb, var(--lead) 18%, transparent);color:var(--lead);flex-shrink:0">A</span>` : ''}
       <span style="font-size:calc(11px*var(--m-label));white-space:nowrap;flex-shrink:0" title="${escAttr(flowGaugeTip(x.gauge, x.gg))}">${flowBadge(x.gauge, x.gg)}</span>
-      <span style="font-size:calc(11px*var(--m-label));color:var(--text1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${escapeHtml(x.mom.join(' · '))}${x.lead ? ' <span style="color:#f59e0b">· 주도 업종</span>' : ''}</span>
+      <span style="font-size:calc(11px*var(--m-label));color:var(--text1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${escapeHtml(x.mom.join(' · '))}${x.lead ? ' <span style="color:var(--lead)">· 주도 업종</span>' : ''}</span>
     </div>`).join('');
   return `<div style="padding:0 14px 4px 28px;font-size:calc(11px*var(--m-label));color:var(--text2)">
       수급이 ${escapeHtml(it.gg.label)} —
@@ -892,7 +892,7 @@ function _msRulePanel(it) {
   const pos = flowPos(it.fvRow?.flow_gauge);
   const gauge = (pos ? `수급 위치 ${flowPosBar(pos)} P${pos.p.toFixed(1)}${pos.d5 != null ? ` (5거래일 ${pos.d5 > 0 ? '+' : ''}${pos.d5.toFixed(1)}%p)` : ''} · ` : '')
     + (gg ? `수급 칸 ${flowGaugeBar(gg)} ${gg.fill}/5 <span style="color:${gg.color}">${gg.label}</span>` : '수급 칸 —');
-  const lead = `주도 업종 ${f.lead ? '<b style="color:#f59e0b">소속</b>' : '아님'}`;
+  const lead = `주도 업종 ${f.lead ? '<b style="color:var(--lead)">소속</b>' : '아님'}`;
   const hi = sv ? `52주 최고가 ${won(sv.hi)} (${md(sv.hi_d)}${sv.hi_w ? ' 주' : ''})` : '';
 
   let h = `<div style="padding:6px 14px 0 28px;${fs};color:var(--text2)">

@@ -396,7 +396,7 @@ function _rpBullBearCard(dartPts = [], dartRisks = []) {
   const bullHTML = dartPts.length
       ? `<div style="display:flex;flex-direction:column;gap:5px" id="rp-bull-points">
           ${dartPts.slice(0,4).map(t => `<div style="display:flex;align-items:flex-start;gap:8px">
-            <span style="color:#4ade80;font-weight:700;font-size:calc(14px*var(--m-body));margin-top:1px">•</span>
+            <span style="color:var(--green);font-weight:700;font-size:calc(14px*var(--m-body));margin-top:1px">•</span>
             <span style="font-size:calc(13px*var(--m-body));color:var(--text1);line-height:1.5">${escapeHtml(t)}</span>
           </div>`).join('')}
           <div style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-top:2px">* DART 분석 기반 자동 추출</div>
@@ -406,7 +406,7 @@ function _rpBullBearCard(dartPts = [], dartRisks = []) {
   const bearHTML = dartRisks.length
     ? `<div style="display:flex;flex-direction:column;gap:5px">
         ${dartRisks.slice(0,4).map(t => `<div style="display:flex;align-items:flex-start;gap:8px">
-          <span style="color:#f87171;font-weight:700;font-size:calc(14px*var(--m-body));margin-top:1px">•</span>
+          <span style="color:var(--danger);font-weight:700;font-size:calc(14px*var(--m-body));margin-top:1px">•</span>
           <span style="font-size:calc(13px*var(--m-body));color:var(--text1);line-height:1.5">${escapeHtml(t)}</span>
         </div>`).join('')}
       </div>`
@@ -417,14 +417,14 @@ function _rpBullBearCard(dartPts = [], dartRisks = []) {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">
         <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px">
           <div style="font-size:calc(13px*var(--m-body));font-weight:700;color:var(--text1);margin-bottom:10px;display:flex;align-items:center;gap:7px">
-            <span style="width:3px;height:13px;border-radius:2px;background:#4ade80;display:inline-block"></span>
+            <span style="width:3px;height:13px;border-radius:2px;background:var(--green);display:inline-block"></span>
             핵심 투자포인트 (Bull Case)
           </div>
           ${bullHTML}
         </div>
         <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px">
           <div style="font-size:calc(13px*var(--m-body));font-weight:700;color:var(--text1);margin-bottom:10px;display:flex;align-items:center;gap:7px">
-            <span style="width:3px;height:13px;border-radius:2px;background:#f87171;display:inline-block"></span>
+            <span style="width:3px;height:13px;border-radius:2px;background:var(--danger);display:inline-block"></span>
             주요 리스크 (Bear Case)
           </div>
           ${bearHTML}
@@ -538,9 +538,9 @@ function _rpFlowStageCard(v) {
     gg && row('수급 칸', `${flowGaugeBar(gg)} <b style="color:${gg.color}">${gg.label}</b> <span style="color:var(--text2)">· ${gg.fill}/5칸 — ${escapeHtml(gg.tip)}</span>`,
       flowGaugeTip(v.flow_gauge, gg)),
     q && row('빈집', `<b>${q.label}</b> <span style="color:var(--text2)">· 수급 위치 P25 미만(가로바 파란 칸)이 빈집, 주도 업종 안이면 '빈집'</span>`),
-    v?.lead_flags && row('주도 업종', v.lead_flags.lead ? '<b style="color:#f59e0b">주도 업종</b>' : '주도 업종 아님'),
+    v?.lead_flags && row('주도 업종', v.lead_flags.lead ? '<b style="color:var(--lead)">주도 업종</b>' : '주도 업종 아님'),
     v?.lead_flags?.rs != null && row('RS', `${v.lead_flags.rs}`),
-    te && row('태린이아빠 후보', te.label ? `<b style="color:#f59e0b">${te.label}</b>` : '해당 없음'),
+    te && row('태린이아빠 후보', te.label ? `<b style="color:var(--lead)">${te.label}</b>` : '해당 없음'),
   ].filter(Boolean);
   return `<div data-capture style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px">
     ${_rpSecT('수급 단계', v?.base_date ? `기준 ${escapeHtml(v.base_date)} · 기업분석 표와 같은 판정` : '')}

@@ -215,8 +215,8 @@ function _rpdYoY(cur, prev) {
 function _rpDartOverview(x) {
   const e = escapeHtml, rows = [], pos = [], neg = [];
   const add = (key, label, fact, basis) => { if (fact) rows.push({ key, label, fact, basis: basis || '' }); };
-  const JC = typeof RP_JUDGE_COLOR !== 'undefined' ? RP_JUDGE_COLOR : { good: '#22c55e', mid: '#8b90a7', caution: '#f59e0b' };
-  const chip = sig => sig ? ` <span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:${sig.color}20;color:${sig.color};font-weight:700">${sig.label}</span>` : '';
+  const JC = typeof RP_JUDGE_COLOR !== 'undefined' ? RP_JUDGE_COLOR : { good: 'var(--green)', mid: 'var(--text2)', caution: 'var(--warn)' };
+  const chip = sig => sig ? ` <span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:${tint(sig.color, 13)};color:${sig.color};font-weight:700">${sig.label}</span>` : '';
   const none = t => ` <span style="color:var(--text3)">${t}</span>`;
   const sigOf = (k, v) => typeof _rpSignal === 'function' ? _rpSignal(k, v) : null;
   // 신호등 하나 — 값·칩을 그리고 양호/주의면 긍정/주의 목록에도
@@ -337,8 +337,8 @@ function _rpDartOverview(x) {
       if (gg.key === 'top' || gg.key === 'turn') neg.push(`수급 ${gg.label}`);
     } else if (!v) parts.push(`수급${none('판정 없음(수집 대상 밖이거나 판정 전)')}`);
     if (fq) { parts.push(`<b>${fq.label}</b>`); if (fk === 'fill') pos.push('주도 업종 빈집'); }
-    if (v?.lead_flags) parts.push(v.lead_flags.lead ? '<b style="color:#f59e0b">주도 업종</b>' : '주도 업종 아님');
-    if (te?.label) { parts.push(`태린이아빠 후보 <b style="color:#f59e0b">${te.label}</b>`); pos.push(`태린이아빠 후보 ${te.label}`); }
+    if (v?.lead_flags) parts.push(v.lead_flags.lead ? '<b style="color:var(--lead)">주도 업종</b>' : '주도 업종 아님');
+    if (te?.label) { parts.push(`태린이아빠 후보 <b style="color:var(--lead)">${te.label}</b>`); pos.push(`태린이아빠 후보 ${te.label}`); }
     // 금액 = 순매수 주식 수 × 그날 종가(근사 — 오늘의 수급 메시지와 같은 방식). 주식 수는 칸에 마우스를 올리면
     const acc = k => { let w = 0, q = 0, n = 0; for (const r of x.flow20 || []) if (r[k] != null) { q += r[k]; n++; if (r.price) w += r[k] * r.price; } return n ? { w, q } : null; };
     const amt = a => a ? `<span title="${escAttr(`${a.q >= 0 ? '+' : ''}${a.q.toLocaleString()}주`)}" style="color:${chgColor(a.w)};font-weight:600">${a.w >= 0 ? '+' : ''}${fmtCap(a.w)}</span>` : '—';
@@ -402,7 +402,7 @@ function _rpDartOverview(x) {
   }
 
   if (!rows.length) return `<div data-capture style="${_RPD_CARD}"><div style="font-size:calc(12px*var(--m-sub));color:var(--text3);padding:10px 0;text-align:center">종합할 데이터가 없습니다</div></div>`;
-  const side = (title, list, color) => `<div style="background:${color}12;border:1px solid ${color}40;border-radius:var(--radius-sm);padding:10px 12px">
+  const side = (title, list, color) => `<div style="background:${tint(color, 7)};border:1px solid ${tint(color, 25)};border-radius:var(--radius-sm);padding:10px 12px">
     <div style="font-size:calc(12px*var(--m-sub));font-weight:800;color:${color};margin-bottom:6px">${title} ${list.length}</div>
     ${list.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px 6px">${list.map(t => `<span style="font-size:calc(11.5px*var(--m-sub));color:var(--text1);background:var(--bg2);border:1px solid var(--border);border-radius:100px;padding:1px 8px">${e(t)}</span>`).join('')}</div>`
       : `<div style="font-size:calc(11.5px*var(--m-sub));color:var(--text3)">해당 없음</div>`}
@@ -943,7 +943,7 @@ function _rpSubsContent(subs, summary) {
         // '자본잠식 계열회사는 확인되지 않음'처럼 문제없음 문구는 경고색 없이(예전엔 항상 빨간 ⚠)
         ? (/확인되지 않|없음|없습니다/.test(summary.financeCheck)
           ? `<span style="color:var(--text2);flex-basis:100%;line-height:1.5">${esc(summary.financeCheck)}</span>`
-          : `<span style="color:#ef4444;flex-basis:100%;line-height:1.5">⚠ ${esc(summary.financeCheck)}</span>`)
+          : `<span style="color:var(--danger);flex-basis:100%;line-height:1.5">⚠ ${esc(summary.financeCheck)}</span>`)
         : ''}</div>`;
   }
 
@@ -967,21 +967,21 @@ function _rpSubsContent(subs, summary) {
     const isLoss = s.netIncome != null && s.netIncome < 0;
     const rc = relColor(s.relation);
     const badge = insolvent
-      ? `<span style="font-size:calc(10px*var(--m-label));padding:1px 7px;border-radius:100px;background:#ef444420;color:#ef4444;font-weight:700">자본잠식</span>`
+      ? `<span style="font-size:calc(10px*var(--m-label));padding:1px 7px;border-radius:100px;background:color-mix(in srgb, var(--danger) 13%, transparent);color:var(--danger);font-weight:700">자본잠식</span>`
       : isLoss
       ? `<span style="font-size:calc(10px*var(--m-label));padding:1px 7px;border-radius:100px;background:#f5a62320;color:#f5a623;font-weight:700">순손실</span>`
-      : `<span style="font-size:calc(10px*var(--m-label));padding:1px 7px;border-radius:100px;background:#4ade8020;color:#4ade80;font-weight:700">정상</span>`;
+      : `<span style="font-size:calc(10px*var(--m-label));padding:1px 7px;border-radius:100px;background:color-mix(in srgb, var(--green) 13%, transparent);color:var(--green);font-weight:700">정상</span>`;
     const debtRatio = (s.equity != null && s.equity > 0 && s.liabilities != null) ? (s.liabilities / s.equity * 100) : null;
-    const rowBg = insolvent ? 'background:#ef44440a' : '';
+    const rowBg = insolvent ? 'background:color-mix(in srgb, var(--danger) 4%, transparent)' : '';
     return `<tr style="${rowBg}">
       ${td(esc(s.name), 'left', 'var(--text1)', true)}
-      ${td(s.relation ? `<span style="font-size:calc(10px*var(--m-label));padding:1px 6px;border-radius:100px;background:${rc}1f;color:${rc};font-weight:600">${esc(s.relation)}</span>` : '—', 'left')}
+      ${td(s.relation ? `<span style="font-size:calc(10px*var(--m-label));padding:1px 6px;border-radius:100px;background:${tint(rc, 12)};color:${rc};font-weight:600">${esc(s.relation)}</span>` : '—', 'left')}
       ${td(s.ownership ? esc(s.ownership) : '—', 'right')}
       ${td(s.country ? esc(s.country) : '—', 'center', 'var(--text2)')}
       ${td(s.role ? esc(s.role) : '—', 'left', 'var(--text2)')}
       ${td(s.revenue != null ? fmtKW(s.revenue) : '—', 'right')}
       ${td(s.netIncome != null ? fmtKW(s.netIncome) : '—', 'right', s.netIncome == null ? 'var(--text3)' : isLoss ? 'var(--blue)' : 'var(--red)', true)}
-      ${td(s.equity != null ? fmtKW(s.equity) : '—', 'right', s.equity != null && s.equity < 0 ? '#ef4444' : 'var(--text1)')}
+      ${td(s.equity != null ? fmtKW(s.equity) : '—', 'right', s.equity != null && s.equity < 0 ? 'var(--danger)' : 'var(--text1)')}
       ${td(s.assets != null ? fmtKW(s.assets) : '—', 'right', 'var(--text2)')}
       ${td(s.liabilities != null ? fmtKW(s.liabilities) : '—', 'right', 'var(--text2)')}
       ${td(debtRatio != null ? Math.round(debtRatio).toLocaleString() + '%' : '—', 'right', debtRatio != null && debtRatio > 200 ? '#f5a623' : 'var(--text1)')}

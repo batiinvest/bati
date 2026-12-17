@@ -25,6 +25,10 @@
   --sell: #4a9eff;
   --neutral: #8898aa;
   --accent: var(--fcb-gold);
+  /* 데이터 뜻 색 (12-17) — 주도 업종 ★ = 바르사 노랑, 모멘텀 상위 = 하늘(차트 계열 0번과 같은 색).
+     예전엔 주도 #f59e0b · 모멘텀 --tg(하늘)였는데 --tg가 노랑이 되며 둘이 거의 같은 색이 됐음 */
+  --lead: var(--fcb-gold);
+  --mom: #2AABEE;
   /* 상태색 — 등락 팔레트(빨강=상승) '밖'에서 정의. 위험/에러가 상승 빨강과 겹치지 않도록.
      --danger: 파괴적 액션·에러(상승 빨강보다 살짝 깊은 톤) / --warn: 경고·정원초과(금색) */
   --danger: #e5484d;
@@ -158,7 +162,7 @@ tr:hover td { background:rgba(255,255,255,.04); }
 .badge { display:inline-flex; padding:2px 8px; border-radius:100px; font-size:calc(11px*var(--m-label)); font-weight:500; }
 .badge-full { background:rgba(240,165,0,.15); color:var(--warn); }
 .badge-open { background:rgba(45,206,137,.15); color:var(--green); }
-.badge-paid { background:rgba(255,171,0,.15); color:#ffab00; }
+.badge-paid { background:color-mix(in srgb, var(--accent) 15%, transparent); color:var(--accent); }
 .badge-cat { background:rgba(237,187,0,.12); color:var(--tg); }
 .progress { height:3px; background:var(--bg3); border-radius:2px; overflow:hidden; width:60px; }
 .progress-fill { height:100%; border-radius:2px; }
@@ -747,15 +751,15 @@ td.ctr, th.ctr { text-align:center; }
 .sl-lad-head small { display:block; font-size:calc(11px*var(--m-label)); color:var(--text3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .sl-lad-head .mid { text-align:center; font-size:calc(13px*var(--m-body)); font-weight:800; }
 .sl-lad-links { display:block; width:100%; overflow:visible; }
-.sl-lad-links path { fill:none; stroke:#f59e0b; stroke-width:2; vector-effect:non-scaling-stroke; }
+.sl-lad-links path { fill:none; stroke:var(--lead); stroke-width:2; vector-effect:non-scaling-stroke; }
 .sl-lad-row { position:relative; display:flex; align-items:center; gap:8px; height:calc(24px*var(--m-sub));
   font-size:calc(12px*var(--m-sub)); color:var(--text2); }
 .sl-lad-col.L .sl-lad-row { justify-content:flex-end; }
 .sl-lad-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .sl-lad-rk { flex:none; width:18px; text-align:center; font-size:calc(11px*var(--m-label)); color:var(--text3); font-variant-numeric:tabular-nums; }
 .sl-lad-row.lead { color:var(--text); font-weight:700; }
-.sl-lad-row.lead .sl-lad-rk { color:#f59e0b; font-weight:700; }
-.sl-lad-row.lead::after { content:''; position:absolute; top:50%; width:7px; height:7px; margin-top:-3.5px; border-radius:50%; background:#f59e0b; }
+.sl-lad-row.lead .sl-lad-rk { color:var(--lead); font-weight:700; }
+.sl-lad-row.lead::after { content:''; position:absolute; top:50%; width:7px; height:7px; margin-top:-3.5px; border-radius:50%; background:var(--lead); }
 .sl-lad-col.L .sl-lad-row.lead::after { right:-4px; }
 .sl-lad-col.R .sl-lad-row.lead::after { left:-4px; }
 /* 표 — 가로로 밀어도 구분·업종 열은 남는다(두 번째 열 위치 --sl-c1 = 첫 열 폭, _slStickCols). 주도 행은 옅은 금색 */
@@ -1763,7 +1767,7 @@ textarea.nt-textarea-sm { min-height:240px; }
 .ex-row:hover td, .ex-row.active td { background:var(--bg3); }
 .ex-dim { color:var(--text3); }
 .ex-tag { display:inline-block; margin-left:4px; padding:0 4px; border-radius:4px; border:1px solid var(--border); color:var(--text2); font-size:calc(10px*var(--m-label)); vertical-align:1px; }
-.ex-tag.ex-pre { color:var(--warn, #f59e0b); border-color:currentColor; }
+.ex-tag.ex-pre { color:var(--warn); border-color:currentColor; }
 .ex-foot { padding:6px 12px 8px; font-size:calc(11px*var(--m-label)); color:var(--text3); border-top:1px solid var(--border); }
 .ex-meta { padding:4px 12px 8px; font-size:calc(11px*var(--m-label)); color:var(--text2); line-height:1.6; }
 .ex-chart { height:220px; padding:0 12px 8px; }

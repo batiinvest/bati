@@ -216,6 +216,10 @@ function chartTheme() {
   };
 }
 
+// 색에 투명도 입히기 — '#hex'든 'var(--x)'든 된다(12-17).
+// `${c}22`처럼 hex 뒤에 두 자리를 붙이면 c가 var(--x)일 때 배경이 통째로 사라졌음
+const tint = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;
+
 // 유료 채팅방 입장 후원 링크 (Litt.ly)
 // 유료방은 직접 입장 링크 대신 이 후원 페이지로 안내 → 후원(결제) 후 봇에서 방 선택·입장
 const LITTLY_DONATE_URL = 'https://litt.ly/batiinvest';

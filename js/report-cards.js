@@ -105,7 +105,7 @@ function _rpEarningsCard(fin) {
   // 핵심 KPI chips 생성
   const chip = (label, value, color) => value != null ? `
     <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;
-      border-radius:100px;background:${color}18;border:1px solid ${color}40;white-space:nowrap">
+      border-radius:100px;background:${tint(color, 9)};border:1px solid ${tint(color, 25)};white-space:nowrap">
       <span style="font-size:calc(11px*var(--m-label));color:var(--text1)">${label}</span>
       <span style="font-size:calc(12px*var(--m-sub));font-weight:700;color:${color}">${value}</span>
     </span>` : '';
@@ -119,7 +119,7 @@ function _rpEarningsCard(fin) {
       ${chip('영업이익 YoY', opYoy?.txt ?? null, opYoy?.up ? 'var(--red)' : 'var(--blue)')}
       ${chip('매출 QoQ', qoq?.txt ?? null, qoq?.up ? 'var(--red)' : 'var(--blue)')}
       ${chip('영업이익 QoQ', opQoq?.txt ?? null, opQoq?.up ? 'var(--red)' : 'var(--blue)')}
-      ${chip('영업이익률', opMargin != null ? opMargin.toFixed(1)+'%' : null, opMargin >= 15 ? '#4ade80' : opMargin >= 5 ? 'var(--text2)' : 'var(--red)')}
+      ${chip('영업이익률', opMargin != null ? opMargin.toFixed(1)+'%' : null, opMargin >= 15 ? 'var(--green)' : opMargin >= 5 ? 'var(--text2)' : 'var(--red)')}
       ${chip('최근 매출', fmtCap(fin[0].revenue||0), 'var(--text2)')}
     </div>
 
@@ -227,7 +227,7 @@ function _rpEarningsCard(fin) {
             </td>
             ${items.map(f => {
               const m = f.revenue > 0 ? (f.operating_profit||0) / f.revenue * 100 : null;
-              const col = m == null ? 'var(--text2)' : m >= 10 ? '#4ade80' : m >= 0 ? 'var(--text1)' : 'var(--blue)';
+              const col = m == null ? 'var(--text2)' : m >= 10 ? 'var(--green)' : m >= 0 ? 'var(--text1)' : 'var(--blue)';
               return `<td style="padding:6px 8px;text-align:right;color:${col};font-weight:600">
                 ${m != null ? m.toFixed(1)+'%' : '—'}
               </td>`;
@@ -290,7 +290,7 @@ function _rpTrendArrow(cur, old, upIsGood, basis) {
 const _rpIsFinancial = comp => comp?.wics_sector === '금융' || comp?.industry === '금융';
 
 // 판정 색 — 빨강은 한국식 '상승'(+)과 겹쳐 '주의'로 쓰지 않음. 양호 초록 · 보통 회색 · 주의 주황
-const RP_JUDGE_COLOR = { good: '#22c55e', mid: '#8b90a7', caution: '#f59e0b' };
+const RP_JUDGE_COLOR = { good: 'var(--green)', mid: 'var(--text2)', caution: 'var(--warn)' };
 
 function _rpSynthesis(latestF, latest, fin) {
   const per = latest?.per, pbr = latest?.pbr;
@@ -376,9 +376,9 @@ function _rpSignal(type, val) {
   const grade = rules[type];
   if (!grade) return null;
   const map = {
-    strong: { color: RP_JUDGE_COLOR.good,    bg: RP_JUDGE_COLOR.good + '18',    icon:'●', label:'양호' },
-    mid:    { color: RP_JUDGE_COLOR.mid,     bg: RP_JUDGE_COLOR.mid + '18',     icon:'●', label:'보통' },
-    weak:   { color: RP_JUDGE_COLOR.caution, bg: RP_JUDGE_COLOR.caution + '18', icon:'●', label:'주의' },
+    strong: { color: RP_JUDGE_COLOR.good,    bg: tint(RP_JUDGE_COLOR.good, 9),    icon:'●', label:'양호' },
+    mid:    { color: RP_JUDGE_COLOR.mid,     bg: tint(RP_JUDGE_COLOR.mid, 9),     icon:'●', label:'보통' },
+    weak:   { color: RP_JUDGE_COLOR.caution, bg: tint(RP_JUDGE_COLOR.caution, 9), icon:'●', label:'주의' },
   };
   return { ...map[grade], grade, hint: RP_SIGNAL_HINT[type]?.[grade] || null };
 }
@@ -582,7 +582,7 @@ function _rpSegInner(cache, selected, mode) {
     // 최신 연도가 부분(N분기 누적)이면 YoY 비교는 왜곡 → 생략
     const chg = (!latestPartial && prevRev != null && prevRev > 0) ? (revenue - prevRev) / prevRev * 100 : null;
     const icon    = chg == null ? '' : chg > 3 ? '▲' : chg < -3 ? '▼' : '→';
-    const chgCol  = chg == null ? 'var(--text3)' : chg > 0 ? '#f87171' : chg < 0 ? '#60a5fa' : 'var(--text2)';
+    const chgCol  = chg == null ? 'var(--text3)' : chg > 0 ? 'var(--up)' : chg < 0 ? 'var(--down)' : 'var(--text2)';
     const chgStr  = chg == null ? '' : (chg >= 0 ? '+' : '') + chg.toFixed(1) + '%';
     const opacity = selected && !isSel ? 'opacity:.4;' : '';
     const border  = isSel ? `border:1.5px solid ${color}` : `border:1px solid ${isTop ? color + '40' : 'transparent'}`;
@@ -593,7 +593,7 @@ function _rpSegInner(cache, selected, mode) {
       onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity=''">
       <div style="display:flex;align-items:center;gap:7px">
         <span style="font-size:calc(11px*var(--m-label));font-weight:800;color:${color};min-width:18px;text-align:center;
-          background:${color}22;border-radius:3px;padding:1px 4px">${si + 1}</span>
+          background:${tint(color, 13)};border-radius:3px;padding:1px 4px">${si + 1}</span>
         <span style="font-size:${isTop ? 'calc(13px*var(--m-body))' : 'calc(12px*var(--m-sub))'};font-weight:${isTop || isSel ? 700 : 500};color:var(--text1);
           flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(name)}</span>
         ${sparkline(name, color)}
@@ -601,7 +601,7 @@ function _rpSegInner(cache, selected, mode) {
         <span style="font-size:${isTop ? 'calc(13px*var(--m-body))' : 'calc(12px*var(--m-sub))'};font-weight:700;color:${color};min-width:40px;text-align:right">${pct.toFixed(1)}%</span>
         <span style="font-size:calc(12px*var(--m-sub));font-weight:700;color:${chgCol};min-width:58px;text-align:right;white-space:nowrap">${icon} ${chgStr}</span>
       </div>
-      <div style="height:3px;border-radius:2px;background:${color}22;overflow:hidden;margin-top:5px">
+      <div style="height:3px;border-radius:2px;background:${tint(color, 13)};overflow:hidden;margin-top:5px">
         <div style="height:100%;width:${pct}%;background:${color};border-radius:2px"></div>
       </div>
     </div>`;
@@ -726,7 +726,7 @@ function _rpValuationCard(latestF, latest) {
           </div>
         </div>
         <svg width="100%" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="display:block;height:32px">
-          <line x1="0" y1="${avgY}" x2="${W}" y2="${avgY}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,2" opacity="0.6"/>
+          <line x1="0" y1="${avgY}" x2="${W}" y2="${avgY}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="3,2" opacity="0.6"/>
           <path d="${path}" fill="none" stroke="var(--text2)" stroke-width="1.2" opacity="0.8"/>
           <circle cx="${xs[xs.length-1].toFixed(1)}" cy="${curY}" r="3" fill="${bandColor}" stroke="var(--bg3)" stroke-width="1.5"/>
         </svg>
@@ -759,10 +759,10 @@ function _rpValuationCard(latestF, latest) {
       const maxY = toY(mx).toFixed(1);
 
       const pct  = curVal != null ? ((curVal - mn) / range * 100).toFixed(0) : null;
-      const curColor = curVal == null ? '#888'
+      const curColor = curVal == null ? 'var(--text3)'
         : (label === 'PER' || label === 'PBR')
-          ? (curVal > avg * 1.2 ? '#f87171' : curVal < avg * 0.85 ? '#4ade80' : '#f59e0b')
-          : (curVal > avg * 1.1 ? '#4ade80' : curVal < avg * 0.9 ? '#f87171' : '#f59e0b');
+          ? (curVal > avg * 1.2 ? 'var(--danger)' : curVal < avg * 0.85 ? 'var(--green)' : 'var(--warn)')
+          : (curVal > avg * 1.1 ? 'var(--green)' : curVal < avg * 0.9 ? 'var(--danger)' : 'var(--warn)');
 
       const bars = vals.map((v, i) => {
         const x   = PAD + i * barGap;
@@ -786,9 +786,9 @@ function _rpValuationCard(latestF, latest) {
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:4px">
           <span style="font-size:calc(11px*var(--m-label));font-weight:700;color:var(--text1)">${label} 분기별 밴드 (${n}분기)</span>
           <div style="display:flex;gap:10px;font-size:calc(11px*var(--m-label));color:var(--text1)">
-            <span>최저 <b style="color:#4ade80">${mn.toFixed(unit==='x'?1:2)}${unit}</b></span>
-            <span>평균 <b style="color:#f59e0b">${avg.toFixed(unit==='x'?1:2)}${unit}</b></span>
-            <span>최고 <b style="color:#f87171">${mx.toFixed(unit==='x'?1:2)}${unit}</b></span>
+            <span>최저 <b style="color:var(--green)">${mn.toFixed(unit==='x'?1:2)}${unit}</b></span>
+            <span>평균 <b style="color:var(--warn)">${avg.toFixed(unit==='x'?1:2)}${unit}</b></span>
+            <span>최고 <b style="color:var(--danger)">${mx.toFixed(unit==='x'?1:2)}${unit}</b></span>
           </div>
         </div>
         <svg width="100%" viewBox="0 0 ${W} ${H+14}" style="display:block;overflow:visible">
@@ -799,13 +799,13 @@ function _rpValuationCard(latestF, latest) {
           ${bars}
           <!-- 평균선 -->
           <line x1="${PAD}" y1="${avgY}" x2="${W-PAD}" y2="${avgY}"
-            stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,3" opacity="0.7"/>
+            stroke="var(--warn)" stroke-width="1" stroke-dasharray="4,3" opacity="0.7"/>
           <!-- 최저선 -->
           <line x1="${PAD}" y1="${minY}" x2="${W-PAD}" y2="${minY}"
-            stroke="#4ade80" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.5"/>
+            stroke="var(--green)" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.5"/>
           <!-- 최고선 -->
           <line x1="${PAD}" y1="${maxY}" x2="${W-PAD}" y2="${maxY}"
-            stroke="#f87171" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.5"/>
+            stroke="var(--danger)" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.5"/>
           <!-- x축 레이블 -->
           ${xLabels}
         </svg>
@@ -894,8 +894,8 @@ function _rpValuationCard(latestF, latest) {
               ${judge ? `
               <span style="margin-left:auto;font-size:calc(11px*var(--m-label));font-weight:700;
                 padding:3px 8px;border-radius:100px;
-                background:${judge.color}20;color:${judge.color};
-                border:1px solid ${judge.color}40;white-space:nowrap">
+                background:${tint(judge.color, 13)};color:${judge.color};
+                border:1px solid ${tint(judge.color, 25)};white-space:nowrap">
                 ${judge.diffStr}&nbsp;${judge.label.replace('업종 대비 ','')}
               </span>` : ''}` : `
               <span style="flex:1"></span>
@@ -973,13 +973,13 @@ function _rpFinHealthCard(f) {
     const debt = f.debt_ratio, opm = f.operating_margin, npm = f.net_margin;
     const stories = [];
     if (debt != null && opm != null && debt < 60 && opm > 15)
-      stories.push({ icon:'🏗️', color:'#4ade80',
+      stories.push({ icon:'🏗️', color:'var(--green)',
         text:`저부채(${debt.toFixed(0)}%) + 고마진(${opm.toFixed(1)}%) → 자본배분 여력: 추가 투자·배당·자사주 소각 가능` });
     if (debt != null && debt > 150 && opm != null && opm < 10)
-      stories.push({ icon:'⚠️', color:'#f87171',
+      stories.push({ icon:'⚠️', color:'var(--danger)',
         text:`고부채(${debt.toFixed(0)}%) + 저마진(${opm.toFixed(1)}%) → 이자비용 부담 구간, 금리 상승 시 실적 훼손 위험` });
     if (npm != null && opm != null && opm - npm > 10)
-      stories.push({ icon:'🔍', color:'#f59e0b',
+      stories.push({ icon:'🔍', color:'var(--warn)',
         text:`영업이익률(${opm.toFixed(1)}%) vs 순이익률(${npm.toFixed(1)}%) 괴리 ${(opm-npm).toFixed(1)}%p — 금융비용·세금 구조 점검 필요` });
     if (!stories.length) return '';
     return `<div style="display:flex;flex-direction:column;gap:4px;margin-top:10px;
@@ -1013,7 +1013,7 @@ function _rpFinHealthCard(f) {
           <div style="display:flex;align-items:center;gap:6px;white-space:nowrap">
             ${_rpTrendArrow(k.val, k.prev, k.upIsGood, '직전 분기')}
             ${sig ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;
-              background:${sig.color}20;color:${sig.color};font-weight:700">${sig.label}</span>` : ''}
+              background:${tint(sig.color, 13)};color:${sig.color};font-weight:700">${sig.label}</span>` : ''}
             <span style="font-size:calc(15px*var(--m-title));font-weight:800;color:var(--text1)">${disp}</span>
           </div>
         </div>`;
