@@ -99,7 +99,7 @@ function renderTaerinPicks() {
   const shown = TP.more ? list : list.slice(0, _TP_SHOW);
 
   const badge = t => `<span title="${escAttr(t.a && t.b ? 'A·B 둘 다' : t.a ? 'A — 주도 업종 빈집 + 확률 조건' : 'B — RS 70 일일 스크린')}" `
-    + `style="font-size:calc(10.5px*var(--m-label));font-weight:800;padding:0 5px;border-radius:3px;flex-shrink:0;`
+    + `style="font-size:calc(11px*var(--m-label));font-weight:800;padding:0 5px;border-radius:var(--radius-tag);flex-shrink:0;`
     + `background:color-mix(in srgb, var(--lead) 18%, transparent);color:var(--lead)">${t.label}</span>`;
   const tags = r => {
     const t = [];

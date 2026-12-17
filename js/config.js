@@ -251,7 +251,7 @@ const loadingHTML = (msg = '') =>
 
 const emptyHTML = (msg = '데이터 없음', hint = '') =>
   `<div style="padding:2.5rem;text-align:center">
-    <div style="font-size:calc(32px*var(--m-title));margin-bottom:.75rem;opacity:.3">📊</div>
+    <div style="font-size:calc(28px*var(--m-title));margin-bottom:.75rem;opacity:.3">📊</div>
     <div style="font-size:calc(13px*var(--m-body));color:var(--text2)">${msg}</div>
     ${hint ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-top:6px">${hint}</div>` : ''}
   </div>`;
@@ -978,7 +978,7 @@ function flowGaugeBar(gg) {
   let h = '';
   for (let i = 0; i < 5; i++) {
     const on = i < gg.fill;
-    h += `<span style="display:inline-block;width:.42em;height:.85em;margin-right:1px;border-radius:1px;`
+    h += `<span style="display:inline-block;width:.42em;height:.85em;margin-right:1px;border-radius:var(--radius-xs);`
       + `vertical-align:-1px;background:${on ? gg.color : 'transparent'};border:1px solid ${on ? gg.color : 'var(--border)'}"></span>`;
   }
   return h + `<span style="margin-left:2px;color:${gg.color}">${gg.up ? '↑' : '↓'}</span>`;
@@ -1046,8 +1046,8 @@ function flowPosBar(pos, w = 4.6) {
     seg += `<span style="position:absolute;top:0;bottom:0;left:${from}%;width:${z.to - from}%;background:${z.color}"></span>`;
     from = z.to;
   }
-  return `<span style="position:relative;display:inline-block;width:${w}em;height:.6em;vertical-align:0;border-radius:2px">${seg}`
-    + `<span style="position:absolute;top:-.22em;bottom:-.22em;left:calc(${pos.p}% - 1.5px);width:3px;border-radius:1px;`
+  return `<span style="position:relative;display:inline-block;width:${w}em;height:.6em;vertical-align:0;border-radius:var(--radius-xs)">${seg}`
+    + `<span style="position:absolute;top:-.22em;bottom:-.22em;left:calc(${pos.p}% - 1.5px);width:3px;border-radius:var(--radius-xs);`
     + `background:var(--text);box-shadow:0 0 0 1px var(--bg)"></span></span>`;
 }
 
@@ -1073,10 +1073,10 @@ function flowPosBlock(pos) {
       <span style="color:var(--text2)">(최근 ${pos.n ?? '—'}개 유효 관측치)</span>
       ${pos.d5 != null ? `<span style="margin-left:6px;color:var(--text1)">5거래일 변화 <b>${_flowPosD5(pos)}</b></span>` : ''}</div>
     <div style="position:relative;height:16px;margin-top:12px">
-      <span style="position:absolute;bottom:100%;left:${pos.p}%;transform:translateX(-50%);line-height:1;font-size:calc(13px*var(--m-label));color:var(--text)">▼</span>
-      <span style="position:absolute;inset:0;overflow:hidden;border-radius:2px">${seg}</span>
+      <span style="position:absolute;bottom:100%;left:${pos.p}%;transform:translateX(-50%);line-height:1;font-size:calc(13px*var(--m-body));color:var(--text)">▼</span>
+      <span style="position:absolute;inset:0;overflow:hidden;border-radius:var(--radius-xs)">${seg}</span>
     </div>
-    <div style="position:relative;height:1.3em;margin-top:2px;font-size:calc(10.5px*var(--m-label));color:var(--text2)">${ticks}</div>
+    <div style="position:relative;height:1.3em;margin-top:2px;font-size:calc(11px*var(--m-label));color:var(--text2)">${ticks}</div>
   </div>`;
 }
 

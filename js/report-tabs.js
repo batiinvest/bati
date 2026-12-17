@@ -68,7 +68,7 @@ function _rpHolderTag(r, major) {
   if (_RP_INST.test(name)) return ['기관', '#2AABEE'];
   return r.report_type === 'insider' ? ['주요주주', '#c084fc'] : ['5% 보유', '#8b90a7'];   // 임원 소유보고인데 임원이 아니면 10% 이상 주주
 }
-const _rpTagChip = ([t, c]) => `<span style="display:inline-block;font-size:calc(10.5px*var(--m-label));font-weight:700;padding:0 6px;border-radius:4px;margin-right:4px;background:${tint(c, 13)};color:${c}">${t}</span>`;
+const _rpTagChip = ([t, c]) => `<span style="display:inline-block;font-size:calc(11px*var(--m-label));font-weight:700;padding:0 6px;border-radius:var(--radius-tag);margin-right:4px;background:${tint(c, 13)};color:${c}">${t}</span>`;
 
 // 한 줄: [보유자 종류] 보고자(관계) · 사유 · ▲/▼주식 수 · 지분 전→후(대량보유) · (보유 주식 전→후 · 단가)
 function _rpOwnLine(r, major) {
@@ -174,15 +174,15 @@ function _rpOwnSummaryCard({ dp = {}, s = {}, dart, latest = {} }) {
       ${s.lockup_ratio ? kv('보호예수', (+s.lockup_ratio).toFixed(1) + '%', s.lockup_end ? '해제 ' + esc(s.lockup_end) : '') : ''}
     </div>
     ${rp != null ? `
-    <div style="display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--border)">
+    <div style="display:flex;height:16px;border-radius:var(--radius-tag);overflow:hidden;background:var(--border)">
       <div style="flex:${rp};background:var(--tg)" title="최대주주+특관 ${rp.toFixed(1)}%"></div>
       ${fr != null ? `<div style="flex:${Math.min(fr, freeFloat)};background:#f59e0b" title="외국인 ${fr.toFixed(2)}%"></div>` : ''}
       ${other != null ? `<div style="flex:${other};background:#4ade80" title="기타 유동 ${other.toFixed(1)}%"></div>` : ''}
     </div>
     <div style="display:flex;gap:12px;margin-top:6px;font-size:calc(11px*var(--m-label));color:var(--text2);flex-wrap:wrap">
-      <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--tg)"></span> 최대주주+특관 ${rp.toFixed(1)}%</span>
-      ${fr != null ? `<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#f59e0b"></span> 외국인 ${fr.toFixed(2)}%</span>` : ''}
-      ${other != null ? `<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#4ade80"></span> 기타 유동 ${other.toFixed(1)}%</span>` : ''}
+      <span><span style="display:inline-block;width:8px;height:8px;border-radius:var(--radius-xs);background:var(--tg)"></span> 최대주주+특관 ${rp.toFixed(1)}%</span>
+      ${fr != null ? `<span><span style="display:inline-block;width:8px;height:8px;border-radius:var(--radius-xs);background:#f59e0b"></span> 외국인 ${fr.toFixed(2)}%</span>` : ''}
+      ${other != null ? `<span><span style="display:inline-block;width:8px;height:8px;border-radius:var(--radius-xs);background:#4ade80"></span> 기타 유동 ${other.toFixed(1)}%</span>` : ''}
     </div>` : ''}
     ${dart?.receive_date ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-top:8px">* DART ${esc(dart.report_type || '')} 기준 [접수: ${esc(dart.receive_date)}] · 외국인 지분율은 시장 데이터</div>` : ''}`
     : empty('DART 리포트(.md)를 업로드하면 주주 구성이 표시됩니다')}`);
@@ -326,7 +326,7 @@ function _rpOwnershipParts({ discs, dp, s, dart, prices, latest, trades, majors 
               overflow:hidden;text-overflow:ellipsis">
               <a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${encodeURIComponent(d.rcept_no || '')}"
                 target="_blank" rel="noopener" style="color:var(--text1);text-decoration:none">${esc(d.report_nm || '')}</a></td>
-            <td style="padding:6px 10px;border-bottom:1px solid var(--border);font-size:calc(11.5px*var(--m-sub));white-space:normal;min-width:300px;line-height:1.6">${_rpOwnDetail(d, trades, major)}</td>
+            <td style="padding:6px 10px;border-bottom:1px solid var(--border);font-size:calc(12px*var(--m-sub));white-space:normal;min-width:300px;line-height:1.6">${_rpOwnDetail(d, trades, major)}</td>
           </tr>`;
         }).join('')}
       </tbody>
@@ -526,7 +526,7 @@ function _rpFssRenderList() {
             overflow:hidden;text-overflow:ellipsis">
             <a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${encodeURIComponent(d.rcept_no || '')}"
               target="_blank" rel="noopener" style="color:var(--text1);text-decoration:none">${esc(d.report_nm || '')}</a></td>
-          <td style="padding:6px 10px;border-bottom:1px solid var(--border);font-size:calc(11.5px*var(--m-sub));white-space:normal;line-height:1.6">${_RP_OWN_CATS.includes(d.category) ? _rpOwnDetail(d, RFD.trades) : ''}</td>
+          <td style="padding:6px 10px;border-bottom:1px solid var(--border);font-size:calc(12px*var(--m-sub));white-space:normal;line-height:1.6">${_RP_OWN_CATS.includes(d.category) ? _rpOwnDetail(d, RFD.trades) : ''}</td>
         </tr>`).join('')}
       </tbody>
     </table>

@@ -412,7 +412,7 @@ function fgCompHTML(items, comp) {
     return `
       <div style="display:grid;grid-template-columns:minmax(0,1fr) 90px 34px;align-items:center;gap:8px;padding:3px 0">
         <span style="font-size:calc(11px*var(--m-label));color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${name}</span>
-        <span style="height:6px;background:var(--bg2);border-radius:3px;overflow:hidden">
+        <span style="height:6px;background:var(--bg2);border-radius:var(--radius-tag);overflow:hidden">
           <span style="display:block;height:100%;width:${Math.max(0, Math.min(100, v)).toFixed(0)}%;background:${color}"></span>
         </span>
         <span style="font-size:calc(11px*var(--m-label));text-align:right;font-variant-numeric:tabular-nums;color:var(--text1)">${v.toFixed(0)}</span>

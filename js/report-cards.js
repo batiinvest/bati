@@ -28,7 +28,7 @@ function _rpSummaryCard(s) {
 
   const aiHTML = s.ai_summary ? `
     <div style="margin-top:8px;padding:10px 12px;background:var(--bg3);border-left:3px solid var(--tg);
-      border-radius:4px;font-size:calc(13px*var(--m-body));color:var(--text1);line-height:1.6;white-space:pre-line">${esc(s.ai_summary)}</div>` : '';
+      border-radius:var(--radius-tag);font-size:calc(13px*var(--m-body));color:var(--text1);line-height:1.6;white-space:pre-line">${esc(s.ai_summary)}</div>` : '';
 
   const discHTML = discs.length ? `
     <div style="display:flex;flex-direction:column;gap:5px;margin-top:10px">
@@ -38,7 +38,7 @@ function _rpSummaryCard(s) {
         const nm  = esc((d.report_nm || '').trim());
         const url = safeUrl(`https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${encodeURIComponent(d.rcept_no || '')}`);
         return `<div style="display:flex;align-items:flex-start;gap:7px;font-size:calc(12px*var(--m-sub))">
-          <span style="flex-shrink:0;padding:1px 6px;border-radius:4px;font-size:calc(10px*var(--m-label));font-weight:600;
+          <span style="flex-shrink:0;padding:1px 6px;border-radius:var(--radius-tag);font-size:calc(10px*var(--m-label));font-weight:600;
             background:${col}22;color:${col}">${esc(cat)}</span>
           ${url ? `<a href="${escAttr(url)}" target="_blank" rel="noopener" style="color:var(--text1);text-decoration:none;line-height:1.4">${nm}</a>`
                 : `<span style="color:var(--text1);line-height:1.4">${nm}</span>`}
@@ -152,10 +152,10 @@ function _rpEarningsCard(fin) {
     <!-- 범례 -->
     <div style="display:flex;gap:12px;font-size:calc(11px*var(--m-label));color:var(--text1);margin-top:8px">
       <span style="display:flex;align-items:center;gap:4px">
-        <span style="width:9px;height:9px;background:#4a9eff55;border-radius:2px;display:inline-block"></span>매출
+        <span style="width:9px;height:9px;background:#4a9eff55;border-radius:var(--radius-xs);display:inline-block"></span>매출
       </span>
       <span style="display:flex;align-items:center;gap:4px">
-        <span style="width:9px;height:9px;background:#2AABEE;border-radius:2px;display:inline-block"></span>영업이익
+        <span style="width:9px;height:9px;background:#2AABEE;border-radius:var(--radius-xs);display:inline-block"></span>영업이익
       </span>
     </div>
 
@@ -179,7 +179,7 @@ function _rpEarningsCard(fin) {
           <tr>
             <td style="padding:6px 8px;color:var(--text1);border-bottom:1px solid var(--border);
               display:flex;align-items:center;gap:5px">
-              <span style="width:8px;height:8px;border-radius:2px;background:#4a9eff55;flex-shrink:0"></span>매출
+              <span style="width:8px;height:8px;border-radius:var(--radius-xs);background:#4a9eff55;flex-shrink:0"></span>매출
             </td>
             ${items.map(f => `
               <td style="padding:6px 8px;text-align:right;color:var(--text1);font-weight:600;
@@ -191,7 +191,7 @@ function _rpEarningsCard(fin) {
           <tr>
             <td style="padding:6px 8px;color:var(--text1);border-bottom:1px solid var(--border);
               display:flex;align-items:center;gap:5px">
-              <span style="width:8px;height:8px;border-radius:2px;background:#2AABEE;flex-shrink:0"></span>영업이익
+              <span style="width:8px;height:8px;border-radius:var(--radius-xs);background:#2AABEE;flex-shrink:0"></span>영업이익
             </td>
             ${items.map(f => {
               const op = f.operating_profit || 0;
@@ -207,7 +207,7 @@ function _rpEarningsCard(fin) {
           <tr>
             <td style="padding:6px 8px;color:var(--text1);border-bottom:1px solid var(--border);
               display:flex;align-items:center;gap:5px">
-              <span style="width:8px;height:8px;border-radius:2px;background:#a78bfa;flex-shrink:0"></span>순이익
+              <span style="width:8px;height:8px;border-radius:var(--radius-xs);background:#a78bfa;flex-shrink:0"></span>순이익
             </td>
             ${items.map(f => {
               const ni = f.net_income;
@@ -223,7 +223,7 @@ function _rpEarningsCard(fin) {
           <!-- 영업이익률 -->
           <tr>
             <td style="padding:6px 8px;color:var(--text1);display:flex;align-items:center;gap:5px">
-              <span style="width:8px;height:8px;border-radius:2px;background:var(--border);flex-shrink:0"></span>영업이익률
+              <span style="width:8px;height:8px;border-radius:var(--radius-xs);background:var(--border);flex-shrink:0"></span>영업이익률
             </td>
             ${items.map(f => {
               const m = f.revenue > 0 ? (f.operating_profit||0) / f.revenue * 100 : null;
@@ -423,7 +423,7 @@ function _rpSegmentCard(rows) {
   return `<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
       <span style="display:inline-flex;align-items:center;gap:7px">
-        <span style="width:3px;height:13px;background:var(--tg);border-radius:2px"></span>
+        <span style="width:3px;height:13px;background:var(--tg);border-radius:var(--radius-xs)"></span>
         <span style="font-size:calc(13px*var(--m-body));font-weight:700;color:var(--text1)">제품·사업부별 매출</span>
         <span style="font-size:calc(11px*var(--m-label));color:var(--text3)">단위: 매출액(백만원)</span>
       </span>
@@ -593,7 +593,7 @@ function _rpSegInner(cache, selected, mode) {
       onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity=''">
       <div style="display:flex;align-items:center;gap:7px">
         <span style="font-size:calc(11px*var(--m-label));font-weight:800;color:${color};min-width:18px;text-align:center;
-          background:${tint(color, 13)};border-radius:3px;padding:1px 4px">${si + 1}</span>
+          background:${tint(color, 13)};border-radius:var(--radius-tag);padding:1px 4px">${si + 1}</span>
         <span style="font-size:${isTop ? 'calc(13px*var(--m-body))' : 'calc(12px*var(--m-sub))'};font-weight:${isTop || isSel ? 700 : 500};color:var(--text1);
           flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(name)}</span>
         ${sparkline(name, color)}
@@ -601,8 +601,8 @@ function _rpSegInner(cache, selected, mode) {
         <span style="font-size:${isTop ? 'calc(13px*var(--m-body))' : 'calc(12px*var(--m-sub))'};font-weight:700;color:${color};min-width:40px;text-align:right">${pct.toFixed(1)}%</span>
         <span style="font-size:calc(12px*var(--m-sub));font-weight:700;color:${chgCol};min-width:58px;text-align:right;white-space:nowrap">${icon} ${chgStr}</span>
       </div>
-      <div style="height:3px;border-radius:2px;background:${tint(color, 13)};overflow:hidden;margin-top:5px">
-        <div style="height:100%;width:${pct}%;background:${color};border-radius:2px"></div>
+      <div style="height:3px;border-radius:var(--radius-xs);background:${tint(color, 13)};overflow:hidden;margin-top:5px">
+        <div style="height:100%;width:${pct}%;background:${color};border-radius:var(--radius-xs)"></div>
       </div>
     </div>`;
   }).join('');
@@ -845,7 +845,7 @@ function _rpValuationCard(latestF, latest) {
   return `<div id="rp-val-card" class="card" style="padding:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px">
       <span style="display:inline-flex;align-items:center;gap:7px">
-        <span style="width:3px;height:13px;background:var(--tg);border-radius:2px"></span>
+        <span style="width:3px;height:13px;background:var(--tg);border-radius:var(--radius-xs)"></span>
         <span style="font-size:calc(13px*var(--m-body));font-weight:700;color:var(--text1)">밸류에이션 & 수익성</span>
       </span>
       ${peerHeader}
@@ -906,12 +906,12 @@ function _rpValuationCard(latestF, latest) {
 
           <!-- 2줄: 포지션 바 -->
           ${barPct != null ? `
-          <div style="position:relative;height:4px;border-radius:2px;background:var(--border)">
+          <div style="position:relative;height:4px;border-radius:var(--radius-xs);background:var(--border)">
             <!-- 중앙값 기준선 -->
             <div style="position:absolute;left:50%;top:-3px;bottom:-3px;width:1.5px;
-              background:var(--text2);opacity:.5;border-radius:1px"></div>
+              background:var(--text2);opacity:.5;border-radius:var(--radius-xs)"></div>
             <!-- 채움 바 -->
-            <div style="position:absolute;top:0;height:100%;border-radius:2px;
+            <div style="position:absolute;top:0;height:100%;border-radius:var(--radius-xs);
               background:${jColor};opacity:.6;
               left:${Math.min(barPct,50).toFixed(1)}%;
               width:${Math.abs(barPct-50).toFixed(1)}%"></div>
@@ -1005,7 +1005,7 @@ function _rpFinHealthCard(f) {
           background:var(--bg3)">
           <div style="min-width:64px">
             <div style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${k.label}</div>
-            <div style="font-size:calc(10.5px*var(--m-label));color:var(--text3)">${k.period}</div>
+            <div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${k.period}</div>
           </div>
           <div style="flex:1;min-width:0">
             ${k.hint ? `<div style="font-size:calc(11px*var(--m-label));color:${sig?.color||'var(--text2)'}">${k.hint}</div>` : ''}

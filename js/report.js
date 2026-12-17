@@ -417,14 +417,14 @@ function _rpBullBearCard(dartPts = [], dartRisks = []) {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">
         <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px">
           <div style="font-size:calc(13px*var(--m-body));font-weight:700;color:var(--text1);margin-bottom:10px;display:flex;align-items:center;gap:7px">
-            <span style="width:3px;height:13px;border-radius:2px;background:var(--green);display:inline-block"></span>
+            <span style="width:3px;height:13px;border-radius:var(--radius-xs);background:var(--green);display:inline-block"></span>
             핵심 투자포인트 (Bull Case)
           </div>
           ${bullHTML}
         </div>
         <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px">
           <div style="font-size:calc(13px*var(--m-body));font-weight:700;color:var(--text1);margin-bottom:10px;display:flex;align-items:center;gap:7px">
-            <span style="width:3px;height:13px;border-radius:2px;background:var(--danger);display:inline-block"></span>
+            <span style="width:3px;height:13px;border-radius:var(--radius-xs);background:var(--danger);display:inline-block"></span>
             주요 리스크 (Bear Case)
           </div>
           ${bearHTML}

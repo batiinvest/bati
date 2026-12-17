@@ -551,8 +551,8 @@ async function runComparison() {
                   w52bar = `<div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-bottom:3px;display:flex;justify-content:space-between"${w52.real ? '' : ' title="52주 값이 없어 보관된 시세(약 120일)의 최고·최저"'}>
                     <span>${w52.low.toLocaleString()}</span><span>${pct}%${w52.real ? '' : '*'}</span><span>${w52.high.toLocaleString()}</span>
                   </div>
-                  <div style="background:var(--bg3);border-radius:3px;height:6px;position:relative;width:120px">
-                    <div style="position:absolute;left:0;top:0;height:100%;width:${Math.max(4,Math.min(100,pct))}%;background:${barColor};border-radius:3px"></div>
+                  <div style="background:var(--bg3);border-radius:var(--radius-tag);height:6px;position:relative;width:120px">
+                    <div style="position:absolute;left:0;top:0;height:100%;width:${Math.max(4,Math.min(100,pct))}%;background:${barColor};border-radius:var(--radius-tag)"></div>
                   </div>`;
                 }
                 // 모니터링 여부
@@ -562,7 +562,7 @@ async function runComparison() {
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                       <span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></span>
                       <span style="font-weight:500">${escapeHtml(s.name)}</span>
-                      ${ma?.newHigh ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 5px;border-radius:3px;
+                      ${ma?.newHigh ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 5px;border-radius:var(--radius-tag);
                         background:${ma.newHighCode==='3'?'rgba(255,193,7,.2)':ma.newHighCode==='2'?'rgba(255,107,54,.2)':'rgba(42,171,238,.15)'};
                         color:${ma.newHighCode==='3'?'#ffc107':ma.newHighCode==='2'?'#ff6b35':'var(--tg)'};
                         font-weight:600;white-space:nowrap">${ma.newHigh}</span>` : ''}
@@ -579,7 +579,7 @@ async function runComparison() {
                   <td class="ctr">${w52bar || '—'}</td>
                   <td class="ctr">
                     <button onclick="cmpAddToMonitor('${escJsStr(s.code)}','${escJsStr(s.name)}')"
-                      style="font-size:calc(11px*var(--m-label));padding:3px 8px;border-radius:4px;border:1px solid ${isMonitored?'var(--green)':'var(--border)'};
+                      style="font-size:calc(11px*var(--m-label));padding:3px 8px;border-radius:var(--radius-tag);border:1px solid ${isMonitored?'var(--green)':'var(--border)'};
                         background:${isMonitored?'rgba(45,206,137,.1)':'none'};color:${isMonitored?'var(--green)':'var(--text3)'};cursor:pointer">
                       ${isMonitored ? '✓ 모니터링 중' : '+ 모니터링'}
                     </button>
@@ -854,8 +854,8 @@ function renderCmpDetailTable(metricKey) {
                 : '';
               // 그 분기 최대값 대비 막대 — 숫자만으로는 회사끼리 크기 비교가 어려웠다(수주잔고)
               const bar = metaDef.bars && cur != null && cur > 0 && colMax[lbl] > 0
-                ? `<div style="height:5px;margin:3px 0 1px auto;width:100%;max-width:110px;background:var(--bg3);border-radius:3px;overflow:hidden">
-                    <div style="height:100%;width:${Math.max(2, cur / colMax[lbl] * 100).toFixed(1)}%;background:${color};border-radius:3px;margin-left:auto"></div></div>` : '';
+                ? `<div style="height:5px;margin:3px 0 1px auto;width:100%;max-width:110px;background:var(--bg3);border-radius:var(--radius-tag);overflow:hidden">
+                    <div style="height:100%;width:${Math.max(2, cur / colMax[lbl] * 100).toFixed(1)}%;background:${color};border-radius:var(--radius-tag);margin-left:auto"></div></div>` : '';
               return `<td style="padding:6px 12px;text-align:right;vertical-align:top">
                 <div>${fmtVal(cur)}</div>${bar}${yoyStr}${qoqStr}
               </td>`;
@@ -1377,7 +1377,7 @@ function drawCmpRadar(stockDataMap) {
       const color = CMP_COLORS[i % CMP_COLORS.length];
       return `<button id="radar-btn-${s.code}"
         onclick="highlightCmpRadar('${s.code}')"
-        style="font-size:calc(12px*var(--m-sub));padding:4px 12px;border-radius:20px;cursor:pointer;
+        style="font-size:calc(12px*var(--m-sub));padding:4px 12px;border-radius:100px;cursor:pointer;
                border:1px solid ${color};color:${color};background:${color}18;
                transition:all .15s">
         ${s.name}

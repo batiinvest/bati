@@ -273,7 +273,7 @@ function _renderSectorLead() {
   const body = list.map(r => {
     const t = r._tag ? _SL_TAG[r._tag] : null;
     return `<tr class="${r.leading ? 'sl-lead' : ''}" style="border-top:1px solid var(--border)">
-      ${td(t ? `<span title="${escAttr(t.tip)}" style="font-size:calc(10.5px*var(--m-label));font-weight:700;color:${t.color};background:${t.bg};border-radius:4px;padding:1px 6px">${t.txt}</span>` : '', 'center', '', 'sl-sk1')}
+      ${td(t ? `<span title="${escAttr(t.tip)}" style="font-size:calc(11px*var(--m-label));font-weight:700;color:${t.color};background:${t.bg};border-radius:var(--radius-tag);padding:1px 6px">${t.txt}</span>` : '', 'center', '', 'sl-sk1')}
       ${td(nameBtn(r), 'left', 'font-weight:600;color:var(--text1)', 'sl-sk2')}
       ${SL.ext ? td(`<span style="color:${chgColor(r.ret_1d)}">${pct(r.ret_1d, 2)}</span>`) : ''}
       ${td(_slSparkSvg(r.spark, chgColor(r.ret_6m)), 'center')}
@@ -336,7 +336,7 @@ const _slRatio = (v, strong = 0.3) => v == null ? '—'
 
 function _slTvCell(r) {
   const r20 = r.tv_now != null && r.tv_avg20 ? r.tv_now / r.tv_avg20 - 1 : null;
-  return `${_slRatio(r._tv5)}<div style="font-size:calc(10.5px*var(--m-label));color:var(--text3)">20일 ${r20 == null ? '—' : (r20 >= 0 ? '+' : '') + (r20 * 100).toFixed(0) + '%'}</div>`;
+  return `${_slRatio(r._tv5)}<div style="font-size:calc(11px*var(--m-label));color:var(--text3)">20일 ${r20 == null ? '—' : (r20 >= 0 ? '+' : '') + (r20 * 100).toFixed(0) + '%'}</div>`;
 }
 function _slTvTip(r) {
   if (r.tv_now == null) return '';
@@ -345,7 +345,7 @@ function _slTvTip(r) {
 }
 function _slBuyCell(r) {
   if (r.buy3_now == null) return '—';
-  return `${fmtTV(r.buy3_now)}<div style="font-size:calc(10.5px*var(--m-label))">${_slRatio(r._buy5)}</div>`;
+  return `${fmtTV(r.buy3_now)}<div style="font-size:calc(11px*var(--m-label))">${_slRatio(r._buy5)}</div>`;
 }
 function _slBuyTip(r) {
   if (r.buy3_now == null) return '';
@@ -370,7 +370,7 @@ function _slOscRow(r) {
   }).join('');
   return `<tr><td colspan="${SL.ncol}" style="padding:8px 12px 12px;background:var(--bg2);border-top:1px solid var(--border)">
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
-      <b style="color:var(--text1);font-size:calc(12.5px*var(--m-sub))">${escapeHtml(r.name)} · 업종 수급 오실레이터</b>
+      <b style="color:var(--text1);font-size:calc(12px*var(--m-sub))">${escapeHtml(r.name)} · 업종 수급 오실레이터</b>
       <span style="display:flex;gap:4px;flex-wrap:wrap">${chips}</span>
       <span id="sl-osc-info" style="margin-left:auto;color:var(--text2);font-size:calc(11px*var(--m-label))"></span>
     </div>

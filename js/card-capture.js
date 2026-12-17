@@ -344,9 +344,9 @@ function _capBar() {
   if (CAP.bar) return CAP.bar;
   const b = document.createElement('div');
   b.setAttribute('data-no-capture', '');
-  b.style.cssText = 'position:fixed;z-index:9999;display:none;gap:3px;align-items:center;padding:3px;border-radius:8px;'
+  b.style.cssText = 'position:fixed;z-index:9999;display:none;gap:3px;align-items:center;padding:3px;border-radius:var(--radius-sm);'
     + 'background:color-mix(in srgb, var(--bg) 90%, transparent);border:1px solid var(--border2);box-shadow:0 4px 14px rgba(0,0,0,.35)';
-  const btn = (act, label, tip) => `<button data-cap="${act}" title="${tip}" style="padding:3px 8px;border-radius:5px;border:1px solid var(--border);
+  const btn = (act, label, tip) => `<button data-cap="${act}" title="${tip}" style="padding:3px 8px;border-radius:var(--radius-tag);border:1px solid var(--border);
     background:var(--bg3);color:var(--text1);font-family:inherit;font-size:calc(11px*var(--m-label));cursor:pointer;white-space:nowrap">${label}</button>`;
   b.innerHTML = btn('copy', '복사', '고해상도 이미지를 클립보드로 — 블로그 에디터에 Ctrl+V')
     + btn('save', 'PNG', '고해상도 PNG 파일로 저장')

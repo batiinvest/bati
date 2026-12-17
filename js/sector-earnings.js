@@ -324,7 +324,7 @@ function _secScatter(d) {
   const pillRow = offChart.length
     ? `<div style="display:flex;flex-wrap:wrap;gap:6px;padding:0 4px 10px">${pills}</div>` : '';
   const omitNote = omitted.length
-    ? `<div style="font-size:calc(10.5px*var(--m-label));color:var(--text3);padding:0 4px 8px">지도 제외(소규모 n&lt;3): ${omitted.map(r => escapeHtml(r.sub)).join(', ')}</div>` : '';
+    ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3);padding:0 4px 8px">지도 제외(소규모 n&lt;3): ${omitted.map(r => escapeHtml(r.sub)).join(', ')}</div>` : '';
 
   return `
   <div class="card" style="margin-bottom:1rem"><div class="card-body" style="padding:14px 12px 8px">
@@ -435,21 +435,21 @@ function _secBody(d) {
       <td onclick="secDrill(${i})" style="padding:11px 12px;text-align:left;cursor:pointer"><span id="secArr-${i}" style="color:var(--text3);font-size:calc(10px*var(--m-label));margin-right:4px">▸</span><span style="font-weight:700;font-size:calc(13px*var(--m-body))">${escapeHtml(r.sub)}</span></td>
       <td style="padding:11px 12px;text-align:right"><span style="font-size:calc(11px*var(--m-label));color:var(--text2)">${r.n}종</span></td>
       <td style="padding:11px 12px;text-align:right">
-        <div style="font-weight:700;font-size:calc(13.5px*var(--m-body));color:${chgColor(r.medRevYoY)}">${_secPct(r.medRevYoY)}</div>
+        <div style="font-weight:700;font-size:calc(14px*var(--m-body));color:${chgColor(r.medRevYoY)}">${_secPct(r.medRevYoY)}</div>
         <div style="font-size:calc(10px*var(--m-label));color:var(--text3)">${aggRevTxt}</div>
       </td>
       <td style="padding:11px 12px;text-align:right">
-        <div style="font-weight:700;font-size:calc(13.5px*var(--m-body));color:${margCol}">${r.medMarg.toFixed(1)}%</div>
+        <div style="font-weight:700;font-size:calc(14px*var(--m-body));color:${margCol}">${r.medMarg.toFixed(1)}%</div>
         <div style="font-size:calc(10px*var(--m-label));color:var(--text3)">${aggMargTxt}</div>
       </td>
       <td style="padding:11px 12px;text-align:right">
-        <div style="font-size:calc(12.5px*var(--m-sub))">${r.medPer == null ? '—' : r.medPer.toFixed(1)}</div>
+        <div style="font-size:calc(12px*var(--m-sub))">${r.medPer == null ? '—' : r.medPer.toFixed(1)}</div>
         <div style="font-size:calc(10px*var(--m-label));color:var(--text3)">PBR ${r.medPbr == null ? '—' : r.medPbr.toFixed(2)}</div>
       </td>
       <td style="padding:11px 12px;text-align:right"><span style="font-size:calc(12px*var(--m-sub));color:var(--text2)">${fmtCap(r.sumCap)}</span></td>
       <td style="padding:11px 12px;text-align:right"><span style="font-size:calc(12px*var(--m-sub));color:var(--text2)">${r.medFhr == null ? '—' : r.medFhr.toFixed(1) + '%'}</span></td>
       <td style="padding:11px 12px;text-align:right" title="부채율(중앙) / 이자보상배율(중앙) · 이자보상은 금융비용 기준 프록시(환차손 등 포함)">
-        <div style="font-size:calc(12.5px*var(--m-sub));color:${r.medDebt != null && r.medDebt > 200 ? 'var(--yellow)' : 'inherit'}">${r.medDebt == null ? '—' : r.medDebt.toFixed(0) + '%'}</div>
+        <div style="font-size:calc(12px*var(--m-sub));color:${r.medDebt != null && r.medDebt > 200 ? 'var(--yellow)' : 'inherit'}">${r.medDebt == null ? '—' : r.medDebt.toFixed(0) + '%'}</div>
         <div style="font-size:calc(10px*var(--m-label));color:var(--text3)">이자 ${r.medIC == null ? '—' : (r.medIC >= 100 ? '100+' : r.medIC.toFixed(1)) + '배'}</div>
       </td>
       <td style="padding:11px 12px;text-align:right">

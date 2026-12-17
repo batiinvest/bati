@@ -298,7 +298,7 @@ async function loadMarketOverview(maxDate) {
         .filter(x => x.price_change_rate < 0 && !top3Codes.has(x.stock_code))
         .sort((a,b) => a.price_change_rate - b.price_change_rate).slice(0,2);
       const mkTag = (st, clr) =>
-        '<span style="font-size:calc(11px*var(--m-label));padding:2px 7px;border-radius:4px;background:var(--bg3);color:var(--text1);white-space:nowrap">' +
+        '<span style="font-size:calc(11px*var(--m-label));padding:2px 7px;border-radius:var(--radius-tag);background:var(--bg3);color:var(--text1);white-space:nowrap">' +
         escapeHtml(st.corp_name) + ' <span style="color:' + clr + ';font-weight:600">' + chgStr(st.price_change_rate) + '</span></span>';
 
       leftHtml +=

@@ -300,7 +300,7 @@ function _rpDartOverview(x) {
       + (vb.pbrNow ? ` <span style="color:var(--text2)">· 현재 자본 <b style="color:var(--text1)">${vb.pbrNow.toFixed(2)}x</b></span>` : ''));
     const syn = typeof _rpSynthesis === 'function' && f0 ? _rpSynthesis(x.latestF, L, fin).filter(g => g.type !== 'neutral') : [];
     syn.forEach(g => (g.type === 'good' ? pos : neg).push(g.tag || g.msg));
-    const synHtml = syn.length ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:calc(11.5px*var(--m-sub))">
+    const synHtml = syn.length ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:calc(12px*var(--m-sub))">
       <span style="color:var(--text2)">종합 판단 신호</span>${syn.map(g => `<span title="${escAttr(g.msg)}" style="color:var(--text1)"><span style="color:${g.type === 'good' ? JC.good : JC.caution};font-weight:700">●</span> ${e(g.tag || g.msg)}</span>`).join('')}</div>` : '';
     if (parts.length || synHtml) add('val', '밸류에이션', parts.join(' · ') + synHtml, L.base_date || '');
   }
@@ -404,8 +404,8 @@ function _rpDartOverview(x) {
   if (!rows.length) return `<div data-capture style="${_RPD_CARD}"><div style="font-size:calc(12px*var(--m-sub));color:var(--text3);padding:10px 0;text-align:center">종합할 데이터가 없습니다</div></div>`;
   const side = (title, list, color) => `<div style="background:${tint(color, 7)};border:1px solid ${tint(color, 25)};border-radius:var(--radius-sm);padding:10px 12px">
     <div style="font-size:calc(12px*var(--m-sub));font-weight:800;color:${color};margin-bottom:6px">${title} ${list.length}</div>
-    ${list.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px 6px">${list.map(t => `<span style="font-size:calc(11.5px*var(--m-sub));color:var(--text1);background:var(--bg2);border:1px solid var(--border);border-radius:100px;padding:1px 8px">${e(t)}</span>`).join('')}</div>`
-      : `<div style="font-size:calc(11.5px*var(--m-sub));color:var(--text3)">해당 없음</div>`}
+    ${list.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px 6px">${list.map(t => `<span style="font-size:calc(12px*var(--m-sub));color:var(--text1);background:var(--bg2);border:1px solid var(--border);border-radius:100px;padding:1px 8px">${e(t)}</span>`).join('')}</div>`
+      : `<div style="font-size:calc(12px*var(--m-sub));color:var(--text3)">해당 없음</div>`}
   </div>`;
   return `<div data-capture style="${_RPD_CARD}">
     ${_rpdT('종합분석 결과', '줄을 누르면 근거로 · 줄 끝은 기준일')}
@@ -431,7 +431,7 @@ function _rpDartOverview(x) {
 // tabs = 이 구역이 가져온 원본 탭(버튼으로 이동), id = 종합분석 결과 줄에서 스크롤해 올 곳
 const _rpDartSecHead = (t, sub, tabs, id) => `
   <div${id ? ` id="rpd-sec-${id}"` : ''} style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:12px;padding-bottom:6px;border-bottom:1px solid var(--border2);scroll-margin-top:70px">
-    <span style="font-size:calc(17px*var(--m-title));font-weight:800;color:var(--text)">${t}</span>
+    <span style="font-size:calc(18px*var(--m-title));font-weight:800;color:var(--text)">${t}</span>
     ${sub ? `<span style="font-size:calc(11px*var(--m-label));color:var(--text3)">${sub}</span>` : ''}
     ${(tabs || []).length ? `<span style="margin-left:auto;display:flex;gap:4px">${tabs.map(tb => `<button class="chip chip-sm"
       onclick="rpSetTab(RP_TABS.indexOf('${escJsStr(tb)}'))" title="${escAttr(tb)} 탭에서 보기">${escapeHtml(tb)} 탭 ↗</button>`).join('')}</span>` : ''}
@@ -703,11 +703,11 @@ function _rpDartEstimates(m) {
   const B = B0.filter(b => hasEst(b) || hasTp(b)), empty = B0.filter(b => !hasEst(b) && !hasTp(b));
   const mk = m.market, rg = m.ranges || {};
   // 직전 추정 대비(같은 리포트의 기존 추정) — 증권사 값 아래 셋째 줄
-  const rev = p => p == null ? '' : `<div style="font-size:calc(10.5px*var(--m-label));color:${chgColor(p)}">직전 ${p >= 0 ? '+' : ''}${Number(p).toFixed(1)}%</div>`;
+  const rev = p => p == null ? '' : `<div style="font-size:calc(11px*var(--m-label));color:${chgColor(p)}">직전 ${p >= 0 ? '+' : ''}${Number(p).toFixed(1)}%</div>`;
   const dev = (v, base) => {
     if (!hasCons || v == null || !base) return '';
     const d = (v - base) / Math.abs(base) * 100;
-    return `<div style="font-size:calc(10.5px*var(--m-label));color:${chgColor(d)}">${d >= 0 ? '+' : ''}${d.toFixed(1)}%</div>`;
+    return `<div style="font-size:calc(11px*var(--m-label));color:${chgColor(d)}">${d >= 0 ? '+' : ''}${d.toFixed(1)}%</div>`;
   };
   // 첫 열(증권사) 고정 — 좁은 화면에서 추정 열을 가로로 넘겨도 어느 증권사인지 보이게
   const stick = 'position:sticky;left:0;z-index:1;background:inherit;';
@@ -721,7 +721,7 @@ function _rpDartEstimates(m) {
       ${td(mk?.tp ? `<div style="color:var(--text1)">${esc(mk.rating || '—')}</div><div style="color:var(--text2);font-weight:700">${Number(mk.tp).toLocaleString()}원</div>${mk.count != null ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${mk.count}곳 평균</div>` : ''}`
         : '<span style="color:var(--text3)">—</span>')}
       ${cols.map(c => { const r = rg[_rpPeriodKey(c)]?.[key];
-        return td(`<div style="color:var(--text1);font-weight:700">${num(cAt(c)?.[ckey])}</div>${r ? `<div style="font-size:calc(10.5px*var(--m-label));color:var(--text3)">${num(r.low)}~${num(r.high)}</div>` : ''}`, 'right'); }).join('')}
+        return td(`<div style="color:var(--text1);font-weight:700">${num(cAt(c)?.[ckey])}</div>${r ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${num(r.low)}~${num(r.high)}</div>` : ''}`, 'right'); }).join('')}
     </tr>` : '';
   const rows = B.map(b => {
     const url = safeUrl(b.url);
@@ -1015,7 +1015,7 @@ const RPD = { secs: [] };
 // (공시 제목 '[분기별공시(개별회사용)]'처럼 대괄호가 든 링크 글자가 생성기에서 \[ \]로 나옴)
 const _rpMdText = s => escapeHtml(s.replace(_RPD_ESC, (m, c) => `\u0002${c.charCodeAt(0)}\u0003`))
   .replace(/\*\*(.+?)\*\*/g, '<strong style="color:var(--text)">$1</strong>')
-  .replace(/`([^`]+)`/g, '<code style="background:var(--bg3);padding:1px 4px;border-radius:3px;font-size:calc(11px*var(--m-label))">$1</code>')
+  .replace(/`([^`]+)`/g, '<code style="background:var(--bg3);padding:1px 4px;border-radius:var(--radius-tag);font-size:calc(11px*var(--m-label))">$1</code>')
   .replace(/&lt;br\s*\/?&gt;/gi, '<br>')
   .replace(/\[((?:공시|증권사|회사|언론|자체)[^\[\]]{0,12})\]/g, (m, tag) => {
     const c = /전망|추정/.test(tag) ? 'var(--warn)' : 'var(--tg)';

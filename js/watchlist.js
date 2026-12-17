@@ -550,7 +550,7 @@ function openJournalModal(id) {
   document.getElementById('m-journal')?.remove();
   const reasons = ['목표 달성', '손절 룰', '펀더멘털 훼손', '더 좋은 기회', '패닉·감정', '자금 필요', '기타'];
   const auto = (label, val, color = 'var(--text1)') =>
-    `<div style="flex:1;min-width:90px;background:var(--bg2);border-radius:8px;padding:8px 10px">
+    `<div style="flex:1;min-width:90px;background:var(--bg2);border-radius:var(--radius-sm);padding:8px 10px">
        <div style="${_wlFs};color:var(--text2)">${label}</div>
        <div style="font-size:calc(14px*var(--m-body));font-weight:700;color:${color}">${val}</div></div>`;
   const ov = document.createElement('div');

@@ -100,7 +100,7 @@ function _bizStack(m, opts) {
   const labels = ps.map((p, pi) => `<div style="flex:1;min-width:0;text-align:center;font-size:calc(10px*var(--m-label));
     color:${pi === ps.length - 1 ? 'var(--tg)' : 'var(--text3)'}">${String(p.year).slice(2)}<br>${p.q}</div>`).join('');
   const legend = its.map((n, i) => `<span style="display:inline-flex;align-items:center;gap:4px;font-size:calc(11px*var(--m-label));color:var(--text2)">
-    <span style="width:8px;height:8px;border-radius:2px;background:${colorOf(n, i)};flex-shrink:0"></span>${escapeHtml(n)}</span>`).join('');
+    <span style="width:8px;height:8px;border-radius:var(--radius-xs);background:${colorOf(n, i)};flex-shrink:0"></span>${escapeHtml(n)}</span>`).join('');
   return `<div style="display:flex;align-items:flex-end;gap:4px">${bars}</div>
     <div style="display:flex;gap:4px;margin-top:3px">${labels}</div>
     <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">${legend}</div>`;

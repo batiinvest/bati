@@ -31,7 +31,7 @@ function _renderMonitoringTab() {
         <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text2)">🔍</span>
       </div>
       <div id="mon-search-results" style="margin-bottom:12px"></div>
-      <div id="mon-add-panel" style="display:none;padding:12px;background:var(--bg3);border-radius:8px;margin-bottom:12px">
+      <div id="mon-add-panel" style="display:none;padding:12px;background:var(--bg3);border-radius:var(--radius-sm);margin-bottom:12px">
         <div style="font-size:calc(12px*var(--m-sub));font-weight:600;margin-bottom:8px">추가할 위치 선택</div>
         <select id="mon-sel-industry" class="form-input" style="width:100%;margin-bottom:6px;font-size:calc(13px*var(--m-body))"
           onchange="monUpdateSubSel()">
@@ -64,7 +64,7 @@ function _renderMonitoringTab() {
           </span>
           <div style="font-size:calc(12px*var(--m-sub));color:var(--text2)" id="mon-summary"></div>
           <button id="mon-apply-btn" onclick="monApply()"
-            style="font-size:calc(12px*var(--m-sub));font-weight:700;padding:6px 16px;border-radius:6px;
+            style="font-size:calc(12px*var(--m-sub));font-weight:700;padding:6px 16px;border-radius:var(--radius-sm);
               border:none;cursor:pointer;background:var(--tg);color:var(--on-tg);
               opacity:0.4;transition:opacity .2s" disabled>
             ✅ 적용
@@ -93,7 +93,7 @@ function _renderEtfTab() {
             ● 미적용 변경사항
           </span>
           <button id="etf-apply-btn" onclick="etfApply()"
-            style="font-size:calc(12px*var(--m-sub));font-weight:700;padding:6px 16px;border-radius:6px;
+            style="font-size:calc(12px*var(--m-sub));font-weight:700;padding:6px 16px;border-radius:var(--radius-sm);
               border:none;cursor:pointer;background:var(--tg);color:var(--on-tg);
               opacity:0.4;transition:opacity .2s" disabled>
             ✅ 데이터 수집 적용
@@ -164,7 +164,7 @@ function _collectionScheduleCard() {
             <span style="font-family:monospace;font-size:calc(13px*var(--m-body));font-weight:600;color:${s.color}">${s.time}</span>
             <span style="font-size:calc(13px*var(--m-body));color:var(--text)">${s.label}</span>
             <div style="display:flex;align-items:center;gap:6px">
-              ${s.badge ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:3px;
+              ${s.badge ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:var(--radius-tag);
                 background:rgba(245,54,92,.2);color:#f5365c;font-weight:700">${s.badge}</span>` : ''}
               <span style="font-size:calc(11px*var(--m-label));color:var(--text2);font-family:monospace">${s.job}</span>
             </div>
@@ -292,7 +292,7 @@ function _renderIndustryCard(ind, subs) {
     <div style="padding:.75rem 1rem 1.25rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px">
       ${subKeys.map(sub => _renderSubCard(ind, sub, subs[sub])).join('')}
       <div class="mon-drop-zone" data-industry="${ind}" data-sub=""
-        style="border:2px dashed var(--border);border-radius:8px;padding:12px;min-height:60px;
+        style="border:2px dashed var(--border);border-radius:var(--radius-sm);padding:12px;min-height:60px;
           text-align:center;color:var(--text2);font-size:calc(11px*var(--m-label));display:flex;align-items:center;justify-content:center">
         ＋ 서브섹터 없이 추가
       </div>
@@ -305,7 +305,7 @@ function _renderSubCard(ind, sub, stocks) {
   const safeSub = escJsStr(sub);
   return `
   <div class="mon-sub-card" data-industry="${ind}" data-sub="${sub}"
-    style="background:var(--bg3);border-radius:8px;padding:10px;border:1px solid var(--border)">
+    style="background:var(--bg3);border-radius:var(--radius-sm);padding:10px;border:1px solid var(--border)">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid var(--border)">
       <span class="mon-sub-label" style="font-size:calc(12px*var(--m-sub));font-weight:700;color:var(--text1);cursor:pointer;flex:1"
         title="더블클릭으로 이름 수정"
@@ -339,7 +339,7 @@ function _renderStockChip(s) {
     data-code="${escAttr(code)}" data-name="${escAttr(s.name)}"
     data-industry="${escAttr(s.industry||'')}" data-sub="${escAttr(s.sub_industry||'')}"
     style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;
-      background:var(--bg3);border-radius:4px;cursor:grab;border:1px solid transparent;
+      background:var(--bg3);border-radius:var(--radius-tag);cursor:grab;border:1px solid transparent;
       font-size:calc(12px*var(--m-sub));transition:border-color .15s;gap:6px"
     onmouseenter="this.style.borderColor='var(--tg)'"
     onmouseleave="this.style.borderColor='var(--border)'">
@@ -349,7 +349,7 @@ function _renderStockChip(s) {
     </div>
     <button onclick="monRemoveStock('${code}','${safeName}')"
       style="background:none;border:none;cursor:pointer;color:var(--text2);font-size:calc(13px*var(--m-body));
-        padding:0 2px;flex-shrink:0;line-height:1;border-radius:3px"
+        padding:0 2px;flex-shrink:0;line-height:1;border-radius:var(--radius-tag)"
       onmouseenter="this.style.color='var(--red)';this.style.background='rgba(245,54,92,0.1)'"
       onmouseleave="this.style.color='var(--text3)';this.style.background='none'">✕</button>
   </div>`;
@@ -436,7 +436,7 @@ async function monSearch(q) {
     const code = c.code.replace(/\.(KS|KQ)$/, '');
     const mon  = c.is_monitored;
     return `<div style="display:flex;align-items:center;justify-content:space-between;
-        padding:6px 10px;border-radius:6px;cursor:pointer;font-size:calc(12px*var(--m-sub));margin-bottom:2px;
+        padding:6px 10px;border-radius:var(--radius-sm);cursor:pointer;font-size:calc(12px*var(--m-sub));margin-bottom:2px;
         background:${mon?'rgba(237,187,0,0.08)':'var(--bg3)'}"
         onclick="monSelectStock('${code}','${escJsStr(c.name)}','${escJsStr(c.industry||'')}','${escJsStr(c.sub_industry||'')}')">
       <div>
@@ -549,7 +549,7 @@ function monEditSub(labelEl, ind, oldSub) {
   const input = document.createElement('input');
   input.value = currentText;
   input.style.cssText = 'font-size:calc(12px*var(--m-sub));font-weight:700;background:var(--bg1);border:1px solid var(--tg);' +
-    'border-radius:4px;padding:1px 6px;width:100%;color:var(--text1);outline:none;box-sizing:border-box';
+    'border-radius:var(--radius-tag);padding:1px 6px;width:100%;color:var(--text1);outline:none;box-sizing:border-box';
 
   labelEl.textContent = '';
   labelEl.appendChild(input);
@@ -689,7 +689,7 @@ async function loadEtfMapUI() {
       <div style="padding:9px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
         ${tickers.map(t => `
           <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
-            border-radius:6px;font-size:calc(12px*var(--m-sub));font-weight:500;
+            border-radius:var(--radius-sm);font-size:calc(12px*var(--m-sub));font-weight:500;
             background:rgba(255,255,255,.06);border:0.5px solid rgba(255,255,255,.15);
             color:rgba(255,255,255,.9)">
             ${t}
@@ -701,21 +701,21 @@ async function loadEtfMapUI() {
         `).join('')}
         <button onclick="showAddEtfInput('${ind}')"
           style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;
-            border-radius:6px;font-size:calc(12px*var(--m-sub));cursor:pointer;
+            border-radius:var(--radius-sm);font-size:calc(12px*var(--m-sub));cursor:pointer;
             color:rgba(255,255,255,.3);background:none;
             border:0.5px dashed rgba(255,255,255,.2)">&#43; 추가</button>
         <span id="etf-input-${ind}" style="display:none;align-items:center;gap:6px">
           <input id="etf-new-${ind}" placeholder="SOXX" maxlength="10"
             style="width:76px;padding:4px 8px;border:0.5px solid rgba(255,255,255,.2);
-              border-radius:6px;background:rgba(255,255,255,.06);
+              border-radius:var(--radius-sm);background:rgba(255,255,255,.06);
               color:rgba(255,255,255,.9);font-size:calc(12px*var(--m-sub))"
             onkeydown="if(event.key===\'Enter\')addEtfTicker(\'${ind}\')">
           <button onclick="addEtfTicker(\'${ind}\')"
             style="padding:4px 10px;font-size:calc(12px*var(--m-sub));background:var(--tg);color:var(--on-tg);
-              border:none;border-radius:6px;cursor:pointer;font-weight:500">추가</button>
+              border:none;border-radius:var(--radius-sm);cursor:pointer;font-weight:500">추가</button>
           <button onclick="document.getElementById(\'etf-input-${ind}\').style.display=\'none\'"
             style="padding:4px 8px;font-size:calc(12px*var(--m-sub));background:none;
-              border:0.5px solid rgba(255,255,255,.2);border-radius:6px;
+              border:0.5px solid rgba(255,255,255,.2);border-radius:var(--radius-sm);
               cursor:pointer;color:rgba(255,255,255,.4)">취소</button>
         </span>
       </div>

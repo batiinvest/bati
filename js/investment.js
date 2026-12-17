@@ -35,9 +35,9 @@ function _skelList(n=5, compact=false) {
   const h = compact ? 10 : 12, p = compact ? '5px 10px' : '7px 12px';
   return Array(n).fill(0).map(() =>
     `<div style="display:flex;align-items:center;gap:8px;padding:${p};border-bottom:1px solid var(--border)">` +
-    `<span class="skeleton" style="width:18px;height:${h}px;border-radius:3px;flex-shrink:0"></span>` +
-    `<span class="skeleton" style="flex:1;height:${h}px;border-radius:3px"></span>` +
-    `<span class="skeleton" style="width:44px;height:${h}px;border-radius:3px"></span>` +
+    `<span class="skeleton" style="width:18px;height:${h}px;border-radius:var(--radius-tag);flex-shrink:0"></span>` +
+    `<span class="skeleton" style="flex:1;height:${h}px;border-radius:var(--radius-tag)"></span>` +
+    `<span class="skeleton" style="width:44px;height:${h}px;border-radius:var(--radius-tag)"></span>` +
     `</div>`
   ).join('');
 }
@@ -243,7 +243,7 @@ function pInvestment() {
 
     <!-- Zone C — 심화 분석 (기본 접힘) -->
     <div onclick="toggleZoneC()" style="cursor:pointer;display:flex;align-items:center;gap:8px;
-      padding:10px 14px;margin-bottom:12px;background:var(--bg2);border:1px solid var(--border);border-radius:8px">
+      padding:10px 14px;margin-bottom:12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm)">
       <span style="font-size:calc(13px*var(--m-body));font-weight:600;color:var(--text1)">${_ICO.grid}심화 분석</span>
       <span class="card-sub">종목별 수급 · 거래대금 · 급등/급락 · 비교 차트</span>
       <span id="zonec-toggle" style="font-size:calc(12px*var(--m-sub));color:var(--text2);margin-left:auto">펼치기 ▾</span>
@@ -722,8 +722,8 @@ function renderVolumeLeaders() {
         <span style="min-width:16px;font-size:calc(11px*var(--m-label));color:var(--text2);font-weight:600">${i + 1}</span>
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:4px;margin-bottom:3px"><span style="font-size:calc(12px*var(--m-sub));font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(r.corp_name)}</span>${wlBadge(r.stock_code)}</div>
-          <div style="height:3px;border-radius:2px;background:var(--border);overflow:hidden">
-            <div style="height:100%;width:${barPct}%;background:${p.color};border-radius:2px"></div>
+          <div style="height:3px;border-radius:var(--radius-xs);background:var(--border);overflow:hidden">
+            <div style="height:100%;width:${barPct}%;background:${p.color};border-radius:var(--radius-xs)"></div>
           </div>
         </div>
         <div style="text-align:right;white-space:nowrap">
@@ -849,7 +849,7 @@ function _msSwapRows(it, sw) {
     <div class="stock-row" data-stock-open="${x.code}" data-stock-name="${escAttr(x.name)}" data-stock-tab="market"
       style="display:flex;align-items:center;gap:8px;padding:5px 14px 5px 28px;border-top:1px dashed var(--border)">
       <span style="font-size:calc(12px*var(--m-sub));color:var(--text1);flex-shrink:0;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(x.name)}</span>
-      ${x.te?.a ? `<span title="태린 후보 A — 주도 업종 ∧ 수급 빈 ∧ 확률 조건" style="font-size:calc(10.5px*var(--m-label));font-weight:800;padding:0 5px;border-radius:3px;background:color-mix(in srgb, var(--lead) 18%, transparent);color:var(--lead);flex-shrink:0">A</span>` : ''}
+      ${x.te?.a ? `<span title="태린 후보 A — 주도 업종 ∧ 수급 빈 ∧ 확률 조건" style="font-size:calc(11px*var(--m-label));font-weight:800;padding:0 5px;border-radius:var(--radius-tag);background:color-mix(in srgb, var(--lead) 18%, transparent);color:var(--lead);flex-shrink:0">A</span>` : ''}
       <span style="font-size:calc(11px*var(--m-label));white-space:nowrap;flex-shrink:0" title="${escAttr(flowGaugeTip(x.gauge, x.gg))}">${flowBadge(x.gauge, x.gg)}</span>
       <span style="font-size:calc(11px*var(--m-label));color:var(--text1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${escapeHtml(x.mom.join(' · '))}${x.lead ? ' <span style="color:var(--lead)">· 주도 업종</span>' : ''}</span>
     </div>`).join('');
@@ -1076,7 +1076,7 @@ function _renderMyStocks() {
       const more  = it.discs.length > 1
         ? `<span style="font-size:calc(11px*var(--m-label));color:var(--text3);flex-shrink:0">+${it.discs.length - 1}</span>` : '';
       discHTML = `
-        <span ${click} style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:3px;font-weight:600;white-space:nowrap;flex-shrink:0;
+        <span ${click} style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:var(--radius-tag);font-weight:600;white-space:nowrap;flex-shrink:0;
           background:${s.bg};color:${s.color};cursor:${link ? 'pointer' : 'default'}">${escapeHtml(d0.category || '공시')}</span>
         <span ${click} title="${escAttr(d0.report_nm || '')}"
           style="font-size:calc(11px*var(--m-label));color:var(--text1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;cursor:${link ? 'pointer' : 'default'}">${escapeHtml(d0.report_nm || '공시')}</span>
@@ -1089,7 +1089,7 @@ function _renderMyStocks() {
       const latest = it.reports[0];
       const md = (latest.receive_date || '').slice(5).replace('-', '/');
       reportHTML = `<span title="${escAttr(latest.report_type || 'DART 분석 보고서')}"
-        style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:3px;font-weight:600;white-space:nowrap;flex-shrink:0;
+        style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:var(--radius-tag);font-weight:600;white-space:nowrap;flex-shrink:0;
         background:rgba(42,171,238,.13);color:#2AABEE">📄 리포트${md ? ' ' + md : ''}${it.reports.length > 1 ? ` +${it.reports.length - 1}` : ''}</span>`;
     }
 
@@ -1098,7 +1098,7 @@ function _renderMyStocks() {
       style="display:flex;align-items:center;gap:8px;padding:7px 14px 7px 12px;border-top:1px solid var(--border);
       border-left:2px solid ${it.hasEvent ? 'var(--tg)' : 'transparent'}">
       <span style="font-size:calc(12px*var(--m-sub));font-weight:500;color:var(--text1);flex-shrink:0;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(it.name)}</span>
-      <span style="font-size:calc(11px*var(--m-label));padding:1px 5px;border-radius:3px;font-weight:700;flex-shrink:0;
+      <span style="font-size:calc(11px*var(--m-label));padding:1px 5px;border-radius:var(--radius-tag);font-weight:700;flex-shrink:0;
         background:${it.held?'rgba(245,58,92,.13)':'rgba(255,255,255,.06)'};
         color:${it.held?'var(--red)':'var(--text2)'}">${it.held?'보유':'관심'}</span>
       ${chgHTML}
@@ -1111,7 +1111,7 @@ function _renderMyStocks() {
   }).join('');
 
   const header = `<div style="display:flex;align-items:center;gap:6px;padding:7px 14px 7px 12px;font-size:calc(11px*var(--m-label));color:var(--text2)">
-    <span style="width:2px;height:11px;background:var(--tg);border-radius:2px;flex-shrink:0"></span>
+    <span style="width:2px;height:11px;background:var(--tg);border-radius:var(--radius-xs);flex-shrink:0"></span>
     ${eventCnt ? `오늘 <b style="color:var(--text1)">${eventCnt}</b>종목에 공시·리포트` : '오늘 공시·리포트 있는 종목 없음'}
     ${swapCnt ? `<span style="color:var(--border)">·</span> <span title="보유 종목 수급 오실레이터가 다 찼다·꺾임 — 교체 후보 버튼에서 확인">교체 검토 <b style="color:#fb6340">${swapCnt}</b>종목</span>` : ''}
     <span style="color:var(--text3);margin-left:auto">${todayKst} 기준 · 리포트 30일${fv?.date ? ` · 수급 ${fv.date}` : ''}</span>

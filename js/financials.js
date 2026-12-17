@@ -47,9 +47,9 @@ function pFinancials() {
     <button class="tab fin-tab ${F.mode==='market'?'active':''}" data-mode="market" onclick="F.mode='market';loadFinancials()">시장 현황</button>
     <button class="tab fin-tab ${F.mode==='financial'?'active':''}" data-mode="financial" onclick="F.mode='financial';loadFinancials()">재무제표</button>
     <div style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:calc(11px*var(--m-label));padding:0 4px">
-      <span style="padding:1px 6px;border-radius:3px;background:rgba(45,206,137,.15);color:var(--green);font-weight:600">DART</span><span style="color:var(--text2)">금융감독원 공시</span>
-      <span style="padding:1px 6px;border-radius:3px;background:rgba(251,99,64,.15);color:var(--yellow);font-weight:600">계산</span><span style="color:var(--text2)">DB 자동계산</span>
-      <span style="padding:1px 6px;border-radius:3px;background:rgba(237,187,0,.15);color:var(--tg);font-weight:600">KIS</span><span style="color:var(--text2)">한투 API</span>
+      <span style="padding:1px 6px;border-radius:var(--radius-tag);background:rgba(45,206,137,.15);color:var(--green);font-weight:600">DART</span><span style="color:var(--text2)">금융감독원 공시</span>
+      <span style="padding:1px 6px;border-radius:var(--radius-tag);background:rgba(251,99,64,.15);color:var(--yellow);font-weight:600">계산</span><span style="color:var(--text2)">DB 자동계산</span>
+      <span style="padding:1px 6px;border-radius:var(--radius-tag);background:rgba(237,187,0,.15);color:var(--tg);font-weight:600">KIS</span><span style="color:var(--text2)">한투 API</span>
     </div>
   </div>
 
@@ -1083,7 +1083,7 @@ function toggleFinExpand(key) {
 function _expandBtn(key, n) {
   const on = _finExpanded().has(key);
   return `<span onclick="toggleFinExpand('${key}')" title="${on ? '상세 접기' : `상세 ${n}열 펼치기`}"
-    style="cursor:pointer;user-select:none;margin-left:4px;padding:0 3px;border-radius:3px;
+    style="cursor:pointer;user-select:none;margin-left:4px;padding:0 3px;border-radius:var(--radius-tag);
     border:1px solid var(--border);color:var(--text2);font-weight:700">${on ? '−' : '+'}</span>`;
 }
 
@@ -1581,9 +1581,9 @@ async function loadMarketData(el) {
         ? Math.round((r.price - r.w52_low) / (r.w52_high - r.w52_low) * 100) : null;
       const w52bar = w52pct != null
         ? `<div style="display:flex;align-items:center;gap:3px;font-size:calc(11px*var(--m-label))">
-            <span style="width:40px;height:3px;background:var(--bg3);border-radius:2px;display:inline-block;position:relative">
+            <span style="width:40px;height:3px;background:var(--bg3);border-radius:var(--radius-xs);display:inline-block;position:relative">
               <span style="position:absolute;left:0;top:0;height:100%;width:${Math.max(2,w52pct)}%;
-                background:${w52pct>=80?'var(--red)':w52pct<=20?'var(--blue)':'var(--tg)'};border-radius:2px"></span>
+                background:${w52pct>=80?'var(--red)':w52pct<=20?'var(--blue)':'var(--tg)'};border-radius:var(--radius-xs)"></span>
             </span><span style="color:var(--text2)">${w52pct}%</span></div>` : '';
       return `<tr>
         <td class="stock-row" style="font-weight:600;color:var(--text);white-space:nowrap"
@@ -1673,7 +1673,7 @@ function _riskTags(r) {
 function _riskCell(r) {
   const b = (t) => {
     const c = _RISK_COLOR[t] || 'var(--warn)';
-    return `<span style="font-size:calc(10px*var(--m-label));padding:1px 4px;border-radius:3px;`
+    return `<span style="font-size:calc(10px*var(--m-label));padding:1px 4px;border-radius:var(--radius-tag);`
       + `background:${tint(c, 13)};color:${c};font-weight:600;white-space:nowrap">${escapeHtml(t)}</span>`;
   };
   const tags = _riskTags(r).map(b);
@@ -1693,8 +1693,8 @@ function _finLeadCell(r) {
     + (q ? ` · 이 종목 ${q.label}(수급 위치 P${r._fpos ? Math.round(r._fpos.p) : '—'})` : '')
     + (FIN.flowInfo?.date ? ` · 판정일 ${FIN.flowInfo.date}` : '');
   if (t.key === 'none') return `<td style="color:var(--text3)" title="${escAttr(tip)}">—</td>`;
-  return `<td style="white-space:nowrap" title="${escAttr(tip)}"><span style="font-size:calc(10.5px*var(--m-label));`
-    + `font-weight:700;color:${t.color};background:${t.bg};border-radius:4px;padding:1px 6px">${t.label}</span></td>`;
+  return `<td style="white-space:nowrap" title="${escAttr(tip)}"><span style="font-size:calc(11px*var(--m-label));`
+    + `font-weight:700;color:${t.color};background:${t.bg};border-radius:var(--radius-tag);padding:1px 6px">${t.label}</span></td>`;
 }
 
 /** 수급단계 셀 — 수급 위치 막대·P(원본 1400종목 퍼센타일)·단계 이름. 툴팁은 위치 + 칸 표 */
@@ -1720,7 +1720,7 @@ function _finTaerinCell(r) {
   const tip = (t.a ? 'A = 주도 업종 ∧ 수급 빈 ∧ (거래대금 상위150·상승 ∨ 컨센 상향 ∨ 52주 신고가 ∨ 신고가 군집 소분류). ' : '')
             + (t.b ? 'B = RS 70↑ ∧ (거래대금 ∨ 기관·외국인 순매수 상위150) ∧ 수급 빈. ' : '')
             + why;
-  const badge = txt => `<span style="display:inline-block;padding:0 5px;border-radius:3px;margin-right:3px;`
+  const badge = txt => `<span style="display:inline-block;padding:0 5px;border-radius:var(--radius-tag);margin-right:3px;`
     + `font-weight:800;background:color-mix(in srgb, var(--lead) 18%, transparent);color:var(--lead)">${txt}</span>`;
   return `<td style="font-size:calc(11px*var(--m-label));white-space:nowrap" title="${escAttr(tip)}">`
     + (t.label ? badge(t.label) + `<span style="color:var(--text2)">${escapeHtml(flags.join('·'))}</span>`
@@ -1764,8 +1764,8 @@ function _finRenderLeadBoard() {
       <button class="chip chip-sm" onclick="toggleFinLeadBoard()">${FIN.leadOpen ? '보드 접기 ▴' : `${secs.length}개 업종 보드 ▾`}</button>
     </div>`
     + (FIN.leadOpen ? `<div style="overflow:auto;margin-top:6px;border:1px solid var(--border);border-radius:var(--radius)">
-        <table style="border-collapse:collapse;width:100%;font-size:calc(11.5px*var(--m-label))"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
-        <div style="padding:6px 8px;font-size:calc(10.5px*var(--m-label));color:var(--text3)">
+        <table style="border-collapse:collapse;width:100%;font-size:calc(12px*var(--m-sub))"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
+        <div style="padding:6px 8px;font-size:calc(11px*var(--m-label));color:var(--text3)">
           주도 = 모멘텀(6개월 수익률 ÷ 하방 표준편차) 상위 10 ∩ 사모·투신·연금·외국인 매수 상위 10. 11·20·50일선(10주선) 위 여부·기관+외국인 순매수(+) 일수·신고가 군집은 참고.
         </div></div>` : '');
 }
@@ -1916,7 +1916,7 @@ async function loadFinancialData(el) {
   const pct  = v => v != null ? v.toFixed(1) + '%' : '—';
   const cap  = v => v != null ? fmtCap(v) : '—';
   const num  = v => v != null ? v.toLocaleString() : '—';
-  const src  = (s) => `<span style="font-size:calc(11px*var(--m-label));padding:1px 4px;border-radius:3px;
+  const src  = (s) => `<span style="font-size:calc(11px*var(--m-label));padding:1px 4px;border-radius:var(--radius-tag);
     background:${s==='DART'?'rgba(45,206,137,.15)':s==='계산'?'rgba(251,99,64,.15)':'rgba(237,187,0,.15)'};
     color:${s==='DART'?'var(--green)':s==='계산'?'var(--yellow)':'var(--tg)'};font-weight:600">${s}</span>`;
 

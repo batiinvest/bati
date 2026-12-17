@@ -444,7 +444,7 @@ async function _runScreenerInner(el) {
         <td>${_sig(r)}</td>
         <td style="padding:4px 6px">
           <button onclick="scAddToWatchlist('${r.stock_code}','${escJsStr(r.corp_name)}');event.stopPropagation()"
-            style="font-size:calc(11px*var(--m-label));padding:2px 6px;border-radius:4px;background:rgba(45,206,137,.15);color:#2dce89;border:1px solid rgba(45,206,137,.3);cursor:pointer;white-space:nowrap">+WL</button>
+            style="font-size:calc(11px*var(--m-label));padding:2px 6px;border-radius:var(--radius-tag);background:rgba(45,206,137,.15);color:#2dce89;border:1px solid rgba(45,206,137,.3);cursor:pointer;white-space:nowrap">+WL</button>
         </td>
       </tr>`).join('')}</tbody>
     </table></div>`;

@@ -236,7 +236,7 @@ const _sdRow2 = (label, val, color='') =>
   </div>`;
 
 const _sdSec = (title, content, accent='var(--tg)') =>
-  `<div style="background:var(--bg3);border-radius:10px;padding:14px 16px;
+  `<div style="background:var(--bg3);border-radius:var(--radius);padding:14px 16px;
     border:1px solid var(--border);border-top:2px solid ${accent}">
     <div style="font-size:calc(11px*var(--m-label));font-weight:700;color:var(--text1);
       letter-spacing:.6px;margin-bottom:10px">${title}</div>
@@ -259,9 +259,9 @@ function _sdW52bar(r) {
         <span style="color:${c};font-weight:700">현재 ${pct}%</span>
         <span>고 ${_sdWon(hi)}</span>
       </div>
-      <div style="height:5px;background:var(--border);border-radius:3px;position:relative">
+      <div style="height:5px;background:var(--border);border-radius:var(--radius-tag);position:relative">
         <div style="position:absolute;left:0;width:${pct}%;height:100%;
-          background:${c};border-radius:3px;opacity:.5"></div>
+          background:${c};border-radius:var(--radius-tag);opacity:.5"></div>
         <div style="position:absolute;left:${pct}%;transform:translateX(-50%);
           width:11px;height:11px;background:${c};border:2px solid var(--bg2);
           border-radius:50%;top:-3px"></div>
@@ -316,14 +316,14 @@ async function _sdOverview(body, code, name) {
       : null;
 
     const signalItems = [];
-    if (r.hgpr_cls) signalItems.push(`<span style="background:rgba(237,187,0,.15);color:var(--tg);padding:2px 8px;border-radius:4px;font-size:calc(11px*var(--m-label))">📈 ${r.hgpr_cls}</span>`);
+    if (r.hgpr_cls) signalItems.push(`<span style="background:rgba(237,187,0,.15);color:var(--tg);padding:2px 8px;border-radius:var(--radius-tag);font-size:calc(11px*var(--m-label))">📈 ${r.hgpr_cls}</span>`);
     // 구 is_caution 자리 — KIS가 그 필드를 채우지 않아 이 배지는 한 번도 뜬 적이 없다.
     // 같은 정보를 담는 market_warn_code로 교체하면 실제 지정 종목에 뜬다(01 주의·02 경고·03 위험예고).
     const _warn = r.market_warn_code;
-    if (_warn && _warn !== '00') signalItems.push(`<span style="background:rgba(245,54,92,.15);color:var(--red);padding:2px 8px;border-radius:4px;font-size:calc(11px*var(--m-label))">⚠️ 투자${escapeHtml(_FIN_WARN_LABEL[_warn] || _warn)}</span>`);
-    if (r.manage_issue_code && r.manage_issue_code!=='0') signalItems.push(`<span style="background:rgba(245,54,92,.2);color:var(--red);padding:2px 8px;border-radius:4px;font-size:calc(11px*var(--m-label))">🚨 관리종목</span>`);
-    if (r.is_short_over) signalItems.push(`<span style="background:rgba(251,99,64,.15);color:var(--yellow);padding:2px 8px;border-radius:4px;font-size:calc(11px*var(--m-label))">🔥 단기과열</span>`);
-    if (upside > 0) signalItems.push(`<span style="background:rgba(45,206,137,.12);color:var(--green);padding:2px 8px;border-radius:4px;font-size:calc(11px*var(--m-label))">🎯 목표가 +${upside}%</span>`);
+    if (_warn && _warn !== '00') signalItems.push(`<span style="background:rgba(245,54,92,.15);color:var(--red);padding:2px 8px;border-radius:var(--radius-tag);font-size:calc(11px*var(--m-label))">⚠️ 투자${escapeHtml(_FIN_WARN_LABEL[_warn] || _warn)}</span>`);
+    if (r.manage_issue_code && r.manage_issue_code!=='0') signalItems.push(`<span style="background:rgba(245,54,92,.2);color:var(--red);padding:2px 8px;border-radius:var(--radius-tag);font-size:calc(11px*var(--m-label))">🚨 관리종목</span>`);
+    if (r.is_short_over) signalItems.push(`<span style="background:rgba(251,99,64,.15);color:var(--yellow);padding:2px 8px;border-radius:var(--radius-tag);font-size:calc(11px*var(--m-label))">🔥 단기과열</span>`);
+    if (upside > 0) signalItems.push(`<span style="background:rgba(45,206,137,.12);color:var(--green);padding:2px 8px;border-radius:var(--radius-tag);font-size:calc(11px*var(--m-label))">🎯 목표가 +${upside}%</span>`);
 
     body.innerHTML = `
       <!-- 시그널 배지 -->
@@ -338,7 +338,7 @@ async function _sdOverview(body, code, name) {
           ['ROE', _sdPct(latestFin.roe), latestFin.roe>=15?'var(--green)':latestFin.roe>=0?'var(--text1)':'var(--red)'],
           ['외국인 보유율', r.foreign_hold_rate!=null?r.foreign_hold_rate.toFixed(1)+'%':'—', ''],
         ].map(([lb,v,c])=>`
-          <div style="background:var(--bg3);border-radius:8px;padding:12px 14px;border:1px solid var(--border);text-align:center">
+          <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px 14px;border:1px solid var(--border);text-align:center">
             <div style="font-size:calc(11px*var(--m-label));color:var(--text1);margin-bottom:6px">${lb}</div>
             <div style="font-size:calc(16px*var(--m-title));font-weight:700;color:${c||'var(--text1)'}">${v}</div>
           </div>`).join('')}
@@ -411,7 +411,7 @@ async function _sdMarket(body, code, name) {
 
     body.innerHTML = `
       <!-- 3종 차트 -->
-      <div style="background:var(--bg3);border-radius:10px;border:1px solid var(--border);
+      <div style="background:var(--bg3);border-radius:var(--radius);border:1px solid var(--border);
         padding:14px 16px;margin-bottom:14px">
         <div style="font-size:calc(11px*var(--m-label));font-weight:700;color:var(--text1);letter-spacing:.6px;margin-bottom:10px">
           주가 · 거래량 · 외국인 지분율
@@ -678,7 +678,7 @@ async function _sdOpinion(body, code, name) {
           ['매수 의견', `${cs.buy}곳`, `최근 3개월 증권사 ${cs.items.length}곳 중`],
           ['중립/기타', `${cs.items.length - cs.buy}곳`, cs.sell ? `매도 ${cs.sell}곳 포함` : ''],
         ].map(([lb,v,sub])=>`
-          <div style="background:var(--bg3);border-radius:8px;padding:12px 14px;border:1px solid var(--border);text-align:center">
+          <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px 14px;border:1px solid var(--border);text-align:center">
             <div style="font-size:calc(11px*var(--m-label));color:var(--text1);margin-bottom:4px">${lb}</div>
             <div style="font-size:calc(18px*var(--m-title));font-weight:700">${v}</div>
             ${sub?`<div style="font-size:calc(11px*var(--m-label));color:${lb==='평균 목표주가'&&upside!=null?chgColor(+upside):'var(--text2)'};margin-top:2px">${sub}</div>`:''}
@@ -750,8 +750,8 @@ async function _renderFinancialTab(body, code, name) {
           <button id="btn-chart-cf"   class="chip"        onclick="FIN.chart='cf';      FIN.drawChart()">현금흐름</button>
           <div style="display:flex;align-items:center;gap:6px;margin-left:8px;border-left:1px solid var(--border);padding-left:8px">
             <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">차트</span>
-            <button onclick="FIN.resizeChart(-60)" style="background:none;border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--text1);width:22px;height:22px;font-size:calc(14px*var(--m-body));line-height:1">−</button>
-            <button onclick="FIN.resizeChart(+60)" style="background:none;border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--text1);width:22px;height:22px;font-size:calc(14px*var(--m-body));line-height:1">+</button>
+            <button onclick="FIN.resizeChart(-60)" style="background:none;border:1px solid var(--border);border-radius:var(--radius-tag);cursor:pointer;color:var(--text1);width:22px;height:22px;font-size:calc(14px*var(--m-body));line-height:1">−</button>
+            <button onclick="FIN.resizeChart(+60)" style="background:none;border:1px solid var(--border);border-radius:var(--radius-tag);cursor:pointer;color:var(--text1);width:22px;height:22px;font-size:calc(14px*var(--m-body));line-height:1">+</button>
           </div>
         </div>
       </div>
@@ -843,7 +843,7 @@ async function _renderFinancialTab(body, code, name) {
         wrap.style.height = 'auto';
         wrap.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           ${QUARTERS.map((q,i) => `
-            <div style="background:var(--bg3);border-radius:8px;padding:8px">
+            <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:8px">
               <div style="font-size:calc(11px*var(--m-label));font-weight:700;color:var(--text1);margin-bottom:4px">${q.replace('Q','')}분기</div>
               <div style="position:relative;height:130px"><canvas id="fin-qc-${q}"></canvas></div>
             </div>`).join('')}

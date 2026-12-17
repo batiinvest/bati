@@ -334,7 +334,7 @@ function _rpPeerPosition(box, note) {
     }
     // 분포 — 비교 대상을 낮은 값부터 고르게 늘어놓고(극단값에 눌리지 않게 순서 기준) 이 종목만 파란 점
     const strip = n >= 2 ? `<div style="position:relative;height:14px;min-width:130px;margin:0 6px">
-        <div style="position:absolute;left:0;right:0;top:6px;height:2px;border-radius:1px;background:var(--border)"></div>
+        <div style="position:absolute;left:0;right:0;top:6px;height:2px;border-radius:var(--radius-xs);background:var(--border)"></div>
         ${vals.map((x, i) => {
           const isMe = x.c === me, sz = isMe ? 12 : 6;
           return `<span title="${escAttr(`${names[x.c] || x.c} ${fmt(m, x.v)}`)}" style="position:absolute;top:${7 - sz / 2}px;

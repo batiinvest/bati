@@ -468,9 +468,9 @@ function pBotConfig() {
     <div style="background:linear-gradient(135deg,rgba(237,187,0,.12),rgba(237,187,0,.04));border:1px solid rgba(237,187,0,.25);border-radius:var(--radius);padding:1rem 1.25rem">
       <div style="font-size:calc(13px*var(--m-body));font-weight:600;color:var(--tg);margin-bottom:.5rem">봇 서버 연동 방법</div>
       <div style="font-size:calc(12px*var(--m-sub));color:var(--text1);line-height:1.9">
-        1. <code style="background:var(--bg3);padding:1px 6px;border-radius:3px">supabase_bridge.py</code> 를 봇 폴더에 복사<br>
-        2. <code style="background:var(--bg3);padding:1px 6px;border-radius:3px">pip install supabase</code> 실행<br>
-        3. <code style="background:var(--bg3);padding:1px 6px;border-radius:3px">.env</code> 에 <code style="background:var(--bg3);padding:1px 6px;border-radius:3px">SB_URL</code>, <code style="background:var(--bg3);padding:1px 6px;border-radius:3px">SB_SERVICE_KEY</code> 추가<br>
+        1. <code style="background:var(--bg3);padding:1px 6px;border-radius:var(--radius-tag)">supabase_bridge.py</code> 를 봇 폴더에 복사<br>
+        2. <code style="background:var(--bg3);padding:1px 6px;border-radius:var(--radius-tag)">pip install supabase</code> 실행<br>
+        3. <code style="background:var(--bg3);padding:1px 6px;border-radius:var(--radius-tag)">.env</code> 에 <code style="background:var(--bg3);padding:1px 6px;border-radius:var(--radius-tag)">SB_URL</code>, <code style="background:var(--bg3);padding:1px 6px;border-radius:var(--radius-tag)">SB_SERVICE_KEY</code> 추가<br>
         4. 봇 재시작 → 대시보드에서 heartbeat 확인
       </div>
     </div>
@@ -830,7 +830,7 @@ function _textColorCard() {
     return `<div style="display:flex;align-items:center;gap:12px;margin-bottom:9px">
       <div style="width:52px;flex-shrink:0;font-size:calc(13px*var(--m-body));color:var(--text1)">${TEXT_COLOR_LABELS[k]}</div>
       <input type="color" value="${v}" data-textcolor="${k}" oninput="onPickTextColor('${k}', this.value)"
-             style="width:42px;height:28px;padding:0;border:1px solid var(--border2);border-radius:6px;background:transparent;cursor:pointer">
+             style="width:42px;height:28px;padding:0;border:1px solid var(--border2);border-radius:var(--radius-sm);background:transparent;cursor:pointer">
       <div id="textcolor-hex-${k}" style="width:72px;font-size:calc(12px*var(--m-sub));color:var(--text2);font-variant-numeric:tabular-nums">${v}</div>
       <span style="flex:1;text-align:right;font-size:calc(13px*var(--m-body));color:var(--${k});overflow:hidden;text-overflow:ellipsis;white-space:nowrap">가나다 AaBb 0123</span>
     </div>`;
@@ -871,8 +871,8 @@ function pSettings() {
   <div class="card" style="max-width:560px;margin-bottom:1rem"><div class="card-header"><span class="card-title">텔레그램 봇</span></div><div class="card-body">
     <div style="font-size:calc(12px*var(--m-sub));color:var(--text2);line-height:1.7;margin-bottom:.75rem">
       봇 토큰은 백엔드 서버(.env)에만 보관됩니다 — 대시보드는 토큰을 갖지 않으며,
-      동기화·공지 발송은 <code style="background:var(--bg3);padding:1px 6px;border-radius:3px;font-size:calc(11px*var(--m-label))">bot_requests</code> 큐로 봇에 위임됩니다.
-      토큰 변경은 서버 <code style="background:var(--bg3);padding:1px 6px;border-radius:3px;font-size:calc(11px*var(--m-label))">/home/kjhofone/.env</code>의 TELEGRAM_BOT_TOKEN 수정 후 봇 재시작.
+      동기화·공지 발송은 <code style="background:var(--bg3);padding:1px 6px;border-radius:var(--radius-tag);font-size:calc(11px*var(--m-label))">bot_requests</code> 큐로 봇에 위임됩니다.
+      토큰 변경은 서버 <code style="background:var(--bg3);padding:1px 6px;border-radius:var(--radius-tag);font-size:calc(11px*var(--m-label))">/home/kjhofone/.env</code>의 TELEGRAM_BOT_TOKEN 수정 후 봇 재시작.
     </div>
     <button class="btn" onclick="testBot()">봇 연결 테스트</button>
     <div id="bot-result" style="margin-top:.75rem;font-size:calc(13px*var(--m-body))"></div>
@@ -887,7 +887,7 @@ function pSettings() {
   </div></div>
 
   <div class="card" style="max-width:560px"><div class="card-header"><span class="card-title">Supabase 연결 정보</span></div><div class="card-body" style="font-size:calc(13px*var(--m-body));color:var(--text1);line-height:1.9">
-    <p>Project URL: <code style="background:var(--bg3);padding:1px 6px;border-radius:3px;font-size:calc(12px*var(--m-sub))">${SB_URL}</code></p>
+    <p>Project URL: <code style="background:var(--bg3);padding:1px 6px;border-radius:var(--radius-tag);font-size:calc(12px*var(--m-sub))">${SB_URL}</code></p>
     <p style="margin-top:.5rem">연결된 유저: <strong style="color:var(--text)">${escapeHtml(A.user?.email || '')}</strong> (${escapeHtml(A.profile?.role || '')})</p>
     <p style="margin-top:.5rem;font-size:calc(12px*var(--m-sub));color:var(--text2)">URL/Key 변경이 필요하면 index.html 상단의 SB_URL, SB_KEY를 직접 수정하세요.</p>
   </div></div>

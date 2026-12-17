@@ -420,7 +420,7 @@ function _fmRender() {
       // 같은 사분면 안에서는 누적이 큰 종목이 위로 (prio 간격 1000 > |x| 범위)
       { key: 'quad', label: '구분', align: 'center', w: 'minmax(88px,1.05fr)', val: p => p.q.prio * 1000 + p.x,
         cell: p => `<div style="text-align:center">
-            <span title="${escAttr(p.q.tip)}" style="font-size:calc(10.5px*var(--m-label));font-weight:700;color:${p.q.color};background:${p.q.bg};border-radius:4px;padding:2px 6px;white-space:nowrap">${p.q.short}</span>
+            <span title="${escAttr(p.q.tip)}" style="font-size:calc(11px*var(--m-label));font-weight:700;color:${p.q.color};background:${p.q.bg};border-radius:var(--radius-tag);padding:2px 6px;white-space:nowrap">${p.q.short}</span>
           </div>` },
     ],
     notes: [
@@ -467,7 +467,7 @@ function _fmSummary(pts, L) {
   pts.forEach(p => { cnt[p.q.key] = (cnt[p.q.key] || 0) + 1; });
 
   const tile = q => `
-    <div style="flex:1 1 120px;min-width:112px;padding:8px 10px;border-radius:8px;background:${q.bg};border:1px solid ${q.color}33" title="${escAttr(q.tip)}">
+    <div style="flex:1 1 120px;min-width:112px;padding:8px 10px;border-radius:var(--radius-sm);background:${q.bg};border:1px solid ${q.color}33" title="${escAttr(q.tip)}">
       <div style="font-size:calc(11px*var(--m-label));color:${q.color};font-weight:700;margin-bottom:1px">${q.short}</div>
       <div style="font-size:calc(18px*var(--m-title));font-weight:800;color:var(--text1);line-height:1.1">${cnt[q.key] || 0}<span style="font-size:calc(11px*var(--m-label));color:var(--text3);font-weight:500">종목</span></div>
     </div>`;
@@ -608,7 +608,7 @@ function _fmTable(pts, L) {
 
   const header =
     `<div style="display:grid;grid-template-columns:${COLS};gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--bg2)">
-      ${cols.map(c => `<span onclick="_fmSort('${c.key}')" title="${escAttr(c.tip || '')}" style="cursor:pointer;user-select:none;font-size:10.5px;text-align:${c.align};color:${FM.sortCol === c.key ? 'var(--tg)' : 'var(--text2)'}">${escapeHtml(c.label)}${arrow(c.key)}</span>`).join('')}
+      ${cols.map(c => `<span onclick="_fmSort('${c.key}')" title="${escAttr(c.tip || '')}" style="cursor:pointer;user-select:none;font-size:calc(11px*var(--m-label));text-align:${c.align};color:${FM.sortCol === c.key ? 'var(--tg)' : 'var(--text2)'}">${escapeHtml(c.label)}${arrow(c.key)}</span>`).join('')}
     </div>`;
 
   const body = sorted.map((p, idx) =>
@@ -622,7 +622,7 @@ function _fmTable(pts, L) {
 
 // ── ④ 각주 (한계 명시) ───────────────────────────────────────────────────────
 const _fmFootnotes = notes =>
-  `<div style="padding:10px 12px;border-top:1px solid var(--border);font-size:calc(10.5px*var(--m-label));color:var(--text3);line-height:1.7">
+  `<div style="padding:10px 12px;border-top:1px solid var(--border);font-size:calc(11px*var(--m-label));color:var(--text3);line-height:1.7">
     ${notes.map(n => `<div>※ ${n}</div>`).join('')}
   </div>`;
 
@@ -837,7 +837,7 @@ function _fmRenderEmpty(el, raw, availDays, spanN, netOf) {
         // 행 클릭은 종목 상세(위임). 추이 버튼은 <button>이라 위임에서 제외된다.
         cell: p => `<div style="min-width:0;display:flex;align-items:center;gap:5px">
             <button onclick="switchFmSel('${p.code}')" title="추이 차트 보기"
-              style="flex-shrink:0;border:none;cursor:pointer;border-radius:4px;padding:1px 4px;line-height:1.2;font-size:calc(10px*var(--m-label));
+              style="flex-shrink:0;border:none;cursor:pointer;border-radius:var(--radius-tag);padding:1px 4px;line-height:1.2;font-size:calc(10px*var(--m-label));
               background:${p.code === selCode ? _FM_QE.fill.color : 'var(--bg2)'};color:${p.code === selCode ? '#141414' : 'var(--text2)'}">추이</button>
             ${_fmNameCell(p)}
           </div>` },
@@ -870,7 +870,7 @@ function _fmRenderEmpty(el, raw, availDays, spanN, netOf) {
       // 같은 사분면 안에서는 더 비워진 종목이 위로 (prio 간격 1000 > |y| 최대 50)
       { key: 'quad', label: '구분', align: 'center', w: 'minmax(84px,1fr)', val: p => p.q.prio * 1000 - p.y,
         cell: p => `<div style="text-align:center">
-            <span title="${escAttr(p.q.tip)}" style="font-size:calc(10.5px*var(--m-label));font-weight:700;color:${p.q.color};background:${p.q.bg};border-radius:4px;padding:2px 6px;white-space:nowrap">${p.q.short}</span>
+            <span title="${escAttr(p.q.tip)}" style="font-size:calc(11px*var(--m-label));font-weight:700;color:${p.q.color};background:${p.q.bg};border-radius:var(--radius-tag);padding:2px 6px;white-space:nowrap">${p.q.short}</span>
           </div>` },
     ],
     notes: [

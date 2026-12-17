@@ -8,7 +8,7 @@
 function _rpSecT(title, right = '', color = 'var(--tg)') {
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
     <span style="display:inline-flex;align-items:center;gap:7px">
-      <span style="width:3px;height:13px;background:${color};border-radius:2px;flex-shrink:0"></span>
+      <span style="width:3px;height:13px;background:${color};border-radius:var(--radius-xs);flex-shrink:0"></span>
       <span style="font-size:calc(13px*var(--m-body));font-weight:700;color:var(--text1)">${title}</span>
     </span>
     ${right ? `<span style="font-size:calc(11px*var(--m-label));color:var(--text3)">${right}</span>` : ''}
@@ -156,9 +156,9 @@ function _rpQuoteCard(latest, prices) {
             <span>52주 가격 위치</span>
             <span style="font-weight:700;color:var(--tg)">${pos52}%</span>
           </div>
-          <div style="height:5px;border-radius:3px;background:var(--border);position:relative">
+          <div style="height:5px;border-radius:var(--radius-tag);background:var(--border);position:relative">
             <div style="position:absolute;left:0;top:0;height:100%;width:${pos52}%;
-              background:linear-gradient(90deg,var(--blue),var(--tg));border-radius:3px"></div>
+              background:linear-gradient(90deg,var(--blue),var(--tg));border-radius:var(--radius-tag)"></div>
             <div style="position:absolute;top:-4px;left:calc(${pos52}% - 6px);width:12px;height:12px;
               border-radius:50%;background:white;border:2px solid var(--tg);box-shadow:0 1px 4px rgba(0,0,0,.3)"></div>
           </div>
@@ -248,18 +248,18 @@ function _rpPriceVolChart(prices) {
       </svg>
       <div style="position:absolute;top:0;${lblPos(pctX(maxIdx))};pointer-events:none;white-space:nowrap">
         <div style="font-size:calc(11px*var(--m-label));color:var(--up);font-weight:700;background:var(--bg2);
-          padding:1px 5px;border-radius:3px;border:1px solid #f8717150;line-height:1.4">
+          padding:1px 5px;border-radius:var(--radius-tag);border:1px solid #f8717150;line-height:1.4">
           ▲ ${fmtNum(maxP)} <span style="font-weight:400">${maxDate}</span></div>
       </div>
       <div style="position:absolute;top:calc(${pctY(minP).toFixed(1)}% + 6px);${lblPos(pctX(minIdx))};pointer-events:none;white-space:nowrap">
         <div style="font-size:calc(11px*var(--m-label));color:var(--down);font-weight:700;background:var(--bg2);
-          padding:1px 5px;border-radius:3px;border:1px solid #60a5fa50;line-height:1.4">
+          padding:1px 5px;border-radius:var(--radius-tag);border:1px solid #60a5fa50;line-height:1.4">
           ▼ ${fmtNum(minP)} <span style="font-weight:400">${minDate}</span></div>
       </div>
       ${showCur ? `
       <div style="position:absolute;right:2px;top:calc(${pctY(lastP).toFixed(1)}% - 22px);pointer-events:none">
         <div style="font-size:calc(11px*var(--m-label));color:${lineColor};font-weight:700;background:var(--bg2);
-          padding:1px 5px;border-radius:3px;border:1px solid ${tint(lineColor, 31)};white-space:nowrap">${fmtNum(lastP)}</div>
+          padding:1px 5px;border-radius:var(--radius-tag);border:1px solid ${tint(lineColor, 31)};white-space:nowrap">${fmtNum(lastP)}</div>
       </div>` : ''}
     </div>
     <div style="position:relative;height:15px;margin-top:2px">
@@ -297,7 +297,7 @@ function _rpConsensusCard(analysts, currentPrice) {
       ${distTotal ? `
       <div>
         <div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-bottom:5px">투자의견 분포</div>
-        <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--border)">
+        <div style="display:flex;height:8px;border-radius:var(--radius-tag);overflow:hidden;background:var(--border)">
           ${['BUY', 'HOLD', 'SELL'].filter(k => dist[k]).map(k =>
             `<div style="flex:${dist[k]};background:${colMap[k]}" title="${k} ${dist[k]}"></div>`).join('')}
         </div>
@@ -700,8 +700,8 @@ function _rpfChart(title, labels, bars, lines, opts = {}) {
   const legend = [...bars.map(b => ({ ...b, shape: 'rect' })), ...(lines || []).map(l => ({ ...l, shape: 'line' }))]
     .map(s => `<span style="display:inline-flex;align-items:center;gap:4px;font-size:calc(11px*var(--m-label));color:var(--text2)">
       ${s.shape === 'rect'
-        ? `<span style="width:9px;height:9px;border-radius:2px;background:${s.color};display:inline-block"></span>`
-        : `<span style="width:12px;height:2.5px;border-radius:2px;background:${s.color};display:inline-block"></span>`}
+        ? `<span style="width:9px;height:9px;border-radius:var(--radius-xs);background:${s.color};display:inline-block"></span>`
+        : `<span style="width:12px;height:2.5px;border-radius:var(--radius-xs);background:${s.color};display:inline-block"></span>`}
       ${s.name}</span>`).join('');
 
   return `<div data-capture style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px">
@@ -856,7 +856,7 @@ function rpfRender() {
             <td style="padding:6px 10px;color:var(--text1);border-bottom:1px solid var(--border);
               position:sticky;left:0;background:${on ? selBg : 'var(--bg2)'};user-select:none;
               ${d.bold ? 'font-weight:700' : ''};padding-left:${10 + (d.ind || 0) * 14}px">
-              <span class="rpf-mark" style="display:inline-block;width:9px;height:9px;border-radius:2px;
+              <span class="rpf-mark" style="display:inline-block;width:9px;height:9px;border-radius:var(--radius-xs);
                 border:1.5px solid ${color};background:${on ? color : 'transparent'};margin-right:6px;vertical-align:middle"></span>
               ${d.ind ? '<span style="color:var(--text3)">· </span>' : ''}${d.label}${d.pct ? ' <span style="color:var(--text3);font-size:calc(11px*var(--m-label))">(%)</span>' : ''}</td>
             ${cells}${gCells}
@@ -971,7 +971,7 @@ function _rpfCfSummary(periods) {
     const w = Math.round(Math.abs(v || 0) / maxAbs * 100), col = v >= 0 ? 'var(--green)' : 'var(--warn)';
     return `<div style="display:flex;align-items:center;gap:8px;font-size:calc(11px*var(--m-label))">
       <span style="width:40px;color:var(--text2)">${lb}CF</span>
-      <div style="flex:1;height:8px;background:var(--bg2);border-radius:4px;overflow:hidden"><div style="width:${w}%;height:100%;background:${col};border-radius:4px"></div></div>
+      <div style="flex:1;height:8px;background:var(--bg2);border-radius:var(--radius-tag);overflow:hidden"><div style="width:${w}%;height:100%;background:${col};border-radius:var(--radius-tag)"></div></div>
       <span style="width:66px;text-align:right;color:${sc(v)};font-weight:600;font-variant-numeric:tabular-nums">${eok(v)}</span>
     </div>`;
   }).join('');

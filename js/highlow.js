@@ -172,7 +172,7 @@ function _hlCard(r, isHigh) {
     : (atPeak ? '⚠️ 신저가' : `저가 ${Math.abs(pctFromRef).toFixed(1)}% 이내`);
 
   return `
-  <div style="background:var(--bg1);border:1px solid ${borderColor};border-radius:8px;padding:10px 12px">
+  <div style="background:var(--bg1);border:1px solid ${borderColor};border-radius:var(--radius-sm);padding:10px 12px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
       <div>
         <div style="font-size:calc(13px*var(--m-body));font-weight:700;display:flex;align-items:center;gap:5px">${escapeHtml(r.corp_name)}${typeof wlBadge==='function'?wlBadge(r.stock_code):''}</div>
