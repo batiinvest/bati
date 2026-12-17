@@ -13,7 +13,7 @@
 // VER를 올릴 것 — activate에서 이름이 다른 옛 캐시를 지운다.
 // 로컬 미리보기(http://localhost)에선 js/pwa.js가 등록하지 않는다(커밋 전 수정분이 가려지지 않게).
 
-const VER = 'v1';
+const VER = 'v2';   // v2(12-17): 앱 아이콘 교체 — 옛 B 아이콘 캐시 버림
 const C_SHELL = `bati-shell-${VER}`;   // index.html
 const C_ASSET = `bati-asset-${VER}`;   // 우리 js/css/아이콘/매니페스트
 const C_CDN   = `bati-cdn-${VER}`;     // cdn.jsdelivr.net
@@ -33,7 +33,7 @@ self.addEventListener('install', e => {
       const urls = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"?]+\?v=\d+)"/g)].map(m => '/' + m[1]);
       const ca = await caches.open(C_ASSET);
       await Promise.allSettled(
-        [...urls, '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'].map(u => ca.add(u)));
+        [...urls, '/manifest.webmanifest', '/icons/app-192.png', '/icons/app-512.png'].map(u => ca.add(u)));
     } catch (_) { /* 오프라인에서 설치됨 — 다음 방문에 채움 */ }
   })());
 });
@@ -142,9 +142,9 @@ function offlinePage() {
 <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>BatiInvest — 오프라인</title>
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f1117;color:#e8eaf0;
 font-family:'Apple SD Gothic Neo',-apple-system,'Malgun Gothic',sans-serif;text-align:center}
-b{display:inline-flex;width:48px;height:48px;border-radius:12px;background:#2AABEE;color:#fff;align-items:center;justify-content:center;font-size:24px}
+img{width:64px;height:64px;border-radius:14px}
 p{color:#9aa0b4;font-size:14px;line-height:1.6}button{margin-top:8px;padding:8px 18px;border-radius:8px;border:1px solid #2AABEE;background:#2AABEE;color:#fff;font-size:14px;cursor:pointer}</style>
-</head><body><div><b>B</b><h2 style="font-size:18px;margin:16px 0 6px">인터넷에 연결되어 있지 않습니다</h2>
+</head><body><div><img src="/icons/app-192.png" alt="BatiInvest"><h2 style="font-size:18px;margin:16px 0 6px">인터넷에 연결되어 있지 않습니다</h2>
 <p>연결되면 다시 열어 주세요.</p><button onclick="location.reload()">다시 시도</button></div></body></html>`;
   return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }

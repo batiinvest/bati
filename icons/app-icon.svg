@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">BATI — Own Your Time</title>
+  <desc id="desc">An hourglass with gold coins and a single white five-point star in its upper chamber, a yellow stopper and an empty lower chamber. Six solid brand colors.</desc>
+  <defs>
+    <path id="left-frame" d="M358 266 C310 273 264 298 264 327 C264 415 348 494 480 573 C358 650 280 735 280 799 Q280 822 340 828 L340 803 C340 737 414 671 512 601 L512 546 C410 475 326 398 326 329 Q326 291 358 266Z"/>
+    <path id="right-frame" d="M666 266 C714 273 760 298 760 327 C760 415 676 494 544 573 C666 650 744 735 744 799 Q744 822 684 828 L684 803 C684 737 610 671 512 601 L512 546 C614 475 698 398 698 329 Q698 291 666 266Z"/>
+    <clipPath id="frame-clip"><use href="#left-frame" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#left-frame"/><use href="#right-frame" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#right-frame"/></clipPath>
+  </defs>
+  <g id="background">
+    <rect width="1024" height="1024" fill="#004D98"/>
+    <path d="M0 0H407L0 407ZM1024 1024H625L1024 625Z" fill="#A50044"/>
+  </g>
+  <g id="hourglass">
+    <path d="M240 232 C240 186 362 151 512 151 C662 151 784 186 784 232 L784 283 C784 237 662 202 512 202 C362 202 240 237 240 283Z" fill="#75AADB"/>
+    <path d="M240 283 C240 237 362 202 512 202 C662 202 784 237 784 283 L784 306 Q784 320 763 334 C771 295 650 258 512 258 C374 258 253 295 261 334 Q240 320 240 306Z" fill="#FFFFFF"/>
+    <path d="M358 266 C310 273 264 298 264 327 C264 415 348 494 480 573 C358 650 280 735 280 799 Q280 822 340 828 L340 803 C340 737 414 671 512 601 L512 546 C410 475 326 398 326 329 Q326 291 358 266Z" fill="#FFFFFF"/>
+    <path d="M666 266 C714 273 760 298 760 327 C760 415 676 494 544 573 C666 650 744 735 744 799 Q744 822 684 828 L684 803 C684 737 610 671 512 601 L512 546 C614 475 698 398 698 329 Q698 291 666 266Z" fill="#FFFFFF"/>
+    <g clip-path="url(#frame-clip)" fill="#75AADB">
+      <path d="M230 248 H794 V343 Q512 380 230 343Z"/>
+      <path d="M420 541 Q512 526 604 541 V607 Q512 626 420 607Z"/>
+      <path d="M250 781 Q512 819 774 781 V860 H250Z"/>
+    </g>
+    <path d="M256 799 C268 844 374 859 512 859 C650 859 756 844 768 799 Q781 809 781 827 C781 866 661 897 512 897 C363 897 243 866 243 827 Q243 809 256 799Z" fill="#FFFFFF"/>
+    <path d="M243 827 C243 866 363 897 512 897 C661 897 781 866 781 827 V863 C781 902 661 927 512 927 C363 927 243 902 243 863Z" fill="#75AADB"/>
+  </g>
+  <g id="coins" fill="#D4AF37" stroke="#004D98" stroke-width="7" stroke-linejoin="round">
+    <path d="M374 416 C374 388 510 388 510 416 V447 C510 474 374 474 374 447Z"/>
+    <ellipse cx="442" cy="416" rx="68" ry="22"/>
+    <path d="M366 388 C366 360 502 360 502 388 V419 C502 446 366 446 366 419Z"/>
+    <ellipse cx="434" cy="388" rx="68" ry="22"/>
+    <path d="M396 350 C396 322 532 322 532 350 V381 C532 408 396 408 396 381Z"/>
+    <ellipse cx="464" cy="350" rx="68" ry="22"/>
+    <circle cx="574" cy="418" r="78" stroke-width="9"/>
+    <circle cx="574" cy="418" r="66" stroke="#FFFFFF" stroke-width="4"/>
+    <path d="M574 368 L588.7 397.8 L621.6 402.5 L597.8 425.7 L603.4 458.5 L574 443 L544.6 458.5 L550.2 425.7 L526.4 402.5 L559.3 397.8Z" fill="#FFFFFF" stroke="none"/>
+  </g>
+  <rect id="time-stopper" x="438" y="557" width="148" height="32" rx="16" fill="#FFED02"/>
+</svg>
