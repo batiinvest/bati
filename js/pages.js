@@ -353,7 +353,7 @@ function pNotice() {
   </div>
 
   <div class="section-header"><span class="section-title">발송 기록</span><button class="btn btn-sm" onclick="loadNotices()">새로고침</button></div>
-  <div class="card" id="notice-list"><div style="padding:1.5rem;text-align:center;color:var(--text2)"><span class="loading"></span></div></div>`;
+  <div class="card" id="notice-list">${loadingHTML()}</div>`;
 }
 
 async function loadNotices() {
@@ -382,7 +382,7 @@ async function loadNotices() {
 
 function pLogs() {
   return `<div class="section-header"><span class="section-title">동기화 로그 (최근 50건)</span><button class="btn btn-sm" onclick="loadLogs()">새로고침</button></div>
-  <div class="card" id="log-list"><div style="padding:1.5rem;text-align:center;color:var(--text2)"><span class="loading"></span></div></div>`;
+  <div class="card" id="log-list">${loadingHTML()}</div>`;
 }
 
 async function loadLogs() {

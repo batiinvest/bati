@@ -103,9 +103,7 @@ function _rpLanding() {
 }
 
 function _rpSkeleton() {
-  return `<div style="text-align:center;padding:40px;color:var(--text2);font-size:calc(13px*var(--m-body))">
-    <span class="loading"></span> 데이터 로딩 중...
-  </div>`;
+  return loadingHTML('불러오는 중');
 }
 
 // ── 검색 ──────────────────────────────────────────────────────────────────────
@@ -487,8 +485,7 @@ async function rpSetTab(idx) {
   // 나머지 탭 — 카드 래퍼 안에 로딩 후 각 로더가 채움
   const name = RP_TABS[idx] || '';
   body.innerHTML = `<div class="card" data-capture-off style="padding:14px" id="rp-tab-card">
-    <div style="text-align:center;color:var(--text2);padding:40px">
-      <span class="loading"></span> ${name} 로딩 중...</div></div>`;
+    ${loadingHTML(name + ' 불러오는 중')}</div>`;
   const card = document.getElementById('rp-tab-card');
 
   switch (name) {

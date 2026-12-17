@@ -72,7 +72,7 @@ function _renderMonitoringTab() {
         </div>
       </div>
       <div id="mon-board">
-        <div style="color:var(--text2);font-size:calc(13px*var(--m-body));padding:40px;text-align:center"><span class="loading"></span> 로딩 중...</div>
+        ${loadingHTML()}
       </div>
     </div>
   </div>`;

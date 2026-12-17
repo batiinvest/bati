@@ -75,7 +75,7 @@ async function _rpPeerReload() {
   if (!list.some(p => p.code === RPPEER.me.code)) list.unshift({ code: RPPEER.me.code, name: RPPEER.me.name });
   RPPEER.list = list;
   RPPEER.ex = RPPEER.base.filter(p => ex.has(p.code) && p.code !== RPPEER.me.code);
-  body.innerHTML = `<div style="text-align:center;color:var(--text2);padding:40px"><span class="loading"></span> 동종 ${list.length}개 종목 불러오는 중...</div>`;
+  body.innerHTML = loadingHTML(`동종 ${list.length}개 종목 불러오는 중`);
   RPPEER.data = await _rpPeerFetch(list.map(p => p.code));
   _rpPeerCompute();
   body.innerHTML = _rpPeerView();

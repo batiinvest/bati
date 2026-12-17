@@ -464,7 +464,7 @@ function _flowAmtFmt(shares, price) {
 }
 
 async function loadFlowData() {
-  const loading = '<div style="padding:1.5rem;text-align:center;color:var(--text2)"><span class="loading"></span></div>';
+  const loading = loadingHTML();
   ['flow-body-both','flow-body-frgn','flow-body-orgn'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.innerHTML = loading;

@@ -54,9 +54,7 @@ async function openStockDetail(code, name, initTab = 'overview') {
 
       <!-- 콘텐츠 -->
       <div id="sd-body" class="modal-lg-body">
-        <div style="text-align:center;color:var(--text2);padding:60px">
-          <span class="loading"></span> 로딩 중...
-        </div>
+        ${loadingHTML()}
       </div>
     </div>`;
 
@@ -114,7 +112,7 @@ async function openStockDetail(code, name, initTab = 'overview') {
     });
     const body = document.getElementById('sd-body');
     if (!body) return;
-    body.innerHTML = '<div style="text-align:center;color:var(--text2);padding:60px"><span class="loading"></span></div>';
+    body.innerHTML = loadingHTML();
     const fns = {
       overview:  _sdOverview,
       market:    _sdMarket,

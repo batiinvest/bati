@@ -26,7 +26,7 @@ async function loadAllDisclosures() {
   const el = document.getElementById('inv-all-disclosure-list');
   if (!el) return;
 
-  el.innerHTML = `<div style="padding:1.25rem;text-align:center;color:var(--text2);font-size:calc(12px*var(--m-sub))"><span class="loading"></span> 공시 목록 불러오는 중...</div>`;
+  el.innerHTML = loadingHTML('공시 목록 불러오는 중');
 
   // ── daily_disclosures 오늘 전체 — 실적 시즌엔 하루 1,500~2,200건이라 페이지로 다 받는다(1,000행 잘림 방지) ──
   const todayStr = kstToday();

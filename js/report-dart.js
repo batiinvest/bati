@@ -68,7 +68,7 @@ async function _rpLoadAndRenderDart(body) {
   const major = typeof _rpNormName === 'function' ? new Set([...(H?.majors || []), _rpNormName(dp.majorShareholder)].filter(Boolean)) : null;
   const ctx = { data, s, M, comp, stage, flowV, flow20, ana, discAll, discOwn: ownList, trades, major, own90, latest, latestF };
   const box = (inner, title) => `<div data-capture style="${_RPD_CARD}">${title ? _rpdT(title) : ''}${inner}</div>`;
-  const lazy = (key, title) => box(`<div data-rpd-lazy="${key}"><div style="text-align:center;color:var(--text2);padding:20px"><span class="loading"></span> 불러오는 중...</div></div>`, title);
+  const lazy = (key, title) => box(`<div data-rpd-lazy="${key}">${loadingHTML()}</div>`, title);
   const pts = s.investment_points?.length || s.risk_points?.length;
   const consHtml = _rpDartConsensus(L, M.consensusState);
   // MD가 최신 정기보고서보다 뒤처졌으면 맨 위 띠 — 카드의 '(MD)·보고서 시점' 내용이 옛 보고서 기준임을 먼저 알림
@@ -154,7 +154,7 @@ async function _rpLoadAndRenderDart(body) {
   ${consHtml ? '' : _rpDartEstimates(M)}
 
   ${_rpDartSecHead('수급', '', ['수급흐름'], 'flow')}
-  <div data-rpd-lazy="flow"><div style="text-align:center;color:var(--text2);padding:20px"><span class="loading"></span> 불러오는 중...</div></div>
+  <div data-rpd-lazy="flow">${loadingHTML()}</div>
 
   ${_rpDartSecHead('공시 · 이벤트', '', ['금감원공시'], 'disc')}
   ${lazy('fss', '공시 목록')}
