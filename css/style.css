@@ -1822,7 +1822,7 @@ textarea.nt-textarea-sm { min-height:240px; }
   /* 가로로 돌린 아이폰 노치 */
   .topbar { padding-left:max(1rem, env(safe-area-inset-left)); padding-right:max(1rem, env(safe-area-inset-right)); }
   /* 표 첫 열 고정(mobile.js가 옆으로 넘치는 표에만 붙임) */
-  .mob-fz { position:sticky; z-index:1; background:var(--fz-bg, var(--bg2)); }
+  .mob-fz { position:sticky; z-index:1; }   /* 바탕은 mobile.js가 불투명색으로 직접 칠함 */
   th.mob-fz { z-index:3; }
   .mob-fz-edge { box-shadow:6px 0 6px -6px rgba(0,0,0,.55); }
 }

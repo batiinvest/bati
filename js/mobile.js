@@ -87,12 +87,25 @@ function _mobReset() {
 // 표는 데이터가 늦게 그려지고 정렬 때마다 다시 그려지므로 #content 변화를 보고(0.2초 모아서) 새 줄에만 입힌다.
 const _MOB_NARROW = matchMedia('(max-width: 900px)');
 
-function _mobBg(el) {
-  for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
-    const c = getComputedStyle(n).backgroundColor;
-    if (c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c)) return c;
+// 계산된 바탕색 → [r,g,b,a] (rgb()/rgba()/color(srgb …) 모두 — color-mix 결과는 color(srgb …)로 나옴)
+function _mobRGBA(c) {
+  let m = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec(c);
+  if (m) return [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]];
+  m = /^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.]+))?\)/.exec(c);
+  if (m) return [m[1] * 255, m[2] * 255, m[3] * 255, m[4] == null ? 1 : +m[4]];
+  return [0, 0, 0, 0];
+}
+// el부터 위로 올라가며 반투명 바탕을 겹쳐 실제로 보이는 불투명색을 구함 — 고정 칸이 반투명이면 밑으로 밀려 들어간 글자가 비침
+function _mobOpaqueBg(el, stop) {
+  const layers = [];
+  for (let n = el; n && n !== stop; n = n.parentElement) {
+    const c = _mobRGBA(getComputedStyle(n).backgroundColor);
+    if (c[3] > 0) layers.push(c);
+    if (c[3] >= 1) break;
   }
-  return '';
+  let [r, g, b] = layers.length && layers[layers.length - 1][3] >= 1 ? layers.pop() : _mobRGBA(getComputedStyle(document.body).backgroundColor);
+  for (const [r2, g2, b2, a] of layers.reverse()) { r = r2 * a + r * (1 - a); g = g2 * a + g * (1 - a); b = b2 * a + b * (1 - a); }
+  return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
 }
 
 function mobFreezeTables() {
@@ -109,8 +122,6 @@ function mobFreezeTables() {
       const c0 = first.cells[0];
       const rank = /^\d{1,3}$/.test(c0.textContent.trim()) && c0.offsetWidth < 48;
       t.dataset.fz = rank ? `2:${c0.offsetWidth}` : '1:0';
-      const bg = _mobBg(t);
-      if (bg) t.style.setProperty('--fz-bg', bg);
     }
     const [n, w0] = t.dataset.fz.split(':').map(Number);
     for (const r of t.rows) {
@@ -119,6 +130,7 @@ function mobFreezeTables() {
       for (let i = 0; i < n && i < r.cells.length; i++) {
         const c = r.cells[i];
         if (c.colSpan > 1) break;          // 묶음 머리 줄(가로로 긴 칸)은 고정하지 않음
+        c.style.backgroundColor = _mobOpaqueBg(c, null);   // 칸·줄·표·카드 바탕을 겹친 불투명색(겉보기 같음)
         c.classList.add('mob-fz');
         c.style.left = (i === 0 ? 0 : w0) + 'px';
         if (i === n - 1) c.classList.add('mob-fz-edge');
