@@ -6,14 +6,14 @@
 //   · js/css (?v=N)    : 주소가 곧 버전(pre-commit 훅이 +1) → 담아 둔 것을 바로 쓰고 뒤에서도 새로 받아 둔다.
 //                        (훅이 ?v=를 못 올린 커밋도 다음 실행엔 반영되게 — 10-18 OneDrive 잠금 사례)
 //                        같은 파일의 옛 번호는 지운다.
-//   · 아이콘·매니페스트, jsdelivr(Supabase SDK·Chart.js·Pretendard) : 담아 둔 것을 바로 쓰고 뒤에서 갱신.
+//   · 아이콘(icons/)·로고(brand/)·매니페스트, jsdelivr(Supabase SDK·Chart.js·Pretendard) : 담아 둔 것을 바로 쓰고 뒤에서 갱신.
 //   · 그 밖(Supabase 데이터·로그인, 네이버 로고 등)은 손대지 않는다 — 데이터는 언제나 서버에서 새로.
 //
 // sw.js가 한 글자라도 바뀌면 브라우저가 새 워커를 깐다. 담는 방식이 바뀌어 옛 캐시를 버려야 하면
 // VER를 올릴 것 — activate에서 이름이 다른 옛 캐시를 지운다.
 // 로컬 미리보기(http://localhost)에선 js/pwa.js가 등록하지 않는다(커밋 전 수정분이 가려지지 않게).
 
-const VER = 'v2';   // v2(12-17): 앱 아이콘 교체 — 옛 B 아이콘 캐시 버림
+const VER = 'v3';   // v3(12-17): 로고 교체(모래시계 심볼 + BATI 글자) — 옛 아이콘 캐시 버림 · v2(12-17): 옛 B 아이콘 버림
 const C_SHELL = `bati-shell-${VER}`;   // index.html
 const C_ASSET = `bati-asset-${VER}`;   // 우리 js/css/아이콘/매니페스트
 const C_CDN   = `bati-cdn-${VER}`;     // cdn.jsdelivr.net
@@ -33,7 +33,7 @@ self.addEventListener('install', e => {
       const urls = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"?]+\?v=\d+)"/g)].map(m => '/' + m[1]);
       const ca = await caches.open(C_ASSET);
       await Promise.allSettled(
-        [...urls, '/manifest.webmanifest', '/icons/app-192.png', '/icons/app-512.png'].map(u => ca.add(u)));
+        [...urls, '/manifest.webmanifest', '/icons/bati-192.png', '/icons/bati-512.png', '/brand/bati-wordmark-inline.svg'].map(u => ca.add(u)));
     } catch (_) { /* 오프라인에서 설치됨 — 다음 방문에 채움 */ }
   })());
 });
@@ -61,7 +61,7 @@ self.addEventListener('fetch', e => {
     if (/^\/(js|css)\//.test(url.pathname)) {
       return e.respondWith(url.searchParams.has('v') ? assetSWR(e, url) : fetch(req));
     }
-    if (url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest') {
+    if (/^\/(icons|brand)\//.test(url.pathname) || url.pathname === '/manifest.webmanifest') {
       return e.respondWith(staleWhileRevalidate(e, C_ASSET, false));
     }
     return;   // sw.js 등 — 브라우저에 맡김
@@ -144,7 +144,7 @@ function offlinePage() {
 font-family:'Apple SD Gothic Neo',-apple-system,'Malgun Gothic',sans-serif;text-align:center}
 img{width:64px;height:64px;border-radius:14px}
 p{color:#b3b8cd;font-size:14px;line-height:1.6}button{margin-top:8px;padding:8px 18px;border-radius:8px;border:1px solid #EDBB00;background:#EDBB00;color:#181733;font-weight:600;font-size:14px;cursor:pointer}</style>
-</head><body><div><img src="/icons/app-192.png" alt="BatiInvest"><h2 style="font-size:18px;margin:16px 0 6px">인터넷에 연결되어 있지 않습니다</h2>
+</head><body><div><img src="/icons/bati-192.png" alt="BatiInvest"><h2 style="font-size:18px;margin:16px 0 6px">인터넷에 연결되어 있지 않습니다</h2>
 <p>연결되면 다시 열어 주세요.</p><button onclick="location.reload()">다시 시도</button></div></body></html>`;
   return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }

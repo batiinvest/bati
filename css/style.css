@@ -79,11 +79,10 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
 .login-box::before, .topbar::after { content:''; position:absolute; left:0; right:0; height:3px; background:var(--fcb-stripe); pointer-events:none; }
 .login-box::before { top:0; height:4px; }
 .topbar::after { bottom:0; }
-.login-logo { display:flex; align-items:center; gap:10px; margin-bottom:2rem; }
-/* 로고 = 앱 아이콘(모래시계, icons/app-icon.svg · 12-17) */
-.login-logo-icon { width:36px; height:36px; border-radius:9px; overflow:hidden; flex:none; }
-.login-logo-icon img, .logo-icon img { display:block; width:100%; height:100%; }
-.login-logo-text { font-size:calc(15px*var(--m-title)); font-weight:600; }
+/* 로고 = 글자 로고 BATI INVEST(마지막 I가 모래시계, brand/bati-wordmark-inline.svg · 12-17).
+   앱 아이콘(icons/bati-icon.svg)과 같은 모래시계라 둘을 나란히 두지 않음. 만드는 곳 tools/brand_logo.py */
+.login-logo { display:flex; flex-direction:column; align-items:flex-start; gap:8px; margin-bottom:2rem; }
+.login-logo-mark { display:block; height:34px; width:auto; }
 .login-logo-sub { font-size:calc(12px*var(--m-sub)); color:var(--text3); }
 
 /* ── Layout ── */
@@ -95,10 +94,8 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
 .main { margin-left:var(--sidebar-w); flex:1; min-width:0; display:flex; flex-direction:column; overflow-x:clip; }
 .topbar { background:var(--bg2); border-bottom:0; padding:0 1.25rem; height:var(--topbar-h); display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:40; }
 .content { padding:1.25rem 1.5rem; flex:1; width:100%; max-width:var(--content-max); box-sizing:border-box; }
-.logo { padding:1.25rem 1.25rem 1rem; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--border); }
-.logo-icon { width:32px; height:32px; border-radius:8px; overflow:hidden; flex:none; }
-.logo-text { font-size:calc(13px*var(--m-body)); font-weight:600; }
-.logo-sub { font-size:calc(11px*var(--m-label)); color:var(--text3); }
+.logo { height:var(--topbar-h); box-sizing:border-box; padding:0 1.25rem; display:flex; align-items:center; flex:none; border-bottom:1px solid var(--border); }   /* 탑바와 같은 높이 — 밑줄이 탑바 줄무늬와 맞닿음 */
+.logo-mark { display:block; height:24px; width:auto; }
 .nav { padding:.75rem 0; flex:1; overflow-y:auto; scrollbar-width:none; -ms-overflow-style:none; }
 .nav::-webkit-scrollbar { display:none; }
 .nav-sec { padding:.75rem 1.25rem .25rem; font-size:calc(11px*var(--m-label)); font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:.1em; }

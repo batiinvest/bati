@@ -9,11 +9,11 @@
   <!-- ── 앱 설치(PWA) — manifest.webmanifest · sw.js · js/pwa.js ── -->
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#181733">
-  <!-- 앱 아이콘(모래시계, 원본 icons/app-icon.svg · 12-17) — SVG 되는 브라우저는 SVG, 아니면 PNG -->
-  <link rel="icon" type="image/png" sizes="32x32" href="/icons/app-favicon-32.png">
-  <link rel="icon" type="image/png" sizes="48x48" href="/icons/app-favicon-48.png">
-  <link rel="icon" type="image/svg+xml" href="/icons/app-icon.svg">
-  <link rel="apple-touch-icon" sizes="180x180" href="/icons/app-apple-180.png">
+  <!-- 앱 아이콘(모래시계 심볼, icons/bati-icon.svg · 12-17 로고 — 만드는 곳 tools/brand_logo.py) — SVG 되는 브라우저는 SVG, 아니면 PNG -->
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/bati-favicon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/icons/bati-favicon-48.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/bati-icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/bati-apple-180.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="BatiInvest">
@@ -30,7 +30,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 
   <!-- ── 스타일 ── -->
-  <link rel="stylesheet" href="css/style.css?v=70">
+  <link rel="stylesheet" href="css/style.css?v=71">
 
   <!-- (구 인라인 스타일 — --blue·#sidebar-overlay는 style.css로 이동) -->
 </head>
@@ -43,11 +43,8 @@
   <div class="login-wrap">
     <div class="login-box">
       <div class="login-logo">
-        <div class="login-logo-icon"><img src="/icons/app-icon.svg" alt=""></div>
-        <div>
-          <div class="login-logo-text">BatiInvest</div>
-          <div class="login-logo-sub">투자 관리 대시보드</div>
-        </div>
+        <img class="login-logo-mark" src="/brand/bati-wordmark-inline.svg" alt="BatiInvest">
+        <div class="login-logo-sub">투자 관리 대시보드</div>
       </div>
 
       <!-- 로그인 폼 -->
@@ -115,11 +112,7 @@
   <nav class="sidebar" id="sidebar">
     <!-- 로고 -->
     <div class="logo">
-      <div class="logo-icon"><img src="/icons/app-icon.svg" alt=""></div>
-      <div>
-        <div class="logo-text">BatiInvest</div>
-        <div class="logo-sub">투자 관리 대시보드</div>
-      </div>
+      <img class="logo-mark" src="/brand/bati-wordmark-inline.svg" alt="BatiInvest" title="BatiInvest — 투자 관리 대시보드">
     </div>
 
     <!-- 네비게이션 -->
