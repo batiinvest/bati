@@ -139,7 +139,7 @@ function showDashboard() {
   }
   // viewer는 '오늘의 시황'만 노출 — 나머지 메뉴·섹션 전부 숨김
   if (isViewer()) {
-    document.querySelectorAll('.nav-item[data-page]').forEach(el => {
+    document.querySelectorAll('.nav-item[data-page], .bnav-item[data-page]').forEach(el => {
       if (!VIEWER_PAGES.includes(el.dataset.page)) el.classList.add('hidden');
     });
     // 보이는 항목이 하나도 없는 섹션 헤더(DISCOVER/RESEARCH/PORTFOLIO/ADMIN) 숨김
@@ -162,7 +162,7 @@ function showDashboard() {
     document.getElementById('btn-add').classList.add('hidden');
     document.getElementById('sync-btn').classList.add('hidden');
   }
-  go('investment');
+  resumePage();
 }
 
 function showLoginScreen() {

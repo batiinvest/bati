@@ -1790,3 +1790,66 @@ textarea.nt-textarea-sm { min-height:240px; }
 .pwa-steps b { color:var(--text); }
 .pwa-steps svg { width:15px; height:15px; vertical-align:-2px; color:var(--tg); }
 .pwa-note { margin-top:1rem; padding-top:.75rem; border-top:1px solid var(--border); font-size:calc(12px*var(--m-sub)); color:var(--text3); line-height:1.5; }
+
+/* ════════════════════════════════════
+   휴대폰 다듬기 (12-17) — 하단 탭 바 · 당겨서 새로고침 · 표 첫 열 고정 · 터치 영역 · 불러오는 중 뼈대
+   동작은 js/mobile.js, 활성 표시는 nav.js go()
+════════════════════════════════════ */
+:root { --bnav-h:56px; }
+.bnav { display:none; }
+@media(max-width:900px){
+  .bnav { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); position:fixed; left:0; right:0; bottom:0; z-index:48;
+    height:calc(var(--bnav-h) + env(safe-area-inset-bottom)); padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background:var(--bg2); border-top:1px solid var(--border2); }
+  .bnav-item { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-width:0;
+    background:none; border:0; padding:0 2px; color:var(--text3); font-family:inherit; font-size:calc(11px*var(--m-label)); cursor:pointer;
+    -webkit-tap-highlight-color:transparent; }
+  .bnav-item svg { width:22px; height:22px; flex:none; }
+  .bnav-item span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bnav-item:active { background:var(--bg3); }
+  /* 지금 화면 = 노랑(누르는 것·지금 위치 규칙) + 위쪽 짧은 막대 */
+  .bnav-item.active { color:var(--tg); font-weight:600; }
+  .bnav-item.active::before { content:''; position:absolute; top:-1px; left:30%; right:30%; height:2px; border-radius:0 0 2px 2px; background:var(--tg); }
+  .main { padding-bottom:calc(var(--bnav-h) + env(safe-area-inset-bottom)); }
+  .toast-container { bottom:calc(var(--bnav-h) + 12px + env(safe-area-inset-bottom)); right:12px; }
+  /* 전체 메뉴는 하단 탭 바의 '전체 메뉴'로 — 상단 햄버거는 겹치므로 숨김 */
+  .menu-btn { display:none !important; }
+  /* 글을 쓰는 동안은 키보드 위에 탭 바가 뜨지 않게 */
+  .app:has(input:focus, textarea:focus, select:focus) .bnav { display:none; }
+  /* 가로로 돌린 아이폰 노치 */
+  .topbar { padding-left:max(1rem, env(safe-area-inset-left)); padding-right:max(1rem, env(safe-area-inset-right)); }
+  /* 표 첫 열 고정(mobile.js가 옆으로 넘치는 표에만 붙임) */
+  .mob-fz { position:sticky; z-index:1; background:var(--fz-bg, var(--bg2)); }
+  th.mob-fz { z-index:3; }
+  .mob-fz-edge { box-shadow:6px 0 6px -6px rgba(0,0,0,.55); }
+}
+
+/* 당겨서 새로고침 — 설치한 앱에서만(mobile.js). 상단 바 뒤에서 내려옴 */
+.standalone, .standalone body { overscroll-behavior-y:none; }
+.ptr { position:fixed; top:calc(var(--topbar-h) - 40px); left:50%; z-index:39; width:36px; height:36px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; background:var(--bg2); border:1px solid var(--border2); color:var(--text2);
+  box-shadow:0 4px 14px rgba(0,0,0,.35); opacity:0; transform:translate(-50%,0); pointer-events:none; transition:opacity .12s; }
+.ptr.on { opacity:1; }
+.ptr.ready { color:var(--tg); border-color:var(--tg); }
+.ptr svg { width:18px; height:18px; }
+.ptr.spin svg { animation:spin .7s linear infinite; }
+
+/* 터치 영역 — 보이는 크기는 그대로, 누르는 영역만 넓힘(chip·tab·btn-sm은 위 규칙) */
+@media (pointer: coarse) {
+  .btn:not(.btn-sm) { min-height:40px; }
+  .fin-cell-pick, .col-filter-btn, .pb-del, .sth-go { position:relative; }
+  .fin-cell-pick::after, .col-filter-btn::after, .pb-del::after, .sth-go::after { content:''; position:absolute; inset:-8px -4px; }
+  input[type=checkbox], input[type=radio] { width:18px; height:18px; }
+}
+
+/* 불러오는 중 — 도는 원 대신 내용 자리를 흐리게 미리 보여 줌(loadingHTML) */
+.skel { display:flex; flex-direction:column; gap:10px; padding:1.25rem 1rem; }
+.skel-msg { font-size:calc(12px*var(--m-sub)); color:var(--text3); }
+.skel i { display:block; height:12px; border-radius:var(--radius-xs);
+  background:linear-gradient(90deg, var(--bg3) 25%, color-mix(in srgb, var(--bg3) 70%, var(--text3)) 50%, var(--bg3) 75%);
+  background-size:200% 100%; animation:skel 1.4s ease-in-out infinite; }
+.skel i:nth-of-type(1) { width:92%; }
+.skel i:nth-of-type(2) { width:74%; }
+.skel i:nth-of-type(3) { width:84%; }
+@keyframes skel { from { background-position:100% 0; } to { background-position:-100% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel i { animation:none; } .ptr.spin svg { animation-duration:2s; } }

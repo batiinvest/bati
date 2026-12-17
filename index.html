@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>BatiInvest 대시보드</title>
   <meta name="description" content="투자 관리 대시보드">
 
@@ -30,7 +30,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 
   <!-- ── 스타일 ── -->
-  <link rel="stylesheet" href="css/style.css?v=72">
+  <link rel="stylesheet" href="css/style.css?v=73">
 
   <!-- (구 인라인 스타일 — --blue·#sidebar-overlay는 style.css로 이동) -->
 </head>
@@ -344,11 +344,33 @@
     <!-- 콘텐츠 -->
     <div class="content" id="content">
       <!-- draw()가 여기에 페이지 HTML을 주입합니다 -->
-      <div style="padding:2rem;text-align:center;color:var(--text2)">
-        <span class="loading"></span> 로딩 중...
-      </div>
+      <div class="skel" role="status"><span class="skel-msg">불러오는 중</span><i></i><i></i><i></i></div>
     </div>
   </div>
+
+  <!-- ── 휴대폰 하단 탭 바 (900px 이하, 12-17) — 활성 표시는 nav.js go(), 보는 사람 권한 숨김은 auth.js ── -->
+  <nav class="bnav" id="bnav" aria-label="자주 쓰는 메뉴">
+    <button class="bnav-item" data-page="investment" onclick="go('investment')">
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 12l3-4 3 2 3-5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>시황</span>
+    </button>
+    <button class="bnav-item" data-page="financials" data-page-alt="screener" onclick="go('financials')">
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="8" width="3" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="6.5" y="5" width="3" height="9" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="3" width="3" height="11" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span>기업 분석</span>
+    </button>
+    <button class="bnav-item" data-page="report" onclick="go('report')">
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2h5.5l2.5 2.5V14H4z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 2v2.5H12M6 8h4M6 10.75h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>종목 리포트</span>
+    </button>
+    <button class="bnav-item" data-page="watchlist" onclick="go('watchlist')">
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.5" y="2" width="9.5" height="12" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M6.25 2v12M8.5 5.5h2.5M8.5 8h2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <span>투자노트</span>
+    </button>
+    <button class="bnav-item bnav-menu" onclick="toggleSidebar()" aria-label="전체 메뉴 열기">
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span>전체 메뉴</span>
+    </button>
+  </nav>
 </div>
 
 <!-- ════════════════════════════════════════════
@@ -535,10 +557,10 @@
     15. disclosure.js      — 공시 탭                          ← 신규
     17. investment.js      — 시황 페이지 뼈대 (위 참조)
 ════════════════════════════════════════════ -->
-<script src="js/config.js?v=54"></script>
-<script src="js/auth.js?v=5"></script>
+<script src="js/config.js?v=55"></script>
+<script src="js/auth.js?v=6"></script>
 <script src="js/pages.js?v=42"></script>
-<script src="js/nav.js?v=6"></script>
+<script src="js/nav.js?v=7"></script>
 <script src="js/detail.js?v=7"></script>
 <script src="js/telegram.js?v=6"></script>
 <script src="js/rooms.js?v=13"></script>
@@ -596,6 +618,7 @@
 <script src="js/investment.js?v=66"></script>
 <script src="js/card-capture.js?v=13"></script>
 <script src="js/pwa.js?v=2"></script>
+<script src="js/mobile.js?v=2"></script>
 
 <script>
   // 앱 부팅

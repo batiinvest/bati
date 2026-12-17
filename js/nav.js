@@ -13,10 +13,11 @@ function go(page) {
     try { window[prevMeta.onUnload](); } catch (e) { console.warn('[onUnload]', e); }
   }
   A.page = page;
+  try { sessionStorage.setItem('bati-page', page); } catch (e) {}   // 다시 불러와도 같은 화면(resumePage)
   closeSidebar();
   // 한 메뉴가 탭으로 묶인 여러 페이지를 대표할 수 있다(data-page-alt, 공백 구분).
   // 예: '기업 분석' 메뉴는 financials·screener 두 페이지에서 모두 활성 유지.
-  document.querySelectorAll('.nav-item').forEach(el =>
+  document.querySelectorAll('.nav-item, .bnav-item[data-page]').forEach(el =>
     el.classList.toggle('active',
       el.dataset.page === page ||
       (el.dataset.pageAlt || '').split(' ').includes(page)));
@@ -29,6 +30,20 @@ function go(page) {
   if (adminActions) adminActions.style.display = adminPages.includes(page) ? '' : 'none';
 
   draw();
+}
+
+// 로그인 직후 첫 화면 — 같은 탭에서 다시 불러온 거면(당겨서 새로고침·F5) 보던 화면으로, 새로 연 앱이면 오늘의 시황.
+// 종목 리포트는 보던 종목까지(mobile.js mobSaveResume가 적어 둠)
+function resumePage() {
+  let page = null, stock = null;
+  try {
+    page = sessionStorage.getItem('bati-page');
+    stock = JSON.parse(sessionStorage.getItem('bati-rp-stock') || 'null');
+    sessionStorage.removeItem('bati-rp-stock');
+  } catch (e) {}
+  if (!page || !PAGE_META[page] || (typeof canAccess === 'function' && !canAccess(page))) page = 'investment';
+  if (page === 'report' && stock?.code && typeof openReportFor === 'function') { openReportFor(stock.code, stock.name); return; }
+  go(page);
 }
 
 function draw() {

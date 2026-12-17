@@ -1,0 +1,136 @@
+// mobile.js — 휴대폰 전용 동작 (12-17)
+//  · 당겨서 새로고침: 설치한 앱(standalone)에는 브라우저 새로고침이 없어 화면 맨 위에서 아래로 당기면 다시 불러온다.
+//    브라우저 탭은 자체 당겨서 새로고침이 있으므로 설치한 앱에서만 켠다.
+//    다시 불러온 뒤 같은 화면으로 돌아온다(auth.js resumePage — 종목 리포트는 보던 종목까지).
+//  · 하단 탭 바(.bnav)는 index.html + style.css, 활성 표시는 nav.js go()가 같이 맞춘다.
+
+const MOB = { y0: null, x0: 0, pull: 0, armed: false, busy: false, el: null };
+const _MOB_READY = 64;   // 이만큼(화면 px) 당기면 놓을 때 새로고침
+const _MOB_MAX = 96;
+
+function mobIsStandalone() {
+  return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+
+// 다시 불러온 뒤 돌아올 자리 — 페이지는 nav.js go()가 매번 적고, 종목 리포트는 보던 종목을 여기서 더 적는다
+function mobSaveResume() {
+  try {
+    if (A.page === 'report' && typeof _rpStock !== 'undefined' && _rpStock?.code) {
+      sessionStorage.setItem('bati-rp-stock', JSON.stringify({ code: _rpStock.code, name: _rpStock.name || '' }));
+    }
+  } catch (e) {}
+}
+
+// F5·주소창 새로고침·앱 다시 열기 직전에도 보던 종목을 적어 둠(같은 탭 sessionStorage라 새 탭엔 안 넘어감)
+window.addEventListener('pagehide', mobSaveResume);
+
+function _mobIndicator() {
+  if (MOB.el) return MOB.el;
+  const el = document.createElement('div');
+  el.className = 'ptr';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  document.body.appendChild(el);
+  return (MOB.el = el);
+}
+
+function _mobBlocked(target) {
+  // 창·시트·사이드바가 열려 있거나, 가로로 미는 표·입력칸 위에서 시작한 손가락은 무시
+  if (document.querySelector('.modal-overlay.open, #m-stock-detail, .sidebar.open')) return true;
+  if (document.getElementById('dashboard')?.classList.contains('hidden')) return true;
+  return !!target.closest?.('input, textarea, select, [contenteditable="true"], canvas');
+}
+
+function _mobReset() {
+  MOB.y0 = null; MOB.pull = 0; MOB.armed = false;
+  if (MOB.el) { MOB.el.classList.remove('on', 'ready'); MOB.el.style.transform = ''; }
+}
+
+(function mobInitPullToRefresh() {
+  if (!mobIsStandalone() || !matchMedia('(pointer: coarse)').matches) return;
+  document.documentElement.classList.add('standalone');   // overscroll 튕김 끄기(style.css)
+
+  window.addEventListener('touchstart', e => {
+    if (MOB.busy || e.touches.length !== 1 || window.scrollY > 0 || _mobBlocked(e.target)) return;
+    MOB.y0 = e.touches[0].clientY; MOB.x0 = e.touches[0].clientX;
+  }, { passive: true });
+
+  window.addEventListener('touchmove', e => {
+    if (MOB.y0 == null) return;
+    const dy = e.touches[0].clientY - MOB.y0, dx = Math.abs(e.touches[0].clientX - MOB.x0);
+    if (window.scrollY > 0 || dy <= 0 || dx > dy) { _mobReset(); return; }   // 위로 밀거나 옆으로 밀면 취소
+    MOB.pull = Math.min(_MOB_MAX, dy * 0.5);                                // 손가락 절반만 따라오게(저항감)
+    MOB.armed = MOB.pull >= _MOB_READY;
+    const el = _mobIndicator();
+    el.classList.add('on');
+    el.classList.toggle('ready', MOB.armed);
+    el.style.transform = `translate(-50%, ${MOB.pull}px) rotate(${Math.round(MOB.pull / _MOB_READY * 300)}deg)`;
+  }, { passive: true });
+
+  const end = () => {
+    if (MOB.y0 == null) return;
+    if (!MOB.armed) { _mobReset(); return; }
+    MOB.busy = true; MOB.y0 = null;
+    const el = _mobIndicator();
+    el.classList.add('spin');
+    el.style.transform = `translate(-50%, ${_MOB_READY}px)`;
+    mobSaveResume();
+    setTimeout(() => location.reload(), 120);   // 돌기 시작한 걸 한 번 보여주고
+  };
+  window.addEventListener('touchend', end, { passive: true });
+  window.addEventListener('touchcancel', _mobReset, { passive: true });
+})();
+
+// ── 표 첫 열 고정 (900px 이하) ──
+// 옆으로 미는 표에서 어느 종목·날짜 줄인지 놓치지 않게. 페이지 CSS가 이미 고정 칸을 둔 표(기업 분석·투자노트·
+// 실적 국면·수주잔고 등)는 그대로 두고, 나머지 표만 첫 칸을 고정한다. 첫 칸이 순위 숫자(좁은 칸)면 이름 칸까지 두 칸.
+// 표는 데이터가 늦게 그려지고 정렬 때마다 다시 그려지므로 #content 변화를 보고(0.2초 모아서) 새 줄에만 입힌다.
+const _MOB_NARROW = matchMedia('(max-width: 900px)');
+
+function _mobBg(el) {
+  for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+    const c = getComputedStyle(n).backgroundColor;
+    if (c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c)) return c;
+  }
+  return '';
+}
+
+function mobFreezeTables() {
+  if (!_MOB_NARROW.matches) return;
+  for (const t of document.querySelectorAll('#content table:not([data-fz-own])')) {
+    const first = t.tBodies[0]?.rows[0];
+    if (!first || first.cells.length < 3) continue;
+    let box = t.parentElement;
+    while (box && box.id !== 'content' && !/(auto|scroll)/.test(getComputedStyle(box).overflowX)) box = box.parentElement;
+    if (!box || box.id === 'content' || box.scrollWidth <= box.clientWidth + 4) continue;
+    if (!t.dataset.fz) {
+      // 페이지가 자체로 고정한 칸이 있으면 손대지 않음
+      if ([...first.cells].some(c => !c.classList.contains('mob-fz') && getComputedStyle(c).position === 'sticky')) { t.dataset.fzOwn = '1'; continue; }
+      const c0 = first.cells[0];
+      const rank = /^\d{1,3}$/.test(c0.textContent.trim()) && c0.offsetWidth < 48;
+      t.dataset.fz = rank ? `2:${c0.offsetWidth}` : '1:0';
+      const bg = _mobBg(t);
+      if (bg) t.style.setProperty('--fz-bg', bg);
+    }
+    const [n, w0] = t.dataset.fz.split(':').map(Number);
+    for (const r of t.rows) {
+      if (r.dataset.fz) continue;
+      r.dataset.fz = '1';
+      for (let i = 0; i < n && i < r.cells.length; i++) {
+        const c = r.cells[i];
+        if (c.colSpan > 1) break;          // 묶음 머리 줄(가로로 긴 칸)은 고정하지 않음
+        c.classList.add('mob-fz');
+        c.style.left = (i === 0 ? 0 : w0) + 'px';
+        if (i === n - 1) c.classList.add('mob-fz-edge');
+      }
+    }
+  }
+}
+
+(function mobInitFreeze() {
+  const content = document.getElementById('content');
+  if (!content) return;
+  let t = 0;
+  new MutationObserver(() => { clearTimeout(t); t = setTimeout(mobFreezeTables, 200); })
+    .observe(content, { childList: true, subtree: true });
+})();
