@@ -1873,6 +1873,6 @@ textarea.nt-textarea-sm { min-height:240px; }
 .nav-star.on { opacity:1; color:var(--tg); }
 .nav-star.on svg { fill:currentColor; }
 @media (pointer: coarse) {
-  .nav-item { min-height:44px; }
+  .nav-item { min-height:44px; padding-top:4px; padding-bottom:4px; }   /* 별(36px)+여백 8 = 44 */
   .nav-star { opacity:.55; width:36px; height:36px; margin-right:-10px; }
 }
