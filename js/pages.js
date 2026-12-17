@@ -284,7 +284,7 @@ function pNotice() {
       <div class="nt-step">
         <div class="nt-step-label"><span class="nt-step-num">2</span>내용 작성
           <span class="nt-toolbar">
-            <button class="btn btn-sm" onclick="autoGenIntro()" style="background:rgba(42,171,238,.12);border-color:rgba(42,171,238,.3);color:var(--tg)">📋 소개 글 생성</button>
+            <button class="btn btn-sm" onclick="autoGenIntro()" style="background:rgba(237,187,0,.12);border-color:rgba(237,187,0,.3);color:var(--tg)">📋 소개 글 생성</button>
             <button class="btn btn-sm" onclick="autoGenIntro(true)" title="수정본 무시하고 채팅방 데이터로 새로 생성">🔄 새로 생성</button>
             <button class="btn btn-sm" onclick="clearNoticeContent()">🗑 지우기</button>
             <select class="form-select" id="i-parse-mode" onchange="ntUpdateSummary()" title="발송 형식">

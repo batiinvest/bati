@@ -213,7 +213,7 @@ async function loadUskrChart() {
           }
         },
         tooltip: {
-          backgroundColor: '#1a1d27',
+          backgroundColor: '#181733',
           titleColor: '#f0f2f8',
           titleFont: { size: 12, weight: '600' },
           bodyColor: '#a8adc4',

@@ -233,7 +233,7 @@ function renderAssignList(q) {
         : isOtherSub
         ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:rgba(251,99,64,.15);color:var(--yellow)">${escapeHtml(s.sub_industry)}</span>`
         : inSub
-        ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:rgba(42,171,238,.12);color:var(--tg)">현재</span>`
+        ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:rgba(237,187,0,.12);color:var(--tg)">현재</span>`
         : ''}
     </label>`;
   }).join('') || '<div style="padding:1rem;color:var(--text2);font-size:calc(13px*var(--m-body));text-align:center">종목 없음</div>';
@@ -400,7 +400,7 @@ function renderStocks(list) {
       <td class="stock-col-keyword" style="font-size:calc(12px*var(--m-sub));color:var(--text1);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(s.keywords||'—')}</td>
       <td>
         <span style="font-size:calc(11px*var(--m-label));font-weight:500;padding:3px 8px;border-radius:100px;background:${
-          s.monitoring_level==='full'?'rgba(42,171,238,.15)':
+          s.monitoring_level==='full'?'rgba(237,187,0,.15)':
           s.monitoring_level==='news'?'rgba(45,206,137,.12)':
           'rgba(255,255,255,.04)'};color:${
           s.monitoring_level==='full'?'var(--tg)':

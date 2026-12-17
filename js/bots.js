@@ -465,7 +465,7 @@ function pBotConfig() {
       </div>
     </div>
 
-    <div style="background:linear-gradient(135deg,rgba(42,171,238,.12),rgba(42,171,238,.04));border:1px solid rgba(42,171,238,.25);border-radius:var(--radius);padding:1rem 1.25rem">
+    <div style="background:linear-gradient(135deg,rgba(237,187,0,.12),rgba(237,187,0,.04));border:1px solid rgba(237,187,0,.25);border-radius:var(--radius);padding:1rem 1.25rem">
       <div style="font-size:calc(13px*var(--m-body));font-weight:600;color:var(--tg);margin-bottom:.5rem">봇 서버 연동 방법</div>
       <div style="font-size:calc(12px*var(--m-sub));color:var(--text1);line-height:1.9">
         1. <code style="background:var(--bg3);padding:1px 6px;border-radius:3px">supabase_bridge.py</code> 를 봇 폴더에 복사<br>
@@ -1054,7 +1054,7 @@ async function loadProMembers() {
       const isNear  = !isExp && until <= in7;
       const expStyle = isExp ? 'color:var(--red)' : isNear ? 'color:var(--yellow)' : 'color:var(--green)';
       const status  = m.in_channel
-        ? '<span class="badge" style="background:rgba(42,171,238,.15);color:var(--tg)">채널 내</span>'
+        ? '<span class="badge" style="background:rgba(237,187,0,.15);color:var(--tg)">채널 내</span>'
         : (m.is_active ? '<span class="badge badge-cat">초대 대기</span>' : '<span class="badge" style="background:rgba(var(--red-rgb),.12);color:var(--red)">비활성</span>');
       return `<tr>
         <td style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${m.telegram_id}</td>

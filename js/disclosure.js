@@ -126,7 +126,7 @@ async function loadAllDisclosures() {
             const countBadge = isInsider && origCount > 1
               ? `<span style="display:inline-flex;align-items:center;justify-content:center;
                   min-width:18px;height:18px;padding:0 5px;border-radius:100px;
-                  background:var(--tg);color:#fff;font-size:calc(11px*var(--m-label));font-weight:700;flex-shrink:0">${origCount}</span>` : '';
+                  background:var(--tg);color:var(--on-tg);font-size:calc(11px*var(--m-label));font-weight:700;flex-shrink:0">${origCount}</span>` : '';
             return `<div style="display:flex;flex-direction:column;gap:3px;padding:6px 10px;
                 background:var(--bg3);border-radius:var(--radius-sm);
                 border:1px solid ${badge ? 'var(--border2)' : 'var(--border)'};

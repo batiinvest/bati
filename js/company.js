@@ -40,7 +40,7 @@ function _renderMonitoringTab() {
         <select id="mon-sel-sub" class="form-input" style="width:100%;margin-bottom:8px;font-size:calc(13px*var(--m-body))">
           <option value="">서브섹터 선택...</option>
         </select>
-        <button class="btn btn-sm" style="width:100%;background:var(--tg);color:#fff" onclick="monAddSelected()">
+        <button class="btn btn-sm" style="width:100%;background:var(--tg);color:var(--on-tg)" onclick="monAddSelected()">
           ✚ 모니터링에 추가
         </button>
         <div id="mon-sel-label" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-top:6px;text-align:center"></div>
@@ -65,7 +65,7 @@ function _renderMonitoringTab() {
           <div style="font-size:calc(12px*var(--m-sub));color:var(--text2)" id="mon-summary"></div>
           <button id="mon-apply-btn" onclick="monApply()"
             style="font-size:calc(12px*var(--m-sub));font-weight:700;padding:6px 16px;border-radius:6px;
-              border:none;cursor:pointer;background:var(--tg);color:#fff;
+              border:none;cursor:pointer;background:var(--tg);color:var(--on-tg);
               opacity:0.4;transition:opacity .2s" disabled>
             ✅ 적용
           </button>
@@ -94,7 +94,7 @@ function _renderEtfTab() {
           </span>
           <button id="etf-apply-btn" onclick="etfApply()"
             style="font-size:calc(12px*var(--m-sub));font-weight:700;padding:6px 16px;border-radius:6px;
-              border:none;cursor:pointer;background:var(--tg);color:#fff;
+              border:none;cursor:pointer;background:var(--tg);color:var(--on-tg);
               opacity:0.4;transition:opacity .2s" disabled>
             ✅ 데이터 수집 적용
           </button>
@@ -275,10 +275,10 @@ function _renderIndustryCard(ind, subs) {
   const subKeys = Object.keys(subs).sort();
   return `
   <div class="card" style="margin-bottom:16px;border-left:3px solid var(--tg)" data-industry="${ind}">
-    <div class="card-header" style="flex-wrap:wrap;gap:8px;background:rgba(42,171,238,0.06);border-bottom:1px solid var(--border)">
+    <div class="card-header" style="flex-wrap:wrap;gap:8px;background:rgba(237,187,0,0.06);border-bottom:1px solid var(--border)">
       <div style="display:flex;align-items:center;gap:8px">
         <span style="font-size:calc(15px*var(--m-title));font-weight:800;color:var(--text1)">${ind}</span>
-        <span style="font-size:calc(11px*var(--m-label));font-weight:700;padding:2px 8px;border-radius:100px;background:var(--tg);color:#fff">${total}개</span>
+        <span style="font-size:calc(11px*var(--m-label));font-weight:700;padding:2px 8px;border-radius:100px;background:var(--tg);color:var(--on-tg)">${total}개</span>
       </div>
       <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
         <input type="text" placeholder="서브섹터 추가..." class="form-input"
@@ -437,7 +437,7 @@ async function monSearch(q) {
     const mon  = c.is_monitored;
     return `<div style="display:flex;align-items:center;justify-content:space-between;
         padding:6px 10px;border-radius:6px;cursor:pointer;font-size:calc(12px*var(--m-sub));margin-bottom:2px;
-        background:${mon?'rgba(42,171,238,0.08)':'var(--bg3)'}"
+        background:${mon?'rgba(237,187,0,0.08)':'var(--bg3)'}"
         onclick="monSelectStock('${code}','${escJsStr(c.name)}','${escJsStr(c.industry||'')}','${escJsStr(c.sub_industry||'')}')">
       <div>
         <span style="color:var(--text2);font-size:calc(11px*var(--m-label));margin-right:4px">${code}</span>
@@ -711,7 +711,7 @@ async function loadEtfMapUI() {
               color:rgba(255,255,255,.9);font-size:calc(12px*var(--m-sub))"
             onkeydown="if(event.key===\'Enter\')addEtfTicker(\'${ind}\')">
           <button onclick="addEtfTicker(\'${ind}\')"
-            style="padding:4px 10px;font-size:calc(12px*var(--m-sub));background:#2AABEE;color:#fff;
+            style="padding:4px 10px;font-size:calc(12px*var(--m-sub));background:var(--tg);color:var(--on-tg);
               border:none;border-radius:6px;cursor:pointer;font-weight:500">추가</button>
           <button onclick="document.getElementById(\'etf-input-${ind}\').style.display=\'none\'"
             style="padding:4px 8px;font-size:calc(12px*var(--m-sub));background:none;

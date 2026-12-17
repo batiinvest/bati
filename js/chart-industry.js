@@ -149,7 +149,7 @@ async function loadIndTrendChart() {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#1a1d27', titleColor: '#f0f2f8', bodyColor: '#a8adc4',
+          backgroundColor: '#181733', titleColor: '#f0f2f8', bodyColor: '#a8adc4',
           callbacks: {
             // 툴팁도 수익률 순 정렬
             beforeBody: (items) => { items.sort((a,b) => b.parsed.y - a.parsed.y); return []; },

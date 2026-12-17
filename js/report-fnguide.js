@@ -1004,7 +1004,7 @@ function _rpfDrawDonuts() {
         plugins: {
           title: { display: true, text: title, color: '#e8ecf1', font: { size: 12 } },
           legend: { position: 'bottom', labels: { color: '#a8adc4', font: { size: 10 }, boxWidth: 10, padding: 6 } },
-          tooltip: { backgroundColor: '#1a1d27', callbacks: { label: c => `${c.label}: ${c.parsed.toLocaleString()}억 (${(c.parsed / sum * 100).toFixed(1)}%)` } },
+          tooltip: { backgroundColor: '#181733', callbacks: { label: c => `${c.label}: ${c.parsed.toLocaleString()}억 (${(c.parsed / sum * 100).toFixed(1)}%)` } },
         },
       },
     }));
@@ -1093,7 +1093,7 @@ function _rpfDrawChart() {
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { labels: { color: '#a8adc4', font: { size: 11 }, boxWidth: 12 } },
-        tooltip: { backgroundColor: '#1a1d27', titleColor: '#f0f2f8', bodyColor: '#a8adc4' },
+        tooltip: { backgroundColor: '#181733', titleColor: '#f0f2f8', bodyColor: '#a8adc4' },
       },
       scales: {
         x: { ticks: { color: '#8b90a7', font: { size: 10 }, maxRotation: 45 }, grid: { color: 'rgba(255,255,255,0.05)' } },

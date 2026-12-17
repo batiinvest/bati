@@ -744,7 +744,7 @@ function renderCmpPriceCompare() {
         legend: { position: 'top', labels: { color: '#8b90a7', font: { size: 12 }, padding: 14, usePointStyle: true,
           filter: it => it.text !== '기준 100' } },
         tooltip: {
-          backgroundColor: '#1a1d27', borderColor: 'rgba(255,255,255,.1)', borderWidth: 1, titleColor: '#e8eaf0', bodyColor: '#c9cdd9',
+          backgroundColor: '#181733', borderColor: 'rgba(255,255,255,.1)', borderWidth: 1, titleColor: '#e8eaf0', bodyColor: '#c9cdd9',
           filter: it => it.dataset.label !== '기준 100',
           callbacks: {
             title: items => dates[items[0]?.dataIndex] || '',
@@ -1160,7 +1160,7 @@ function drawCmpChart(canvas, datasets, labels, metaDef) {
           labels: { color: '#8b90a7', font: { size: 12 }, padding: 16, usePointStyle: true },
         },
         tooltip: {
-          backgroundColor: '#1a1d27',
+          backgroundColor: '#181733',
           borderColor: 'rgba(255,255,255,.1)',
           borderWidth: 1,
           titleColor: '#e8eaf0',
@@ -1354,7 +1354,7 @@ function drawCmpRadar(stockDataMap) {
           },
         },
         tooltip: {
-          backgroundColor: '#1a1d27', titleColor: '#e8eaf0', bodyColor: '#8b90a7',
+          backgroundColor: '#181733', titleColor: '#e8eaf0', bodyColor: '#8b90a7',
           callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}점 (100점 만점)` },
         },
       },

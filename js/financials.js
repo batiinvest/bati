@@ -49,7 +49,7 @@ function pFinancials() {
     <div style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:calc(11px*var(--m-label));padding:0 4px">
       <span style="padding:1px 6px;border-radius:3px;background:rgba(45,206,137,.15);color:var(--green);font-weight:600">DART</span><span style="color:var(--text2)">금융감독원 공시</span>
       <span style="padding:1px 6px;border-radius:3px;background:rgba(251,99,64,.15);color:var(--yellow);font-weight:600">계산</span><span style="color:var(--text2)">DB 자동계산</span>
-      <span style="padding:1px 6px;border-radius:3px;background:rgba(42,171,238,.15);color:var(--tg);font-weight:600">KIS</span><span style="color:var(--text2)">한투 API</span>
+      <span style="padding:1px 6px;border-radius:3px;background:rgba(237,187,0,.15);color:var(--tg);font-weight:600">KIS</span><span style="color:var(--text2)">한투 API</span>
     </div>
   </div>
 
@@ -279,7 +279,7 @@ const _finFlowQ   = r => FIN_FLOW_Q[_finFlowKey(r)] || null;
 const _FIN_LEAD_TOP = 10;   // collect_leading LEAD_MOM_TOP·LEAD_BUY_TOP과 같게 — 바꾸면 셋 다(sector-lead.js)
 const FIN_LEAD_TAG = {
   lead: { label: '주도',   prio: 3, color: '#f59e0b', bg: 'rgba(245,158,11,.16)' },
-  mom:  { label: '모멘텀', prio: 2, color: 'var(--tg)', bg: 'rgba(42,171,238,.12)' },
+  mom:  { label: '모멘텀', prio: 2, color: 'var(--tg)', bg: 'rgba(237,187,0,.12)' },
   buy:  { label: '매수',   prio: 1, color: '#2dce89', bg: 'rgba(45,206,137,.13)' },
   none: { label: '—',      prio: 0, color: 'var(--text3)', bg: 'transparent' },
 };
@@ -1228,7 +1228,7 @@ function _applyFinColVisibility() {
     // background-image로 칠한다 — background로 쓰면 sticky 헤더·첫 열의 불투명 배경을 덮어
     // 스크롤 시 뒤 셀이 비친다. box-shadow도 헤더의 기존 하단 그림자를 덮으므로 테두리를 쓴다.
     idx.forEach(n => rules.push(
-      `${sel(n)}{background-image:linear-gradient(rgba(42,171,238,.06),rgba(42,171,238,.06))}`));
+      `${sel(n)}{background-image:linear-gradient(rgba(237,187,0,.06),rgba(237,187,0,.06))}`));
     rules.push(`${sel(idx[0])}{border-left:1px solid var(--border2)}`);
     rules.push(`${sel(idx[idx.length - 1])}{border-right:1px solid var(--border2)}`);
   });
@@ -1917,7 +1917,7 @@ async function loadFinancialData(el) {
   const cap  = v => v != null ? fmtCap(v) : '—';
   const num  = v => v != null ? v.toLocaleString() : '—';
   const src  = (s) => `<span style="font-size:calc(11px*var(--m-label));padding:1px 4px;border-radius:3px;
-    background:${s==='DART'?'rgba(45,206,137,.15)':s==='계산'?'rgba(251,99,64,.15)':'rgba(42,171,238,.15)'};
+    background:${s==='DART'?'rgba(45,206,137,.15)':s==='계산'?'rgba(251,99,64,.15)':'rgba(237,187,0,.15)'};
     color:${s==='DART'?'var(--green)':s==='계산'?'var(--yellow)':'var(--tg)'};font-weight:600">${s}</span>`;
 
   await _loadTabData(el, {

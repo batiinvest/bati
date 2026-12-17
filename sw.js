@@ -140,10 +140,10 @@ async function staleWhileRevalidate(e, name, cors) {
 function offlinePage() {
   const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>BatiInvest — 오프라인</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f1117;color:#e8eaf0;
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0e0d22;color:#f0f2f8;
 font-family:'Apple SD Gothic Neo',-apple-system,'Malgun Gothic',sans-serif;text-align:center}
 img{width:64px;height:64px;border-radius:14px}
-p{color:#9aa0b4;font-size:14px;line-height:1.6}button{margin-top:8px;padding:8px 18px;border-radius:8px;border:1px solid #2AABEE;background:#2AABEE;color:#fff;font-size:14px;cursor:pointer}</style>
+p{color:#b3b8cd;font-size:14px;line-height:1.6}button{margin-top:8px;padding:8px 18px;border-radius:8px;border:1px solid #EDBB00;background:#EDBB00;color:#181733;font-weight:600;font-size:14px;cursor:pointer}</style>
 </head><body><div><img src="/icons/app-192.png" alt="BatiInvest"><h2 style="font-size:18px;margin:16px 0 6px">인터넷에 연결되어 있지 않습니다</h2>
 <p>연결되면 다시 열어 주세요.</p><button onclick="location.reload()">다시 시도</button></div></body></html>`;
   return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });

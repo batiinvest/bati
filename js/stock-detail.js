@@ -316,7 +316,7 @@ async function _sdOverview(body, code, name) {
       : null;
 
     const signalItems = [];
-    if (r.hgpr_cls) signalItems.push(`<span style="background:rgba(42,171,238,.15);color:var(--tg);padding:2px 8px;border-radius:4px;font-size:calc(11px*var(--m-label))">📈 ${r.hgpr_cls}</span>`);
+    if (r.hgpr_cls) signalItems.push(`<span style="background:rgba(237,187,0,.15);color:var(--tg);padding:2px 8px;border-radius:4px;font-size:calc(11px*var(--m-label))">📈 ${r.hgpr_cls}</span>`);
     // 구 is_caution 자리 — KIS가 그 필드를 채우지 않아 이 배지는 한 번도 뜬 적이 없다.
     // 같은 정보를 담는 market_warn_code로 교체하면 실제 지정 종목에 뜬다(01 주의·02 경고·03 위험예고).
     const _warn = r.market_warn_code;
@@ -887,7 +887,7 @@ async function _renderFinancialTab(body, code, name) {
               responsive: true, maintainAspectRatio: false,
               plugins: {
                 legend: { display: false },
-                tooltip: { backgroundColor: '#1a1d27', titleColor: '#f0f2f8', bodyColor: '#a8adc4' },
+                tooltip: { backgroundColor: '#181733', titleColor: '#f0f2f8', bodyColor: '#a8adc4' },
               },
               scales: {
                 x: { ticks: { color: '#8b90a7', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
@@ -1000,7 +1000,7 @@ async function _renderFinancialTab(body, code, name) {
           interaction: { mode: 'index', intersect: false },
           plugins: {
             legend: { labels: { color: '#a8adc4', font: { size: 11 }, boxWidth: 12 } },
-            tooltip: { backgroundColor: '#1a1d27', titleColor: '#f0f2f8', bodyColor: '#a8adc4' },
+            tooltip: { backgroundColor: '#181733', titleColor: '#f0f2f8', bodyColor: '#a8adc4' },
           },
           scales: {
             x: { ticks: { color: '#8b90a7', font: { size: 10 }, maxRotation: 45 }, grid: { color: 'rgba(255,255,255,0.05)' } },

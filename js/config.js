@@ -212,7 +212,7 @@ function chartTheme() {
   return {
     tick:      v('--text2', '#b3b8cd'),
     grid:      'rgba(255,255,255,.06)',
-    tooltipBg: v('--bg2', '#1a1d27'),
+    tooltipBg: v('--bg2', '#181733'),
   };
 }
 
@@ -571,7 +571,7 @@ async function loadWatchlistCodes(force = false) {
 function wlBadge(code) {
   const c = _normCode(code);
   if (_wlHeldCodes.has(c))
-    return `<span title="보유 중" style="font-size:calc(11px*var(--m-label));font-weight:700;padding:1px 5px;border-radius:100px;background:rgba(42,171,238,.18);color:var(--tg);white-space:nowrap;flex-shrink:0">보유</span>`;
+    return `<span title="보유 중" style="font-size:calc(11px*var(--m-label));font-weight:700;padding:1px 5px;border-radius:100px;background:rgba(237,187,0,.18);color:var(--tg);white-space:nowrap;flex-shrink:0">보유</span>`;
   if (_wlWatchCodes.has(c))
     return `<span title="투자노트 관심" style="font-size:calc(11px*var(--m-label));font-weight:700;padding:1px 5px;border-radius:100px;background:rgba(74,158,255,.16);color:#4a9eff;white-space:nowrap;flex-shrink:0">관심</span>`;
   return '';
