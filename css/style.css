@@ -64,7 +64,9 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
 .login-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; }
 .login-box { background:var(--bg2); border:1px solid var(--border2); border-radius:16px; padding:2.5rem; width:380px; max-width:94vw; }
 .login-logo { display:flex; align-items:center; gap:10px; margin-bottom:2rem; }
-.login-logo-icon { width:36px; height:36px; border-radius:9px; background:var(--tg); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:calc(17px*var(--m-title)); }
+/* 로고 = 앱 아이콘(모래시계, icons/app-icon.svg · 12-17) */
+.login-logo-icon { width:36px; height:36px; border-radius:9px; overflow:hidden; flex:none; }
+.login-logo-icon img, .logo-icon img { display:block; width:100%; height:100%; }
 .login-logo-text { font-size:calc(15px*var(--m-title)); font-weight:600; }
 .login-logo-sub { font-size:calc(12px*var(--m-sub)); color:var(--text3); }
 
@@ -78,7 +80,7 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
 .topbar { background:var(--bg2); border-bottom:1px solid var(--border); padding:0 1.25rem; height:var(--topbar-h); display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:40; }
 .content { padding:1.25rem 1.5rem; flex:1; width:100%; max-width:var(--content-max); box-sizing:border-box; }
 .logo { padding:1.25rem 1.25rem 1rem; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--border); }
-.logo-icon { width:32px; height:32px; border-radius:8px; background:var(--tg); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:calc(15px*var(--m-title)); }
+.logo-icon { width:32px; height:32px; border-radius:8px; overflow:hidden; flex:none; }
 .logo-text { font-size:calc(13px*var(--m-body)); font-weight:600; }
 .logo-sub { font-size:calc(11px*var(--m-label)); color:var(--text3); }
 .nav { padding:.75rem 0; flex:1; overflow-y:auto; scrollbar-width:none; -ms-overflow-style:none; }
