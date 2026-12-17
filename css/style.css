@@ -278,12 +278,13 @@ textarea.form-input { resize:vertical; min-height:100px; }
 .tab.active { color:var(--tg); border-bottom-color:var(--tg); font-weight:500; }
 
 /* ── 표에서 값을 눌러 거는 필터 (업종·테마 셀) ── */
-.fin-cell-pick { cursor:pointer; }
-.fin-cell-pick:hover { text-decoration:underline; text-underline-offset:2px; }
-.fin-cell-on {
-  font-weight:700; text-decoration:underline; text-underline-offset:2px;
-  outline:1px solid var(--tg); outline-offset:1px; border-radius:3px;
-}
+/*   모든 줄에 붙는 칸이라 평소엔 차분한 회색, 마우스를 올리거나 골랐을 때만 노랑(12-17) */
+.fin-cell-pick { cursor:pointer; color:var(--text2); }
+.fin-cell-pick.badge-cat { background:var(--bg3); color:var(--text1); }
+.fin-cell-pick.fin-cell-theme { color:var(--text1); }
+.fin-cell-pick:hover, .fin-cell-pick.fin-cell-on { color:var(--tg); text-decoration:underline; text-underline-offset:2px; }
+.fin-cell-pick.badge-cat:hover, .fin-cell-pick.badge-cat.fin-cell-on { background:rgba(237,187,0,.12); }
+.fin-cell-on { font-weight:700; outline:1px solid var(--tg); outline-offset:1px; border-radius:3px; }
 
 /* ── 열 헤더 ▾ 버튼 — 36개 헤더에 다 붙으므로 평소엔 눌러두고 hover·활성 때만 또렷하게 ── */
 .col-filter-btn { cursor:pointer; user-select:none; margin-left:3px; font-weight:700; color:var(--text3); opacity:.4; }

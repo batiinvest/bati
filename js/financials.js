@@ -660,7 +660,7 @@ function _wicsLevelCell(val, col) {
   return `<td style="white-space:nowrap">`
     + `<span class="fin-cell-pick${on ? ' fin-cell-on' : ''}" data-no-detail`
     + ` onclick="toggleFinCellFilter('${col}','${escJsStr(val)}')"`
-    + ` title="눌러서 이것만 보기" style="color:var(--text2)">${escapeHtml(val)}</span></td>`;
+    + ` title="눌러서 이것만 보기">${escapeHtml(val)}</span></td>`;
 }
 
 /**
@@ -686,9 +686,9 @@ function _themeCell(m, code) {
     ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-top:2px">${escapeHtml(m.sub)}</div>`
     : '';
   return `<td style="white-space:nowrap;font-size:calc(12px*var(--m-sub))">`
-    + `<span class="fin-cell-pick${on ? ' fin-cell-on' : ''}" data-no-detail`
+    + `<span class="fin-cell-pick fin-cell-theme${on ? ' fin-cell-on' : ''}" data-no-detail`
     + ` onclick="toggleFinCellFilter('_ind','${escJsStr(m.ind)}')"`
-    + ` title="눌러서 이 테마만 보기" style="color:var(--tg)">${escapeHtml(m.ind)}</span>${pen}${sub}</td>`;
+    + ` title="눌러서 이 테마만 보기">${escapeHtml(m.ind)}</span>${pen}${sub}</td>`;
 }
 
 /** 현재 metaMap에서 쓰이고 있는 테마 목록 (상수 밖 값도 포함) */
