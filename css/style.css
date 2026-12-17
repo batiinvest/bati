@@ -1798,7 +1798,7 @@ textarea.nt-textarea-sm { min-height:240px; }
 :root { --bnav-h:56px; }
 .bnav { display:none; }
 @media(max-width:900px){
-  .bnav { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); position:fixed; left:0; right:0; bottom:0; z-index:48;
+  .bnav { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); position:fixed; left:0; right:0; bottom:0; z-index:51;
     height:calc(var(--bnav-h) + env(safe-area-inset-bottom)); padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     background:var(--bg2); border-top:1px solid var(--border2); }
   .bnav-item { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-width:0;
@@ -1810,6 +1810,9 @@ textarea.nt-textarea-sm { min-height:240px; }
   /* 지금 화면 = 노랑(누르는 것·지금 위치 규칙) + 위쪽 짧은 막대 */
   .bnav-item.active { color:var(--tg); font-weight:600; }
   .bnav-item.active::before { content:''; position:absolute; top:-1px; left:30%; right:30%; height:2px; border-radius:0 0 2px 2px; background:var(--tg); }
+  /* 사이드바는 탭 바 위에서 끝나고 탭 바가 맨 위(z 51) — 사이드바 맨 아래 로그아웃이 탭 바 자리에 깔려
+     닫히는 중(.25s)에 탭 바를 누르면 로그아웃이 눌리던 문제(12-17). 열린 채로 탭을 누르면 go()가 사이드바를 닫음 */
+  .sidebar { height:auto; bottom:calc(var(--bnav-h) + env(safe-area-inset-bottom)); }
   .main { padding-bottom:calc(var(--bnav-h) + env(safe-area-inset-bottom)); }
   .toast-container { bottom:calc(var(--bnav-h) + 12px + env(safe-area-inset-bottom)); right:12px; }
   /* 전체 메뉴는 하단 탭 바의 '전체 메뉴'로 — 상단 햄버거는 겹치므로 숨김 */
