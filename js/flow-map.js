@@ -514,8 +514,8 @@ function _fmScatter(pts, L) {
 
   // 중심 십자선
   const cross =
-    `<line x1="${cx}" y1="${y0}" x2="${cx}" y2="${y1}" stroke="rgba(255,255,255,.16)" stroke-width="1" stroke-dasharray="3 3"/>` +
-    `<line x1="${x0}" y1="${cy}" x2="${x1}" y2="${cy}" stroke="rgba(255,255,255,.16)" stroke-width="1" stroke-dasharray="3 3"/>`;
+    `<line x1="${cx}" y1="${y0}" x2="${cx}" y2="${y1}" stroke="color-mix(in srgb, var(--text) 16%, transparent)" stroke-width="1" stroke-dasharray="3 3"/>` +
+    `<line x1="${x0}" y1="${cy}" x2="${x1}" y2="${cy}" stroke="color-mix(in srgb, var(--text) 16%, transparent)" stroke-width="1" stroke-dasharray="3 3"/>`;
 
   // 코너 라벨
   const corner = (x, y, anchor, txt, c) =>
@@ -613,7 +613,7 @@ function _fmTable(pts, L) {
 
   const body = sorted.map((p, idx) =>
     `<div class="stock-row" data-stock-open="${p.code}" data-stock-name="${escAttr(p.name)}" data-stock-tab="market"
-        style="display:grid;grid-template-columns:${COLS};gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);background:${idx % 2 ? 'rgba(255,255,255,.02)' : 'transparent'}">
+        style="display:grid;grid-template-columns:${COLS};gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);background:${idx % 2 ? 'color-mix(in srgb, var(--text) 2%, transparent)' : 'transparent'}">
         ${cols.map(c => c.cell(p)).join('')}
       </div>`).join('');
 
@@ -677,7 +677,7 @@ function _fmOscChart(p) {
       ${escapeHtml(p.name)} 추이 <span style="font-weight:400;color:var(--text2)">시가총액(좌) · 수급오실레이터(우)</span>
     </div>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-width:560px;display:block" xmlns="http://www.w3.org/2000/svg">
-      <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="rgba(255,255,255,.02)"/>
+      <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="color-mix(in srgb, var(--text) 2%, transparent)"/>
       ${zero}${tickC}${tickO}
       <path d="${path(caps, YC)}" fill="none" stroke="#e8ebf2" stroke-width="1.6"/>
       <path d="${path(oscs, YO)}" fill="none" stroke="${oscC}" stroke-width="1.6"/>

@@ -62,7 +62,7 @@ function _renderTopbarStrip() {
       `<span style="color:var(--text3)">등락</span>` +
       `<span class="msb-bar">` +
         `<span style="width:${risePct.toFixed(1)}%;background:var(--red)"></span>` +
-        `<span style="width:${flatPct.toFixed(1)}%;background:rgba(255,255,255,.07)"></span>` +
+        `<span style="width:${flatPct.toFixed(1)}%;background:color-mix(in srgb, var(--text) 7%, transparent)"></span>` +
         `<span style="flex:1;background:var(--blue)"></span>` +
       `</span>` +
       `<span style="color:var(--red);font-weight:700">▲${b.rise.toLocaleString()}</span>` +
@@ -193,7 +193,7 @@ async function loadUsEtfBanner() {
   // 상승률 내림차순 정렬
   const sorted = Object.entries(indAvg).sort((a,b) => b[1]-a[1]);
 
-  const sep = '<span style="color:rgba(255,255,255,.2)">|</span>';
+  const sep = '<span style="color:color-mix(in srgb, var(--text) 20%, transparent)">|</span>';
   const fmt = v => {
     const s = v >= 0 ? '+' : '';
     const c = v >= 0 ? 'var(--red)' : 'var(--blue)';

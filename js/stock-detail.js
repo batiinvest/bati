@@ -505,8 +505,8 @@ async function _sdMarket(body, code, name) {
       responsive:true, maintainAspectRatio:false, animation:false,
       plugins:{ legend:{display:false}, tooltip:{callbacks:{label:ctx=>fmt(ctx.raw)}} },
       scales:{
-        x:{ grid:{color:chartTheme().grid}, ticks:{color:'rgba(255,255,255,.25)',maxTicksLimit:tickLimit,font:{size:9}} },
-        y:{ grid:{color:chartTheme().grid}, ticks:{color:'rgba(255,255,255,.25)',font:{size:9},callback:v=>fmt(v)} },
+        x:{ grid:{color:chartTheme().grid}, ticks:{color:textA(0.25),maxTicksLimit:tickLimit,font:{size:9}} },
+        y:{ grid:{color:chartTheme().grid}, ticks:{color:textA(0.25),font:{size:9},callback:v=>fmt(v)} },
       },
     });
     const _makeChart = (id, type, data, color, fill, fmt) => {
@@ -533,7 +533,7 @@ async function _sdMarket(body, code, name) {
       _makeChart('sd-chart-volume',
         'bar',
         sorted.map(r=>r.volume),
-        sorted.map(r=>(r.volume||0)>0?'rgba(45,206,137,.65)':'rgba(255,255,255,.1)'),
+        sorted.map(r=>(r.volume||0)>0?'rgba(45,206,137,.65)':textA(0.1)),
         false,
         v => v!=null?(v/10000).toFixed(0)+'만':''
       );

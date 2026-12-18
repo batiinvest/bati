@@ -1134,7 +1134,7 @@ function _renderMyStocks() {
       border-left:2px solid ${it.hasEvent ? 'var(--tg)' : 'transparent'}">
       <span style="font-size:calc(12px*var(--m-sub));font-weight:500;color:var(--text1);flex-shrink:0;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(it.name)}</span>
       <span style="font-size:calc(11px*var(--m-label));padding:1px 5px;border-radius:var(--radius-tag);font-weight:700;flex-shrink:0;
-        background:${it.held?'rgba(245,58,92,.13)':'rgba(255,255,255,.06)'};
+        background:${it.held?'rgba(245,58,92,.13)':'color-mix(in srgb, var(--text) 6%, transparent)'};
         color:${it.held?'var(--red)':'var(--text2)'}">${it.held?'보유':'관심'}</span>
       ${chgHTML}
       ${_msStageHTML(it.fvRow)}

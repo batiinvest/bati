@@ -143,7 +143,7 @@ function _collectionScheduleCard() {
   ];
 
   const groups = ['장전','장중','장후','주간'];
-  const groupColor = { '장전':'rgba(42,171,238,.1)', '장중':'rgba(45,206,137,.1)', '장후':'rgba(245,54,92,.08)', '주간':'rgba(255,255,255,.03)' };
+  const groupColor = { '장전':'rgba(42,171,238,.1)', '장중':'rgba(45,206,137,.1)', '장후':'rgba(245,54,92,.08)', '주간':'color-mix(in srgb, var(--text) 3%, transparent)' };
   const groupLabel = { '장전':'🌅 장 시작 전', '장중':'📈 장중 (09:00~15:30)', '장후':'📊 장 마감 후', '주간':'📅 주간 정기' };
 
   const rows = groups.map(g => {
@@ -152,15 +152,15 @@ function _collectionScheduleCard() {
     <div style="margin-bottom:1rem">
       <div style="padding:6px 1rem;font-size:calc(11px*var(--m-label));font-weight:700;color:var(--text2);
         letter-spacing:.08em;background:${groupColor[g]};border-radius:6px 6px 0 0;
-        border:1px solid rgba(255,255,255,.06);border-bottom:none">
+        border:1px solid color-mix(in srgb, var(--text) 6%, transparent);border-bottom:none">
         ${groupLabel[g]}
       </div>
-      <div style="border:1px solid rgba(255,255,255,.06);border-radius:0 0 6px 6px;overflow:hidden">
+      <div style="border:1px solid color-mix(in srgb, var(--text) 6%, transparent);border-radius:0 0 6px 6px;overflow:hidden">
         ${items.map((s, i) => `
           <div style="display:grid;grid-template-columns:80px 1fr auto;
             align-items:center;gap:12px;padding:9px 1rem;
-            background:${i%2===0?'transparent':'rgba(255,255,255,.02)'};
-            border-bottom:${i<items.length-1?'1px solid rgba(255,255,255,.04)':'none'}">
+            background:${i%2===0?'transparent':'color-mix(in srgb, var(--text) 2%, transparent)'};
+            border-bottom:${i<items.length-1?'1px solid color-mix(in srgb, var(--text) 4%, transparent)':'none'}">
             <span style="font-family:monospace;font-size:calc(13px*var(--m-body));font-weight:600;color:${s.color}">${s.time}</span>
             <span style="font-size:calc(13px*var(--m-body));color:var(--text)">${s.label}</span>
             <div style="display:flex;align-items:center;gap:6px">
@@ -682,41 +682,41 @@ async function loadEtfMapUI() {
   const rows_html = INDUSTRIES.map((ind, idx) => {
     const tickers = map[ind] || [];
     const isLast = idx === INDUSTRIES.length - 1;
-    const border = isLast ? 'none' : '0.5px solid rgba(255,255,255,.08)';
+    const border = isLast ? 'none' : '0.5px solid color-mix(in srgb, var(--text) 8%, transparent)';
     return `
     <div style="display:grid;grid-template-columns:100px 1fr;border-bottom:${border};align-items:start">
-      <div style="padding:13px 16px;font-size:calc(13px*var(--m-body));font-weight:500;color:rgba(255,255,255,.5)">${ind}</div>
+      <div style="padding:13px 16px;font-size:calc(13px*var(--m-body));font-weight:500;color:color-mix(in srgb, var(--text) 50%, transparent)">${ind}</div>
       <div style="padding:9px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
         ${tickers.map(t => `
           <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
             border-radius:var(--radius-sm);font-size:calc(12px*var(--m-sub));font-weight:500;
-            background:rgba(255,255,255,.06);border:0.5px solid rgba(255,255,255,.15);
-            color:rgba(255,255,255,.9)">
+            background:color-mix(in srgb, var(--text) 6%, transparent);border:0.5px solid color-mix(in srgb, var(--text) 15%, transparent);
+            color:color-mix(in srgb, var(--text) 90%, transparent)">
             ${t}
             <button onclick="removeEtfTicker('${ind}','${t}')"
               style="display:flex;align-items:center;background:none;border:none;
-                cursor:pointer;color:rgba(255,255,255,.35);padding:0;font-size:calc(12px*var(--m-sub));line-height:1"
+                cursor:pointer;color:color-mix(in srgb, var(--text) 35%, transparent);padding:0;font-size:calc(12px*var(--m-sub));line-height:1"
               title="${t} 제거">&#x2715;</button>
           </span>
         `).join('')}
         <button onclick="showAddEtfInput('${ind}')"
           style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;
             border-radius:var(--radius-sm);font-size:calc(12px*var(--m-sub));cursor:pointer;
-            color:rgba(255,255,255,.3);background:none;
-            border:0.5px dashed rgba(255,255,255,.2)">&#43; 추가</button>
+            color:color-mix(in srgb, var(--text) 30%, transparent);background:none;
+            border:0.5px dashed color-mix(in srgb, var(--text) 20%, transparent)">&#43; 추가</button>
         <span id="etf-input-${ind}" style="display:none;align-items:center;gap:6px">
           <input id="etf-new-${ind}" placeholder="SOXX" maxlength="10"
-            style="width:76px;padding:4px 8px;border:0.5px solid rgba(255,255,255,.2);
-              border-radius:var(--radius-sm);background:rgba(255,255,255,.06);
-              color:rgba(255,255,255,.9);font-size:calc(12px*var(--m-sub))"
+            style="width:76px;padding:4px 8px;border:0.5px solid color-mix(in srgb, var(--text) 20%, transparent);
+              border-radius:var(--radius-sm);background:color-mix(in srgb, var(--text) 6%, transparent);
+              color:color-mix(in srgb, var(--text) 90%, transparent);font-size:calc(12px*var(--m-sub))"
             onkeydown="if(event.key===\'Enter\')addEtfTicker(\'${ind}\')">
           <button onclick="addEtfTicker(\'${ind}\')"
             style="padding:4px 10px;font-size:calc(12px*var(--m-sub));background:var(--tg);color:var(--on-tg);
               border:none;border-radius:var(--radius-sm);cursor:pointer;font-weight:500">추가</button>
           <button onclick="document.getElementById(\'etf-input-${ind}\').style.display=\'none\'"
             style="padding:4px 8px;font-size:calc(12px*var(--m-sub));background:none;
-              border:0.5px solid rgba(255,255,255,.2);border-radius:var(--radius-sm);
-              cursor:pointer;color:rgba(255,255,255,.4)">취소</button>
+              border:0.5px solid color-mix(in srgb, var(--text) 20%, transparent);border-radius:var(--radius-sm);
+              cursor:pointer;color:color-mix(in srgb, var(--text) 40%, transparent)">취소</button>
         </span>
       </div>
     </div>`;
@@ -725,9 +725,9 @@ async function loadEtfMapUI() {
 
   wrap.innerHTML = `
     <div style="display:grid;grid-template-columns:100px 1fr;
-      background:rgba(255,255,255,.03);border-bottom:0.5px solid rgba(255,255,255,.08)">
-      <div style="padding:8px 16px;font-size:calc(11px*var(--m-label));color:rgba(255,255,255,.3);font-weight:500">KR 산업</div>
-      <div style="padding:8px 12px;font-size:calc(11px*var(--m-label));color:rgba(255,255,255,.3);font-weight:500">매핑 ETF</div>
+      background:color-mix(in srgb, var(--text) 3%, transparent);border-bottom:0.5px solid color-mix(in srgb, var(--text) 8%, transparent)">
+      <div style="padding:8px 16px;font-size:calc(11px*var(--m-label));color:color-mix(in srgb, var(--text) 30%, transparent);font-weight:500">KR 산업</div>
+      <div style="padding:8px 12px;font-size:calc(11px*var(--m-label));color:color-mix(in srgb, var(--text) 30%, transparent);font-weight:500">매핑 ETF</div>
     </div>
     ${finalHtml}`;
 }

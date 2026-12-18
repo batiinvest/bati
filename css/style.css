@@ -61,15 +61,15 @@ html[data-theme="light"] {
   --bg:#eceef5; --bg2:#ffffff; --bg3:#f2f4f9;
   --border:rgba(24,23,51,0.11); --border2:rgba(24,23,51,0.2);
   --text:#181733; --text1:#2e2d52; --text2:#4a4c6a; --text3:#5f6282;
-  --tg:#8a6800; --tg2:#6f5400; --on-tg:#ffffff;
-  --accent:#8a6800; --lead:#8a6800; --mom:#0a74ad;
-  --green:#087a4b; --red:#d6203f; --yellow:#b8420f;
-  --up:#d6203f; --down:#1a64d0; --blue:#1a64d0;
-  --buy:#00805a; --sell:#1a64d0; --neutral:#5d6879;
-  --danger:#c22b30; --warn:#b35400;
+  --tg:#765900; --tg2:#5f4800; --on-tg:#ffffff;
+  --accent:#765900; --lead:#765900; --mom:#08659a;
+  --green:#066b42; --red:#c41a38; --yellow:#a33a0c;
+  --up:#c41a38; --down:#1a5fc4; --blue:#1a5fc4;
+  --buy:#00704f; --sell:#1a5fc4; --neutral:#5d6879;
+  --danger:#b82a2e; --warn:#9c4900;
   --signal-hot: rgba(200,130,0,.12);
   --signal-cold: rgba(0,140,95,.08);
-  --amber:#9a6500; --violet:#6a46d1; --cyan:#0a7285; --orange:#b8520a; --pink:#a62bb3;
+  --amber:#8a5b00; --violet:#6a46d1; --cyan:#086678; --orange:#a3480a; --pink:#a62bb3;
   --chart-grid: rgba(24,23,51,.08);
   --on-warn:#ffffff;
   --ink:55%;   /* 가장 밝은 계열(#ffd600·#67e8f9)도 안쪽 상자 위 4.8:1 */
@@ -1063,6 +1063,7 @@ textarea.nt-textarea-sm { min-height:240px; }
 
 /* ── 과매도·과매수 SIO (sio.js) — 오늘 세 칸 + 날짜가 가로인 띠. 색은 원본 표(과매도 파랑·과매수 빨강·강한 과매수 진빨강) ── */
 #sio-card { --sio-os:color-mix(in srgb, var(--down) 62%, var(--bg2)); --sio-ob:color-mix(in srgb, var(--up) 55%, var(--bg2)); --sio-sob:color-mix(in srgb, var(--up) 86%, #000); }
+html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); --sio-sob:color-mix(in srgb, var(--up) 70%, #000); }
 .sio-msg { padding:1.25rem 1rem; text-align:center; color:var(--text2); font-size:calc(12px*var(--m-sub)); }
 .sio-tiles { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); border-bottom:1px solid var(--border); }
 .sio-tile { padding:10px 14px 11px; border-left:1px solid var(--border); min-width:0; }
@@ -1953,3 +1954,82 @@ html[data-theme="light"] .es-st-4 { color:#16449a; background:rgba(59,130,246,.2
   .nav-item { min-height:44px; padding-top:4px; padding-bottom:4px; }   /* 별(36px)+여백 8 = 44 */
   .nav-star { opacity:.55; width:36px; height:36px; margin-right:-10px; }
 }
+
+/* ── 밝은 화면 글자색 대체표 (12-18) ──
+   JS가 style 속성에 직접 넣은 hex 글자색(color:#2dce89 등 — 팔레트·단계 색)을 흰 카드 위에서 읽히게 한 단계 진한 같은 색으로.
+   남색을 섞어 안쪽 상자(--bg3) 위 4.6:1. 채우기(background)는 그대로. 새 hex 글자색을 쓰면 여기 한 줄 추가하거나 ink()를 쓸 것 */
+html[data-theme="light"] :is([style*="color:#00d4aa" i]:not([style*="-color:#00d4aa" i]), [style*="color: #00d4aa" i]:not([style*="-color: #00d4aa" i])) { color:#287973 !important; }
+html[data-theme="light"] :is([style*="color:#0284c7" i]:not([style*="-color:#0284c7" i]), [style*="color: #0284c7" i]:not([style*="-color: #0284c7" i])) { color:#1672af !important; }
+html[data-theme="light"] :is([style*="color:#059669" i]:not([style*="-color:#059669" i]), [style*="color: #059669" i]:not([style*="-color: #059669" i])) { color:#197b5f !important; }
+html[data-theme="light"] :is([style*="color:#11cdef" i]:not([style*="-color:#11cdef" i]), [style*="color: #11cdef" i]:not([style*="-color: #11cdef" i])) { color:#2b7595 !important; }
+html[data-theme="light"] :is([style*="color:#16a34a" i]:not([style*="-color:#16a34a" i]), [style*="color: #16a34a" i]:not([style*="-color: #16a34a" i])) { color:#217e4a !important; }
+html[data-theme="light"] :is([style*="color:#22c55e" i]:not([style*="-color:#22c55e" i]), [style*="color: #22c55e" i]:not([style*="-color: #22c55e" i])) { color:#297b53 !important; }
+html[data-theme="light"] :is([style*="color:#22d3ee" i]:not([style*="-color:#22d3ee" i]), [style*="color: #22d3ee" i]:not([style*="-color: #22d3ee" i])) { color:#2d6e8b !important; }
+html[data-theme="light"] :is([style*="color:#2aabee" i]:not([style*="-color:#2aabee" i]), [style*="color: #2aabee" i]:not([style*="-color: #2aabee" i])) { color:#2d73a7 !important; }
+html[data-theme="light"] :is([style*="color:#2dce89" i]:not([style*="-color:#2dce89" i]), [style*="color: #2dce89" i]:not([style*="-color: #2dce89" i])) { color:#2d7664 !important; }
+html[data-theme="light"] :is([style*="color:#34d399" i]:not([style*="-color:#34d399" i]), [style*="color: #34d399" i]:not([style*="-color: #34d399" i])) { color:#30796b !important; }
+html[data-theme="light"] :is([style*="color:#3779ab" i]:not([style*="-color:#3779ab" i]), [style*="color: #3779ab" i]:not([style*="-color: #3779ab" i])) { color:#356e9e !important; }
+html[data-theme="light"] :is([style*="color:#3b6ff0" i]:not([style*="-color:#3b6ff0" i]), [style*="color: #3b6ff0" i]:not([style*="-color: #3b6ff0" i])) { color:#3865db !important; }
+html[data-theme="light"] :is([style*="color:#4a9eff" i]:not([style*="-color:#4a9eff" i]), [style*="color: #4a9eff" i]:not([style*="-color: #4a9eff" i])) { color:#3b6bb2 !important; }
+html[data-theme="light"] :is([style*="color:#4ade80" i]:not([style*="-color:#4ade80" i]), [style*="color: #4ade80" i]:not([style*="-color: #4ade80" i])) { color:#35745d !important; }
+html[data-theme="light"] :is([style*="color:#5e72e4" i]:not([style*="-color:#5e72e4" i]), [style*="color: #5e72e4" i]:not([style*="-color: #5e72e4" i])) { color:#5363c7 !important; }
+html[data-theme="light"] :is([style*="color:#60a5fa" i]:not([style*="-color:#60a5fa" i]), [style*="color: #60a5fa" i]:not([style*="-color: #60a5fa" i])) { color:#4368a4 !important; }
+html[data-theme="light"] :is([style*="color:#63be7b" i]:not([style*="-color:#63be7b" i]), [style*="color: #63be7b" i]:not([style*="-color: #63be7b" i])) { color:#447761 !important; }
+html[data-theme="light"] :is([style*="color:#64748b" i]:not([style*="-color:#64748b" i]), [style*="color: #64748b" i]:not([style*="-color: #64748b" i])) { color:#606f86 !important; }
+html[data-theme="light"] :is([style*="color:#67e8f9" i]:not([style*="-color:#67e8f9" i]), [style*="color: #67e8f9" i]:not([style*="-color: #67e8f9" i])) { color:#3d6d86 !important; }
+html[data-theme="light"] :is([style*="color:#7fb8a0" i]:not([style*="-color:#7fb8a0" i]), [style*="color: #7fb8a0" i]:not([style*="-color: #7fb8a0" i])) { color:#527373 !important; }
+html[data-theme="light"] :is([style*="color:#8590ad" i]:not([style*="-color:#8590ad" i]), [style*="color: #8590ad" i]:not([style*="-color: #8590ad" i])) { color:#616986 !important; }
+html[data-theme="light"] :is([style*="color:#86efac" i]:not([style*="-color:#86efac" i]), [style*="color: #86efac" i]:not([style*="-color: #86efac" i])) { color:#46716a !important; }
+html[data-theme="light"] :is([style*="color:#87b8d7" i]:not([style*="-color:#87b8d7" i]), [style*="color: #87b8d7" i]:not([style*="-color: #87b8d7" i])) { color:#526a89 !important; }
+html[data-theme="light"] :is([style*="color:#8898aa" i]:not([style*="-color:#8898aa" i]), [style*="color: #8898aa" i]:not([style*="-color: #8898aa" i])) { color:#636e84 !important; }
+html[data-theme="light"] :is([style*="color:#8b5cf6" i]:not([style*="-color:#8b5cf6" i]), [style*="color: #8b5cf6" i]:not([style*="-color: #8b5cf6" i])) { color:#7851d6 !important; }
+html[data-theme="light"] :is([style*="color:#8b90a7" i]:not([style*="-color:#8b90a7" i]), [style*="color: #8b90a7" i]:not([style*="-color: #8b90a7" i])) { color:#656982 !important; }
+html[data-theme="light"] :is([style*="color:#8b91a7" i]:not([style*="-color:#8b91a7" i]), [style*="color: #8b91a7" i]:not([style*="-color: #8b91a7" i])) { color:#656a82 !important; }
+html[data-theme="light"] :is([style*="color:#94a3b8" i]:not([style*="-color:#94a3b8" i]), [style*="color: #94a3b8" i]:not([style*="-color: #94a3b8" i])) { color:#656e87 !important; }
+html[data-theme="light"] :is([style*="color:#9aa0b7" i]:not([style*="-color:#9aa0b7" i]), [style*="color: #9aa0b7" i]:not([style*="-color: #9aa0b7" i])) { color:#686c86 !important; }
+html[data-theme="light"] :is([style*="color:#9b6dff" i]:not([style*="-color:#9b6dff" i]), [style*="color: #9b6dff" i]:not([style*="-color: #9b6dff" i])) { color:#7756c7 !important; }
+html[data-theme="light"] :is([style*="color:#a259ff" i]:not([style*="-color:#a259ff" i]), [style*="color: #a259ff" i]:not([style*="-color: #a259ff" i])) { color:#844bd2 !important; }
+html[data-theme="light"] :is([style*="color:#a3e635" i]:not([style*="-color:#a3e635" i]), [style*="color: #a3e635" i]:not([style*="-color: #a3e635" i])) { color:#506e49 !important; }
+html[data-theme="light"] :is([style*="color:#a78bfa" i]:not([style*="-color:#a78bfa" i]), [style*="color: #a78bfa" i]:not([style*="-color: #a78bfa" i])) { color:#715faf !important; }
+html[data-theme="light"] :is([style*="color:#a88f63" i]:not([style*="-color:#a88f63" i]), [style*="color: #a88f63" i]:not([style*="-color: #a88f63" i])) { color:#786958 !important; }
+html[data-theme="light"] :is([style*="color:#a8a8a8" i]:not([style*="-color:#a8a8a8" i]), [style*="color: #a8a8a8" i]:not([style*="-color: #a8a8a8" i])) { color:#696a78 !important; }
+html[data-theme="light"] :is([style*="color:#a8adc4" i]:not([style*="-color:#a8adc4" i]), [style*="color: #a8adc4" i]:not([style*="-color: #a8adc4" i])) { color:#696c87 !important; }
+html[data-theme="light"] :is([style*="color:#b3b8cd" i]:not([style*="-color:#b3b8cd" i]), [style*="color: #b3b8cd" i]:not([style*="-color: #b3b8cd" i])) { color:#676a84 !important; }
+html[data-theme="light"] :is([style*="color:#b45309" i]:not([style*="-color:#b45309" i]), [style*="color: #b45309" i]:not([style*="-color: #b45309" i])) { color:#ab5015 !important; }
+html[data-theme="light"] :is([style*="color:#b7791f" i]:not([style*="-color:#b7791f" i]), [style*="color: #b7791f" i]:not([style*="-color: #b7791f" i])) { color:#8b6033 !important; }
+html[data-theme="light"] :is([style*="color:#c084fc" i]:not([style*="-color:#c084fc" i]), [style*="color: #c084fc" i]:not([style*="-color: #c084fc" i])) { color:#805bb0 !important; }
+html[data-theme="light"] :is([style*="color:#cd7f32" i]:not([style*="-color:#cd7f32" i]), [style*="color: #cd7f32" i]:not([style*="-color: #cd7f32" i])) { color:#915f3e !important; }
+html[data-theme="light"] :is([style*="color:#cf705b" i]:not([style*="-color:#cf705b" i]), [style*="color: #cf705b" i]:not([style*="-color: #cf705b" i])) { color:#9d5a54 !important; }
+html[data-theme="light"] :is([style*="color:#cfd4e4" i]:not([style*="-color:#cfd4e4" i]), [style*="color: #cfd4e4" i]:not([style*="-color: #cfd4e4" i])) { color:#62657e !important; }
+html[data-theme="light"] :is([style*="color:#d4dae0" i]:not([style*="-color:#d4dae0" i]), [style*="color: #d4dae0" i]:not([style*="-color: #d4dae0" i])) { color:#64687d !important; }
+html[data-theme="light"] :is([style*="color:#dc2626" i]:not([style*="-color:#dc2626" i]), [style*="color: #dc2626" i]:not([style*="-color: #dc2626" i])) { color:#d1282a !important; }
+html[data-theme="light"] :is([style*="color:#e11d48" i]:not([style*="-color:#e11d48" i]), [style*="color: #e11d48" i]:not([style*="-color: #e11d48" i])) { color:#cb2448 !important; }
+html[data-theme="light"] :is([style*="color:#e4b17a" i]:not([style*="-color:#e4b17a" i]), [style*="color: #e4b17a" i]:not([style*="-color: #e4b17a" i])) { color:#80685e !important; }
+html[data-theme="light"] :is([style*="color:#e879f9" i]:not([style*="-color:#e879f9" i]), [style*="color: #e879f9" i]:not([style*="-color: #e879f9" i])) { color:#8e50a4 !important; }
+html[data-theme="light"] :is([style*="color:#e8ebf2" i]:not([style*="-color:#e8ebf2" i]), [style*="color: #e8ebf2" i]:not([style*="-color: #e8ebf2" i])) { color:#62647b !important; }
+html[data-theme="light"] :is([style*="color:#e8ecf1" i]:not([style*="-color:#e8ecf1" i]), [style*="color: #e8ecf1" i]:not([style*="-color: #e8ecf1" i])) { color:#62647a !important; }
+html[data-theme="light"] :is([style*="color:#ea580c" i]:not([style*="-color:#ea580c" i]), [style*="color: #ea580c" i]:not([style*="-color: #ea580c" i])) { color:#b14b2e !important; }
+html[data-theme="light"] :is([style*="color:#eef0f6" i]:not([style*="-color:#eef0f6" i]), [style*="color: #eef0f6" i]:not([style*="-color: #eef0f6" i])) { color:#64667c !important; }
+html[data-theme="light"] :is([style*="color:#ef4444" i]:not([style*="-color:#ef4444" i]), [style*="color: #ef4444" i]:not([style*="-color: #ef4444" i])) { color:#c03f45 !important; }
+html[data-theme="light"] :is([style*="color:#f0a500" i]:not([style*="-color:#f0a500" i]), [style*="color: #f0a500" i]:not([style*="-color: #f0a500" i])) { color:#86633e !important; }
+html[data-theme="light"] :is([style*="color:#f0f2f8" i]:not([style*="-color:#f0f2f8" i]), [style*="color: #f0f2f8" i]:not([style*="-color: #f0f2f8" i])) { color:#65667d !important; }
+html[data-theme="light"] :is([style*="color:#f3a4b5" i]:not([style*="-color:#f3a4b5" i]), [style*="color: #f3a4b5" i]:not([style*="-color: #f3a4b5" i])) { color:#886179 !important; }
+html[data-theme="light"] :is([style*="color:#f3f5f9" i]:not([style*="-color:#f3f5f9" i]), [style*="color: #f3f5f9" i]:not([style*="-color: #f3f5f9" i])) { color:#66677d !important; }
+html[data-theme="light"] :is([style*="color:#f5365c" i]:not([style*="-color:#f5365c" i]), [style*="color: #f5365c" i]:not([style*="-color: #f5365c" i])) { color:#c53656 !important; }
+html[data-theme="light"] :is([style*="color:#f57c00" i]:not([style*="-color:#f57c00" i]), [style*="color: #f57c00" i]:not([style*="-color: #f57c00" i])) { color:#a05937 !important; }
+html[data-theme="light"] :is([style*="color:#f59e0b" i]:not([style*="-color:#f59e0b" i]), [style*="color: #f59e0b" i]:not([style*="-color: #f59e0b" i])) { color:#88603e !important; }
+html[data-theme="light"] :is([style*="color:#f5a623" i]:not([style*="-color:#f5a623" i]), [style*="color: #f5a623" i]:not([style*="-color: #f5a623" i])) { color:#886342 !important; }
+html[data-theme="light"] :is([style*="color:#f7931a" i]:not([style*="-color:#f7931a" i]), [style*="color: #f7931a" i]:not([style*="-color: #f7931a" i])) { color:#95603e !important; }
+html[data-theme="light"] :is([style*="color:#f8696b" i]:not([style*="-color:#f8696b" i]), [style*="color: #f8696b" i]:not([style*="-color: #f8696b" i])) { color:#a34e5a !important; }
+html[data-theme="light"] :is([style*="color:#f87171" i]:not([style*="-color:#f87171" i]), [style*="color: #f87171" i]:not([style*="-color: #f87171" i])) { color:#a3525e !important; }
+html[data-theme="light"] :is([style*="color:#f97316" i]:not([style*="-color:#f97316" i]), [style*="color: #f97316" i]:not([style*="-color: #f97316" i])) { color:#a35439 !important; }
+html[data-theme="light"] :is([style*="color:#fb6340" i]:not([style*="-color:#fb6340" i]), [style*="color: #fb6340" i]:not([style*="-color: #fb6340" i])) { color:#b14f45 !important; }
+html[data-theme="light"] :is([style*="color:#fb923c" i]:not([style*="-color:#fb923c" i]), [style*="color: #fb923c" i]:not([style*="-color: #fb923c" i])) { color:#986046 !important; }
+html[data-theme="light"] :is([style*="color:#fba323" i]:not([style*="-color:#fba323" i]), [style*="color: #fba323" i]:not([style*="-color: #fba323" i])) { color:#8b6242 !important; }
+html[data-theme="light"] :is([style*="color:#fbbf24" i]:not([style*="-color:#fbbf24" i]), [style*="color: #fbbf24" i]:not([style*="-color: #fbbf24" i])) { color:#7f6745 !important; }
+html[data-theme="light"] :is([style*="color:#fdba74" i]:not([style*="-color:#fdba74" i]), [style*="color: #fdba74" i]:not([style*="-color: #fdba74" i])) { color:#806459 !important; }
+html[data-theme="light"] :is([style*="color:#fde047" i]:not([style*="-color:#fde047" i]), [style*="color: #fde047" i]:not([style*="-color: #fde047" i])) { color:#746c4e !important; }
+html[data-theme="light"] :is([style*="color:#ff6b35" i]:not([style*="-color:#ff6b35" i]), [style*="color: #ff6b35" i]:not([style*="-color: #ff6b35" i])) { color:#a75041 !important; }
+html[data-theme="light"] :is([style*="color:#ffc107" i]:not([style*="-color:#ffc107" i]), [style*="color: #ffc107" i]:not([style*="-color: #ffc107" i])) { color:#816843 !important; }
+html[data-theme="light"] :is([style*="color:#ffd600" i]:not([style*="-color:#ffd600" i]), [style*="color: #ffd600" i]:not([style*="-color: #ffd600" i])) { color:#756845 !important; }
+html[data-theme="light"] :is([style*="color:#ffeb84" i]:not([style*="-color:#ffeb84" i]), [style*="color: #ffeb84" i]:not([style*="-color: #ffeb84" i])) { color:#69655a !important; }

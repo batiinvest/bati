@@ -456,7 +456,7 @@ function pTeam() {
       ${[
         { role:'admin', label:'관리자', color:'var(--tg)', bg:'rgba(237,187,0,.1)', perms:['모든 기능', '삭제·설정·팀원관리', '봇 설정 변경'] },
         { role:'editor', label:'에디터', color:'var(--green)', bg:'rgba(45,206,137,.1)', perms:['채팅방·종목 추가/수정', '공지 발송·동기화', '봇 재로드'] },
-        { role:'viewer', label:'뷰어', color:'var(--text2)', bg:'rgba(255,255,255,.04)', perms:['모든 페이지 조회', '수정·발송 불가', '읽기 전용'] },
+        { role:'viewer', label:'뷰어', color:'var(--text2)', bg:'color-mix(in srgb, var(--text) 4%, transparent)', perms:['모든 페이지 조회', '수정·발송 불가', '읽기 전용'] },
       ].map(r => `
       <div style="background:${r.bg};border:1px solid var(--border);border-radius:var(--radius);padding:1rem">
         <div style="font-size:calc(13px*var(--m-body));font-weight:600;color:${r.color};margin-bottom:.5rem">${r.label}</div>
@@ -492,7 +492,7 @@ async function loadTeam() {
   const roleMeta = {
     admin:  { label:'관리자', color:'var(--tg)',    bg:'rgba(237,187,0,.12)' },
     editor: { label:'에디터', color:'var(--green)', bg:'rgba(45,206,137,.12)' },
-    viewer: { label:'뷰어',   color:'var(--text3)', bg:'rgba(255,255,255,.06)' },
+    viewer: { label:'뷰어',   color:'var(--text3)', bg:'color-mix(in srgb, var(--text) 6%, transparent)' },
   };
 
   el.innerHTML = data.map(u => {

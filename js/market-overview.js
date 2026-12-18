@@ -258,7 +258,7 @@ async function loadMarketOverview(maxDate) {
           'top:' + (yPx - barH / 2) + 'px;height:' + barH + 'px;' +
           'cursor:pointer;z-index:10;';
         div.addEventListener('click', () => window.showIndDetail(label));
-        div.addEventListener('mouseover', () => div.style.background = 'rgba(255,255,255,0.04)');
+        div.addEventListener('mouseover', () => div.style.background = 'color-mix(in srgb, var(--text) 4%, transparent)');
         div.addEventListener('mouseout',  () => div.style.background = '');
         container.appendChild(div);
       });
@@ -640,7 +640,7 @@ function _renderFlowCol(tab, bodyId) {
     }
 
     return `<div class="stock-row" data-stock-open="${r.stock_code}" data-stock-name="${escAttr(name)}"
-      style="display:grid;grid-template-columns:${cols};align-items:center;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.04)">
+      style="display:grid;grid-template-columns:${cols};align-items:center;padding:5px 8px;border-bottom:1px solid color-mix(in srgb, var(--text) 4%, transparent)">
       <span style="font-size:calc(12px*var(--m-sub));overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escAttr(name)}">${dispName}</span>
       <span style="font-size:calc(11px*var(--m-label));font-weight:700;color:${chgColor(r.price_change_rate)};text-align:right">${chgStr(r.price_change_rate)}</span>
       ${cells}

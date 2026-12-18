@@ -451,7 +451,7 @@ function _rpPeerDrawChart() {
       plugins: {
         legend: { position: 'top', labels: { color: chartTheme().tick, font: { size: 12 }, usePointStyle: true, boxWidth: 8 } },
         tooltip: {
-          backgroundColor: chartTheme().tooltipBg, borderColor: 'rgba(255,255,255,.1)', borderWidth: 1,
+          backgroundColor: chartTheme().tooltipBg, borderColor: textA(0.1), borderWidth: 1,
           titleColor: chartTheme().title, bodyColor: chartTheme().body,
           callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y == null ? '—' : ctx.parsed.y.toLocaleString('ko-KR')}${m.unit}` },
         },

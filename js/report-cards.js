@@ -551,7 +551,7 @@ function _rpSegInner(cache, selected, mode) {
           return `<div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:${CHART_H}px">
             <div style="font-size:calc(11px*var(--m-label));font-weight:600;color:var(--text1);text-align:center;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${total ? fmtCap(total * 1e6) : ''}</div>
             <div style="height:${barH}px;border-radius:3px 3px 0 0;overflow:hidden;display:flex;flex-direction:column;
-              ${isLatest ? 'box-shadow:0 0 0 2px rgba(255,255,255,.22)' : ''}">
+              ${isLatest ? 'box-shadow:0 0 0 2px color-mix(in srgb, var(--text) 22%, transparent)' : ''}">
               ${segs.map(s => `<div style="flex:${s.rev};background:${s.color};min-height:2px"
                 title="${escapeHtml(s.name)}: ${fmtCap(s.rev * 1e6)} (${total > 0 ? (s.rev / total * 100).toFixed(1) : 0}%)"></div>`).join('')}
             </div>
@@ -769,7 +769,7 @@ function _rpValuationCard(latestF, latest) {
         const y   = toY(v);
         const bH  = Math.max(2, (H - PAD) - y);
         const isLast = i === n - 1;
-        const col = isLast ? curColor : 'rgba(255,255,255,0.12)';
+        const col = isLast ? curColor : 'color-mix(in srgb, var(--text) 12%, transparent)';
         return `<rect x="${x}" y="${y.toFixed(1)}" width="${barW}" height="${bH.toFixed(1)}"
           rx="1" fill="${col}" opacity="${isLast ? 1 : 0.8}"/>`;
       }).join('');
@@ -794,7 +794,7 @@ function _rpValuationCard(latestF, latest) {
         <svg width="100%" viewBox="0 0 ${W} ${H+14}" style="display:block;overflow:visible">
           <!-- 밴드 배경 (min~max) -->
           <rect x="${PAD}" y="${maxY}" width="${W - PAD*2}" height="${((H - PAD) - parseFloat(maxY)).toFixed(1)}"
-            fill="rgba(255,255,255,0.03)" rx="2"/>
+            fill="color-mix(in srgb, var(--text) 3%, transparent)" rx="2"/>
           <!-- 바 -->
           ${bars}
           <!-- 평균선 -->

@@ -227,9 +227,9 @@ function renderAssignList(q) {
       <span style="flex:1;font-size:calc(13px*var(--m-body))">${escapeHtml(s.name)}</span>
       <span style="font-size:calc(11px*var(--m-label));font-family:monospace;color:var(--text2)">${s.code||''}</span>
       ${isUnassigned
-        ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:rgba(255,255,255,.06);color:var(--text2)">미분류</span>`
+        ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:color-mix(in srgb, var(--text) 6%, transparent);color:var(--text2)">미분류</span>`
         : isDiffIndustry
-        ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:rgba(255,255,255,.06);color:var(--text2)">${escapeHtml(s.industry)}</span>`
+        ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:color-mix(in srgb, var(--text) 6%, transparent);color:var(--text2)">${escapeHtml(s.industry)}</span>`
         : isOtherSub
         ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:rgba(251,99,64,.15);color:var(--yellow)">${escapeHtml(s.sub_industry)}</span>`
         : inSub
@@ -402,7 +402,7 @@ function renderStocks(list) {
         <span style="font-size:calc(11px*var(--m-label));font-weight:500;padding:3px 8px;border-radius:100px;background:${
           s.monitoring_level==='full'?'rgba(237,187,0,.15)':
           s.monitoring_level==='news'?'rgba(45,206,137,.12)':
-          'rgba(255,255,255,.04)'};color:${
+          'color-mix(in srgb, var(--text) 4%, transparent)'};color:${
           s.monitoring_level==='full'?'var(--tg)':
           s.monitoring_level==='news'?'var(--green)':
           'var(--text3)'}">

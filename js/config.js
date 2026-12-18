@@ -220,6 +220,15 @@ function chartTheme() {
   };
 }
 
+// 차트(캔버스) 옵션용 '글자색 반투명' — var()가 안 먹는 자리에. 어두운 화면이면 흰빛, 밝은 화면이면 남색빛(12-18).
+// HTML·SVG에선 color-mix(in srgb, var(--text) N%, transparent)를 쓴다(화면을 바꾸면 바로 따라 바뀜)
+function textA(a) {
+  let h = (getComputedStyle(document.documentElement).getPropertyValue('--text') || '').trim().replace('#', '');
+  if (h.length === 3) h = h.replace(/./g, '$&$&');
+  const n = /^[0-9a-f]{6}$/i.test(h) ? parseInt(h, 16) : 0xf0f2f8;
+  return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+}
+
 // 색에 투명도 입히기 — '#hex'든 'var(--x)'든 된다(12-17).
 // `${c}22`처럼 hex 뒤에 두 자리를 붙이면 c가 var(--x)일 때 배경이 통째로 사라졌음
 const tint = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;

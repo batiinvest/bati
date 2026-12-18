@@ -94,7 +94,7 @@ function pFinancials() {
        범주·문자·숫자를 한 줄에 모은다. 조건이 없으면 자리를 차지하지 않는다. -->
   <div id="fin-filter-chips" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"></div>
 
-  <div id="fin-table" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) var(--bg3)">
+  <div id="fin-table" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:auto;scrollbar-width:thin;scrollbar-color:color-mix(in srgb, var(--text) 20%, transparent) var(--bg3)">
     <div id="fin-table-inner">${loadingHTML()}</div>
   </div>`;
 }

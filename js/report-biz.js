@@ -92,7 +92,7 @@ function _bizStack(m, opts) {
     const segs = its.map((n, i) => ({ n, v: (m.dataMap[p.key] || {})[n] || 0, c: colorOf(n, i) })).filter(s => s.v > 0).reverse();
     return `<div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:${H}px">
       <div style="font-size:calc(10px*var(--m-label));color:var(--text2);text-align:center;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${total ? fmt(total) : ''}</div>
-      <div style="height:${bh}px;border-radius:2px 2px 0 0;overflow:hidden;display:flex;flex-direction:column;${isLast ? 'box-shadow:0 0 0 2px rgba(255,255,255,.18)' : ''}">
+      <div style="height:${bh}px;border-radius:2px 2px 0 0;overflow:hidden;display:flex;flex-direction:column;${isLast ? 'box-shadow:0 0 0 2px color-mix(in srgb, var(--text) 18%, transparent)' : ''}">
         ${segs.map(s => `<div style="flex:${s.v};background:${s.c};min-height:1px" title="${escapeHtml(s.n)}: ${fmt(s.v)}"></div>`).join('')}
       </div>
     </div>`;

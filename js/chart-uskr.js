@@ -219,7 +219,7 @@ async function loadUskrChart() {
           bodyColor: chartTheme().body,
           bodyFont: { size: 12 },
           padding: 12,
-          borderColor: 'rgba(255,255,255,.1)',
+          borderColor: textA(0.1),
           borderWidth: 1,
           callbacks: {
             title: items => items[0]?.label || '',

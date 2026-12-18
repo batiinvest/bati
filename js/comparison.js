@@ -704,7 +704,7 @@ function renderCmpPriceCompare() {
   const rank = series.filter(x => x.ret != null).sort((a, b) => b.ret - a.ret);
   const rankEl = document.getElementById('cmp-price-rank');
   if (rankEl) rankEl.innerHTML = `<span style="font-size:calc(11px*var(--m-label));color:var(--text2);align-self:center">${escapeHtml(dates[0] || '')} ~ ${escapeHtml(last)} 수익률</span>`
-    + rank.map((x, i) => `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:100px;background:rgba(255,255,255,.06);font-size:calc(12px*var(--m-sub))">
+    + rank.map((x, i) => `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:100px;background:color-mix(in srgb, var(--text) 6%, transparent);font-size:calc(12px*var(--m-sub))">
         <span style="font-size:calc(11px*var(--m-label));font-weight:700;color:var(--text2);min-width:22px;text-align:center">${i + 1}위</span>
         <span style="width:6px;height:6px;border-radius:50%;background:${x.color}"></span>
         <strong>${escapeHtml(x.s.name)}</strong>
@@ -744,7 +744,7 @@ function renderCmpPriceCompare() {
         legend: { position: 'top', labels: { color: chartTheme().tick, font: { size: 12 }, padding: 14, usePointStyle: true,
           filter: it => it.text !== '기준 100' } },
         tooltip: {
-          backgroundColor: chartTheme().tooltipBg, borderColor: 'rgba(255,255,255,.1)', borderWidth: 1, titleColor: chartTheme().title, bodyColor: chartTheme().body,
+          backgroundColor: chartTheme().tooltipBg, borderColor: textA(0.1), borderWidth: 1, titleColor: chartTheme().title, bodyColor: chartTheme().body,
           filter: it => it.dataset.label !== '기준 100',
           callbacks: {
             title: items => dates[items[0]?.dataIndex] || '',
@@ -1078,7 +1078,7 @@ function drawCmpChart(canvas, datasets, labels, metaDef) {
     finalDatasets = [...finalDatasets, {
       label: '중위값',
       data: medianData,
-      borderColor: 'rgba(255,255,255,.3)',
+      borderColor: textA(0.3),
       backgroundColor: 'transparent',
       borderWidth: 1.5,
       borderDash: [6, 3],
@@ -1112,7 +1112,7 @@ function drawCmpChart(canvas, datasets, labels, metaDef) {
         : (Math.round(x.val)).toLocaleString()+unit;
       const rankColor = rankColors[i] || 'var(--text3)';
       return `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;
-        border-radius:100px;background:rgba(255,255,255,.06);font-size:calc(12px*var(--m-sub))">
+        border-radius:100px;background:color-mix(in srgb, var(--text) 6%, transparent);font-size:calc(12px*var(--m-sub))">
         <span style="font-size:calc(11px*var(--m-label));font-weight:700;color:${rankColor};min-width:22px;text-align:center">${i+1}위</span>
         <span style="width:6px;height:6px;border-radius:50%;background:${x.color}"></span>
         <strong>${escapeHtml(x.name)}</strong>
@@ -1161,7 +1161,7 @@ function drawCmpChart(canvas, datasets, labels, metaDef) {
         },
         tooltip: {
           backgroundColor: chartTheme().tooltipBg,
-          borderColor: 'rgba(255,255,255,.1)',
+          borderColor: textA(0.1),
           borderWidth: 1,
           titleColor: chartTheme().title,
           bodyColor: chartTheme().body,
@@ -1198,8 +1198,8 @@ function drawCmpChart(canvas, datasets, labels, metaDef) {
           ...(isBar ? {
             grid: {
               color: ctx => ctx.tick.value === 0
-                ? 'rgba(255,255,255,.25)'
-                : 'rgba(255,255,255,.06)',
+                ? textA(0.25)
+                : textA(0.06),
               lineWidth: ctx => ctx.tick.value === 0 ? 2 : 1,
             }
           } : {}),
@@ -1362,8 +1362,8 @@ function drawCmpRadar(stockDataMap) {
         r: {
           min: 0, max: 100,
           ticks: { color: chartTheme().tick, font: { size: 10 }, stepSize: 25, backdropColor: 'transparent' },
-          grid: { color: 'rgba(255,255,255,.08)' },
-          angleLines: { color: 'rgba(255,255,255,.08)' },
+          grid: { color: textA(0.08) },
+          angleLines: { color: textA(0.08) },
           pointLabels: { color: chartTheme().tick, font: { size: 12 } },
         },
       },
