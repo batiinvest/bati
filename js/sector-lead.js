@@ -250,12 +250,12 @@ function _renderSectorLead() {
   const btn = document.getElementById('sl-all-btn');
   if (btn) { btn.classList.toggle('active', SL.showAll); btn.textContent = SL.showAll ? '상위만' : `전체 업종 ${rows.length}`; }
 
-  // 오늘 한 줄 (investment.js) — 주도 업종 이름 둘까지(모멘텀 순), 없으면 '없음'
+  // 오늘 한 줄 (investment.js) — 모멘텀 1위 주도 업종 이름 + 나머지 개수(WICS 이름이 길어 하나만), 없으면 '없음'
   if (typeof invSum === 'function') {
     const leads = rows.filter(r => r.leading).sort((a, b) => (a.mom_rank ?? 99) - (b.mom_rank ?? 99));
     invSum('lead', { label: '주도 업종', to: 'sl-card',
-      html: leads.length ? `<span style="color:var(--lead)">${escapeHtml(leads.slice(0, 2).map(r => r.name).join(', '))}</span>`
-        + (leads.length > 2 ? ` <small>외 ${leads.length - 2}</small>` : '') : '<span class="inv-sum-none">없음</span>' });
+      html: leads.length ? `<span style="color:var(--lead)">${escapeHtml(leads[0].name)}</span>`
+        + (leads.length > 1 ? ` <small>외 ${leads.length - 1}</small>` : '') : '<span class="inv-sum-none">없음</span>' });
   }
 
   const topM  = rows.filter(r => r.mom_rank != null && r.mom_rank <= _SL_TOP).sort((a, b) => a.mom_rank - b.mom_rank);

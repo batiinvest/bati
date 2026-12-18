@@ -87,7 +87,7 @@ function renderTaerinPicks() {
   (INV.allMarketRows || []).forEach(r => { mkt[r.stock_code] = r; });
   const nA = TP.rows.filter(r => r.te.a).length, nB = TP.rows.filter(r => r.te.b).length;
   if (typeof invSum === 'function') invSum('tp', { label: '오늘의 아이디어', to: 'tp-card',
-    html: TP.rows.length ? `<b>${TP.rows.length}</b>종목` : '<span class="inv-sum-none">없음</span>' });
+    html: TP.rows.length ? `A <b>${nA}</b> <small>·</small> B <b>${nB}</b>` : '<span class="inv-sum-none">없음</span>' });
   const cnt = document.getElementById('tp-count');
   if (cnt) {
     // 판정일은 페이지 기준일과 같으면 숨김(syncAsOf) — 개수만 남는다
