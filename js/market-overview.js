@@ -291,6 +291,7 @@ async function loadMarketOverview(maxDate) {
       '</div>';
 
     // 섹터 목록
+    const SUB_SHOW = 5;   // 휴대폰(900px 이하)에서 처음 보일 세부 섹터 수 — 칸 안 스크롤을 푼 대신 길이를 묶음(12-18)
     subRows.forEach((s, si) => {
       const top3 = [...s.stocks].sort((a,b) => b.price_change_rate - a.price_change_rate).slice(0,3);
       const top3Codes = new Set(top3.map(x => x.stock_code));
@@ -302,7 +303,8 @@ async function loadMarketOverview(maxDate) {
         escapeHtml(st.corp_name) + ' <span style="color:' + clr + ';font-weight:600">' + chgStr(st.price_change_rate) + '</span></span>';
 
       leftHtml +=
-        '<div class="sub-sector-row" data-si="' + si + '" style="padding:10px 16px;border-bottom:1px solid var(--border);cursor:pointer">' +
+        // data-kb: 공용 키보드 처리(config.js)가 Enter·Space를 클릭으로 / sub-extra: 휴대폰에선 6번째부터 '더 보기' 뒤로
+        '<div class="sub-sector-row' + (si >= SUB_SHOW ? ' sub-extra' : '') + '" data-si="' + si + '" tabindex="0" role="button" data-kb style="padding:10px 16px;border-bottom:1px solid var(--border);cursor:pointer">' +
           '<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">' +
             '<span style="font-size:calc(12px*var(--m-sub));font-weight:700">' + s.sub + '</span>' +
             '<span style="font-size:calc(13px*var(--m-body));font-weight:800;color:' + chgColor(s.avg) + '">' + chgStr(s.avg) + '</span>' +
@@ -314,6 +316,9 @@ async function loadMarketOverview(maxDate) {
           '</div>' +
         '</div>';
     });
+
+    if (subRows.length > SUB_SHOW)
+      leftHtml += '<button type="button" class="sub-more-btn" onclick="this.parentElement.classList.add(\'sub-all\')">세부 섹터 ' + (subRows.length - SUB_SHOW) + '개 더 보기</button>';
 
     // 전체 종목 렌더링 함수
     // ── 정렬 상태 ──

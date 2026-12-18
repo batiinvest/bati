@@ -682,7 +682,12 @@ td.ctr, th.ctr { text-align:center; }
   .ind-detail-grid > #ind-left, .ind-detail-grid > #ind-right, .ind-sub-grid > #sub-left { max-height:none; overflow-y:visible; }
   .ind-sub-grid > #sub-left > :first-child { position:static !important; }
   #sub-stock-panel { max-height:min(480px, 55vh); }
+  #sub-left:not(.sub-all) .sub-extra { display:none; }
+  .sub-more-btn { display:block; }
 }
+.sub-more-btn { display:none; width:100%; padding:10px 16px; border:0; border-bottom:1px solid var(--border); background:none;
+  color:var(--tg); font:inherit; font-size:calc(12px*var(--m-sub)); font-weight:600; cursor:pointer; }
+#sub-left.sub-all .sub-more-btn { display:none; }
 
 /* ── 급등/급락 4열 그리드 ── */
 .surge-drop-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; }
