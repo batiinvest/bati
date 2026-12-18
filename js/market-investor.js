@@ -137,7 +137,7 @@ function renderMarketInvestor() {
         }
       },
       scales: {
-        x: { ticks: { color: t.tick, maxTicksLimit: 6, maxRotation: 0, font: { size: 10 } }, grid: { color: t.grid } },
+        x: { ticks: { color: t.tick, maxTicksLimit: 6, maxRotation: 0, font: { size: 10 }, callback: dateTick(labels) }, grid: { color: t.grid } },
         y: {
           ticks: {
             color: t.tick,

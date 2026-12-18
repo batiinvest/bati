@@ -382,7 +382,7 @@ function _slOscRow(r) {
       <span style="display:flex;gap:4px;flex-wrap:wrap">${chips}</span>
       <span id="sl-osc-info" style="margin-left:auto;color:var(--text2);font-size:calc(11px*var(--m-label))"></span>
     </div>
-    <div style="position:relative;height:230px"><canvas id="sl-osc-chart"></canvas></div>
+    <div style="position:relative;height:230px"><canvas id="sl-osc-chart" role="img" aria-label="업종 쏠림지수 최근 60거래일 추이 차트"></canvas></div>
     <div id="sl-osc-pos" style="margin-top:8px"></div>
     <div id="sl-osc-levels" style="margin-top:6px;font-size:calc(11px*var(--m-label));color:var(--text2);line-height:1.6"></div>
   </td></tr>`;

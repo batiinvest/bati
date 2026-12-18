@@ -117,10 +117,10 @@ async function loadMarketOverview(maxDate) {
   indGrid.innerHTML =
     // 그리드는 클래스로 — 인라인이면 모바일 미디어쿼리가 못 이겨 375px에서 차트가 짜부됨
     '<div class="ind-detail-grid">' +
-      '<div style="padding:12px 14px;overflow-y:auto;min-width:0" id="ind-left">' +
-        '<canvas id="ind-bar-chart" style="width:100%;height:' + bHeight + 'px"></canvas>' +
+      '<div style="padding:12px 14px;min-width:0" id="ind-left">' +
+        '<canvas id="ind-bar-chart" role="img" aria-label="산업별 오늘 평균 등락률 막대 차트 — 막대를 누르면 세부 섹터" style="width:100%;height:' + bHeight + 'px"></canvas>' +
       '</div>' +
-      '<div id="ind-right" style="overflow-y:auto;max-height:520px">' +
+      '<div id="ind-right">' +
         '<div style="display:flex;align-items:center;justify-content:center;height:100%;min-height:200px;color:var(--text2);font-size:calc(13px*var(--m-body));flex-direction:column;gap:8px">' +
           '<div style="font-size:calc(22px*var(--m-title))">←</div>' +
           '<div>막대를 클릭하면 세부 섹터를 볼 수 있습니다</div>' +
@@ -399,7 +399,7 @@ async function loadMarketOverview(maxDate) {
 
     panel.innerHTML =
       '<div class="ind-sub-grid">' +
-        '<div id="sub-left" style="overflow-y:auto">' + leftHtml + '</div>' +
+        '<div id="sub-left">' + leftHtml + '</div>' +
         '<div id="sub-stock-panel">' + initStockPanel + '</div>' +
       '</div>';
 

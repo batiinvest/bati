@@ -73,8 +73,8 @@ function pInvestment() {
       <!-- 좌: 지수·EMA20·시장 지수 차트 + 오실레이터 + 범례 -->
       <div class="fg-col-chart">
         <div id="fg-charts">
-          <div style="padding:.75rem 1rem 0;position:relative;height:240px"><canvas id="fg-chart"></canvas></div>
-          <div style="padding:0 1rem .5rem;position:relative;height:70px"><canvas id="fg-osc-chart"></canvas></div>
+          <div style="padding:.75rem 1rem 0;position:relative;height:240px"><canvas id="fg-chart" role="img" aria-label="피어앤그리드와 지수 추이 차트 (기준선 20·50·80)"></canvas></div>
+          <div style="padding:0 1rem .5rem;position:relative;height:70px"><canvas id="fg-osc-chart" role="img" aria-label="피어앤그리드 오실레이터 막대 차트"></canvas></div>
           <div id="fg-legend" class="fg-legend"></div>
         </div>
         <div id="fg-empty" style="display:none;padding:3rem 1rem;text-align:center;color:var(--text2);font-size:calc(12px*var(--m-sub))"></div>
@@ -155,7 +155,7 @@ function pInvestment() {
         </div>
         <div id="mif-summary" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--border)"></div>
         <div style="padding:.75rem 1rem;position:relative;height:220px;border-top:1px solid var(--border)">
-          <canvas id="mif-chart"></canvas>
+          <canvas id="mif-chart" role="img" aria-label="개인·외국인·기관 누적 순매수 추이 차트"></canvas>
           <div id="mif-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--text2);font-size:calc(12px*var(--m-sub))">
             데이터 수집 중... (매일 18:20 업데이트)
           </div>
@@ -177,7 +177,7 @@ function pInvestment() {
         </div>
         <div id="cb-summary" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid var(--border)"></div>
         <div style="padding:.75rem 1rem;position:relative;height:220px;border-top:1px solid var(--border)">
-          <canvas id="cb-chart"></canvas>
+          <canvas id="cb-chart" role="img" aria-label="코스피·코스닥 신용융자 잔고 추이 차트"></canvas>
           <div id="cb-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--text2);font-size:calc(12px*var(--m-sub))">
             데이터 수집 중... (매일 19:00 업데이트)
           </div>
@@ -314,7 +314,7 @@ function pInvestment() {
           `).join('')}
         </div>
         <div style="padding:1rem;position:relative;height:260px">
-          <canvas id="inv-trend-chart"></canvas>
+          <canvas id="inv-trend-chart" role="img" aria-label="종목 묶음별 흐름 비교 차트"></canvas>
           <div id="inv-trend-empty" style="display:none;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:calc(13px*var(--m-body))">
             데이터 수집 중... (매일 09:00, 16:10 업데이트)
           </div>
@@ -346,7 +346,7 @@ function pInvestment() {
         </div>
       </div>
       <div style="padding:1rem;position:relative;height:300px">
-        <canvas id="ind-trend-chart"></canvas>
+        <canvas id="ind-trend-chart" role="img" aria-label="산업별 흐름 비교 차트"></canvas>
       </div>
     </div>
 
@@ -377,7 +377,7 @@ function pInvestment() {
          >KR + 개별 ETF 전체</button>
       </div>
       <div style="padding:1rem;position:relative;height:320px">
-        <canvas id="uskr-chart"></canvas>
+        <canvas id="uskr-chart" role="img" aria-label="미국 ETF와 국내 산업 흐름 비교 차트"></canvas>
       </div>
     </div>
 
@@ -659,7 +659,7 @@ async function loadInvestment() {
   if (indBanner) {
     const sep = '<span style="color:var(--border)">|</span>';
     indBanner.innerHTML = [
-      `<span style="color:var(--text2)">모니터링 ${rows.length}개</span>`,
+      `<span style="color:var(--text2)">국내 모니터링 ${rows.length}개</span>`,
       sep,
       `<span style="color:var(--red);font-weight:600">▲ ${rise}개</span>`,
       sep,

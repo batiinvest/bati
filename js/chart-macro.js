@@ -200,7 +200,8 @@ async function loadUsEtfBanner() {
     return `<span style="font-weight:600;color:${c}">${s}${v.toFixed(2)}%</span>`;
   };
 
-  etfBanner.innerHTML = sorted.map(([ind, avg]) =>
+  // 아래 막대(국내 모니터링 종목)와 업종 이름이 같아 헷갈리지 않게 '미국 ETF'를 앞에 밝힘(12-18)
+  etfBanner.innerHTML = `<span class="t-faint" title="미국 산업별 ETF 평균 등락률 · ${escAttr(latestDate)}">미국 ETF</span>` + sorted.map(([ind, avg]) =>
     `<span style="display:flex;align-items:center;gap:4px;white-space:nowrap">
       <span class="t-meta">${ind}</span>
       ${fmt(avg)}

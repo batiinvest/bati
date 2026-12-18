@@ -229,6 +229,18 @@ function textA(a) {
   return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
 }
 
+// 차트 가로축 날짜 줄이기(12-18) — 'YYYY-MM-DD' 라벨을 'MM/DD'로, 약 7달보다 길면 'YY.MM'으로.
+// 휴대폰에서 2026-06-22 같은 긴 날짜가 서로 붙던 것. 쓰기: ticks: { …, callback: dateTick(labels) } (툴팁은 원래 날짜 그대로)
+function dateTick(labels) {
+  const a = labels?.[0], b = labels?.[labels.length - 1];
+  const long = !!(a && b) && (new Date(b) - new Date(a)) > 200 * 864e5;
+  return function (v) {
+    const s = String(this.getLabelForValue(v) ?? '');
+    if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return s;
+    return long ? s.slice(2, 7).replace('-', '.') : s.slice(5, 10).replace('-', '/');
+  };
+}
+
 // 색에 투명도 입히기 — '#hex'든 'var(--x)'든 된다(12-17).
 // `${c}22`처럼 hex 뒤에 두 자리를 붙이면 c가 var(--x)일 때 배경이 통째로 사라졌음
 const tint = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;
@@ -1341,6 +1353,39 @@ document.addEventListener('click', e => {
   if (typeof openStockDetail !== 'function') return;
   openStockDetail(el.dataset.stockOpen, el.dataset.stockName || '', el.dataset.stockTab || 'overview');
 });
+
+// ══════════════════════════════════════════
+//  마우스로만 눌리던 칸을 키보드로도 (12-18 시황 점수 — 접근성)
+//  onclick·data-stock-open을 단 span·div·tr에 Tab으로 갈 수 있게 tabindex(·role=button)을 달고
+//  Enter·Space를 클릭으로 바꿔 줌. 본문·사이드바에 새로 그린 칸도 잡도록 지켜봄.
+//  겹침막(오버레이)·'바깥 눌렀을 때만'·전파만 막는 onclick, 이미 tabindex 있는 칸은 건드리지 않음.
+// ══════════════════════════════════════════
+const _KB_SEL = '[onclick]:not(a,button,input,select,textarea,label,option,summary,[tabindex],.modal-overlay), [data-stock-open]:not(a,button,[tabindex])';
+const _KB_SKIP = /^\s*(if\s*\(\s*event\.target\s*===\s*this\s*\)|event\.stopPropagation\(\)\s*;?\s*$)/;
+function kbClickables(root) {
+  root.querySelectorAll(_KB_SEL).forEach(el => {
+    const oc = el.getAttribute('onclick');
+    if (oc && _KB_SKIP.test(oc)) return;
+    el.tabIndex = 0;
+    el.setAttribute('data-kb', '');
+    if (!el.hasAttribute('role') && el.tagName !== 'TR') el.setAttribute('role', 'button');
+  });
+}
+document.addEventListener('keydown', e => {
+  if ((e.key !== 'Enter' && e.key !== ' ') || e.defaultPrevented) return;
+  const el = e.target;
+  if (!(el instanceof HTMLElement) || !el.hasAttribute('data-kb')) return;
+  e.preventDefault();
+  el.click();
+});
+(() => {
+  const roots = ['content', 'sidebar'].map(id => document.getElementById(id)).filter(Boolean);
+  let t = 0;
+  const run = () => { t = 0; roots.forEach(kbClickables); };
+  const mo = new MutationObserver(() => { if (!t) t = setTimeout(run, 120); });
+  roots.forEach(r => mo.observe(r, { childList: true, subtree: true }));
+  run();
+})();
 
 // ── 산업 select 옵션 채우기 — index.html 모달 3곳 하드코딩 제거 (INDUSTRIES 단일 소스) ──
 // config.js는 body 끝에서 로드되므로 DOM 파싱 완료 상태 — 즉시 실행 안전

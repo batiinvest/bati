@@ -379,7 +379,7 @@ function renderFearGreed() {
   if (typeof invSum === 'function') {
     const z = fgZone(last.fg), d = last.fg - res[res.length - 2].fg;
     invSum('fg', { label: `피어앤그리드 ${mktName}`, to: 'fg-card',
-      html: `<b style="color:${z.color}">${last.fg.toFixed(0)}</b> ${z.label} `
+      html: `<b style="color:${z.color}">${last.fg.toFixed(1)}</b> ${z.label} `
         + `<small title="전일 대비">${d >= 0 ? '+' : ''}${d.toFixed(1)}</small>` });
   }
 
