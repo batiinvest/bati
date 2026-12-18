@@ -164,11 +164,14 @@ async function loadTodayDisclosures() {
 
   if (!cfg?.value) {
     el.innerHTML = `<div style="padding:1.25rem;text-align:center;color:var(--text2);font-size:calc(12px*var(--m-sub))">오늘 공시 데이터 없음 (매일 18:30 업데이트)</div>`;
+    if (typeof invSum === 'function') invSum('earn', null);
     return;
   }
 
   let corps = [];
   try { corps = JSON.parse(cfg.value); } catch { }
+  // 오늘 한 줄 (investment.js) — 오늘 실적 공시 낸 곳 수
+  if (typeof invSum === 'function') invSum('earn', corps.length ? { label: '오늘 실적 공시', to: 'inv-disc-card', html: `<b>${corps.length}</b>곳` } : null);
 
   if (!corps.length) {
     el.innerHTML = `<div style="padding:1.25rem;text-align:center;color:var(--text2);font-size:calc(12px*var(--m-sub))">오늘 실적 공시 없음</div>`;

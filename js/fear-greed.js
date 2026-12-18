@@ -365,6 +365,7 @@ function renderFearGreed() {
     if (compEl) compEl.innerHTML = '';
     if (rulesEl) rulesEl.innerHTML = '';
     setAsOf('fg-date', null);
+    if (typeof invSum === 'function') invSum('fg', null);
     return;
   }
   document.getElementById('fg-charts').style.display = '';
@@ -373,6 +374,14 @@ function renderFearGreed() {
   const last = res[res.length - 1];
   setAsOf('fg-date', last.date);
   const mktName = FG.market === 'kospi' ? '코스피' : '코스닥';
+
+  // 오늘 한 줄 (investment.js) — 오늘 값·구간·전일 대비
+  if (typeof invSum === 'function') {
+    const z = fgZone(last.fg), d = last.fg - res[res.length - 2].fg;
+    invSum('fg', { label: `피어앤그리드 ${mktName}`, to: 'fg-card',
+      html: `<b style="color:${z.color}">${last.fg.toFixed(0)}</b> ${z.label} `
+        + `<small title="전일 대비">${d >= 0 ? '+' : ''}${d.toFixed(1)}</small>` });
+  }
 
   // ── 오늘 위치 띠 (오실레이터 값·방향은 아래 원저자 규칙의 사실 줄이 보여 준다) ──
   if (scaleEl) {

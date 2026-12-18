@@ -68,6 +68,7 @@ function renderMarketInvestor() {
     if (empty) empty.style.display = 'flex';
     if (summary) summary.innerHTML = '';
     setAsOf('mif-date', null);
+    if (typeof invSum === 'function') invSum('flow', null);
     return;
   }
   canvas.style.display = 'block';
@@ -75,6 +76,13 @@ function renderMarketInvestor() {
 
   const last = rows[rows.length - 1];
   setAsOf('mif-date', last.base_date);
+
+  // 오늘 한 줄 (investment.js) — 마지막 거래일 외국인·기관 순매수
+  if (typeof invSum === 'function') {
+    const v = k => `<b style="color:${chgColor(last[col(k)])}">${fmtNet(last[col(k)])}</b>`;
+    invSum('flow', { label: `${MIF.market === 'kospi' ? '코스피' : '코스닥'} 순매수`, to: 'mif-card',
+      html: `<span class="nw">외국인 ${v('frgn')}</span> <small>·</small> <span class="nw">기관 ${v('orgn')}</span>` });
+  }
 
   // ── 요약: 주체별 당일 순매수 + 기간 누적 ──
   if (summary) {

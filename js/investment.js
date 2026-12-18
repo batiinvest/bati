@@ -45,9 +45,11 @@ function _skelList(n=5, compact=false) {
 // ── 페이지 HTML ──
 function pInvestment() {
   return `
-  <!-- 페이지 헤더 — 페이지 제목은 탑바가 보여 주므로 기준 시각과 새로고침만 -->
-  <div style="display:flex;justify-content:flex-end;align-items:center;margin-bottom:.75rem;flex-wrap:wrap;gap:8px">
-    <div style="display:flex;align-items:center;gap:8px">
+  <!-- 페이지 헤더 — 페이지 제목은 탑바가 보여 주므로 '오늘 한 줄' + 기준 시각·새로고침.
+       오늘 한 줄(#inv-sum) = 아래 카드들의 결론만. 탑바의 지수·상승 종목 수는 넣지 않는다(12-18, invSum) -->
+  <div class="inv-head">
+    <nav class="inv-sum" id="inv-sum" aria-label="오늘 한 줄 — 누르면 그 카드로" hidden></nav>
+    <div class="inv-head-meta">
       <div style="font-size:calc(11px*var(--m-label));color:var(--text2)" id="inv-date"></div>
       <button class="btn btn-sm" id="inv-refresh-btn" onclick="refreshInvestment()">${_ICO.refresh}새로고침</button>
     </div>
@@ -55,7 +57,7 @@ function pInvestment() {
 
   <!-- 상단: 피어앤그리드 — 시장 심리(공포↔탐욕) 한눈에. 좌 차트 | 우 요약·구성 요소 (fear-greed.js) -->
   <!-- (구 '오늘의 시장 판단' 온도계+투자포인트 카드는 09-28 이 카드로 대체 — market-temperature/-insight.js 삭제) -->
-  <div class="card insight-card card--hero" style="margin-bottom:1rem">
+  <div class="card insight-card card--hero" id="fg-card" style="margin-bottom:1rem">
     <div class="card-header" style="flex-wrap:wrap;gap:6px">
       <span class="card-title">${_ICO.temp}피어앤그리드</span>
       <span class="card-sub">시장 심리 0~100</span>
@@ -135,7 +137,7 @@ function pInvestment() {
       </div>
 
       <!-- 투자자별 매매동향 — 시장 전체 개인·외국인·기관 순매수 (market-investor.js) -->
-      <div class="card" style="margin-bottom:0">
+      <div class="card" id="mif-card" style="margin-bottom:0">
         <div class="card-header" style="flex-wrap:wrap;gap:6px">
           <span class="card-title">${_ICO.bar}투자자별 매매동향</span>
           <span class="card-sub">누가 사고 파나 — 개인·외국인·기관</span>
@@ -186,7 +188,7 @@ function pInvestment() {
 
       <!-- 💡 오늘의 아이디어 (전체 폭) = 태린이아빠 후보 (taerin-picks.js). 10-03 사용자 결정 '태린 후보로만' —
            옛 탭(주도주·신고가·실적급등·급등·전망)과 그 화면 코드는 없앴다 -->
-      <div class="card" style="margin-bottom:1rem">
+      <div class="card" id="tp-card" style="margin-bottom:1rem">
         <div class="card-header" style="flex-wrap:wrap;gap:6px">
           <span class="card-title">${_ICO.bulb}오늘의 아이디어</span>
           <span class="card-sub">태린이아빠 후보 — 주도 업종 빈집</span>
@@ -201,7 +203,7 @@ function pInvestment() {
       </div>
 
       <!-- 공시 피드 (전체 폭) -->
-      <div class="card" style="margin-bottom:1rem">
+      <div class="card" id="inv-disc-card" style="margin-bottom:1rem">
         <div class="card-header">
           <span class="card-title">${_ICO.doc}오늘 실적 공시 종목</span>
           <span id="inv-disclosure-date" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-left:8px"></span>
@@ -560,8 +562,37 @@ async function _renderInvAsOf(mktDate) {
   }
 }
 
+// ── 오늘 한 줄 (12-18, 디자인 5단계) — 아래 카드들의 결론만 모은 줄. 누르면 그 카드로 내려간다 ──
+// 탑바에 있는 지수·상승 종목 수는 넣지 않는다(사용자가 겹치는 요약 띠·브리핑 바를 두 번 뺐다).
+// 각 카드 렌더가 invSum(키, {label, html, to})로 자기 칸을 채우고, 보여 줄 값이 없으면 invSum(키, null).
+// html은 부르는 쪽이 escapeHtml한 조각. 칸 순서 = 화면 위→아래 카드 순서
+const _INV_SUM_ORDER = ['fg', 'my', 'lead', 'flow', 'tp', 'earn'];
+function invSum(key, item) {
+  const box = document.getElementById('inv-sum');
+  if (!box) return;
+  INV.sum = INV.sum || {};
+  if (item) INV.sum[key] = item; else delete INV.sum[key];
+  const items = _INV_SUM_ORDER.filter(k => INV.sum[k]).map(k => ({ k, ...INV.sum[k] }));
+  box.hidden = !items.length;
+  box.innerHTML = items.map(it =>
+    `<button type="button" class="inv-sum-i" data-sum="${it.k}" onclick="invSumGo('${it.to}')">`
+    + `<span class="inv-sum-l">${escapeHtml(it.label)}</span><span class="inv-sum-v">${it.html}</span></button>`).join('');
+}
+
+// 카드로 내려가며 테두리를 잠깐 노랗게 — 어디에 왔는지 보이게 (움직임 줄이기 설정이면 바로 이동·깜빡임 없음)
+function invSumGo(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  el.classList.remove('inv-flash');
+  void el.offsetWidth;
+  el.classList.add('inv-flash');
+}
+
 // ── 메인 로드 ──
 async function loadInvestment() {
+  INV.sum = {};   // 오늘 한 줄 — 페이지를 새로 그릴 때마다 비우고 카드들이 다시 채운다
   // 보유/관심 종목 교차표시용 코드 로드 (각 진입 시 최신화) — 목록 렌더 전 준비
   loadWatchlistCodes(true);
   loadMyStocksCard(); // 내 종목 현황 — 공시·보고서 먼저 비동기 로드
@@ -954,6 +985,7 @@ async function loadMyStocksCard() {
   }
   if (!wlRows?.length) {
     body.innerHTML = '<div style="padding:1.2rem;text-align:center;color:var(--text2);font-size:calc(12px*var(--m-sub))">보유/관심 종목을 추가하면 현황이 표시됩니다</div>';
+    invSum('my', null);
     return;
   }
 
@@ -1057,6 +1089,9 @@ function _renderMyStocks() {
   });
   const swapCnt = items.filter(i => i.swap).length;
   const eventCnt = items.filter(i => i.hasEvent).length;
+  // 오늘 한 줄 — 오늘 공시가 난 내 종목 수(없으면 칸 숨김)
+  const discCnt = items.filter(i => i.discs.length).length;
+  invSum('my', discCnt ? { label: '내 종목 오늘 공시', to: 'my-stocks-card', html: `<b>${discCnt}</b>종목` } : null);
   const priceReady = allRows.length > 0;
 
   const rows = items.map(it => {
