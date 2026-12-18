@@ -1,5 +1,10 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
+/* ── 색 (어두운 화면 = 기본) ──
+   밝은 화면(12-18, html[data-theme="light"])에서도 사이드바·탑바·하단 탭 바·모바일 지수 줄은 이 남색 값을 그대로 쓴다
+   (남색 틀 + 밝은 내용). 그래서 선택자가 둘 — 여기 값을 바꾸면 틀에도 같이 바뀐다.
+   ⚠️ 다른 변수를 참조하는 변수(--tg·--accent·--lead 등)도 이 블록 안에 둘 것 — 바깥(:root 하나)에 두면
+   틀 안에서 밝은 화면 값을 물려받는다 */
+:root, html[data-theme="light"] :is(.sidebar, .topbar, .bnav, .mobile-market-strip) {
   /* 바탕 = FC 바르셀로나 남색(#181733) 계열 (12-17). 글자 4단 대비: 카드 위 text3 6.7:1 */
   --bg:#0e0d22; --bg2:#181733; --bg3:#24224a;
   --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.14);
@@ -37,7 +42,44 @@
   --warn: #ff8f40;   /* 경고 — 노랑(강조)과 구분되게 주황 (12-17) */
   --signal-hot: rgba(240,165,0,.12);
   --signal-cold: rgba(0,192,135,.08);
+  /* 데이터 계열 색 (12-18) — 화면 글자로 쓰던 직접 색(#f5a623 등)의 자리. 밝은 화면에선 진하게 바뀐다.
+     차트(캔버스)엔 var()가 안 먹으니 SERIES_PAL·hex 그대로 */
+  --amber:#f5a623; --violet:#a78bfa; --cyan:#22d3ee; --orange:#fb923c; --pink:#e879f9;
+  --chart-grid: rgba(255,255,255,.06);
+  --on-warn:#1a1300;   /* 주황(--warn) 채우기 위 글자 */
+  --ink:0%;   /* config.js ink() — 데이터 계열 색 글자에 섞을 남색 비율. 어두운 화면 0 = 원래 색 */
+  --shadow-sm:  0 1px 3px rgba(0,0,0,.4), 0 1px 2px rgba(0,0,0,.25);
+  --shadow-md:  0 4px 16px rgba(0,0,0,.45);
+  --shadow-pop: 0 8px 24px rgba(0,0,0,.45);
+  --shadow-modal: 0 16px 64px rgba(0,0,0,.7);
+}
 
+/* ── 밝은 화면 (12-18, 사용자 결정: 사이드바 아래 단추로 직접 · 처음은 어둡게 · 기기마다 기억 = config.js setTheme) ──
+   바탕 옅은 회색 · 카드 흰색 · 글자 바르사 남색. 노랑은 흰 바탕에서 안 읽혀(1.8:1) 진한 금색(--tg)으로, 그 위 글자는 흰색.
+   등락·상태 색은 흰 카드 위 4.5:1 넘게 한 단계 진하게. 대비는 카드(--bg2)·안쪽 상자(--bg3) 위 기준 */
+html[data-theme="light"] {
+  --bg:#eceef5; --bg2:#ffffff; --bg3:#f2f4f9;
+  --border:rgba(24,23,51,0.11); --border2:rgba(24,23,51,0.2);
+  --text:#181733; --text1:#2e2d52; --text2:#4a4c6a; --text3:#5f6282;
+  --tg:#8a6800; --tg2:#6f5400; --on-tg:#ffffff;
+  --accent:#8a6800; --lead:#8a6800; --mom:#0a74ad;
+  --green:#087a4b; --red:#d6203f; --yellow:#b8420f;
+  --up:#d6203f; --down:#1a64d0; --blue:#1a64d0;
+  --buy:#00805a; --sell:#1a64d0; --neutral:#5d6879;
+  --danger:#c22b30; --warn:#b35400;
+  --signal-hot: rgba(200,130,0,.12);
+  --signal-cold: rgba(0,140,95,.08);
+  --amber:#9a6500; --violet:#6a46d1; --cyan:#0a7285; --orange:#b8520a; --pink:#a62bb3;
+  --chart-grid: rgba(24,23,51,.08);
+  --on-warn:#ffffff;
+  --ink:55%;   /* 가장 밝은 계열(#ffd600·#67e8f9)도 안쪽 상자 위 4.8:1 */
+  --shadow-sm:  0 1px 2px rgba(24,23,51,.06), 0 1px 3px rgba(24,23,51,.08);
+  --shadow-md:  0 4px 16px rgba(24,23,51,.12);
+  --shadow-pop: 0 8px 24px rgba(24,23,51,.16);
+  --shadow-modal: 0 16px 48px rgba(24,23,51,.22);
+}
+
+:root {
   /* z-index 스케일 — 산재한 숫자(49~9999) 수렴용 */
   --z-sticky: 40;
   --z-sidebar: 50;
@@ -98,9 +140,9 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
 /* ── 전역 스크롤바 스타일 ── */
 ::-webkit-scrollbar { width:8px; height:8px; }
 ::-webkit-scrollbar-track { background:transparent; }
-::-webkit-scrollbar-thumb { background:rgba(255,255,255,.12); border-radius:var(--radius-xs); }
-::-webkit-scrollbar-thumb:hover { background:rgba(255,255,255,.22); }
-* { scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.12) transparent; }
+::-webkit-scrollbar-thumb { background:color-mix(in srgb, var(--text) 12%, transparent); border-radius:var(--radius-xs); }
+::-webkit-scrollbar-thumb:hover { background:color-mix(in srgb, var(--text) 22%, transparent); }
+* { scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--text) 12%, transparent) transparent; }
 
 /* ── Login screen ── */
 .login-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; }
@@ -130,7 +172,7 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
 .nav::-webkit-scrollbar { display:none; }
 .nav-sec { padding:.75rem 1.25rem .25rem; font-size:calc(11px*var(--m-label)); font-weight:600; color:var(--text3); letter-spacing:.04em; }
 .nav-item { display:flex; align-items:center; gap:10px; padding:9px 1.25rem; cursor:pointer; font-size:calc(13px*var(--m-body)); color:var(--text); border-left:2px solid transparent; transition:all .15s; user-select:none; opacity:.7; }
-.nav-item:hover { color:var(--text); background:rgba(255,255,255,.05); opacity:1; }
+.nav-item:hover { color:var(--text); background:color-mix(in srgb, var(--text) 5%, transparent); opacity:1; }
 .nav-item.active { color:var(--tg); background:rgba(237,187,0,.08); border-left-color:var(--tg); font-weight:500; }
 .nav-item.disabled { opacity:.3 !important; cursor:not-allowed; pointer-events:none; }
 .nav-item svg { width:15px; height:15px; flex-shrink:0; opacity:.8; }
@@ -173,17 +215,17 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
   width: 100%;
   /* 슬림 스크롤바 */
   scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,.18) transparent;
+  scrollbar-color: color-mix(in srgb, var(--text) 18%, transparent) transparent;
 }
 .table-wrap::-webkit-scrollbar { height: 8px; }
 .table-wrap::-webkit-scrollbar-track { background: var(--bg3); border-radius: var(--radius-tag); }
-.table-wrap::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: var(--radius-tag); }
-.table-wrap::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.38); }
+.table-wrap::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text) 22%, transparent); border-radius: var(--radius-tag); }
+.table-wrap::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text) 38%, transparent); }
 table { width:100%; border-collapse:collapse; font-size:calc(13px*var(--m-body)); }
 th { text-align:left; padding:9px 12px; font-size:calc(11px*var(--m-label)); font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:0; border-bottom:1px solid var(--border); white-space:nowrap; }
 td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:middle; white-space:nowrap; }
 tr:last-child td { border-bottom:none; }
-tr:hover td { background:rgba(255,255,255,.04); }
+tr:hover td { background:color-mix(in srgb, var(--text) 4%, transparent); }
 
 /* ── Misc ── */
 .badge { display:inline-flex; padding:2px 8px; border-radius:100px; font-size:calc(11px*var(--m-label)); font-weight:500; }
@@ -264,7 +306,7 @@ a:hover { text-decoration:underline; }
 .modal-lg {
   background:var(--bg2); border:1px solid var(--border2); border-radius:var(--radius-lg);
   width:100%; max-width:1100px; height:90vh; overflow:hidden;
-  display:flex; flex-direction:column; box-shadow:0 16px 64px rgba(0,0,0,.7);
+  display:flex; flex-direction:column; box-shadow:var(--shadow-modal);
 }
 .modal-lg-head {
   padding:14px 20px 10px; border-bottom:1px solid var(--border); flex-shrink:0; position:relative;
@@ -328,7 +370,7 @@ textarea.form-input { resize:vertical; min-height:100px; }
 .col-filter {
   position:fixed; z-index:var(--z-modal-top); width:230px;
   background:var(--bg2); border:1px solid var(--border2); border-radius:var(--radius-sm);
-  padding:8px; box-shadow:0 8px 24px rgba(0,0,0,.45);
+  padding:8px; box-shadow:var(--shadow-pop);
   display:flex; flex-direction:column; gap:6px;
 }
 .col-filter-q { width:100%; padding:5px 8px; font-size:calc(12px*var(--m-sub)); }
@@ -503,8 +545,7 @@ textarea.form-input { resize:vertical; min-height:100px; }
 
 /* ── 추가 CSS 변수 ── */
 :root {
-  --shadow-sm:  0 1px 3px rgba(0,0,0,.4), 0 1px 2px rgba(0,0,0,.25);
-  --shadow-md:  0 4px 16px rgba(0,0,0,.45);
+  /* --shadow-sm·md는 맨 위 색 블록으로 (밝은 화면 값과 같이 둠, 12-18) */
   --up-glow:    rgba(245,54,92,.07);
   --down-glow:  rgba(74,158,255,.07);
   --tg-glow:    rgba(237,187,0,.07);
@@ -543,7 +584,7 @@ textarea.form-input { resize:vertical; min-height:100px; }
 
 /* ── 테이블 hover 강화 ── */
 tbody tr { transition:background .1s; }
-tbody tr:hover td { background:rgba(255,255,255,.04) !important; }
+tbody tr:hover td { background:color-mix(in srgb, var(--text) 4%, transparent) !important; }
 td:first-child { color:var(--text); }
 
 /* ── 숫자 컬럼 우측 정렬 / 가운데 정렬 유틸 ── */
@@ -584,7 +625,7 @@ td.ctr, th.ctr { text-align:center; }
 
 /* ── Skeleton loading ── */
 .skeleton {
-  background:linear-gradient(90deg,var(--bg3) 25%,rgba(255,255,255,.06) 50%,var(--bg3) 75%);
+  background:linear-gradient(90deg,var(--bg3) 25%,color-mix(in srgb, var(--text) 6%, transparent) 50%,var(--bg3) 75%);
   background-size:200% 100%;
   animation:shimmer 1.5s infinite;
   border-radius:var(--radius-tag);
@@ -667,7 +708,7 @@ td.ctr, th.ctr { text-align:center; }
   font-size:calc(13px*var(--m-body)); font-weight:700; color:var(--text);
 }
 .market-strip-sep {
-  color:rgba(255,255,255,.22); font-size:calc(12px*var(--m-sub)); align-self:center; flex-shrink:0;
+  color:color-mix(in srgb, var(--text) 22%, transparent); font-size:calc(12px*var(--m-sub)); align-self:center; flex-shrink:0;
 }
 @media(max-width:900px) { .market-strip { display:none !important; } }
 
@@ -680,7 +721,7 @@ td.ctr, th.ctr { text-align:center; }
 .market-strip-sub { display:flex; align-items:center; gap:5px; font-size:calc(11px*var(--m-label)); line-height:1; }
 .msb-bar {
   display:flex; width:54px; height:4px;
-  border-radius:var(--radius-xs); overflow:hidden; background:rgba(255,255,255,.1);
+  border-radius:var(--radius-xs); overflow:hidden; background:color-mix(in srgb, var(--text) 10%, transparent);
 }
 .msb-bar > span { display:block; height:100%; }
 
@@ -795,7 +836,7 @@ td.ctr, th.ctr { text-align:center; }
 .sl-tbl .sl-sk2 { left:var(--sl-c1, 60px); box-shadow:inset -1px 0 0 var(--border); }
 .sl-tbl tr.sl-lead td { background:rgba(245,158,11,.05); }
 .sl-tbl tr.sl-lead td.sl-sk1, .sl-tbl tr.sl-lead td.sl-sk2 { background:linear-gradient(rgba(245,158,11,.05),rgba(245,158,11,.05)), var(--bg2); }
-.sl-tbl tr:hover td.sl-sk1, .sl-tbl tr:hover td.sl-sk2 { background:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04)), var(--bg2); }
+.sl-tbl tr:hover td.sl-sk1, .sl-tbl tr:hover td.sl-sk2 { background:linear-gradient(color-mix(in srgb, var(--text) 4%, transparent),color-mix(in srgb, var(--text) 4%, transparent)), var(--bg2); }
 @media(max-width:900px) {
   .sl-top { grid-template-columns:minmax(0,1fr); }
   .sl-ctx { border-right:none; border-bottom:1px solid var(--border); }
@@ -833,7 +874,7 @@ td { padding:7px 10px; font-size:var(--fs-data); }
 
 /* ── 종목 행 (data-stock-open 위임 클릭 대상) — 인라인 onmouseover/out 대체 ── */
 .stock-row { cursor:pointer; transition:background .1s; }
-.stock-row:hover { background:rgba(255,255,255,.03); }
+.stock-row:hover { background:color-mix(in srgb, var(--text) 3%, transparent); }
 
 /* ── Task 8-1: 종목 툴팁 ── */
 
@@ -1183,7 +1224,7 @@ textarea.nt-textarea-sm { min-height:240px; }
 .usm-pt.on { background:var(--text); border-color:var(--text); color:var(--bg); }
 .usm-tag { display:inline-block; padding:1px 8px; border-radius:100px; background:var(--bg3); font-size:calc(11px*var(--m-label)); font-weight:600; color:var(--text1); white-space:nowrap; }
 .usm-tag.soft { background:color-mix(in srgb, var(--warn) 22%, transparent); color:var(--warn); }
-.usm-tag.warn { background:var(--warn); color:#1a1300; }
+.usm-tag.warn { background:var(--warn); color:var(--on-warn); }
 .usm-sub { padding-top:6px; border-top:1px solid var(--border); font-size:calc(11px*var(--m-label)); color:var(--text1); font-variant-numeric:tabular-nums; }
 .usm-say { margin-top:8px; font-size:calc(12px*var(--m-sub)); color:var(--text1); line-height:1.6; }
 .usm-say b { color:var(--text); }
@@ -1197,7 +1238,7 @@ textarea.nt-textarea-sm { min-height:240px; }
 .usm-carry td:nth-child(2) b { display:block; font-weight:600; color:var(--text); }
 .usm-carry td:last-child { color:var(--text1); }
 .usm-hit { display:inline-block; min-width:36px; text-align:center; font-size:calc(11px*var(--m-label)); font-weight:600; color:var(--text3); }
-.usm-hit.on { padding:1px 7px; border-radius:100px; background:var(--warn); color:#1a1300; }
+.usm-hit.on { padding:1px 7px; border-radius:100px; background:var(--warn); color:var(--on-warn); }
 .usm-assets { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
 .usm-asset { padding:9px 11px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); min-width:0; }
 .usm-asset-v { font-size:calc(15px*var(--m-title)); font-weight:700; color:var(--text); line-height:1.5; }
@@ -1423,7 +1464,7 @@ textarea.nt-textarea-sm { min-height:240px; }
 .ah-tag.ah-down { background:var(--down); color:var(--bg); }   /* 흰 글자는 2.8:1 → 남색 6.9:1 (12-17) */
 .ah-tag.ah-dnsoft { background:color-mix(in srgb, var(--down) 24%, transparent); color:var(--down); }
 .ah-tag.ah-soft { background:color-mix(in srgb, var(--warn) 22%, transparent); color:var(--warn); }
-.ah-tag.ah-warn { background:var(--warn); color:#1a1300; }
+.ah-tag.ah-warn { background:var(--warn); color:var(--on-warn); }
 .ah-c { display:inline-flex; align-items:center; justify-content:center; width:17px; height:17px; margin-right:6px; border-radius:var(--radius-tag); font-style:normal; font-size:10px; font-weight:700; vertical-align:1px; background:var(--bg3); color:var(--text1); }
 .ah-c.ah-kr { background:color-mix(in srgb, var(--tg) 22%, transparent); color:var(--tg); }
 .ah-c.ah-jp { background:color-mix(in srgb, var(--up) 20%, transparent); color:var(--up); }
@@ -1745,6 +1786,11 @@ textarea.nt-textarea-sm { min-height:240px; }
 .es-st-2-5 { background:rgba(239,68,68,.2); color:#fca5a5; }
 .es-st-3 { background:rgba(96,165,250,.16); color:#93c5fd; }
 .es-st-4 { background:rgba(59,130,246,.32); color:#bfdbfe; }
+/* 밝은 화면 — 옅은 글자를 진하게(바탕은 그대로 옅은 색) */
+html[data-theme="light"] .es-st-1 { color:#8a5a00; }
+html[data-theme="light"] .es-st-2-5 { color:#b4232a; }
+html[data-theme="light"] .es-st-3 { color:#1d5fb8; }
+html[data-theme="light"] .es-st-4 { color:#16449a; background:rgba(59,130,246,.22); }
 .es-st-NA { background:rgba(128,128,128,.16); color:var(--text2); }
 .es-st-none { color:var(--text3); }
 .es-tbl { font-size:calc(12px*var(--m-sub)); width:100%; }
@@ -1813,6 +1859,9 @@ textarea.nt-textarea-sm { min-height:240px; }
 .pwa-install { width:100%; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
 .pwa-install svg { width:13px; height:13px; flex:none; }
 .sidebar-footer .pwa-install { margin-bottom:6px; }
+/* 밝은 화면 단추 (12-18, config.js toggleTheme) — 반쪽 찬 원 = 밝기 */
+.theme-toggle { width:100%; display:inline-flex; align-items:center; justify-content:center; gap:6px; margin-bottom:6px; }
+.theme-toggle svg { width:13px; height:13px; flex:none; }
 .login-box .pwa-install { margin-top:1rem; }
 .pwa-steps { margin:0; padding-left:1.2rem; display:flex; flex-direction:column; gap:10px; font-size:calc(13px*var(--m-body)); line-height:1.6; color:var(--text2); }
 .pwa-steps b { color:var(--text); }

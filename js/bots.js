@@ -839,6 +839,7 @@ function _textColorCard() {
   <div class="card" id="textcolor-card" style="max-width:560px;margin-bottom:1rem"><div class="card-header"><span class="card-title">글자색</span></div><div class="card-body">
     <div style="font-size:calc(12px*var(--m-sub));color:var(--text2);line-height:1.7;margin-bottom:.85rem">
       이 기기에서만 적용됩니다. 텍스트 밝기 4단계 색을 지정합니다. (상승·하락 빨강/파랑 등 의미색은 그대로) 어두운 배경이라 너무 어두운 색은 가독성이 떨어질 수 있습니다.
+      밝은 화면에서는 적용되지 않습니다.
     </div>
     ${TEXT_COLOR_KEYS.map(row).join('')}
     <button class="btn btn-sm" onclick="onResetTextColors()" style="margin-top:.6rem">기본값으로 되돌리기</button>

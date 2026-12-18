@@ -29,8 +29,11 @@
   <!-- Chart.js (시황 흐름 차트, 재무 추이 차트) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 
+  <!-- 밝은 화면(12-18) — 저장된 밝기를 CSS보다 먼저 걸어 어두운 화면이 번쩍이지 않게. 키·나머지 처리는 config.js THEME_KEY·applyTheme -->
+  <script>try{if(localStorage.getItem('bati-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
+
   <!-- ── 스타일 ── -->
-  <link rel="stylesheet" href="css/style.css?v=78">
+  <link rel="stylesheet" href="css/style.css?v=79">
 
   <!-- (구 인라인 스타일 — --blue·#sidebar-overlay는 style.css로 이동) -->
 </head>
@@ -316,6 +319,11 @@
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8M4.8 7L8 10.2 11.2 7M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         앱으로 설치
       </button>
+      <!-- 밝은 화면 단추 (12-18) — config.js toggleTheme · 글자는 applyTheme가 '밝은 화면'↔'어두운 화면'으로 -->
+      <button class="btn btn-sm theme-toggle" type="button" data-theme-toggle aria-pressed="false" onclick="toggleTheme()">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>
+        <span data-theme-label>밝은 화면</span>
+      </button>
       <button class="btn btn-sm" style="width:100%" onclick="doLogout()">로그아웃</button>
     </div>
   </nav>
@@ -572,14 +580,14 @@
     15. disclosure.js      — 공시 탭                          ← 신규
     17. investment.js      — 시황 페이지 뼈대 (위 참조)
 ════════════════════════════════════════════ -->
-<script src="js/config.js?v=55"></script>
+<script src="js/config.js?v=56"></script>
 <script src="js/auth.js?v=6"></script>
 <script src="js/pages.js?v=43"></script>
 <script src="js/nav.js?v=8"></script>
 <script src="js/detail.js?v=7"></script>
 <script src="js/telegram.js?v=6"></script>
 <script src="js/rooms.js?v=13"></script>
-<script src="js/bots.js?v=16"></script>
+<script src="js/bots.js?v=17"></script>
 <script src="js/stocks.js?v=12"></script>
 <script src="js/watchlist.js?v=22"></script>
 <script src="js/company.js?v=12"></script>

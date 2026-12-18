@@ -211,7 +211,7 @@ function chartTheme() {
   const v = (name, fallback) => (s.getPropertyValue(name) || '').trim() || fallback;
   return {
     tick:      v('--text2', '#b3b8cd'),   // 눈금·범례 글자
-    grid:      'rgba(255,255,255,.06)',
+    grid:      v('--chart-grid', 'rgba(255,255,255,.06)'),   // 밝은 화면이면 남색 옅게 (12-18)
     tooltipBg: v('--bg2', '#181733'),
     title:     v('--text', '#f0f2f8'),    // 툴팁 제목
     body:      v('--text1', '#cfd4e4'),   // 툴팁 본문
@@ -223,6 +223,10 @@ function chartTheme() {
 // 색에 투명도 입히기 — '#hex'든 'var(--x)'든 된다(12-17).
 // `${c}22`처럼 hex 뒤에 두 자리를 붙이면 c가 var(--x)일 때 배경이 통째로 사라졌음
 const tint = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;
+
+// 데이터 계열 색(#ffd600 같은 밝은 hex)을 '글자'로 쓸 때 — 밝은 화면에선 남색을 섞어(--ink 55%) 흰 카드 위에서도 읽히게,
+// 어두운 화면에선 원래 색 그대로(--ink 0%). 화면을 바꾸면 다시 그리지 않아도 따라 바뀐다(12-18). 캔버스(차트)엔 쓰지 말 것 — var()가 안 먹음
+const ink = c => `color-mix(in oklab, ${c}, var(--text) var(--ink))`;
 
 // 유료 채팅방 입장 후원 링크 (Litt.ly)
 // 유료방은 직접 입장 링크 대신 이 후원 페이지로 안내 → 후원(결제) 후 봇에서 방 선택·입장
@@ -385,12 +389,14 @@ function getTextColors() {
   return out;
 }
 
-// 즉시 적용(저장 안 함) — 기본값이면 inline 제거(:root 상속), 아니면 documentElement에 세팅
+// 즉시 적용(저장 안 함) — 기본값이면 inline 제거(:root 상속), 아니면 documentElement에 세팅.
+// 밝은 화면(12-18)에선 걷어 낸다 — 어두운 바탕에 맞춘 밝은 글자색이 흰 카드 위에 남으면 안 보임
 function applyTextColors(colors) {
   const c = { ...getTextColors(), ...(colors || {}) };
+  const light = document.documentElement.dataset.theme === 'light';
   for (const k of TEXT_COLOR_KEYS) {
     const v = _normHex(c[k]);
-    if (!v || v === TEXT_COLOR_DEFAULTS[k]) document.documentElement.style.removeProperty(`--${k}`);
+    if (light || !v || v === TEXT_COLOR_DEFAULTS[k]) document.documentElement.style.removeProperty(`--${k}`);
     else document.documentElement.style.setProperty(`--${k}`, v);
   }
   return c;
@@ -413,6 +419,62 @@ function resetTextColors() {
 
 // 로드 즉시 적용
 applyTextColors(getTextColors());
+
+// ══════════════════════════════════════════
+//  화면 밝기 — 어두운(기본)·밝은 (12-18 사용자 결정: 사이드바 아래 단추로 직접 고름 · 처음은 어둡게 · 기기마다 기억)
+//  <html data-theme="light">이면 style.css의 밝은 화면 색이 내용 칸에 걸린다(사이드바·탑바·하단 탭은 남색 그대로).
+//  번쩍임을 막으려고 index.html <head>의 한 줄 스크립트가 같은 키로 CSS보다 먼저 속성을 단다.
+//  여기서는 단추 글자·사용자 글자색·떠 있는 차트 색을 맞춘다
+// ══════════════════════════════════════════
+const THEME_KEY = 'bati-theme';
+
+function getTheme() {
+  try { return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; }
+}
+
+function applyTheme(theme) {
+  const light = theme === 'light';
+  if (light) document.documentElement.dataset.theme = 'light';
+  else delete document.documentElement.dataset.theme;
+  applyTextColors(getTextColors());
+  document.querySelectorAll('[data-theme-toggle]').forEach(b => {
+    b.setAttribute('aria-pressed', String(light));
+    const l = b.querySelector('[data-theme-label]');
+    if (l) l.textContent = light ? '어두운 화면' : '밝은 화면';
+  });
+  return light ? 'light' : 'dark';
+}
+
+function toggleTheme() {
+  const before = chartTheme();
+  const next = getTheme() === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* 저장소 차단 — 이번 화면에만 */ }
+  applyTheme(next);
+  _recolorCharts(before, chartTheme());
+}
+
+// 떠 있는 차트의 눈금·눈금선·범례·툴팁 색만 새 화면 색으로 — 페이지를 다시 그리지 않아 스크롤·선택이 그대로.
+// 예전 화면 색과 똑같은 값만 바꾼다(계열 색에 맞춰 일부러 칠한 눈금 등은 그대로). 선 색(계열 hex)은 두 화면 공용
+function _recolorCharts(t0, t1) {
+  if (typeof Chart === 'undefined') return;
+  const sw = (obj, key, a, b) => { if (obj && a !== b && obj[key] === a) obj[key] = b; };
+  Object.values(Chart.instances || {}).forEach(ch => {
+    const o = ch.options || {};
+    Object.values(o.scales || {}).forEach(s => {
+      sw(s.ticks, 'color', t0.tick, t1.tick);
+      sw(s.grid, 'color', t0.grid, t1.grid);
+      sw(s.title, 'color', t0.tick, t1.tick);
+    });
+    sw(o.plugins?.legend?.labels, 'color', t0.tick, t1.tick);
+    const tt = o.plugins?.tooltip;
+    sw(tt, 'backgroundColor', t0.tooltipBg, t1.tooltipBg);
+    sw(tt, 'titleColor', t0.title, t1.title);
+    sw(tt, 'bodyColor', t0.body, t1.body);
+    try { ch.update('none'); } catch (e) { /* 지워지는 중인 차트 */ }
+  });
+}
+
+applyTheme(getTheme());
 
 // ══════════════════════════════════════════
 //  쓰기 결과 확인 — supabase-js는 RLS·제약 위반이어도 throw하지 않고 { error }만 돌려준다.
