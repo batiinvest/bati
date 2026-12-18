@@ -131,7 +131,7 @@ function ahRender() {
     </div>
 
     <div class="card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">지수와 Breadth</span>
         <span class="card-sub">지수가 오르는데 Breadth가 꺾이면 피크아웃 · ▼ 강한 약세 다이버전스 · ● 약세 다이버전스</span>
       </div>
@@ -141,22 +141,22 @@ function ahRender() {
 
     <div class="ah-grid">
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">이동평균선 위 종목 비율</span><span class="card-sub">기준선 70 · 50 · 30</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">이동평균선 위 종목 비율</span><span class="card-sub">기준선 70 · 50 · 30</span></div>
         <div class="ah-chart"><canvas id="ah-c-ma" role="img" aria-label="20·60·200일선 위 종목 비율"></canvas></div>
         <div class="ah-legend">${[['20일선', 0], ['60일선', 1], ['200일선', 2]].map(([n, i]) => `<span><i style="background:${SERIES_PAL[i]}"></i>${n}</span>`).join('')}</div>
       </div>
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">Breadth Score</span><span class="card-sub">기준선 70 · 60 · 50 · 35</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">Breadth Score</span><span class="card-sub">기준선 70 · 60 · 50 · 35</span></div>
         <div class="ah-chart"><canvas id="ah-c-score" role="img" aria-label="Breadth Score와 5일 평균"></canvas></div>
         <div class="ah-legend"><span><i style="background:${SERIES_PAL[0]}66"></i>하루 점수</span><span><i style="background:${SERIES_PAL[1]}"></i>5일 평균</span></div>
       </div>
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">Breadth 기울기</span><span class="card-sub">5일 평균의 변화 · 기준선 0 · ±10</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">Breadth 기울기</span><span class="card-sub">5일 평균의 변화 · 기준선 0 · ±10</span></div>
         <div class="ah-chart"><canvas id="ah-c-slope" role="img" aria-label="Breadth 5일·10일 기울기"></canvas></div>
         <div class="ah-legend"><span><i style="background:${SERIES_PAL[0]}"></i>5일</span><span><i style="background:${SERIES_PAL[1]}"></i>10일</span></div>
       </div>
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">기간별 상승 · 하락 종목 수</span><span class="card-sub">${p.n}종목</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">기간별 상승 · 하락 종목 수</span><span class="card-sub">${p.n}종목</span></div>
         <div class="ah-counts">${p.counts.map(c => `
           <div class="ah-cnt">
             <span class="ah-cnt-p">${c.p.replace('M', '개월')}</span>
@@ -172,7 +172,7 @@ function ahRender() {
 
     <div class="ah-grid ah-grid-wide">
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">최근 ${p.recent.length}거래일</span><span class="card-sub">최신 순</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">최근 ${p.recent.length}거래일</span><span class="card-sub">최신 순</span></div>
         <div class="ah-scroll"><table class="ah-tbl">
           <thead><tr><th>날짜</th><th>단계</th><th>5일 평균</th><th>오늘 − 평균</th><th>5일 기울기</th><th>10일 기울기</th><th>고점 대비</th><th>20일선</th><th>60일선</th><th>200일선</th><th>60일 +</th></tr></thead>
           <tbody>${[...p.recent].reverse().map(r => `<tr>
@@ -183,7 +183,7 @@ function ahRender() {
         </table></div>
       </div>
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">종목</span><span class="card-sub">열 이름을 누르면 정렬 · ● 선 위 ○ 선 아래</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">종목</span><span class="card-sub">열 이름을 누르면 정렬 · ● 선 위 ○ 선 아래</span></div>
         <div class="ah-scroll" id="ah-stocks"></div>
       </div>
     </div>

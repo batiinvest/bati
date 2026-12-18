@@ -254,7 +254,7 @@ async function _aeRenderNew() {
        비중은 주가가 오르내려도 바뀝니다(운용사가 사고팔지 않아도). ${AE.view === 'up' ? '신규편입은 증가율이 없어 신규편입 보기에.' : '비교 날짜 뒤 빠진 종목(편출)은 원본 표처럼 나오지 않습니다.'}`;
   el.innerHTML = `
   <div class="card ae-new-card">
-    <div class="card-header" style="flex-wrap:wrap;gap:6px">
+    <div class="card-header card-header--wrap">
       <span class="card-title">구성 변화 모아보기</span>
       <span class="card-sub" style="margin-right:auto">${md(AE.past)} → ${md(AE.cur)} · ${count} (현금 제외)</span>
       <div style="display:flex;gap:4px;flex-wrap:wrap">

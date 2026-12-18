@@ -509,7 +509,7 @@ async function rpPeerSearch(q) {
   const rows = (data || []).filter(r => !RPPEER.list.some(p => p.code === r.code));
   rows.forEach(r => { RPPEER.found[r.code] = r; });
   el.innerHTML = rows.length ? rows.map(r => `<button class="chip chip-sm" onclick="rpPeerAdd('${escAttr(r.code)}')">+ ${escapeHtml(r.name)} <span style="color:var(--text3)">${escapeHtml(r.code)}</span></button>`).join('')
-    : `<span style="font-size:calc(11px*var(--m-label));color:var(--text3)">찾은 종목 없음(이미 비교 중이거나 이름이 다름)</span>`;
+    : `<span class="t-faint">찾은 종목 없음(이미 비교 중이거나 이름이 다름)</span>`;
 }
 function rpPeerAdd(code) {
   const r = RPPEER.found[code];

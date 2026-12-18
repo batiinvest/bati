@@ -24,7 +24,7 @@ function pWarnRelease() {
   return `
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;flex-wrap:wrap;gap:8px">
     <span style="font-size:calc(12px*var(--m-sub));color:var(--text2)">지금 투자경고 종목의 해제 요건 — 태린이아빠 「투경해제 공식」</span>
-    <span id="wr-date" style="font-size:calc(11px*var(--m-label));color:var(--text2)"></span>
+    <span id="wr-date" class="t-meta"></span>
   </div>
   <div class="card" style="margin-bottom:.75rem"><div class="card-body" style="font-size:calc(11px*var(--m-label));color:var(--text2);line-height:1.7">
     판단일(T) 종가로 <b style="color:var(--text1)">① T−5 종가 대비 45%(코스피)·60%(코스닥) 이상 오르지 않음</b> ·
@@ -108,7 +108,7 @@ function _wrTable(rows, T) {
   const mark = (ok, a, b, le) => ok == null ? '<td></td>'
     : `<td class="ae-num" title="${escAttr(`${won(a)} ${ok ? (le ? '≤' : '<') : (le ? '>' : '≥')} ${won(b)}`)}">`
       + `<span style="color:${ok ? 'var(--text1)' : 'var(--up)'};font-weight:${ok ? 400 : 700}">${ok ? '충족' : '미충족'}</span>`
-      + `<div style="font-size:calc(11px*var(--m-label));color:var(--text3)">기준 ${won(b)}</div></td>`;
+      + `<div class="t-faint">기준 ${won(b)}</div></td>`;
   const vcol = v => v === '다음날 해제 가능' ? '#2dce89' : v === '다음날로 이연' ? '#fb6340' : 'var(--text2)';
   return `<div class="card"><div class="table-wrap"><table class="pb-mini wr-tbl">
     <thead><tr><th>시장</th><th>종목명</th><th>지정일</th><th class="ae-num">경과</th><th class="ae-num">종가(${md(T)})</th>

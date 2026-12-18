@@ -153,7 +153,7 @@ function uinvRender() {
       ${v ? _uinvCard(v, `${_uinvYM(v.apply)} 예상 · 임시`, `${_kmMD(v.sd)}을 월말로 친 신호 — 월말까지 바뀔 수 있음`, true) : '<div class="card km-pos preview"><div class="u5-msg">다음 달 임시 신호 없음 — 최신 자료가 이미 월말입니다.</div></div>'}
     </div>
     <div class="card km-read">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">지금 → 다음 달</span><span class="card-sub">원본의 '현재 포지션 → 다음 달 예상 포지션 해석'</span></div>
+      <div class="card-header card-header--wrap"><span class="card-title">지금 → 다음 달</span><span class="card-sub">원본의 '현재 포지션 → 다음 달 예상 포지션 해석'</span></div>
       <ol class="km-cmt">${_uinvComments(c, v, p).map(t => `<li>${t}</li>`).join('')}</ol>
       <div class="u5-scroll" style="padding:0 18px 14px"><table class="u5-tbl">
         <thead><tr><th>자산</th><th>이번 달 확정 목표</th><th>다음 달 예비 목표</th><th>변화</th>${p.drift ? '<th title="월말 목표를 그대로 두고 최신 종가로 평가">지금 보유 추정</th>' : ''}</tr></thead>
@@ -165,7 +165,7 @@ function uinvRender() {
     </div>
 
     <div class="card u5-perf-card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">백테스트</span><span class="card-sub">${escapeHtml(p.eval?.from || '')} ~ ${escapeHtml(p.eval?.to || '')} 완료된 달만 · 월말 신호 종가 → 다음 달 고정 비중 · 편도 0.1% · 로그 눈금</span>
       </div>
       <div class="u5-chart u5-chart-lg"><canvas id="uinv-c-eq" role="img" aria-label="${escAttr(SER.map(x => x[1]).join(' · '))} 누적 성과"></canvas></div>
@@ -197,7 +197,7 @@ function uinvRender() {
     </div>
 
     <div class="card u5-perf-card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">최근 ${p.history?.length || 0}개월 월말 신호 · 포지션 흐름</span><span class="card-sub">맨 위 줄이 최신(임시는 오늘을 월말로 친 예비 신호)</span></div>
+      <div class="card-header card-header--wrap"><span class="card-title">최근 ${p.history?.length || 0}개월 월말 신호 · 포지션 흐름</span><span class="card-sub">맨 위 줄이 최신(임시는 오늘을 월말로 친 예비 신호)</span></div>
       <div class="u5-scroll"><table class="u5-tbl">
         <thead><tr><th>신호일</th><th>운용 달</th><th>시장</th>${V2 ? '<th title="직전 → 이번 월말, QQQ · TIP 중 6개월선 위인 수">상회 수</th><th>위험 결정</th>' : ''}${UINV_ASSETS.map(a => `<th>${escapeHtml(a)}</th>`).join('')}<th title="QQQ 20일 변동성 ÷ 3년 중앙값">변동성 배수</th><th>QQQ 낙폭</th>${V2 ? '<th title="HYG/IEI ÷ 그 4개월선 − 1">신용 4M 이격</th>' : ''}<th style="text-align:left">판단</th></tr></thead>
         <tbody>${[...(p.history || [])].reverse().map(h => `<tr${h.done ? '' : ' class="u5-hl"'}>

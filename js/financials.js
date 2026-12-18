@@ -1591,7 +1591,7 @@ async function loadMarketData(el) {
         ${_finLeadCell(r)}
         ${_finStageCell(r)}
         <td style="font-size:calc(11px*var(--m-label));color:var(--text2);font-family:monospace">${r.stock_code}</td>
-        <td style="font-size:calc(11px*var(--m-label));color:var(--text2)">${r.market||'—'}</td>
+        <td class="t-meta">${r.market||'—'}</td>
         ${_wicsLevelCell(r._wsec, '_wsec')}
         ${_wicsLevelCell(r._wmid, '_wmid')}
         ${_wicsCell(r._meta)}
@@ -1607,7 +1607,7 @@ async function loadMarketData(el) {
         </td>
         <td style="color:var(--blue);font-size:calc(12px*var(--m-sub))">${n(r.w52_low)}</td>
         <td>${n(r.volume)}</td>
-        <td style="font-size:calc(11px*var(--m-label));color:var(--text2)">${p(r.volume_change_rate)}</td>
+        <td class="t-meta">${p(r.volume_change_rate)}</td>
         <td style="font-size:calc(11px*var(--m-label));color:var(--tg)">${r.hgpr_cls||'—'}</td>
         <td style="color:${chgC};font-weight:500">${chgStr(chg)}</td>
         <td style="color:${chgColor(r.week_return)};font-size:calc(11px*var(--m-label))">${chgStr(r.week_return)}</td>
@@ -1625,15 +1625,15 @@ async function loadMarketData(el) {
         <td style="color:${buyClr(r.program_net_buy||0)}">${buyFmt(r.program_net_buy)}</td>
         <td>${r.loan_balance_rate != null ? r.loan_balance_rate.toFixed(2)+'%' : '—'}</td>
         <td style="font-size:calc(11px*var(--m-label))">${n(r.short_sell_qty)}</td>
-        <td style="font-size:calc(11px*var(--m-label));color:var(--text2)">${r.w52_high_date||'—'}</td>
-        <td style="font-size:calc(11px*var(--m-label));color:var(--text2)">${r.w52_low_date||'—'}</td>
+        <td class="t-meta">${r.w52_high_date||'—'}</td>
+        <td class="t-meta">${r.w52_low_date||'—'}</td>
         <td style="font-size:calc(11px*var(--m-label))">${p(r._w52HighPct)}</td>
         <td style="font-size:calc(11px*var(--m-label))">${p(r._w52LowPct)}</td>
         ${_riskCell(r)}
         <td style="font-size:calc(11px*var(--m-label))">${n(r.listing_shares)}</td>
         <td style="font-size:calc(11px*var(--m-label))">${r.vol_turnover != null ? r.vol_turnover.toFixed(2)+'%' : '—'}</td>
-        <td style="font-size:calc(11px*var(--m-label));color:var(--text2)">${r.fiscal_month||'—'}월</td>
-        <td style="font-size:calc(11px*var(--m-label));color:var(--text2)">${r.base_date||'—'}</td>
+        <td class="t-meta">${r.fiscal_month||'—'}월</td>
+        <td class="t-meta">${r.base_date||'—'}</td>
       </tr>`;
     },
   });
@@ -1760,7 +1760,7 @@ function _finRenderLeadBoard() {
   box.innerHTML = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
       <span style="font-size:calc(12px*var(--m-sub));font-weight:700;color:var(--text1)">주도 업종</span>
       <span style="font-size:calc(11px*var(--m-label));color:var(--text3)" title="6개월 수익률 ÷ 하방 표준편차 상위 10 ∩ 사모·투신·연금·외국인 매수 상위 10 (WICS 중분류 ${secs[0].n_sectors}개, FnGuide 지수)">태린이아빠 ① · ${escapeHtml(FIN.flowInfo.date)}</span>
-      ${leads.length ? leads.map(chip).join('') : '<span style="font-size:calc(11px*var(--m-label));color:var(--text3)">해당 없음</span>'}
+      ${leads.length ? leads.map(chip).join('') : '<span class="t-faint">해당 없음</span>'}
       <button class="chip chip-sm" onclick="toggleFinLeadBoard()">${FIN.leadOpen ? '보드 접기 ▴' : `${secs.length}개 업종 보드 ▾`}</button>
     </div>`
     + (FIN.leadOpen ? `<div style="overflow:auto;margin-top:6px;border:1px solid var(--border);border-radius:var(--radius)">
@@ -2008,8 +2008,8 @@ async function loadFinancialData(el) {
         <td class="stock-row" style="font-weight:600;color:var(--text);white-space:nowrap"
           data-stock-open="${r.stock_code}" data-stock-name="${escAttr(r.corp_name||'')}" data-stock-tab="financial">${escapeHtml(r.corp_name||'')}</td>
         <td style="font-size:calc(11px*var(--m-label));color:var(--text2);font-family:monospace">${r.stock_code}</td>
-        <td style="font-size:calc(11px*var(--m-label));color:var(--text2)">${r.bsns_year||'—'}</td>
-        <td style="font-size:calc(11px*var(--m-label));color:var(--text2)">${r.quarter||'—'}</td>
+        <td class="t-meta">${r.bsns_year||'—'}</td>
+        <td class="t-meta">${r.quarter||'—'}</td>
         <td style="font-size:calc(11px*var(--m-label))">${r.fs_div==='CFS'?'연결':'별도'}</td>
         <td>${cap(r.revenue)}</td>
         <td>${cap(r.gross_profit)}</td>

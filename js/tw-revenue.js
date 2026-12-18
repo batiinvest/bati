@@ -28,7 +28,7 @@ function pTwRevenue() {
   </div>
   <div class="twr-layout">
     <div class="card twr-side">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">밸류체인</span>
         <span class="card-sub">합산 매출 전년비</span>
         <div style="display:flex;gap:4px;margin-left:auto">

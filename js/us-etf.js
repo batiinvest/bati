@@ -159,7 +159,7 @@ function ueRenderRs(body, p) {
   const th = (k, name, tip = '') => `<th class="ue-sort${key === k ? ' on' : ''}" data-ue-sort="${k}" tabindex="0" role="button"${tip ? ` title="${escAttr(tip)}"` : ''}>${name}${key === k ? (dir < 0 ? ' ↓' : ' ↑') : ''}</th>`;
   body.innerHTML = `
     <div class="card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">${B} 대비 상대강도</span>
         <span class="card-sub">6개월(126거래일) · 정규화 70 이상이 강한 ${c.unit}</span>
         <div class="ue-filters">
@@ -214,7 +214,7 @@ function ueRenderRank(body, p) {
     </div>
     <div class="ue-rank-grid${USE.market === 'kr' ? ' ue-rank-kr' : ''}">
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px">
+        <div class="card-header card-header--wrap">
           <span class="card-title">${meta[1]} 상위 ${Math.min(20, last.length) || 20}</span><span class="card-sub">${meta[2]} · ${_ueMD(L.dates[L.dates.length - 1])}</span>
         </div>
         ${last.length ? `<div class="ue-scroll"><table class="ue-tbl ue-pickable">
@@ -226,7 +226,7 @@ function ueRenderRank(body, p) {
         ${out.length ? `<div class="ue-out">전일 순위에서 빠짐: ${out.map(t => `<b title="${escAttr(_ueName(t))}">${escapeHtml(t)}</b>`).join(' ')}</div>` : ''}
       </div>
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px">
+        <div class="card-header card-header--wrap">
           <span class="card-title">최근 ${L.dates.length}거래일 순위</span><span class="card-sub">왼쪽 표에서 고른 것을 따라 봅니다 · 칸을 눌러도 됩니다</span>
         </div>
         <div class="ue-scroll"><table class="ue-mat${USE.market === 'kr' ? ' ue-mat-kr' : ''}">
@@ -262,7 +262,7 @@ function ueRenderHeat(body, p) {
   body.innerHTML = `
     <div class="ue-heat-grid">
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px">
+        <div class="card-header card-header--wrap">
           <span class="card-title">과열 점검</span><span class="card-sub">${escapeHtml(c.heatSub)} · 줄을 누르면 그림</span>
         </div>
         <div class="ue-strong">${over.length ? `<span>97% 구간을 넘은 ${c.unit}</span>${over.map(h => `<b>${escapeHtml(h.t)} <i>${_ueNum(h.heat, 0)}</i></b>`).join('')}`
@@ -278,7 +278,7 @@ function ueRenderHeat(body, p) {
         </table></div>
       </div>
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title" id="ue-heat-title"></span><span class="card-sub" id="ue-heat-sub"></span></div>
+        <div class="card-header card-header--wrap"><span class="card-title" id="ue-heat-title"></span><span class="card-sub" id="ue-heat-sub"></span></div>
         <div class="ue-chart"><canvas id="ue-heat-chart" role="img" aria-label="종가·30일선과 30일 이격도"></canvas></div>
         <div class="ue-legend"><span><i style="background:var(--text1)"></i>종가</span><span><i style="background:${SERIES_PAL[1]}"></i>30일선</span>
           <span><i style="height:8px;background:linear-gradient(var(--up) 50%, var(--down) 50%)"></i>30일 이격도 (오른쪽)</span><span><i style="height:0;border-top:1px dashed var(--warn)"></i>97% 구간</span></div>
@@ -398,7 +398,7 @@ function ueRenderBreadth(body, p) {
   body.innerHTML = `
     <div class="ue-grid2">
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">쏠림지수</span><span class="card-sub">6개월 수익률이 몇몇 업종에 몰렸나 · ${_ueMD(cr.date)}</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">쏠림지수</span><span class="card-sub">6개월 수익률이 몇몇 업종에 몰렸나 · ${_ueMD(cr.date)}</span></div>
         <div class="ue-big"><b style="color:${hot ? 'var(--warn)' : 'var(--text)'}">${_ueNum(cr.value, 1)}</b>
           <span class="ue-badge${hot ? ' warn' : ''}">${hot ? '과열 · 쏠림' : '비과열 · 확산'}</span><small>기준 ${cr.threshold ?? 35} 이상이면 과열</small></div>
         <div class="ue-chart ue-chart-sm"><canvas id="ue-c-crowd" role="img" aria-label="쏠림지수 추이"></canvas></div>
@@ -408,7 +408,7 @@ function ueRenderBreadth(body, p) {
         </div>
       </div>
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">Breadth</span><span class="card-sub">이동평균선 위에 있는 종목 비율 · ${_ueMD(br.date)}</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">Breadth</span><span class="card-sub">이동평균선 위에 있는 종목 비율 · ${_ueMD(br.date)}</span></div>
         <div class="ue-kpis ue-kpis4">
           ${tile('10일선 위', now.a10, cnt.ma10)}${tile('20일선 위', now.a20, cnt.ma20)}${tile('50일선 위', now.a50, cnt.ma50)}${tile('120일선 위', now.a120, cnt.ma120)}
         </div>
@@ -459,7 +459,7 @@ function ueRenderBt(body, p) {
   body.innerHTML = `
     <div class="u5-top">
       <div class="card u5-port">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px">
+        <div class="card-header card-header--wrap">
           <span class="card-title">지금 들고 있는 것</span><span class="card-sub">최대 4종목 · 새로 살 때 25%</span>
           <span class="u5-cash">투자 <b>${_ueNum(bt.invested, 1)}%</b> · 현금 <b>${_ueNum(100 - (bt.invested ?? 0), 1)}%</b></span>
         </div>
@@ -471,7 +471,7 @@ function ueRenderBt(body, p) {
         <div class="u5-acts"><span>오늘 종가 신호</span>${sells.map(n => `<b class="u5-act sell">매도 ${escapeHtml(n)}</b>`).join('')}${buys.map(n => `<b class="u5-act buy">매수 ${escapeHtml(n)}</b>`).join('')}${sells.length || buys.length ? '' : '<em>없음</em>'}</div>
       </div>
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">오늘 판정 근거</span><span class="card-sub">6개월 코스피 대비 RS 상위 12 — 이 가운데 52주 신고가를 넘은 것만 매수 후보</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">오늘 판정 근거</span><span class="card-sub">6개월 코스피 대비 RS 상위 12 — 이 가운데 52주 신고가를 넘은 것만 매수 후보</span></div>
         <div class="u5-scroll"><table class="u5-tbl">
           <thead><tr><th>순위</th><th>종목</th><th title="6개월 수익률 − 코스피 6개월 수익률">RS 6개월</th><th>종가</th><th title="직전 252거래일 종가 최고">52주 최고</th><th>돌파</th><th></th></tr></thead>
           <tbody>${(bt.top12 || []).map(x => { const own = held.some(h => h.n === x.n); return `<tr class="${own ? 'u5-held' : ''}"${_ueStockAttr(x.n)}>
@@ -485,7 +485,7 @@ function ueRenderBt(body, p) {
     </div>
 
     <div class="card u5-perf-card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">백테스트</span><span class="card-sub">${_ueMD(bt.start)} 첫 거래부터(그 전날 = 1) · 1원이 얼마가 됐나</span>
       </div>
       <div class="u5-chart u5-chart-lg"><canvas id="ue-c-bt" role="img" aria-label="52주 신고가 전략과 코스피 자산 곡선"></canvas></div>
@@ -513,7 +513,7 @@ function ueRenderBt(body, p) {
     </div>
 
     <div class="card" style="margin-top:1rem">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">최근 거래</span><span class="card-sub">최신 순 ${bt.trades?.length || 0}건 · 신호일 종가에 체결 가정</span></div>
+      <div class="card-header card-header--wrap"><span class="card-title">최근 거래</span><span class="card-sub">최신 순 ${bt.trades?.length || 0}건 · 신호일 종가에 체결 가정</span></div>
       <div class="u5-scroll"><table class="u5-tbl">
         <thead><tr><th>신호일</th><th>종목</th><th style="text-align:left">매매</th><th>종가</th><th>10일선</th><th style="text-align:left">근거</th></tr></thead>
         <tbody>${[...(bt.trades || [])].reverse().map(t => `<tr${_ueStockAttr(t.t)}>

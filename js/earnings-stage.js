@@ -227,7 +227,7 @@ function _esDetail(d) {
     : ES_SELL(s) ? '<span style="color:var(--down);font-weight:700">매도</span>' : '';
   el.innerHTML = `
   <div class="card es-card">
-    <div class="card-header" style="flex-wrap:wrap;gap:6px">
+    <div class="card-header card-header--wrap">
       <span class="card-title">${escapeHtml(c.name || d.stock_code)}</span>
       <span class="card-sub" style="margin-right:auto">${escapeHtml(d.stock_code)} · ${escapeHtml(c.wics || '')} · ${d.fs_div === 'OFS' ? '별도' : '연결'} · 최근 ${escapeHtml(d.period || '')} 국면 ${_esChip(d.stage, d.period, true)}</span>
       <button class="chip chip-sm" data-stock-open="${escAttr(d.stock_code)}" data-stock-name="${escAttr(c.name || '')}">종목 상세</button>

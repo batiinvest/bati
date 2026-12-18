@@ -70,7 +70,7 @@ async function loadAllDisclosures() {
       const parts = [];
       if (buy)    parts.push(`<span style="color:var(--red);font-size:calc(11px*var(--m-label));font-weight:600">▲예정취득 ${buy.toLocaleString()}주</span>`);
       if (sell)   parts.push(`<span style="color:var(--blue);font-size:calc(11px*var(--m-label));font-weight:600">▼예정처분 ${sell.toLocaleString()}주</span>`);
-      if (period) parts.push(`<span style="color:var(--text2);font-size:calc(11px*var(--m-label))">(${escapeHtml(period)})</span>`);
+      if (period) parts.push(`<span class="t-meta">(${escapeHtml(period)})</span>`);
       return parts.join(' ');
     }
     if (type === 'major') return `<span style="color:var(--yellow);font-size:calc(11px*var(--m-label));font-weight:600">⚠ 최대주주 지분변동</span>`;
@@ -80,7 +80,7 @@ async function loadAllDisclosures() {
       const rtTxt = (bfRt && afRt && bfRt !== afRt) ? `${bfRt}→${afRt}` : (afRt || bfRt || '');
       if (change > 0)  return `<span style="color:var(--red);font-size:calc(11px*var(--m-label));font-weight:600">▲취득 ${Math.abs(change).toLocaleString()}주${rtTxt ? ' (' + rtTxt + ')' : ''}</span>`;
       if (change < 0)  return `<span style="color:var(--blue);font-size:calc(11px*var(--m-label));font-weight:600">▼처분 ${Math.abs(change).toLocaleString()}주${rtTxt ? ' (' + rtTxt + ')' : ''}</span>`;
-      return `<span style="color:var(--text2);font-size:calc(11px*var(--m-label))">${rtTxt ? '보유 ' + rtTxt + ' ' : ''}변동없음</span>`;
+      return `<span class="t-meta">${rtTxt ? '보유 ' + rtTxt + ' ' : ''}변동없음</span>`;
     }
     // insider
     const parts = [];
@@ -115,7 +115,7 @@ async function loadAllDisclosures() {
       <div style="padding:.75rem 1rem;border-bottom:1px solid var(--border)">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
           <span style="font-size:calc(12px*var(--m-sub));font-weight:600;padding:2px 8px;border-radius:100px;background:${style.bg};color:${style.color}">${label}</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">${displayItems.length}건${isInsider && displayItems.length < items.length ? ` (${items.length}건 공시)` : ''}</span>
+          <span class="t-meta">${displayItems.length}건${isInsider && displayItems.length < items.length ? ` (${items.length}건 공시)` : ''}</span>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${needsBadge ? '240' : '180'}px,1fr));gap:6px">
           ${displayItems.map(d => {

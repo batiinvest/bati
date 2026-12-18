@@ -162,7 +162,7 @@ function pFlowMap() {
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
       ${INDUSTRIES.map(i => `<button class="chip${i === FM.ind ? ' active' : ''}" data-fm-ind="${i}" onclick="switchFmInd(this,'${i}')">${i}</button>`).join('')}
     </div>
-    <span id="fm-date" style="font-size:calc(11px*var(--m-label));color:var(--text2)"></span>
+    <span id="fm-date" class="t-meta"></span>
   </div>
   <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:.75rem">
     <div style="display:flex;gap:4px;align-items:center">

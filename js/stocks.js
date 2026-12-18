@@ -127,7 +127,7 @@ async function loadSubIndustryPanel() {
         ${stocks.map(s => `
         <span style="display:inline-flex;align-items:center;gap:5px;font-size:calc(12px*var(--m-sub));padding:3px 10px;border-radius:100px;background:var(--bg3);border:1px solid var(--border)">
           <span style="color:var(--text)">${escapeHtml(s.name)}</span>
-          <span style="color:var(--text2);font-size:calc(11px*var(--m-label))">${s.code||''}</span>
+          <span class="t-meta">${s.code||''}</span>
           ${canEdit() && sub !== '(미분류)' ? `<button onclick="removeFromSubIndustry(${s.id},'${escJsStr(s.name)}','${escJsStr(sub)}')" style="background:none;border:none;color:var(--text2);cursor:pointer;padding:0;font-size:calc(13px*var(--m-body));line-height:1;margin-left:2px" title="이 세부분야에서 제외">×</button>` : ''}
         </span>`).join('')}
         ${stocks.length === 0 ? '<span style="font-size:calc(12px*var(--m-sub));color:var(--text2)">종목 없음</span>' : ''}

@@ -136,7 +136,7 @@ function _renderRoomRow(r) {
     <td><div style="display:flex;align-items:center;gap:6px">
       <span class="cat-dot" style="background:${CATS[r.cat]||'#888'}"></span>
       <span style="font-weight:500">${escapeHtml(r.name)}</span>
-      ${r.code ? `<span style="font-size:calc(11px*var(--m-label));color:var(--text2)">${escapeHtml(r.code)}</span>` : ''}
+      ${r.code ? `<span class="t-meta">${escapeHtml(r.code)}</span>` : ''}
     </div></td>
     <td>
       <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">

@@ -59,7 +59,7 @@ function etfsRender() {
   const th = (k, n, tip) => `<th${k === key ? ' class="etfs-key"' : ''} title="${escAttr(tip)}">${n}</th>`;
   body.innerHTML = `
     <div class="card u5-perf-card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">좌수증가 Top${(p.table || []).length}</span>
         <span class="card-sub">ETF ${p.n_etf?.toLocaleString() || '—'}개 중 업종 대상 ${p.n_target ?? '—'}개 · ${escapeHtml(p.sort_basis || '')} 0 초과 ${p.n_positive ?? '—'}개 → 큰 순 30개를 1일 증감률 순으로</span>
       </div>

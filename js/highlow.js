@@ -18,7 +18,7 @@ function pHighLow() {
       <button class="chip active" data-hl-grp="all"  onclick="switchHlGrp(this,'all')">전체</button>
       ${INDUSTRIES.map(i => `<button class="chip" data-hl-grp="${i}" onclick="switchHlGrp(this,'${i}')">${i}</button>`).join('')}
     </div>
-    <span id="hl-date" style="font-size:calc(11px*var(--m-label));color:var(--text2)"></span>
+    <span id="hl-date" class="t-meta"></span>
   </div>
   <div id="hl-desc" style="font-size:calc(12px*var(--m-sub));color:var(--text2);margin-bottom:.75rem"></div>
   <div id="hl-body">${loadingHTML('조회 중...')}</div>`;

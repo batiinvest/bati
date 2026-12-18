@@ -425,7 +425,7 @@ function _rpSegmentCard(rows) {
       <span style="display:inline-flex;align-items:center;gap:7px">
         <span style="width:3px;height:13px;background:var(--tg);border-radius:var(--radius-xs)"></span>
         <span style="font-size:calc(13px*var(--m-body));font-weight:700;color:var(--text1)">제품·사업부별 매출</span>
-        <span style="font-size:calc(11px*var(--m-label));color:var(--text3)">단위: 매출액(백만원)</span>
+        <span class="t-faint">단위: 매출액(백만원)</span>
       </span>
       <div style="display:inline-flex;border:1px solid var(--border);border-radius:100px;overflow:hidden">
         ${modeBtn('year', '연간')}${modeBtn('quarter', '분기')}
@@ -611,14 +611,14 @@ function _rpSegInner(cache, selected, mode) {
   const headerRight = selected
     ? `<button onclick="rpSegFilter(null)" style="font-size:calc(11px*var(--m-label));padding:2px 10px;border:1px solid var(--border);
         border-radius:100px;background:var(--bg3);color:var(--text1);cursor:pointer">전체 보기</button>`
-    : `<span style="font-size:calc(11px*var(--m-label));color:var(--text3)">사업 클릭 → 단일 추이 · ${changeLabel}</span>`;
+    : `<span class="t-faint">사업 클릭 → 단일 추이 · ${changeLabel}</span>`;
 
   return `
     <div>${chartHTML}</div>
     ${periodLabels}
     <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:6px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">${latestLabel} 구성 · ${segNames.filter(n => latestData[n]).length}개 사업</span>
+        <span class="t-meta">${latestLabel} 구성 · ${segNames.filter(n => latestData[n]).length}개 사업</span>
         ${headerRight}
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">${listHTML}</div>
@@ -833,14 +833,14 @@ function _rpValuationCard(latestF, latest) {
   const peerJudge = _rpPeerJudge;
 
   const peerHeader = ps
-    ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3)">
+    ? `<div class="t-faint">
         ${escapeHtml(ps.label || ps.industry || '')} ${ps.count}개사 중앙값 비교
         <span style="margin-left:4px">|</span>
         <span style="margin-left:4px"><span style="color:${RP_JUDGE_COLOR.good}">●</span> 유리
         <span style="color:${RP_JUDGE_COLOR.mid}">●</span> 중립
         <span style="color:${RP_JUDGE_COLOR.caution}">●</span> 불리</span>
       </div>`
-    : `<div style="font-size:calc(11px*var(--m-label));color:var(--text3)">업종 비교 로딩 중...</div>`;
+    : `<div class="t-faint">업종 비교 로딩 중...</div>`;
 
   return `<div id="rp-val-card" class="card" style="padding:16px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px">
@@ -1005,7 +1005,7 @@ function _rpFinHealthCard(f) {
           background:var(--bg3)">
           <div style="min-width:64px">
             <div style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${k.label}</div>
-            <div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${k.period}</div>
+            <div class="t-faint">${k.period}</div>
           </div>
           <div style="flex:1;min-width:0">
             ${k.hint ? `<div style="font-size:calc(11px*var(--m-label));color:${sig?.color||'var(--text2)'}">${k.hint}</div>` : ''}

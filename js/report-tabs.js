@@ -287,7 +287,7 @@ function _rpOwnershipParts({ discs, dp, s, dart, prices, latest, trades, majors 
     frHTML = box(`
       <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px">
         ${secT('외국인 지분율 추이')}
-        <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">
+        <span class="t-meta">
           최저 <b style="color:var(--down)">${mn.toFixed(2)}%</b> · 최고 <b style="color:var(--up)">${mx.toFixed(2)}%</b> ·
           현재 <b style="color:${col}">${cur.toFixed(2)}%</b></span>
       </div>

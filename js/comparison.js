@@ -85,7 +85,7 @@ function pComparison() {
       <!-- 선택된 종목 -->
       <div class="card">
         <div class="card-header">
-          <span class="card-title">선택 종목 <span id="cmp-count" style="font-size:calc(11px*var(--m-label));color:var(--text2)">0개</span></span>
+          <span class="card-title">선택 종목 <span id="cmp-count" class="t-meta">0개</span></span>
           <button class="btn btn-sm" onclick="clearCmpStocks()">전체 해제</button>
         </div>
         <div id="cmp-selected-list" style="padding:.5rem;min-height:60px;max-height:300px;overflow-y:auto">
@@ -345,9 +345,9 @@ function renderCmpSelected() {
       <span style="width:10px;height:10px;border-radius:50%;background:${CMP_COLORS[i%CMP_COLORS.length]};flex-shrink:0"></span>
       <div style="flex:1;min-width:0">
         <div style="font-size:calc(12px*var(--m-sub));overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(s.name)}</div>
-        ${s.subIndustry ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text2)">${escapeHtml(s.subIndustry)}</div>` : ''}
+        ${s.subIndustry ? `<div class="t-meta">${escapeHtml(s.subIndustry)}</div>` : ''}
       </div>
-      <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">${s.code}</span>
+      <span class="t-meta">${s.code}</span>
       <button onclick="removeCmpStock('${s.code}')"
         style="background:none;border:none;color:var(--text2);cursor:pointer;padding:0 2px;font-size:calc(14px*var(--m-body));line-height:1">×</button>
     </div>`).join('');
@@ -512,7 +512,7 @@ async function runComparison() {
       <div class="card" style="margin-bottom:1rem">
         <div class="card-header">
           <span class="card-title">주가 동향</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">기준: ${maxDate || '—'}</span>
+          <span class="t-meta">기준: ${maxDate || '—'}</span>
         </div>
         <div class="table-wrap">
           <table>
@@ -595,7 +595,7 @@ async function runComparison() {
       <div class="card" style="margin-bottom:1rem" id="cmp-price-card">
         <div class="card-header" style="flex-wrap:wrap;gap:8px">
           <span class="card-title">주가 흐름 비교</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">시작일 주가 = 100</span>
+          <span class="t-meta">시작일 주가 = 100</span>
           <div style="margin-left:auto;display:flex;gap:4px" data-no-capture>
             ${[['1M', '1개월'], ['3M', '3개월'], ['ALL', '전체']].map(([k, t]) => `<button class="chip chip-sm${CMP.pricePeriod === k ? ' active' : ''}"
               data-cmp-pp="${k}" onclick="setCmpPricePeriod('${k}')">${t}</button>`).join('')}
@@ -612,7 +612,7 @@ async function runComparison() {
       <div class="card" style="margin-bottom:1rem">
         <div class="card-header" style="flex-wrap:wrap;gap:8px">
           <span class="card-title">분기별 재무 비교</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">여러 개 고르면 함께 표시</span>
+          <span class="t-meta">여러 개 고르면 함께 표시</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap;flex:1">
             ${CMP_METRICS.map(m => `
               <button class="chip chip-sm ${CMP.metrics.includes(m.key)?'active':''}"
@@ -644,7 +644,7 @@ async function runComparison() {
       <div class="card" style="margin-bottom:1rem">
         <div class="card-header">
           <span class="card-title">종합 지표 레이더</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">최신 분기 기준 — 종목 클릭 시 하이라이트</span>
+          <span class="t-meta">최신 분기 기준 — 종목 클릭 시 하이라이트</span>
         </div>
         <div style="padding:1rem;display:flex;flex-direction:column;align-items:center;gap:12px">
           <div style="width:420px;height:420px;position:relative">
@@ -835,7 +835,7 @@ function renderCmpDetailTable(metricKey) {
                 <span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></span>
                 <span style="font-weight:500;font-size:calc(12px*var(--m-sub))">${escapeHtml(s.name)}</span>
                 ${noData ? `<span title="보고서에 수주잔고를 싣지 않음(영업 기밀·NDA 등) 또는 수집 대상(반도체 장비 · RESEARCH '주요 수주잔고' 회사) 밖"
-                  style="font-size:calc(11px*var(--m-label));color:var(--text3)">잔고 없음</span>` : ''}
+                  class="t-faint">잔고 없음</span>` : ''}
               </div>
             </td>
             ${labels.map((lbl, li) => {
@@ -958,7 +958,7 @@ function renderCmpMetricBlocks() {
     return `<div class="card" style="margin-bottom:1rem" data-capture="${escAttr(m.label)}">
       <div class="card-header" style="gap:8px">
         <span class="card-title" id="cmp-detail-title-${k}">${m.label}</span>
-        <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">단위 ${m.unit} · 최근 ${CMP.sortedLabels.length}분기</span>
+        <span class="t-meta">단위 ${m.unit} · 최근 ${CMP.sortedLabels.length}분기</span>
         ${CMP.metrics.length > 1 ? `<button data-no-capture onclick="cmpToggleMetric('${k}')" title="이 지표 닫기"
           style="margin-left:auto;background:none;border:none;color:var(--text2);cursor:pointer;font-size:calc(14px*var(--m-body))">✕</button>` : ''}
       </div>

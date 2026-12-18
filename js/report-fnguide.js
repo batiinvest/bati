@@ -11,7 +11,7 @@ function _rpSecT(title, right = '', color = 'var(--tg)') {
       <span style="width:3px;height:13px;background:${color};border-radius:var(--radius-xs);flex-shrink:0"></span>
       <span style="font-size:calc(13px*var(--m-body));font-weight:700;color:var(--text1)">${title}</span>
     </span>
-    ${right ? `<span style="font-size:calc(11px*var(--m-label));color:var(--text3)">${right}</span>` : ''}
+    ${right ? `<span class="t-faint">${right}</span>` : ''}
   </div>`;
 }
 
@@ -287,7 +287,7 @@ function _rpConsensusCard(analysts, currentPrice) {
   const summaryCol = `
     <div style="display:flex;flex-direction:column;gap:10px;padding-right:14px;border-right:1px solid var(--border)">
       <div>
-        <div style="font-size:calc(11px*var(--m-label));color:var(--text2)">평균 목표주가 <span style="opacity:.65">(3개월 · ${items.length}개사)</span></div>
+        <div class="t-meta">평균 목표주가 <span style="opacity:.65">(3개월 · ${items.length}개사)</span></div>
         <div style="font-size:calc(24px*var(--m-title));font-weight:800;font-variant-numeric:tabular-nums">
           ${avgTp ? fmtNum(avgTp) + '<span style="font-size:calc(13px*var(--m-body));font-weight:600">원</span>' : '—'}</div>
         ${avgGap != null ? `<div style="font-size:calc(13px*var(--m-body));font-weight:700;
@@ -488,7 +488,7 @@ function _rpProfileInfoCard({ comp = {}, dart, dp = {}, latest = {} }, site = 'p
       ${logo ? `<img src="${escAttr(logo)}" alt="" width="88" height="88" style="width:88px;height:88px;border-radius:50%;margin-bottom:4px" onerror="this.remove()">` : ''}
       <div style="font-size:calc(16px*var(--m-title));font-weight:800;color:var(--text1)">${esc(_rpStock?.name || dp.legalName || '')}</div>
       <div style="font-size:calc(12px*var(--m-sub));color:var(--text2)">${esc([code, comp.market].filter(Boolean).join(' · '))}</div>
-      ${sub ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${esc(sub)}</div>` : ''}
+      ${sub ? `<div class="t-faint">${esc(sub)}</div>` : ''}
     </div>`;
   // wrap-reverse: 넓으면 [표 | 패널], 좁아서 줄이 바뀌면 패널이 위(회사 이름표처럼). 늘어날 몫은 표가 거의 다 가져감(100:1).
   // 최소 폭(표 300 + 패널 170)은 블로그용 이미지 배치 폭(886 ÷ 160% ≈ 554px)에서도 옆에 놓이게 정함
@@ -858,7 +858,7 @@ function rpfRender() {
               ${d.bold ? 'font-weight:700' : ''};padding-left:${10 + (d.ind || 0) * 14}px">
               <span class="rpf-mark" style="display:inline-block;width:9px;height:9px;border-radius:var(--radius-xs);
                 border:1.5px solid ${color};background:${on ? color : 'transparent'};margin-right:6px;vertical-align:middle"></span>
-              ${d.ind ? '<span style="color:var(--text3)">· </span>' : ''}${d.label}${d.pct ? ' <span style="color:var(--text3);font-size:calc(11px*var(--m-label))">(%)</span>' : ''}</td>
+              ${d.ind ? '<span style="color:var(--text3)">· </span>' : ''}${d.label}${d.pct ? ' <span class="t-faint">(%)</span>' : ''}</td>
             ${cells}${gCells}
           </tr>`;
         }).join('')}
@@ -884,7 +884,7 @@ function rpfRender() {
   // 선택 수는 이번 표에 맞춰 거른 뒤의 RPF.sel로 씀(위에서 만들면 직전 표 — 재무상태표 3개 — 가 남아 보였음)
   const chartCtl = `
     <div data-no-capture style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-      <span style="font-size:calc(11px*var(--m-label));color:var(--text3)">표의 <b style="color:var(--text2)">항목을 클릭</b>하면 그래프에 추가/제거됩니다 · 선택 <b id="rpf-sel-count" style="color:var(--tg)">${RPF.sel.length}</b>개</span>
+      <span class="t-faint">표의 <b style="color:var(--text2)">항목을 클릭</b>하면 그래프에 추가/제거됩니다 · 선택 <b id="rpf-sel-count" style="color:var(--tg)">${RPF.sel.length}</b>개</span>
       <button onclick="rpfClearSeries()" class="chip chip-sm" style="padding:2px 10px;font-size:calc(11px*var(--m-label))">전체 해제</button>
     </div>`;
   // data-capture: 이미지 저장 버튼 대상(조작 줄은 data-no-capture로 이미지에서 뺌)
@@ -928,7 +928,7 @@ function _rpfIsSummary(periods) {
   const scg = v => v == null ? 'var(--text3)' : v >= 0 ? 'var(--up)' : 'var(--down)';  // 성장률: 한국식 +빨강
   const scm = v => v == null ? 'var(--text3)' : v >= 0 ? 'var(--text1)' : 'var(--down)';
   const chip = (k, v, col) => `<span style="display:inline-flex;align-items:baseline;gap:4px">
-    <span style="color:var(--text3);font-size:calc(11px*var(--m-label))">${k}</span><b style="color:${col || 'var(--text1)'};font-size:calc(12px*var(--m-sub))">${v}</b></span>`;
+    <span class="t-faint">${k}</span><b style="color:${col || 'var(--text1)'};font-size:calc(12px*var(--m-sub))">${v}</b></span>`;
   const badge = b => b ? `<span style="font-size:calc(10px*var(--m-label));padding:2px 9px;border-radius:100px;background:${tint(b.c, 13)};color:${b.c};font-weight:700">${b.t}</span>` : '';
 
   return `<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:9px 12px;margin-bottom:10px;
@@ -964,7 +964,7 @@ function _rpfCfSummary(periods) {
     else qual = { t: '보통', c: 'var(--text2)' };
   }
   const chip = (k, v, col) => `<span style="display:inline-flex;align-items:baseline;gap:4px">
-    <span style="color:var(--text3);font-size:calc(11px*var(--m-label))">${k}</span><b style="color:${col};font-size:calc(12px*var(--m-sub))">${v}</b></span>`;
+    <span class="t-faint">${k}</span><b style="color:${col};font-size:calc(12px*var(--m-sub))">${v}</b></span>`;
   const items = [['영업', op], ['투자', inv], ['재무', fin]];
   const maxAbs = Math.max(...items.map(([, v]) => Math.abs(v || 0)), 1);
   const bars = items.map(([lb, v]) => {
@@ -1140,7 +1140,7 @@ async function _rpLoadAndRenderInvMetrics(body) {
       <div id="rpi-ratio-body"></div>
       <div style="display:flex;align-items:center;gap:8px;margin:18px 0 12px">
         <span style="font-size:calc(13px*var(--m-body));font-weight:700;color:var(--text1)">가치지표</span>
-        <span style="font-size:calc(11px*var(--m-label));color:var(--text3)">주당지표는 현재 발행주식수(시총÷주가) 기준 추정</span>
+        <span class="t-faint">주당지표는 현재 발행주식수(시총÷주가) 기준 추정</span>
       </div>
       <div id="rpi-value-body"></div>`;
     rpiRender();
@@ -1279,7 +1279,7 @@ function _rpiTable(defs, periods, labels) {
           return `<tr>
             <td style="padding:6px 10px;color:var(--text1);border-bottom:1px solid var(--border);
               position:sticky;left:0;background:var(--bg2);${d.bold ? 'font-weight:700' : ''}">
-              ${d.label} <span style="color:var(--text3);font-size:calc(11px*var(--m-label))">(${unit})</span></td>
+              ${d.label} <span class="t-faint">(${unit})</span></td>
             ${cells}${gCells}
           </tr>`;
         }).join('')}

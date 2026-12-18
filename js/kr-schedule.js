@@ -60,7 +60,7 @@ function kschRender() {
   }
   body.innerHTML = `
     <div class="card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">주요일정</span>
         <span class="card-sub">전체 ${rows.length}개 일정</span>
         ${upBtn}

@@ -309,8 +309,8 @@ function _bizProduction(prod) {
     const lastKey = mUtil.periods[mUtil.periods.length - 1]?.key;
     const lastU = (mUtil.dataMap[lastKey] || {})[mUtil.items[0]];
     html += `<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
-      <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">가동률 추이 (%)</span>
-      ${lastU != null ? `<span style="font-size:calc(11px*var(--m-label));color:var(--text3)">최신 <b style="color:${lastU < 60 ? '#f5a623' : 'var(--tg)'}">${lastU.toFixed(1)}%</b></span>` : ''}</div>`
+      <span class="t-meta">가동률 추이 (%)</span>
+      ${lastU != null ? `<span class="t-faint">최신 <b style="color:${lastU < 60 ? '#f5a623' : 'var(--tg)'}">${lastU.toFixed(1)}%</b></span>` : ''}</div>`
       + _bizLines(mUtil, { fmt: v => v.toFixed(1) + '%' });
   }
 

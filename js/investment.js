@@ -50,7 +50,7 @@ function pInvestment() {
   <div class="inv-head">
     <nav class="inv-sum" id="inv-sum" aria-label="오늘 한 줄 — 누르면 그 카드로" hidden></nav>
     <div class="inv-head-meta">
-      <div style="font-size:calc(11px*var(--m-label));color:var(--text2)" id="inv-date"></div>
+      <div class="t-meta" id="inv-date"></div>
       <button class="btn btn-sm" id="inv-refresh-btn" onclick="refreshInvestment()">${_ICO.refresh}새로고침</button>
     </div>
   </div>
@@ -58,7 +58,7 @@ function pInvestment() {
   <!-- 상단: 피어앤그리드 — 시장 심리(공포↔탐욕) 한눈에. 좌 차트 | 우 요약·구성 요소 (fear-greed.js) -->
   <!-- (구 '오늘의 시장 판단' 온도계+투자포인트 카드는 09-28 이 카드로 대체 — market-temperature/-insight.js 삭제) -->
   <div class="card insight-card card--hero" id="fg-card" style="margin-bottom:1rem">
-    <div class="card-header" style="flex-wrap:wrap;gap:6px">
+    <div class="card-header card-header--wrap">
       <span class="card-title">${_ICO.temp}피어앤그리드</span>
       <span class="card-sub">시장 심리 0~100</span>
       <span id="fg-date" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-left:auto"></span>
@@ -98,7 +98,7 @@ function pInvestment() {
 
   <!-- 내 종목 현황 — 보유/관심 종목의 시세·오늘 공시·최근 보고서를 한눈에 -->
   <div class="card" id="my-stocks-card" style="margin-bottom:1rem">
-    <div class="card-header" style="flex-wrap:wrap;gap:6px">
+    <div class="card-header card-header--wrap">
       <span class="card-title">${_ICO.doc}내 종목 현황</span>
       <span class="card-sub">시세 · 오늘 공시 · 최근 보고서</span>
       <span id="ms-count-badge" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-left:auto"></span>
@@ -118,7 +118,7 @@ function pInvestment() {
       <div class="card" style="margin-bottom:0">
         <div class="card-header">
           <span class="card-title">${_ICO.flow}기관/외국인 수급</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--text2)" id="flow-date-label">집계 중…</span>
+          <span class="t-meta" id="flow-date-label">집계 중…</span>
         </div>
         <div class="flow-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border)">
           <div>
@@ -138,7 +138,7 @@ function pInvestment() {
 
       <!-- 투자자별 매매동향 — 시장 전체 개인·외국인·기관 순매수 (market-investor.js) -->
       <div class="card" id="mif-card" style="margin-bottom:0">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px">
+        <div class="card-header card-header--wrap">
           <span class="card-title">${_ICO.bar}투자자별 매매동향</span>
           <span class="card-sub">누가 사고 파나 — 개인·외국인·기관</span>
           <span id="mif-date" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-left:auto"></span>
@@ -164,7 +164,7 @@ function pInvestment() {
 
       <!-- 신용융자 잔고 추이 — KOFIA 신용공여 잔고 (credit-balance.js) -->
       <div class="card" style="margin-bottom:0">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px">
+        <div class="card-header card-header--wrap">
           <span class="card-title">${_ICO.bank}신용융자 잔고</span>
           <span class="card-sub">빚투 규모 — 레버리지 과열·위축</span>
           <span id="cb-date" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-left:auto"></span>
@@ -189,7 +189,7 @@ function pInvestment() {
       <!-- 💡 오늘의 아이디어 (전체 폭) = 태린이아빠 후보 (taerin-picks.js). 10-03 사용자 결정 '태린 후보로만' —
            옛 탭(주도주·신고가·실적급등·급등·전망)과 그 화면 코드는 없앴다 -->
       <div class="card" id="tp-card" style="margin-bottom:1rem">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px">
+        <div class="card-header card-header--wrap">
           <span class="card-title">${_ICO.bulb}오늘의 아이디어</span>
           <span class="card-sub">태린이아빠 후보 — 주도 업종 빈집</span>
           <span id="tp-count" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-left:auto"></span>
@@ -255,7 +255,7 @@ function pInvestment() {
 
     <!-- ③-b 수급 지도 (찬집/빈집 사분면 — 종목별 누적 순매수÷시총, 지연 로드) -->
     <div class="card" style="margin-bottom:12px">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">${_ICO.bank}수급 지도 <span class="card-sub">(찬집·빈집 사분면 · 누적 순매수÷시총)</span></span>
       </div>
       <div style="padding:.75rem 1rem 0">
@@ -269,7 +269,7 @@ function pInvestment() {
     <div class="card" style="margin-bottom:12px">
       <div class="card-header">
         <span class="card-title">${_ICO.coin}거래대금 상위</span>
-        <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">최근 거래일 종가 기준</span>
+        <span class="t-meta">최근 거래일 종가 기준</span>
       </div>
       <div id="inv-volume-body" style="display:grid;grid-template-columns:repeat(2,1fr);gap:0;border-top:1px solid var(--border)">
         ${_skelList(3)}
@@ -309,7 +309,7 @@ function pInvestment() {
                 onchange="toggleInvMetric('${m.col}')" ${['sp500','nasdaq','kospi','kosdaq'].includes(m.col)?'checked':''}>
               <span style="width:8px;height:8px;border-radius:50%;background:${m.color};flex-shrink:0"></span>
               <span>${m.name}</span>
-              <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">${m.group}</span>
+              <span class="t-meta">${m.group}</span>
             </label>
           `).join('')}
         </div>
@@ -324,7 +324,7 @@ function pInvestment() {
 
     <!-- ⑫ 산업별 흐름 비교 -->
     <div class="card" style="margin-bottom:12px">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">${_ICO.chart}산업별 흐름 비교</span>
         <div style="display:flex;gap:4px;margin-left:auto">
           ${[{d:7,l:'1주'},{d:30,l:'1달'},{d:90,l:'3달'}].map(({d,l})=>`
@@ -352,7 +352,7 @@ function pInvestment() {
 
     <!-- ⑬ US vs KR 산업 비교 차트 -->
     <div class="card" style="margin-bottom:12px">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">${_ICO.globe}US vs KR 산업 비교</span>
         <div style="display:flex;gap:4px;margin-left:auto">
           ${[{d:7,l:'1주'},{d:30,l:'1달'},{d:90,l:'3달'}].map(({d,l})=>`
@@ -370,7 +370,7 @@ function pInvestment() {
       </div>
       <!-- 모드 전환 버튼 -->
       <div style="padding:.4rem 1rem;border-bottom:1px solid var(--border);display:flex;gap:6px;align-items:center">
-        <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">표시 방식</span>
+        <span class="t-meta">표시 방식</span>
         <button class="chip chip-sm active" id="uskr-mode-avg" onclick="setUskrMode('avg')"
          >KR vs US 평균</button>
         <button class="chip chip-sm" id="uskr-mode-all" onclick="setUskrMode('all')"

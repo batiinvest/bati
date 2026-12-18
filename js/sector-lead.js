@@ -62,7 +62,7 @@ const _SL_TAG = {
 function pSectorLead() {
   return `
   <div class="card" id="sl-card" style="margin-bottom:12px">
-    <div class="card-header" style="flex-wrap:wrap;gap:6px">
+    <div class="card-header card-header--wrap">
       <span class="card-title">${_ICO.chart}주도 업종</span>
       <span class="card-sub">돈이 몰리는 곳</span>
       <span id="sl-date" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-left:auto"></span>
@@ -344,7 +344,7 @@ const _slRatio = (v, strong = 0.3) => v == null ? '—'
 
 function _slTvCell(r) {
   const r20 = r.tv_now != null && r.tv_avg20 ? r.tv_now / r.tv_avg20 - 1 : null;
-  return `${_slRatio(r._tv5)}<div style="font-size:calc(11px*var(--m-label));color:var(--text3)">20일 ${r20 == null ? '—' : (r20 >= 0 ? '+' : '') + (r20 * 100).toFixed(0) + '%'}</div>`;
+  return `${_slRatio(r._tv5)}<div class="t-faint">20일 ${r20 == null ? '—' : (r20 >= 0 ? '+' : '') + (r20 * 100).toFixed(0) + '%'}</div>`;
 }
 function _slTvTip(r) {
   if (r.tv_now == null) return '';

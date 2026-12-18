@@ -52,10 +52,10 @@ function pReport() {
         </div>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px">
-        <span style="font-size:calc(11px*var(--m-label));color:var(--text3)">시총 <span id="rp-cap-val" style="color:var(--text);font-weight:600">—</span></span>
-        <span style="font-size:calc(11px*var(--m-label));color:var(--text3)">PER <span id="rp-per-val" style="color:var(--text);font-weight:600">—</span></span>
-        <span style="font-size:calc(11px*var(--m-label));color:var(--text3)">PBR <span id="rp-pbr-val" style="color:var(--text);font-weight:600">—</span></span>
-        <span style="font-size:calc(11px*var(--m-label));color:var(--text3)">ROE <span id="rp-roe-val" style="color:var(--text);font-weight:600">—</span></span>
+        <span class="t-faint">시총 <span id="rp-cap-val" style="color:var(--text);font-weight:600">—</span></span>
+        <span class="t-faint">PER <span id="rp-per-val" style="color:var(--text);font-weight:600">—</span></span>
+        <span class="t-faint">PBR <span id="rp-pbr-val" style="color:var(--text);font-weight:600">—</span></span>
+        <span class="t-faint">ROE <span id="rp-roe-val" style="color:var(--text);font-weight:600">—</span></span>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn btn-sm btn-primary" onclick="rpLoadReport()">분석 리포트</button>

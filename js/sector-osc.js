@@ -130,7 +130,7 @@ async function soRenderBig() {
   const rows = SO.rows[m] || [];
   const r = rows[rows.length - 1] || {};
   box.innerHTML = `<div class="card u5-perf-card" style="margin-bottom:12px">
-    <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">${escapeHtml(r.name || m)} <small style="color:var(--text2)">${escapeHtml(m)}</small></span>
+    <div class="card-header card-header--wrap"><span class="card-title">${escapeHtml(r.name || m)} <small style="color:var(--text2)">${escapeHtml(m)}</small></span>
       <span class="card-sub">흰 선 = 업종 시가총액 · 빨간 선 = 수급 오실레이터 · 최근 OSC ${_soPct(r.osc)}</span>
       <button class="chip chip-sm" style="margin-left:auto" onclick="toggleSoBig('${escAttr(m)}')">닫기</button></div>
     <div style="position:relative;height:260px;padding:0 12px"><canvas id="so-big-c" role="img" aria-label="${escAttr((r.name || m) + ' 시가총액과 수급 오실레이터')}"></canvas></div>

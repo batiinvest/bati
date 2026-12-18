@@ -34,7 +34,7 @@ function pUsMarket() {
   </div>
 
   <div class="card" id="usm-canary" style="margin-bottom:1rem">
-    <div class="card-header" style="flex-wrap:wrap;gap:6px">
+    <div class="card-header card-header--wrap">
       <span class="card-title">${_ICO.flag || ''}위험신호</span>
       <span class="card-sub">QQQ · TIP 6개월선 · HYG/IEI 4개월선 — 인버스 혼용 V2.0과 같은 계산</span>
       <span id="usc-date" style="${lbl};margin-left:auto"></span>
@@ -43,7 +43,7 @@ function pUsMarket() {
   </div>
 
   <div class="card" style="margin-bottom:1rem">
-    <div class="card-header" style="flex-wrap:wrap;gap:6px">
+    <div class="card-header card-header--wrap">
       <span class="card-title">${_ICO.temp || ''}미국 피어앤그리드</span>
       <span class="card-sub">시장 심리 0~100</span>
       <span id="usfg-date" style="${lbl};margin-left:auto"></span>
@@ -76,7 +76,7 @@ function pUsMarket() {
   </div>
 
   <div class="card" id="usm-liq">
-    <div class="card-header" style="flex-wrap:wrap;gap:6px">
+    <div class="card-header card-header--wrap">
       <span class="card-title">${_ICO.flow || ''}유동성 체크</span>
       <span class="card-sub">Fed·재무부 유동성 · 민간 신용 · 엔캐리</span>
       <span id="usl-date" style="${lbl};margin-left:auto"></span>

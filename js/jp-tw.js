@@ -121,7 +121,7 @@ function jtRender() {
   body.innerHTML = `
     <div class="jt-top">
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px">
+        <div class="card-header card-header--wrap">
           <span class="card-title">테마 강도</span>
           <span class="card-sub">Strength Score 높은 순 · 눌러서 구성 종목 보기</span>
           <span class="jt-hot">${hot.length ? hot.map(t => `${escapeHtml(JPTW_THEME_KO[t.theme] || t.theme)} ${_jtSignal(t.signal)}`).join(' ') : '오늘 신호가 켜진 테마 없음'}</span>
@@ -144,7 +144,7 @@ function jtRender() {
     </div>
 
     <div class="card" style="margin-top:1rem">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">테마 추세</span>
         <span class="card-sub">Strength 상위 8개 · 최근 ${p.curve?.dates?.length || 0}거래일 · 첫날 = 100</span>
       </div>
@@ -154,7 +154,7 @@ function jtRender() {
 
     <div class="jt-bottom">
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px">
+        <div class="card-header card-header--wrap">
           <span class="card-title">종목</span>
           <span class="card-sub">열 이름을 누르면 정렬</span>
           <div style="display:flex;gap:4px;margin-left:auto">
@@ -165,7 +165,7 @@ function jtRender() {
         <div class="jt-scroll" id="jt-stocks"></div>
       </div>
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px">
+        <div class="card-header card-header--wrap">
           <span class="card-title">나라별 업종</span>
           <span class="card-sub">Strength Score 높은 순</span>
         </div>
@@ -221,7 +221,7 @@ function jtRenderDetail() {
     .sort((a, b) => (b.d ?? -Infinity) - (a.d ?? -Infinity));        // 원본 특별 감시판: 일간 높은 순
   const up = members.filter(s => s.ok && s.d > 0).length;
   box.innerHTML = `
-    <div class="card-header" style="flex-wrap:wrap;gap:6px">
+    <div class="card-header card-header--wrap">
       <span class="card-title">${escapeHtml(JPTW_THEME_KO[t.theme] || t.theme)}</span>
       <span class="card-sub">${escapeHtml(t.theme)}</span>
       <span style="margin-left:auto">${_jtSignal(t.signal)}</span>

@@ -432,7 +432,7 @@ function _rpDartOverview(x) {
 const _rpDartSecHead = (t, sub, tabs, id) => `
   <div${id ? ` id="rpd-sec-${id}"` : ''} style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:12px;padding-bottom:6px;border-bottom:1px solid var(--border2);scroll-margin-top:70px">
     <span style="font-size:calc(18px*var(--m-title));font-weight:800;color:var(--text)">${t}</span>
-    ${sub ? `<span style="font-size:calc(11px*var(--m-label));color:var(--text3)">${sub}</span>` : ''}
+    ${sub ? `<span class="t-faint">${sub}</span>` : ''}
     ${(tabs || []).length ? `<span style="margin-left:auto;display:flex;gap:4px">${tabs.map(tb => `<button class="chip chip-sm"
       onclick="rpSetTab(RP_TABS.indexOf('${escJsStr(tb)}'))" title="${escAttr(tb)} 탭에서 보기">${escapeHtml(tb)} 탭 ↗</button>`).join('')}</span>` : ''}
   </div>`;
@@ -645,7 +645,7 @@ function _rpDartConsSummary(c, mkt, own) {
   const e = escapeHtml;
   const sg = v => v ? `<span style="color:${chgColorText(v)}">${e(v)}</span>` : '';
   const tile = (k, v, sub) => `<div style="padding:10px 12px;background:var(--bg3);border-radius:var(--radius-sm);min-width:0">
-      <div style="font-size:calc(11px*var(--m-label));color:var(--text2)">${k}</div>
+      <div class="t-meta">${k}</div>
       <div style="font-size:calc(18px*var(--m-title));font-weight:800;color:var(--text1);margin-top:2px;font-variant-numeric:tabular-nums">${v}</div>
       ${sub ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-top:2px;overflow-wrap:anywhere">${sub}</div>` : ''}
     </div>`;
@@ -717,19 +717,19 @@ function _rpDartEstimates(m) {
   const head = `<tr style="background:var(--bg3)">${th('증권사 · 발행일', 'left', stick)}${th('의견 · 목표주가')}${cols.map(c => th(esc(colLabel(c)), 'right')).join('')}</tr>`;
   // 컨센서스 줄 — 의견·평균 목표주가(데이터 블록·MD 줄), 값 아래 FnGuide 최고~최저 범위(연간만 확인됨)
   const consRow = hasCons ? `<tr style="background:color-mix(in srgb, var(--tg) 9%, var(--bg2))">
-      ${td(`<span style="color:var(--tg);font-weight:700">컨센서스 평균</span><div style="font-size:calc(11px*var(--m-label));color:var(--text3)">FnGuide${cs.date ? ` ${esc(cs.date)}` : ''} 집계</div>`, 'left', stick)}
-      ${td(mk?.tp ? `<div style="color:var(--text1)">${esc(mk.rating || '—')}</div><div style="color:var(--text2);font-weight:700">${Number(mk.tp).toLocaleString()}원</div>${mk.count != null ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${mk.count}곳 평균</div>` : ''}`
+      ${td(`<span style="color:var(--tg);font-weight:700">컨센서스 평균</span><div class="t-faint">FnGuide${cs.date ? ` ${esc(cs.date)}` : ''} 집계</div>`, 'left', stick)}
+      ${td(mk?.tp ? `<div style="color:var(--text1)">${esc(mk.rating || '—')}</div><div style="color:var(--text2);font-weight:700">${Number(mk.tp).toLocaleString()}원</div>${mk.count != null ? `<div class="t-faint">${mk.count}곳 평균</div>` : ''}`
         : '<span style="color:var(--text3)">—</span>')}
       ${cols.map(c => { const r = rg[_rpPeriodKey(c)]?.[key];
-        return td(`<div style="color:var(--text1);font-weight:700">${num(cAt(c)?.[ckey])}</div>${r ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${num(r.low)}~${num(r.high)}</div>` : ''}`, 'right'); }).join('')}
+        return td(`<div style="color:var(--text1);font-weight:700">${num(cAt(c)?.[ckey])}</div>${r ? `<div class="t-faint">${num(r.low)}~${num(r.high)}</div>` : ''}`, 'right'); }).join('')}
     </tr>` : '';
   const rows = B.map(b => {
     const url = safeUrl(b.url);
     const name = url ? `<a href="${escAttr(url)}" target="_blank" rel="noopener" style="color:var(--text1);font-weight:600;text-decoration:none">${esc(b.broker)} <span style="color:var(--tg)">↗</span></a>`
                      : `<span style="color:var(--text1);font-weight:600">${esc(b.broker)}</span>`;
     return `<tr style="background:var(--bg2)">
-      ${td(`${name}<div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${esc(b.date || '')}</div>`, 'left', stick)}
-      ${td(`<div style="color:var(--text1)">${esc(b.opinion || '—')}</div><div style="color:var(--text2)">${esc(b.tp || '—')}</div>${b.change ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${esc(b.change)}</div>` : ''}`)}
+      ${td(`${name}<div class="t-faint">${esc(b.date || '')}</div>`, 'left', stick)}
+      ${td(`<div style="color:var(--text1)">${esc(b.opinion || '—')}</div><div style="color:var(--text2)">${esc(b.tp || '—')}</div>${b.change ? `<div class="t-faint">${esc(b.change)}</div>` : ''}`)}
       ${hasEst(b) ? cols.map(c => td(`<div style="color:var(--text1)">${num(b[key][c])}</div>${dev(b[key][c], cAt(c)?.[ckey])}${rev(b.prev?.[key]?.[c])}`, 'right')).join('')
         : `<td colspan="${cols.length}" style="padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:middle;text-align:center;color:var(--text3);font-size:calc(11px*var(--m-label))">실적 추정 원문 미확인 — 의견·목표주가만</td>`}
     </tr>`;

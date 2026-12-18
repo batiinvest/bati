@@ -309,7 +309,7 @@ function _secScatter(d) {
   labs.forEach(L => {
     const col = L.r.medMarg >= 0 ? 'var(--red)' : 'var(--blue)';
     svg += `<circle cx="${L.cx}" cy="${L.cy}" r="${L.rr}" style="fill:${col};fill-opacity:.58;stroke:var(--bg2);stroke-width:1.6"><title>${escapeHtml(L.r.sub)} · 매출 ${_secPct(L.r.medRevYoY)} · 영익률 ${L.r.medMarg.toFixed(1)}% · ${L.r.n}종</title></circle>`;
-    if (L.r.n >= maxN * 0.55) svg += `<text x="${L.cx}" y="${L.cy + 3}" text-anchor="middle" style="fill:var(--bg2);font-size:9px;font-weight:700">${L.r.n}</text>`;
+    if (L.r.n >= maxN * 0.55) svg += `<text x="${L.cx}" y="${L.cy + 3}" text-anchor="middle" style="fill:var(--fcb-navy);font-size:9px;font-weight:700">${L.r.n}</text>`;
     const lx = L.right ? L.cx + L.rr + 4 : L.cx - L.rr - 4;
     if (Math.abs(L.ly - L.cy - 4) > L.rr + 3)
       svg += `<line x1="${L.right ? L.cx + L.rr : L.cx - L.rr}" y1="${L.cy}" x2="${lx}" y2="${L.ly - 3}" style="stroke:var(--text3);stroke-width:.8;opacity:.45"/>`;
@@ -330,7 +330,7 @@ function _secScatter(d) {
   <div class="card" style="margin-bottom:1rem"><div class="card-body" style="padding:14px 12px 8px">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0 4px 8px;flex-wrap:wrap">
       <span style="font-size:calc(13px*var(--m-body));font-weight:700">성장 × 수익성 지도</span>
-      <span style="font-size:calc(11px*var(--m-label));color:var(--text3)">버블 크기=종목수 · 색=<span style="color:var(--red)">흑자</span>/<span style="color:var(--blue)">적자</span> · 세로 0=손익분기</span>
+      <span class="t-faint">버블 크기=종목수 · 색=<span style="color:var(--red)">흑자</span>/<span style="color:var(--blue)">적자</span> · 세로 0=손익분기</span>
     </div>
     ${pillRow}
     ${omitNote}
@@ -433,7 +433,7 @@ function _secBody(d) {
     return `
     <tr style="border-bottom:1px solid var(--border)">
       <td onclick="secDrill(${i})" style="padding:11px 12px;text-align:left;cursor:pointer"><span id="secArr-${i}" style="color:var(--text3);font-size:calc(10px*var(--m-label));margin-right:4px">▸</span><span style="font-weight:700;font-size:calc(13px*var(--m-body))">${escapeHtml(r.sub)}</span></td>
-      <td style="padding:11px 12px;text-align:right"><span style="font-size:calc(11px*var(--m-label));color:var(--text2)">${r.n}종</span></td>
+      <td style="padding:11px 12px;text-align:right"><span class="t-meta">${r.n}종</span></td>
       <td style="padding:11px 12px;text-align:right">
         <div style="font-weight:700;font-size:calc(14px*var(--m-body));color:${chgColor(r.medRevYoY)}">${_secPct(r.medRevYoY)}</div>
         <div style="font-size:calc(10px*var(--m-label));color:var(--text3)">${aggRevTxt}</div>

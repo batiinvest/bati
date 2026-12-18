@@ -117,7 +117,7 @@ function u5RenderEnh(p, body) {
         </div>
       </div>
       <div class="card u5-port">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px">
+        <div class="card-header card-header--wrap">
           <span class="card-title">현재 보유 · 다음 거래일 목표</span><span class="card-sub">현재 = 마지막 종가까지 체결된 가상 포트 · 실행 예정 = 오늘 종가 신호로 다음 거래일 종가 주문</span>
           <span class="u5-cash">지금 현금 <b>${_u5Num(cashNow, 1)}%</b> · 다음 <b>${_u5Num(cashNext, 1)}%</b></span>
         </div>
@@ -132,7 +132,7 @@ function u5RenderEnh(p, body) {
     </div>
 
     <div class="card u5-perf-card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">개선 전략 · QQQ · SPY 성과</span>
         <span class="card-sub">${_u5MD(e.eval_start)} ${escapeHtml((e.eval_start || '').slice(0, 4))} 시작(252거래일 준비 뒤 첫 운용일, 그 전날 = 1) · 색 띠 = 성장 ETF 모드</span>
         <div class="u5-range">${[[126, '6개월'], [252, '1년'], [0, '전체']].map(([n, name]) => `<button class="chip chip-sm${U52.range === n ? ' active' : ''}" data-u5-range="${n}">${name}</button>`).join('')}</div>
@@ -166,7 +166,7 @@ function u5RenderEnh(p, body) {
 
     <div class="u5-grid">
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">성장 ETF 후보</span><span class="card-sub">성장 모드에서 60일 수익이 QQQ보다 5%p 넘게 높고 60일선 위인 것 1위 — 없으면 QQQ</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">성장 ETF 후보</span><span class="card-sub">성장 모드에서 60일 수익이 QQQ보다 5%p 넘게 높고 60일선 위인 것 1위 — 없으면 QQQ</span></div>
         <table class="u5-tbl">
           <thead><tr><th>ETF</th><th>60일 수익</th><th title="이 ETF 60일 수익 − QQQ 60일 수익">QQQ 대비</th><th>60일선</th><th title="고른 ETF가 40일선 아래 종가 2일 연속이면 바꿈">40일선</th><th title="20일 변동성 ÷ 과거 3년 평상시 중앙값 — 4개 중 2개 이상이 2배면 50%만">변동성 배수</th></tr></thead>
           <tbody>${(() => { const g = e.growth_now || [], q = g.find(x => x.t === 'QQQ')?.ret60; return g.map(x => { const ex = x.t === 'QQQ' || x.ret60 == null || q == null ? null : x.ret60 - q; return `<tr class="${x.held ? 'u5-held' : ''}">
@@ -191,7 +191,7 @@ function u5RenderEnh(p, body) {
         </div>
       </div>
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">최근 완료된 거래</span><span class="card-sub">개선 전략 · 최신 순 ${(e.trades || []).length}건 (전체 ${e.n_trades || 0}건)</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">최근 완료된 거래</span><span class="card-sub">개선 전략 · 최신 순 ${(e.trades || []).length}건 (전체 ${e.n_trades || 0}건)</span></div>
         <div class="u5-scroll"><table class="u5-tbl">
           <thead><tr><th>체결일</th><th>모드</th><th>ETF</th><th>매매</th><th>비중</th><th>이유</th></tr></thead>
           <tbody>${[...(e.trades || [])].reverse().map(t => `<tr>
@@ -307,7 +307,7 @@ function u5Render() {
         </div>
       </div>
       <div class="card u5-port">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px">
+        <div class="card-header card-header--wrap">
           <span class="card-title">현재 포트</span><span class="card-sub">최대 4종목 · 종목당 25%</span>
           <span class="u5-cash">투자 <b>${_u5Num(p.invested, 1)}%</b> · 현금 <b>${_u5Num(p.cash, 1)}%</b></span>
         </div>
@@ -324,7 +324,7 @@ function u5Render() {
     </div>
 
     <div class="card u5-perf-card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">백테스트</span>
         <span class="card-sub">${_u5MD(p.start)} 시작(두 전략이 처음 거래한 날 중 늦은 날) · 1달러가 얼마가 됐나 · 파란 띠 = 약세 국면</span>
         <div class="u5-range">${[[126, '6개월'], [252, '1년'], [0, '전체']].map(([n, name]) => `<button class="chip chip-sm${U52.range === n ? ' active' : ''}" data-u5-range="${n}">${name}</button>`).join('')}</div>
@@ -357,7 +357,7 @@ function u5Render() {
 
     <div class="u5-grid">
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px">
+        <div class="card-header card-header--wrap">
           <span class="card-title">오늘 판정 근거</span><span class="card-sub">6개월 SPY 대비 RS 상위 20 — 이 가운데 52주 고점을 뚫은 것만 정상 국면 매수 후보</span>
         </div>
         <div class="u5-scroll"><table class="u5-tbl">
@@ -386,7 +386,7 @@ function u5Render() {
         </div>
       </div>
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">최근 거래</span><span class="card-sub">최종 전략 · 최신 순 ${p.trades?.length || 0}건</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">최근 거래</span><span class="card-sub">최종 전략 · 최신 순 ${p.trades?.length || 0}건</span></div>
         <div class="u5-scroll"><table class="u5-tbl">
           <thead><tr><th>체결일</th><th>ETF</th><th>매매</th><th>이유</th><th>비중</th></tr></thead>
           <tbody>${[...(p.trades || [])].reverse().map(t => `<tr>

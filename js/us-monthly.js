@@ -145,7 +145,7 @@ function kmuRender() {
       ${_kmuCard(v, `${_kmNextYM(v.sd)} 예상 · 임시`, `${_kmMD(v.sd)}을 월말로 친 신호 — 월말까지 바뀔 수 있음`, true, p)}
     </div>
     <div class="card km-read">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">지금 → 다음 달</span><span class="card-sub">원본의 '이번달 확정 → 다음달 예상 포지션 변화 해석' · 나스닥 독주가 켜지면 Breadth 구간보다 먼저</span></div>
+      <div class="card-header card-header--wrap"><span class="card-title">지금 → 다음 달</span><span class="card-sub">원본의 '이번달 확정 → 다음달 예상 포지션 변화 해석' · 나스닥 독주가 켜지면 Breadth 구간보다 먼저</span></div>
       ${_kmBand(c.breadth, v.breadth, KMU_ZONES)}
       <ol class="km-cmt">${_kmuComments(c, v).map(t => `<li>${t}</li>`).join('')}</ol>
       ${(p.hold || []).length ? `<div class="km-top" style="padding:0 18px 14px"><span>지금 비중(${_kmMD(p.asof)} 종가, 가격대로 움직인 뒤)</span>${p.hold.map(h => `<b class="on">${escapeHtml(h.t)} <i>${_kmNum(h.w, 1)}%</i></b>`).join('')}<em>현금 ${(100 - p.hold.reduce((s, h) => s + (h.w || 0), 0)).toFixed(1)}%</em></div>` : ''}
@@ -153,7 +153,7 @@ function kmuRender() {
 
     <div class="u5-grid">
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">지금 업종 현황</span>
+        <div class="card-header card-header--wrap"><span class="card-title">지금 업종 현황</span>
           <span class="card-sub">${_kmMD(p.asof)} · 120일선 위 ${above}/${now.length} · 적격 = 120일선 위 ∧ 6개월 SPY 대비 RS > 0 (원본 화면엔 없는 표)</span></div>
         <div class="u5-scroll"><table class="u5-tbl">
           <thead><tr><th>6M 순위</th><th>업종 ETF</th><th title="종가 ÷ 120일선 − 1">120일선</th><th title="(ETF ÷ SPY)가 126거래일 전보다 몇 % 올랐나">6개월 RS</th><th title="63거래일 기준 — 선택적 강세 구간 순위">3개월 RS</th><th title="최근 1개월 뺀 6개월 동안 날마다 매긴 수익률 순위(0~1)의 평균 — 비추세 구간 순위">순위 모멘텀</th><th title="최근 20거래일 최고 대비 — 회복 구간 눌림">20일 고점</th></tr></thead>
@@ -168,7 +168,7 @@ function kmuRender() {
         <div class="u5-note">● = 지금 적격 업종 가운데 3개월 RS 상위 2 · 순위 모멘텀 상위 3. 색칠된 줄이 적격(120일선 위 ∧ SPY보다 강함).</div>
       </div>
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">나스닥 · 금속</span><span class="card-sub">${_kmMD(p.asof)} · 나스닥 독주와 금속 보조의 재료</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">나스닥 · 금속</span><span class="card-sub">${_kmMD(p.asof)} · 나스닥 독주와 금속 보조의 재료</span></div>
         <table class="u5-tbl">
           <tbody>
             <tr><td class="u5-name"><b>QQQ/SPY 6개월 RS</b></td><td class="u5-n" style="color:${_kmColor(ix.ndx_rs)}">${_kmSignedPct(ix.ndx_rs, 2)}</td><td class="u5-why">${_kmPct(p.param?.nasdaq_rs ?? 0.05, 0)} 넘어야 독주</td></tr>
@@ -189,7 +189,7 @@ function kmuRender() {
     </div>
 
     <div class="card u5-perf-card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">${full ? '전체 기간 성과' : '최근 2년 성과'}</span><span class="card-sub">${escapeHtml(p.live_start)}부터 = 1 · 원본과 같은 평가 기간${full ? '(첫 투자 체결 전날부터)' : ''} · 월말 신호 → 다음 거래일 종가 체결 · 거래비용 0.1%</span>
       </div>
       <div class="u5-chart u5-chart-lg"><canvas id="kmu-c-eq" role="img" aria-label="${ver} · SPY · QQQ 누적 성과"></canvas></div>
@@ -217,7 +217,7 @@ function kmuRender() {
     </div>
 
     <div class="card u5-perf-card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">최근 ${p.signals?.length || 0}개 월말 신호</span><span class="card-sub">맨 아래 줄은 오늘을 월말로 친 예상</span></div>
+      <div class="card-header card-header--wrap"><span class="card-title">최근 ${p.signals?.length || 0}개 월말 신호</span><span class="card-sub">맨 아래 줄은 오늘을 월말로 친 예상</span></div>
       <div class="u5-scroll"><table class="u5-tbl">
         <thead><tr><th>신호일</th><th style="text-align:left">구간</th><th>Breadth</th><th>QQQ/SPY RS</th><th>SPY 낙폭</th><th>비중</th><th style="text-align:left">선택</th><th style="text-align:left">3M RS 상위 2</th><th style="text-align:left">순위 상위 3</th></tr></thead>
         <tbody>${[...(p.signals || [])].reverse().map(s => { const [n, cls] = _kmuMode(s.mode); return `<tr${s.ed ? '' : ' class="u5-hl"'}>

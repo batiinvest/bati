@@ -206,13 +206,13 @@ function kmRender() {
       ${_kmCard(v, `${_kmNextYM(v.sd)} 예상 · 임시`, `${_kmMD(v.sd)}을 월말로 친 신호 — 월말까지 바뀔 수 있음`, true)}
     </div>
     <div class="card km-read">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">지금 → 다음 달</span><span class="card-sub">원본의 '현재 포지션 → 다음달 예상 포지션 해석'</span></div>
+      <div class="card-header card-header--wrap"><span class="card-title">지금 → 다음 달</span><span class="card-sub">원본의 '현재 포지션 → 다음달 예상 포지션 해석'</span></div>
       ${_kmBand(c.breadth, v.breadth)}
       <ol class="km-cmt">${_kmComments(c, v).map(t => `<li>${t}</li>`).join('')}</ol>
     </div>
 
     <div class="card u5-perf-card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">지금 업종 현황</span>
         <span class="card-sub">${_kmMD(p.asof)} · 120일선 위 ${above}/${nowRows.length} · 적격 = 120일선 위 ∧ 6개월 코스피 대비 RS > 0${NEW ? ` · 순위 = 6개월 RS + 주간 가점${v.high ? '(지금은 Breadth 40~60%라 52주 고점 근접도 순)' : v.rs3 ? '(지금은 Breadth 60~75%라 3개월 RS 순)' : ''}` : ''} (원본 화면엔 없는 표)</span>
       </div>
@@ -231,7 +231,7 @@ function kmRender() {
     </div>
 
     <div class="card u5-perf-card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px">
+      <div class="card-header card-header--wrap">
         <span class="card-title">백테스트</span><span class="card-sub">${_kmMD(p.graph_start)} ${p.graph_start?.slice(0, 4)} ${NEW ? '비교 시작(두 전략 중 늦게 운용을 시작한 날)' : '운용 시작'} = 1 · 로그 눈금 · 월말 신호 → 다음 거래일 적용 · 거래비용 0.1%</span>
       </div>
       <div class="u5-chart u5-chart-lg"><canvas id="km-c-eq" role="img" aria-label="${escAttr(S.map(x => x[1]).join(' · '))} 누적 성과"></canvas></div>
@@ -272,14 +272,14 @@ function kmRender() {
     </div>
 
     <div class="card u5-perf-card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">코스피 가격 기반 F&G</span><span class="card-sub">기준선 30 이하 과매도 · ▲ = 역추세에서 비중을 한 단계 늘린 월말(V2.1)</span></div>
+      <div class="card-header card-header--wrap"><span class="card-title">코스피 가격 기반 F&G</span><span class="card-sub">기준선 30 이하 과매도 · ▲ = 역추세에서 비중을 한 단계 늘린 월말(V2.1)</span></div>
       <div class="u5-chart u5-chart-lg"><canvas id="km-c-fg" role="img" aria-label="코스피 가격 기반 F&G와 확대 발동"></canvas></div>
       <div class="u5-chart"><canvas id="km-c-hist" role="img" aria-label="F&G 오실레이터 히스토그램"></canvas></div>
       <div class="u5-legend"><span><i style="background:${SERIES_PAL[1]}"></i>F&G</span><span><i style="height:0;border-top:1px dashed var(--warn)"></i>과매도 30</span><span><i style="background:var(--up);height:8px"></i>히스토그램 (오실레이터 − 시그널)</span></div>
     </div>
 
     ${NEW && p.vol?.v?.length ? `<div class="card u5-perf-card">
-      <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">코스피 60일 변동성 · 고변동성 절반 제한</span><span class="card-sub">V2.5 · 역추세(Breadth 30% 미만)에서 낙폭 ≤ −24% ∧ 60일 변동성 ≥ 과거 3년 중앙값 × 2면 코스피 비중을 절반으로</span></div>
+      <div class="card-header card-header--wrap"><span class="card-title">코스피 60일 변동성 · 고변동성 절반 제한</span><span class="card-sub">V2.5 · 역추세(Breadth 30% 미만)에서 낙폭 ≤ −24% ∧ 60일 변동성 ≥ 과거 3년 중앙값 × 2면 코스피 비중을 절반으로</span></div>
       <div class="u5-chart"><canvas id="km-c-vol" role="img" aria-label="코스피 60일 연율 변동성과 적응형 기준"></canvas></div>
       <div class="u5-legend"><span><i style="background:${SERIES_PAL[1]}"></i>60일 연율 변동성</span><span><i style="height:0;border-top:1px dashed var(--warn)"></i>기준 = 과거 3년 중앙값 × 2</span></div>
       <div class="u5-scroll"><table class="u5-tbl">
@@ -293,7 +293,7 @@ function kmRender() {
 
     <div class="u5-grid">
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">최근 ${sigs.length}개 월말 신호</span><span class="card-sub">${escapeHtml(p.version || 'V2.3')} · 맨 아래 줄은 오늘을 월말로 친 예상${NEW ? `${V27 ? ' · 52W = 52주 고점 근접도 순' : ''} · 3M = 3개월 RS 순 · ½ = 고변동성 절반 제한` : ''}</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">최근 ${sigs.length}개 월말 신호</span><span class="card-sub">${escapeHtml(p.version || 'V2.3')} · 맨 아래 줄은 오늘을 월말로 친 예상${NEW ? `${V27 ? ' · 52W = 52주 고점 근접도 순' : ''} · 3M = 3개월 RS 순 · ½ = 고변동성 절반 제한` : ''}</span></div>
         <div class="u5-scroll"><table class="u5-tbl">
           <thead><tr><th>신호일</th><th style="text-align:left">구간</th><th>Breadth</th><th>코스피 낙폭</th><th>F&G</th><th>비중</th><th style="text-align:left">투자 대상</th><th style="text-align:left">전월 대비</th></tr></thead>
           <tbody>${sigs.map((s, i) => { const [n, cls] = _kmMode(s.mode); return `<tr${s.ed ? '' : ' class="u5-hl"'}>
@@ -306,7 +306,7 @@ function kmRender() {
         </table></div>
       </div>
       <div class="card">
-        <div class="card-header" style="flex-wrap:wrap;gap:6px"><span class="card-title">F&G 과매도 확대 발동</span><span class="card-sub">${NEW ? `${escapeHtml(p.version)} 신호` : 'V2.1'} · Breadth 30% 미만 역추세에서 한 단계 늘린 월말</span></div>
+        <div class="card-header card-header--wrap"><span class="card-title">F&G 과매도 확대 발동</span><span class="card-sub">${NEW ? `${escapeHtml(p.version)} 신호` : 'V2.1'} · Breadth 30% 미만 역추세에서 한 단계 늘린 월말</span></div>
         <div class="u5-scroll"><table class="u5-tbl">
           <thead><tr><th>신호일</th><th>Breadth</th><th>코스피 낙폭</th><th>F&G</th><th title="이번 월말 / 직전 월말">히스토그램</th><th>비중</th></tr></thead>
           <tbody>${(p.boost || []).length ? [...p.boost].reverse().map(b => `<tr>

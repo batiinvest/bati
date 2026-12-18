@@ -18,7 +18,7 @@ const SIO_FETCH = 40;   // Bottom 판정에 앞 날짜가 필요해 조금 더 �
 function pSio() {
   return `
   <div class="card" id="sio-card" style="margin-bottom:1rem">
-    <div class="card-header" style="flex-wrap:wrap;gap:6px">
+    <div class="card-header card-header--wrap">
       <span class="card-title">${typeof _ICO !== 'undefined' && _ICO.temp ? _ICO.temp : ''}과매도·과매수</span>
       <span class="card-sub">SIO — 종목군 안에서 오른 쪽과 내린 쪽의 쏠림</span>
       <span id="sio-date" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-left:auto"></span>

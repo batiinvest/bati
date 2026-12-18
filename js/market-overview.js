@@ -306,7 +306,7 @@ async function loadMarketOverview(maxDate) {
           '<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">' +
             '<span style="font-size:calc(12px*var(--m-sub));font-weight:700">' + s.sub + '</span>' +
             '<span style="font-size:calc(13px*var(--m-body));font-weight:800;color:' + chgColor(s.avg) + '">' + chgStr(s.avg) + '</span>' +
-            '<span style="font-size:calc(11px*var(--m-label));color:var(--text2)">▲' + s.rise + ' ▼' + s.fall + ' · ' + s.total + '개</span>' +
+            '<span class="t-meta">▲' + s.rise + ' ▼' + s.fall + ' · ' + s.total + '개</span>' +
           '</div>' +
           '<div style="display:flex;gap:3px;flex-wrap:wrap">' +
             top3.map(st => mkTag(st, chgColor(st.price_change_rate))).join('') +
@@ -361,7 +361,7 @@ async function loadMarketOverview(maxDate) {
         all.map((st, i) =>
           '<div class="stock-row" data-stock-open="' + st.stock_code + '" data-stock-name="' + escAttr(st.corp_name || '') + '" ' +
             'style="display:grid;grid-template-columns:' + COLS + ';align-items:center;gap:0;padding:6px 14px;border-bottom:1px solid var(--border)">' +
-            '<span style="font-size:calc(11px*var(--m-label));color:var(--text2)">' + (i+1) + '</span>' +
+            '<span class="t-meta">' + (i+1) + '</span>' +
             '<span style="font-size:calc(13px*var(--m-body))">' + escapeHtml(st.corp_name) + '</span>' +
             '<span style="font-size:calc(12px*var(--m-sub));color:var(--text1);text-align:right;padding-right:8px">' +
               fmtPrice(st.price) +
@@ -586,16 +586,16 @@ function _renderFlowCol(tab, bodyId) {
   // orgn: 종목 | 등락 | 금액
   const CFG = {
     both: { cols: '1fr 44px 82px',
-            hdr: `<span style="font-size:calc(11px*var(--m-label));color:var(--text2)">종목</span>
+            hdr: `<span class="t-meta">종목</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">등락</span>
                   <span style="font-size:calc(11px*var(--m-label));text-align:right"><span style="color:var(--tg)">외</span><span style="color:var(--text2)">/</span><span style="color:var(--yellow)">기</span>(억)</span>` },
     frgn: { cols: '1fr 44px 52px 44px',
-            hdr: `<span style="font-size:calc(11px*var(--m-label));color:var(--text2)">종목</span>
+            hdr: `<span class="t-meta">종목</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">등락</span>
                   <span style="font-size:calc(11px*var(--m-label));color:${_frgnSellMode?'var(--blue)':'var(--tg)'};text-align:right">금액(억)</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">보유율</span>` },
     orgn: { cols: '1fr 44px 52px',
-            hdr: `<span style="font-size:calc(11px*var(--m-label));color:var(--text2)">종목</span>
+            hdr: `<span class="t-meta">종목</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">등락</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--yellow);text-align:right">금액(억)</span>` },
   };

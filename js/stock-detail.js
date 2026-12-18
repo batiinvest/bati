@@ -25,7 +25,7 @@ async function openStockDetail(code, name, initTab = 'overview') {
               <span class="sd-code">${escapeHtml(code)}</span>
               <span id="sd-industry-badge" style="font-size:calc(11px*var(--m-label));color:var(--tg)"></span>
             </div>
-            <div id="sd-sub-info" style="font-size:calc(11px*var(--m-label));color:var(--text2)"></div>
+            <div id="sd-sub-info" class="t-meta"></div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
             <div id="sd-price-badge" style="text-align:right"></div>
@@ -99,7 +99,7 @@ async function openStockDetail(code, name, initTab = 'overview') {
           `<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:2px">` +
             `<span style="color:${cc};font-weight:700;font-size:calc(14px*var(--m-body))">${chgStr(lp.price_change_rate)}</span>` +
             (lp.price_change != null ? `<span style="color:${cc};font-size:calc(12px*var(--m-sub))">${lp.price_change>0?'+':''}${lp.price_change?.toLocaleString()}원</span>` : '') +
-            `<span style="color:var(--text2);font-size:calc(11px*var(--m-label))">${lp.base_date}</span>` +
+            `<span class="t-meta">${lp.base_date}</span>` +
           `</div>`;
       }
     }
@@ -484,7 +484,7 @@ async function _sdMarket(body, code, name) {
         <tbody>${sorted.slice().reverse().map(h=>{
           const hc = h.price_change_rate;
           return `<tr>
-            <td style="font-size:calc(11px*var(--m-label));color:var(--text2)">${h.base_date}</td>
+            <td class="t-meta">${h.base_date}</td>
             <td style="text-align:right;font-weight:600">${fmtPrice(h.price)}</td>
             <td style="text-align:right;color:${chgColor(hc)};font-weight:600">${chgStr(hc)}</td>
             <td style="text-align:right;color:var(--text1)">${h.market_cap?_sdCap(h.market_cap):'—'}</td>
@@ -623,7 +623,7 @@ async function _sdSupply(body, code, name) {
         <tbody>${rows.slice().reverse().map(h=>{
           const hc = h.price_change_rate;
           return `<tr>
-            <td style="font-size:calc(11px*var(--m-label));color:var(--text2)">${h.base_date}</td>
+            <td class="t-meta">${h.base_date}</td>
             <td style="text-align:right;font-weight:600">${fmtPrice(h.price)}</td>
             <td style="text-align:right;color:${chgColor(hc)};font-weight:600">${chgStr(hc)}</td>
             ${netCell(h.foreign_net_buy)}${netCell(h.institution_net_buy)}
@@ -696,7 +696,7 @@ async function _sdOpinion(body, code, name) {
           // 의견 변화 감지
           const changed = o.opinion !== o.prev_opinion ? '🔄' : '';
           return `<tr>
-            <td style="font-size:calc(11px*var(--m-label));color:var(--text2)">${o.opinion_date}</td>
+            <td class="t-meta">${o.opinion_date}</td>
             <td style="font-weight:500">${escapeHtml(o.firm_name)}</td>
             <td style="text-align:center">
               <span style="color:${opColor};font-weight:700">${changed}${escapeHtml(o.opinion||'—')}</span>
@@ -740,14 +740,14 @@ async function _renderFinancialTab(body, code, name) {
     body.innerHTML = `
       <div style="display:flex;gap:8px;margin-bottom:16px;align-items:center;flex-wrap:wrap">
         <button id="btn-quarter" class="chip active" onclick="FIN.view='quarter';FIN.render()">분기별</button>
-        <button id="btn-annual"  class="chip"        onclick="FIN.view='annual'; FIN.render()">연간별 <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">(4분기 합산)</span></button>
+        <button id="btn-annual"  class="chip"        onclick="FIN.view='annual'; FIN.render()">연간별 <span class="t-meta">(4분기 합산)</span></button>
         <button id="btn-qcomp"   class="chip"        onclick="FIN.view='qcomp';  FIN.render()">분기비교</button>
         <div style="display:flex;gap:4px;margin-left:auto;align-items:center">
           <button id="btn-chart-rev"  class="chip active" onclick="FIN.chart='revenue'; FIN.drawChart()">매출·영업이익</button>
           <button id="btn-chart-gpm"  class="chip"        onclick="FIN.chart='gpm';     FIN.drawChart()">매출·GPM·판관비</button>
           <button id="btn-chart-cf"   class="chip"        onclick="FIN.chart='cf';      FIN.drawChart()">현금흐름</button>
           <div style="display:flex;align-items:center;gap:6px;margin-left:8px;border-left:1px solid var(--border);padding-left:8px">
-            <span style="font-size:calc(11px*var(--m-label));color:var(--text2)">차트</span>
+            <span class="t-meta">차트</span>
             <button onclick="FIN.resizeChart(-60)" style="background:none;border:1px solid var(--border);border-radius:var(--radius-tag);cursor:pointer;color:var(--text1);width:22px;height:22px;font-size:calc(14px*var(--m-body));line-height:1">−</button>
             <button onclick="FIN.resizeChart(+60)" style="background:none;border:1px solid var(--border);border-radius:var(--radius-tag);cursor:pointer;color:var(--text1);width:22px;height:22px;font-size:calc(14px*var(--m-body));line-height:1">+</button>
           </div>

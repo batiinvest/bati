@@ -326,7 +326,7 @@ function _exDetail(it) {
   const rowsM = [...ser].reverse();
   el.innerHTML = `
   <div class="card ex-card ex-detail">
-    <div class="card-header" style="flex-wrap:wrap;gap:6px">
+    <div class="card-header card-header--wrap">
       <span class="card-title">${escapeHtml(it.name)}</span>
       <span class="card-sub" style="margin-right:auto">${escapeHtml(_exParts(it))} · ${unit}${it.co ? ' · ' + escapeHtml(it.co) : ''}</span>
       <button class="chip chip-sm" onclick="openExItem('${escAttr(it.id)}')">닫기</button>

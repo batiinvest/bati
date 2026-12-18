@@ -16,6 +16,7 @@
      그라나(자주): 줄무늬·로고 장식 전용. 빨강=상승 규칙과 겹치니 숫자·상태에 쓰지 말 것
      노랑: 누르는 것·지금 위치(링크·활성 메뉴·탭·포커스·주 버튼). 노랑 위 글자는 --on-tg(남색) */
   --fcb-blue:#004D98; --fcb-garnet:#A50044; --fcb-gold:#EDBB00;
+  --fcb-navy:#181733;   /* 두 화면 공용 남색 — 옅게 칠한 거품 안 숫자 등 (밝은 화면에서도 안 바뀜) */
   --fcb-stripe:repeating-linear-gradient(90deg, var(--fcb-blue) 0 22px, var(--fcb-garnet) 22px 44px);
   --tg:var(--fcb-gold); --tg2:#d4a700; --on-tg:#181733;   /* --tg: 예전 텔레그램 하늘색 자리 — 이름은 그대로 둠(202곳) */
   --green:#2dce89; --red:#f5365c; --yellow:#fb6340;
@@ -1956,6 +1957,19 @@ html[data-theme="light"] .es-st-4 { color:#16449a; background:rgba(59,130,246,.2
   .nav-item { min-height:44px; padding-top:4px; padding-bottom:4px; }   /* 별(36px)+여백 8 = 44 */
   .nav-star { opacity:.55; width:36px; height:36px; margin-right:-10px; }
 }
+
+/* ── 밝은 화면: 옅게 칠한 등락·경고 태그 (12-18, 실화면 검사 3.4~4.4:1) ──
+   흰 바탕에 20%대로 칠하면 칠이 진해져 같은 색 글자가 묻힘 → 칠만 12%로 (글자·어두운 화면은 그대로) */
+html[data-theme="light"] :is(.jt-sig-trend, .jt-c.jt-jp, .ah-c.ah-jp, .km-mode.up, .u5-act.buy, .u5-tag.u5-o-52, .ue-strong b) { background:color-mix(in srgb, var(--up) 12%, transparent); }
+html[data-theme="light"] :is(.ah-tag.ah-dnsoft, .km-mode.down, .u5-act.sell) { background:color-mix(in srgb, var(--down) 12%, transparent); }
+html[data-theme="light"] :is(.jt-sig-rot, .ah-tag.ah-soft, .ah-c.ah-tw, .usm-tag.soft, .ue-new, .ue-badge.warn, .u5-tag.u5-o-rot) { background:color-mix(in srgb, var(--warn) 12%, transparent); }
+
+/* ── 반복되던 인라인 모양 → 공용 클래스 (12-18, 디자인 5단계) ──
+   작은 보조 글(날짜·개수·설명)과 줄바꿈되는 카드 머리. 인라인 style을 대신하므로 파일 끝에 둬서
+   같은 특이도의 다른 규칙(.market-strip-name 등)보다 뒤에 오게 함 */
+.t-meta  { font-size:calc(11px*var(--m-label)); color:var(--text2); }
+.t-faint { font-size:calc(11px*var(--m-label)); color:var(--text3); }
+.card-header--wrap { flex-wrap:wrap; gap:6px; }
 
 /* ── 밝은 화면 글자색 대체표 (12-18) ──
    JS가 style 속성에 직접 넣은 hex 글자색(color:#2dce89 등 — 팔레트·단계 색)을 흰 카드 위에서 읽히게 한 단계 진한 같은 색으로.
