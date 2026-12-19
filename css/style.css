@@ -162,6 +162,13 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
 .login-logo-mark.lm-light, html[data-theme="light"] .login-logo-mark.lm-dark { display:none; }
 html[data-theme="light"] .login-logo-mark.lm-light { display:block; }
 .login-logo-sub { font-size:calc(12px*var(--m-sub)); color:var(--text3); }
+/* 로그인 유지(12-19) — 저장된 로그인이 있으면 index.html 머리 스크립트가 html[data-auth="restore"]를 걸어
+   로그인 칸 대신 '확인 중'만 보임(열 때 로그인 화면이 번쩍이지 않게). 푸는 곳 auth.js authEndRestore */
+.login-restoring { display:none; align-items:center; justify-content:center; min-height:96px; color:var(--text2); font-size:calc(13px*var(--m-body)); }
+html[data-auth="restore"] .login-restoring { display:flex; }
+html[data-auth="restore"] #login-form, html[data-auth="restore"] #signup-form, html[data-auth="restore"] .login-box .pwa-install { display:none; }
+/* 로그인 칸 위 안내(연결 문제·로그인 풀림) — 빨간 오류(#login-err)와 별개 */
+.login-note { margin-bottom:1rem; padding:8px 10px; border-radius:var(--radius-sm); border-left:3px solid var(--tg); background:color-mix(in srgb, var(--text) 5%, transparent); color:var(--text2); font-size:calc(12px*var(--m-sub)); line-height:1.5; }
 
 /* ── Layout ── */
 .app { display:flex; min-height:100vh; }

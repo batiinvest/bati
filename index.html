@@ -31,9 +31,11 @@
 
   <!-- 밝은 화면(12-18) — 저장된 밝기를 CSS보다 먼저 걸어 어두운 화면이 번쩍이지 않게. 키·나머지 처리는 config.js THEME_KEY·applyTheme -->
   <script>try{if(localStorage.getItem('bati-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
+  <!-- 로그인 유지(12-19) — 저장된 로그인이 있으면 로그인 칸 대신 '확인 중'부터(열 때 로그인 화면이 번쩍이지 않게). 키는 config.js storageKey, 푸는 곳 auth.js authEndRestore -->
+  <script>try{var s=JSON.parse(localStorage.getItem('bati-auth-v2')||'null');if(s&&s.refresh_token)document.documentElement.dataset.auth='restore'}catch(e){}</script>
 
   <!-- ── 스타일 ── -->
-  <link rel="stylesheet" href="css/style.css?v=87">
+  <link rel="stylesheet" href="css/style.css?v=88">
 
   <!-- (구 인라인 스타일 — --blue·#sidebar-overlay는 style.css로 이동) -->
 </head>
@@ -51,39 +53,43 @@
         <div class="login-logo-sub">투자 관리 대시보드</div>
       </div>
 
-      <!-- 로그인 폼 -->
-      <div id="login-form">
+      <!-- 저장된 로그인 확인 중(html[data-auth="restore"]일 때만 보임) -->
+      <div class="login-restoring" role="status"><span class="loading"></span>로그인 정보를 확인하는 중…</div>
+
+      <!-- 로그인 폼 — <form>·autocomplete는 브라우저 비밀번호 관리자가 알아보고 저장·자동 입력하게(비밀번호를 우리가 저장하지 않음) -->
+      <form id="login-form" novalidate onsubmit="event.preventDefault(); doLogin()">
+        <div id="login-note" class="login-note hidden" role="status"></div>
         <div class="form-group">
-          <label class="form-label">이메일</label>
-          <input class="form-input" id="login-email" type="email" placeholder="이메일 입력"
-                 onkeydown="if(event.key==='Enter') doLogin()">
+          <label class="form-label" for="login-email">이메일</label>
+          <input class="form-input" id="login-email" name="email" type="email" placeholder="이메일 입력"
+                 autocomplete="username" autocapitalize="none" spellcheck="false">
         </div>
         <div class="form-group">
-          <label class="form-label">비밀번호</label>
-          <input class="form-input" id="login-pw" type="password" placeholder="비밀번호 입력"
-                 onkeydown="if(event.key==='Enter') doLogin()">
+          <label class="form-label" for="login-pw">비밀번호</label>
+          <input class="form-input" id="login-pw" name="password" type="password" placeholder="비밀번호 입력"
+                 autocomplete="current-password">
         </div>
         <div id="login-err" class="hidden" style="color:var(--red);font-size:calc(12px*var(--m-sub));margin-bottom:.75rem"></div>
-        <button class="btn btn-primary" id="login-btn" onclick="doLogin()" style="width:100%">로그인</button>
+        <button class="btn btn-primary" id="login-btn" type="submit" style="width:100%">로그인</button>
         <div style="text-align:center;margin-top:1rem;font-size:calc(12px*var(--m-sub));color:var(--text2)">
           계정이 없으신가요?
           <span style="color:var(--tg);cursor:pointer" onclick="showSignup()">회원가입</span>
         </div>
-      </div>
+      </form>
 
       <!-- 회원가입 폼 -->
       <div id="signup-form" class="hidden">
         <div class="form-group">
           <label class="form-label">이름</label>
-          <input class="form-input" id="signup-name" placeholder="이름">
+          <input class="form-input" id="signup-name" placeholder="이름" autocomplete="name">
         </div>
         <div class="form-group">
           <label class="form-label">이메일</label>
-          <input class="form-input" id="signup-email" type="email" placeholder="이메일">
+          <input class="form-input" id="signup-email" type="email" placeholder="이메일" autocomplete="username" autocapitalize="none" spellcheck="false">
         </div>
         <div class="form-group">
           <label class="form-label">비밀번호 (8자 이상)</label>
-          <input class="form-input" id="signup-pw" type="password" placeholder="비밀번호">
+          <input class="form-input" id="signup-pw" type="password" placeholder="비밀번호" autocomplete="new-password">
         </div>
         <div id="signup-err" class="hidden" style="font-size:calc(12px*var(--m-sub));margin-bottom:.75rem"></div>
         <button class="btn btn-primary" id="signup-btn" onclick="doSignup()" style="width:100%">가입하기</button>
@@ -585,8 +591,8 @@
     15. disclosure.js      — 공시 탭                          ← 신규
     17. investment.js      — 시황 페이지 뼈대 (위 참조)
 ════════════════════════════════════════════ -->
-<script src="js/config.js?v=58"></script>
-<script src="js/auth.js?v=6"></script>
+<script src="js/config.js?v=59"></script>
+<script src="js/auth.js?v=7"></script>
 <script src="js/pages.js?v=45"></script>
 <script src="js/nav.js?v=8"></script>
 <script src="js/detail.js?v=7"></script>

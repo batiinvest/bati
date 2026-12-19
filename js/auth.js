@@ -1,4 +1,43 @@
 // auth.js — 로그인, 회원가입, 세션 관리
+//
+// 로그인 유지(12-19)
+//   · 세션은 Supabase SDK가 localStorage 'bati-auth-v2'(config.js storageKey)에 두고 스스로 갱신한다 → 브라우저·설치 앱을 닫아도 남는다.
+//   · 열 때 access token(1시간)이 지났으면 SDK가 refresh token으로 새로 받는데, 그 순간 연결이 안 되면 SDK는 약 25초
+//     다시 시도한 뒤 getSession()에 '세션 없음 + AuthRetryableFetchError'를 준다(저장된 세션은 그대로 둠).
+//     예전 bootAuth는 이걸 로그아웃으로 보고 로그인 화면을 띄웠다 → 이제 연결 문제면 저장된 로그인을 지키고,
+//     연결되면(online·SDK 자동 갱신 TOKEN_REFRESHED) 저절로 들어간다.
+//   · 로그인 화면은 저장된 로그인이 없거나 서버가 refresh token을 거절했을 때(SIGNED_OUT)만.
+//   · 저장된 로그인이 있으면 index.html 머리 스크립트가 html[data-auth="restore"]를 걸어 로그인 칸 대신 '확인 중'을 보인다.
+//   · 비밀번호는 저장하지 않는다 — 이메일만 기억(AUTH_LAST_EMAIL_KEY). 비밀번호는 브라우저 비밀번호 관리자에 맡김(autocomplete).
+const AUTH = {
+  booting: null, slowTimer: null, netFail: false, loggingOut: false,
+  hadStored: document.documentElement.dataset.auth === 'restore',   // 열 때 저장된 로그인이 있었나(머리 스크립트 판정)
+};
+const AUTH_LAST_EMAIL_KEY = 'bati-last-email';
+const AUTH_SPLASH_MS = 5000;   // '확인 중'이 이보다 길면 로그인 칸도 보여 줌(확인은 뒤에서 계속)
+const AUTH_LOST_MSG = '로그인이 풀렸습니다. 다시 로그인해 주세요.';
+
+function authRetryable(e) {
+  if (!e) return false;
+  if (typeof supabase.isAuthRetryableFetchError === 'function' && supabase.isAuthRetryableFetchError(e)) return true;
+  return e.name === 'AuthRetryableFetchError' || e instanceof TypeError;   // TypeError = fetch 자체 실패
+}
+
+function authRestoring() { return document.documentElement.dataset.auth === 'restore'; }
+function authEndRestore() { delete document.documentElement.dataset.auth; }
+
+function authLastEmail() {
+  try { return localStorage.getItem(AUTH_LAST_EMAIL_KEY) || ''; } catch (e) { return ''; }
+}
+
+// 로그인 칸 위 안내(빨간 오류와 별개). 빈 문자열이면 숨김
+function authNote(msg) {
+  const el = document.getElementById('login-note');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.classList.toggle('hidden', !msg);
+}
+
 async function doLogin() {
   const email = document.getElementById('login-email').value.trim();
   const pw    = document.getElementById('login-pw').value;
@@ -13,6 +52,7 @@ async function doLogin() {
   await withBtn('login-btn', '로그인 중...', async () => {
     const { error } = await sb.auth.signInWithPassword({ email, password: pw });
     if (error) throw error;
+    try { localStorage.setItem(AUTH_LAST_EMAIL_KEY, email); } catch (e) { /* 저장소 차단 — 다음엔 직접 입력 */ }
   }).catch(e => {
     console.error('[login error]', e);
     err.textContent = parseAuthError(e);
@@ -60,40 +100,92 @@ async function doSignup() {
 }
 
 async function doLogout() {
-  await sb.auth.signOut();
+  // scope 'local' = 이 기기만 로그아웃. 기본값('global')은 휴대폰 앱 등 다른 기기의 로그인까지 모두 끊는다.
+  AUTH.loggingOut = true;
+  const { error } = await sb.auth.signOut({ scope: 'local' });
+  if (error) {
+    AUTH.loggingOut = false;
+    console.warn('[logout] 실패:', error.message);
+    toast('로그아웃하지 못했습니다 — 인터넷 연결을 확인해 주세요.', 'error');
+  }
 }
 
 function showLogin()  { document.getElementById('login-form').classList.remove('hidden'); document.getElementById('signup-form').classList.add('hidden'); }
 function showSignup() { document.getElementById('login-form').classList.add('hidden'); document.getElementById('signup-form').classList.remove('hidden'); }
 
-// ── Auth boot: 세션 확인 후 대시보드 또는 로그인 화면 ──
-async function bootAuth() {
+// ── Auth boot: 저장된 로그인 확인 후 대시보드 또는 로그인 화면 ──
+// 여러 번 불려도(시작·online·이벤트) 확인은 한 번에 하나만
+function bootAuth() {
+  if (A.user) return Promise.resolve();
+  if (!AUTH.booting) AUTH.booting = authBoot().finally(() => { AUTH.booting = null; });
+  return AUTH.booting;
+}
+
+async function authBoot() {
+  clearTimeout(AUTH.slowTimer);
+  if (authRestoring()) {
+    AUTH.slowTimer = setTimeout(() => {
+      if (A.user || !authRestoring()) return;
+      authEndRestore();
+      authNote('연결이 느려 로그인 확인이 늦어지고 있습니다. 기다리면 저절로 들어갑니다.');
+    }, AUTH_SPLASH_MS);
+  }
+  let session = null, err = null;
   try {
-    const { data: { session } } = await sb.auth.getSession();
-    if (session?.user) {
-      A.user = session.user;
-      await Promise.all([loadProfile(), loadConfig(), loadRooms()]);
-      showDashboard();
-    } else {
-      showLoginScreen();
-    }
-  } catch(e) {
+    const { data, error } = await sb.auth.getSession();   // 만료됐으면 SDK가 여기서 갱신까지 함
+    session = data?.session || null;
+    err = error || null;
+  } catch (e) { err = e; }
+  clearTimeout(AUTH.slowTimer);
+  if (A.user) return;   // 그사이 이벤트(SIGNED_IN 등)로 이미 들어감
+
+  if (session?.user) { AUTH.netFail = false; return authEnter(session.user); }
+
+  if (authRetryable(err)) {
+    // 연결 문제 — 저장된 로그인은 그대로. 연결되면 online 이벤트나 SDK 자동 갱신(TOKEN_REFRESHED)이 다시 들여보냄
+    AUTH.netFail = true;
+    console.warn('[auth] 로그인 확인 실패(연결) — 저장된 로그인은 유지:', err.message);
+    showLoginScreen('인터넷 연결이 불안정해 로그인을 확인하지 못했습니다. 연결되면 저절로 들어갑니다.');
+    return;
+  }
+  AUTH.netFail = false;
+  if (err) console.warn('[auth] 저장된 로그인 사용 불가:', err.name, err.message);
+  // 저장된 로그인이 있었는데 못 씀 = 서버가 refresh token을 거절(SDK가 SIGNED_OUT을 먼저 내고 여기선 오류 없이 빈 값일 때도 있음)
+  const lost = !!err || AUTH.hadStored;
+  AUTH.hadStored = false;
+  showLoginScreen(lost ? AUTH_LOST_MSG : '');
+}
+
+async function authEnter(user) {
+  if (A.user || !user) return;
+  A.user = user;
+  AUTH.hadStored = false;
+  try {
+    await Promise.all([loadProfile(), loadConfig(), loadRooms()]);
+    showDashboard();
+  } catch (e) {
     console.error('[boot error]', e);
+    A.user = null;
     showLoginScreen();
   }
 }
 
 // ── 로그인/로그아웃 이벤트 감지 ──
+// 콜백 안에서 SDK를 바로 부르면 잠금이 엉킬 수 있어(Supabase 안내) 한 박자 뒤로 미룸
 sb.auth.onAuthStateChange((event, session) => {
-  if (event === 'SIGNED_IN' && !A.user) {
-    bootAuth();
+  if (session?.user && !A.user && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED')) {
+    setTimeout(() => { AUTH.netFail = false; authEnter(session.user); }, 0);
   } else if (event === 'SIGNED_OUT') {
+    // 스스로 로그아웃한 게 아니면(서버가 refresh token 거절·다른 탭 로그아웃) 이유를 알려 줌
+    const lost = !AUTH.loggingOut && (!!A.user || AUTH.hadStored);
+    AUTH.loggingOut = false;
     A.user = null; A.profile = null;
-    showLoginScreen();
+    showLoginScreen(lost ? AUTH_LOST_MSG : '');
   }
 });
 
-// 페이지 로드 시 실행
+// 시작할 때 연결이 안 돼 로그인 화면에 머물렀다면, 연결되는 대로 다시 확인
+window.addEventListener('online', () => { if (!A.user && AUTH.netFail) bootAuth(); });
 
 async function loadProfile() {
   const { data, error } = await DB('app_users').select('*').eq('id', A.user.id).single();
@@ -121,6 +213,8 @@ async function loadRooms() {
 }
 
 function showDashboard() {
+  authEndRestore();
+  authNote('');
   document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('dashboard').classList.remove('hidden');
   // 유저 정보 표시
@@ -165,7 +259,12 @@ function showDashboard() {
   resumePage();
 }
 
-function showLoginScreen() {
+// note: 로그인 칸 위 안내(연결 문제·로그인 풀림). 마지막 이메일은 미리 채움(비밀번호는 브라우저 관리자 몫)
+function showLoginScreen(note = '') {
+  authEndRestore();
+  authNote(note);
+  const em = document.getElementById('login-email');
+  if (em && !em.value) em.value = authLastEmail();
   document.getElementById('dashboard').classList.add('hidden');
   document.getElementById('login-screen').classList.remove('hidden');
 }

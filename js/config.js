@@ -7,6 +7,8 @@
 const SB_URL = 'https://ngyzcpogfxbkoqkcfipv.supabase.co';
 const SB_KEY = 'sb_publishable_Z1NulIB63zzJABeC4eWLFw_UOyXCosq';               // ← 교체
 
+// 로그인 유지: 세션은 localStorage(storage 기본값)에 저장 → 브라우저·설치 앱을 닫아도 남고, 만료되면 SDK가 refresh token으로 갱신.
+// 저장 이름 'bati-auth-v2'는 index.html 머리 스크립트(로그인 확인 중 화면)도 읽음 — 바꾸면 같이 바꿀 것. 흐름은 auth.js 머리말.
 const sb = supabase.createClient(SB_URL, SB_KEY, {
   auth: {
     storageKey: 'bati-auth-v2',
