@@ -2001,6 +2001,10 @@ html[data-theme="light"] :is(.jt-sig-rot, .ah-tag.ah-soft, .ah-c.ah-tw, .usm-tag
 @media (prefers-reduced-motion: reduce) { .note-fold > summary::after { transition:none; } }
 /* 실적 공시가 없는 날 — 카드는 머리 한 줄만(빈 칸 대신 제목 옆 '없음') */
 .inv-disc-none::before { content:'· '; }
+/* 좁은 화면에서 글자 중간이 아니라 덩어리째 다음 줄로 — 실적 공시 머리, 산업 동향 국내 모니터링 줄 */
+#inv-disc-card > .card-header { flex-wrap:wrap; row-gap:4px; }
+#inv-disc-card > .card-header > *, #inv-industry-banner > span { white-space:nowrap; }
+#inv-industry-banner { flex-wrap:wrap; row-gap:2px; }
 
 /* ── 반복되던 인라인 모양 → 공용 클래스 (12-18, 디자인 5단계) ──
    작은 보조 글(날짜·개수·설명)과 줄바꿈되는 카드 머리. 인라인 style을 대신하므로 파일 끝에 둬서
