@@ -154,8 +154,8 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
 .login-box::before, .topbar::after { content:''; position:absolute; left:0; right:0; height:3px; background:var(--fcb-stripe); pointer-events:none; }
 .login-box::before { top:0; height:4px; }
 .topbar::after { bottom:0; }
-/* 로고 = 글자 로고 BATI INVEST(마지막 I가 모래시계, 유리 속 국기 3단 · brand/bati-d1-wordmark-inline*.svg · 12-19 D1).
-   남색 화면용(흰 BATI·노란 INVEST)과 밝은 화면용(남색 BATI·블라우 INVEST) 두 판. 사이드바는 밝은 화면에서도 남색이라 남색 판만,
+/* 로고 = 글자 로고 BATI INVEST(국기 3단 글자 + 남색 테두리, 마지막 I가 모래시계 · brand/bati-d2-wordmark-inline*.svg · 12-19 D2).
+   남색 화면용(노란 INVEST)과 밝은 화면용(블라우 INVEST — 흰 바탕에선 남색 테두리가 글자 모양을 잡음) 두 판. 사이드바는 밝은 화면에서도 남색이라 남색 판만,
    로그인 상자는 밝은 화면에서 흰 바탕이 되므로 판을 바꿔 끼움. 만드는 곳 tools/brand_logo.py */
 .login-logo { display:flex; flex-direction:column; align-items:flex-start; gap:8px; margin-bottom:2rem; }
 .login-logo-mark { display:block; height:34px; width:auto; }
