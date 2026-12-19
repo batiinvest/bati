@@ -1,9 +1,9 @@
-# BatiInvest 로고·앱 아이콘 만들기 (12-19 후보 D2 — 4번: 사2 + 국기 글자 + 남색 테두리)
-#   바탕 = 위 블라우 · 아래 그라나, 경계는 BATI와 INVEST 사이로 오른쪽이 살짝 오르는 사선(바르사)
+# BatiInvest 로고·앱 아이콘 만들기 (12-20 D3 — 남색 바탕 + 국기 3단 BATI + 노란 INVEST, 남색 화면 글자 로고와 같은 모습)
+#   바탕 = 남색 한 색(앱 화면 바탕색) · 아이콘 글자 묶음 .33배(안드로이드·원형 프로필 .27)
 #   BATI = 셀레스테·흰·셀레스테 국기 3단 글자(마지막 I가 모래시계, 유리 속 같은 3단이라 한 줄로 이어짐) — 아르헨티나
-#   남색 테두리 = 글자·모래시계 밑에 깐 남색(바르사 색) — 셀레스테가 블라우에 묻히지 않게 떼어 줌(대비 3.4 → 7.1)
+#   남색 테두리 = 글자·모래시계 밑에 깐 남색 — 남색 바탕에선 안 보이고, 밝은 바탕 글자 로고에서 글자 모양을 잡아 줌
 #   INVEST = 노랑(바르사 노랑 = 아르헨티나 태양 금색, 두 팀 공통)
-#   탭 아이콘(16~48px) = 모래시계 하나, 유리는 셀레스테 한 색 + 남색 테두리, 경계는 모래시계 목
+#   탭 아이콘(16~48px) = 남색 위 모래시계 하나, 유리는 셀레스테 한 색(작은 크기에서 3단이 뭉개져서)
 #   색은 바르셀로나(블라우·그라나·노랑·남색) + 아르헨티나(셀레스테·흰색) 6가지만
 #   INVEST 글자는 Noto Sans KR(SIL OFL)을 윤곽선으로 바꿔 넣음 → 글꼴 없는 기기에서도 똑같이 보임
 #   글자 로고 = 한 줄(사이드바·로그인, 남색 화면용 + 밝은 화면용) · 두 줄(블로그·채널) → brand/
@@ -19,7 +19,7 @@ from PIL import Image
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT_PATH = 'C:/Windows/Fonts/NotoSansKR-VF.ttf'
 CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-NAME = 'bati-d2'          # 파일 이름 앞부분(바꾸면 새 이름 → 캐시 우회)
+NAME = 'bati-d3'          # 파일 이름 앞부분(바꾸면 새 이름 → 캐시 우회)
 
 BLAU, GRANA, GOLD, NAVY, CELESTE, WHITE = '#004D98', '#A50044', '#EDBB00', '#181733', '#75AADB', '#FFFFFF'
 
@@ -42,7 +42,7 @@ def cap_height(wght, size):
 W = 246
 K = 4.5                   # 남색 테두리 굵기(글자 바깥으로)
 LB = ['M9 9V91M9 9H30A19 19 0 0 1 30 47H9M9 47H33A22 22 0 0 1 33 91H9',   # B
-      'M80 91L104 9L128 91M90 64H118',                                     # A
+      'M80 91L104 9L128 91M92 57H116',                                     # A — 가로획은 흰 칸 안(57)
       'M132 9H180M156 9V91']                                               # T
 BAND = (33.67, 66.33)     # 국기 3단의 흰 칸 — 글자(1~99)와 유리가 같은 높이
 def flag_grad(gid):
@@ -74,40 +74,33 @@ def bati(p):
     return f'<defs>{flag_grad(p + "f")}</defs>' + grp(key + let + hourglass(p + 'c'))
 BOX_X = (1 - K, W + K)    # 남색 테두리까지 포함한 가로 범위
 
-GAP = 34                  # BATI 아래 끝(99) ↔ INVEST 윗선 — 경계선이 지나갈 자리
+GAP = 34                  # BATI 아래 끝(99) ↔ INVEST 윗선
 INV_SIZE, INV_W = 50, 800
 STACK_H = 100 + GAP + cap_height(INV_W, INV_SIZE)       # INVEST 밑줄(기준선)
-SPLIT_Y = (99 + K + 100 + GAP) / 2                      # 경계선 가운데 = 테두리 아래 끝과 INVEST 윗선의 한가운데
-TILT = 3                  # 경계선 기울기: 왼쪽 +3 · 오른쪽 −3(폭 100 기준)
 def stacked_body(p, inv=GOLD):
     d, _ = text_path('INVEST', INV_W, INV_SIZE, W / 2, STACK_H, track=0.28, anchor='middle')
     return bati(p) + f'<path fill="{inv}" d="{d}"/>'
 
 # ── 앱 아이콘 ──
 def placed(s, cy=50):
-    """글자 묶음을 (50, cy)에 s배로 놓을 때 → (transform, 경계선 높이)"""
+    """글자 묶음을 (50, cy)에 s배로 놓는 transform"""
     x0, x1 = BOX_X; y0, y1 = 1 - K, STACK_H
     tx, ty = 50 - (x0 + x1) / 2 * s, cy - (y0 + y1) / 2 * s
-    return f'translate({tx:.2f} {ty:.2f}) scale({s})', ty + SPLIT_Y * s
-def tile_bg(rx, split):
-    """위 블라우 · 아래 그라나, 경계는 split 높이에서 오른쪽으로 살짝 오름"""
-    return (f'<defs><clipPath id="tile"><rect width="100" height="100" rx="{rx}"/></clipPath></defs>'
-            f'<g clip-path="url(#tile)"><rect width="100" height="100" fill="{BLAU}"/>'
-            f'<path d="M0 {split + TILT:.2f}L100 {split - TILT:.2f}V100H0Z" fill="{GRANA}"/></g>')
-def icon_svg(rounded=True, s=.31, title=True):
+    return f'translate({tx:.2f} {ty:.2f}) scale({s})'
+def tile_bg(rx): return f'<rect width="100" height="100" rx="{rx}" fill="{NAVY}"/>'   # 남색 한 색
+def icon_svg(rounded=True, s=.33, title=True):
     """rounded: 모서리 둥근 타일 / False: 꽉 찬 정사각형(아이폰·안드로이드 — 기기가 모양을 자름)
-       s: 글자 크기(.31 보통 · .27 안드로이드·원형 프로필 — 지름 80% 원 안에 들어감). 경계선은 s마다 글자 사이로 다시 맞춤"""
-    head = ('<title>BatiInvest</title><desc>위 블라우·아래 그라나 바탕 위 국기 3단 BATI(마지막 I가 모래시계) INVEST</desc>' if title else '')
-    tf, split = placed(s)
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img">{head}{tile_bg(22 if rounded else 0, split)}'
+       s: 글자 크기(.33 보통 · .27 안드로이드·원형 프로필 — 지름 80% 원 안에 들어감)"""
+    head = ('<title>BatiInvest</title><desc>남색 바탕 위 국기 3단 BATI(마지막 I가 모래시계) INVEST</desc>' if title else '')
+    tf = placed(s)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img">{head}{tile_bg(22 if rounded else 0)}'
             f'<g transform="{tf}">{stacked_body("g")}</g></svg>')
-FAV_K = 6                 # 탭 아이콘은 테두리를 조금 굵게(16px에서도 보이게)
 def favicon_svg(title=True):
-    """탭 아이콘 — 모래시계 하나(유리 셀레스테 한 색 + 남색 테두리), 경계는 모래시계 목"""
+    """탭 아이콘 — 남색 위 모래시계 하나(유리 셀레스테 한 색)"""
     head = '<title>BatiInvest</title>' if title else ''
-    s = .62; tx, ty = 50 - 26 * s, 50 - 50 * s
-    body = grp(keyline_hg(0, FAV_K) + hourglass('c', 0, flag=False))
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img">{head}{tile_bg(22, 50)}'
+    s = .66; tx, ty = 50 - 26 * s, 50 - 50 * s
+    body = grp(hourglass('c', 0, flag=False))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img">{head}{tile_bg(22)}'
             f'<g transform="translate({tx:.2f} {ty:.2f}) scale({s})">{body}</g></svg>')
 
 # ── 글자 로고 ──
