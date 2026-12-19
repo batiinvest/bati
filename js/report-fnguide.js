@@ -591,6 +591,7 @@ async function _rpLoadAndRenderFinAnalysis(body, opts = {}) {
       return;
     }
     body.innerHTML = `
+      <div id="rpf-runway"></div>
       <div style="display:flex;gap:6px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
         <button id="rpf-st-is" class="chip active" onclick="rpfSet('stmt','is')">포괄손익계산서</button>
         <button id="rpf-st-bs" class="chip"        onclick="rpfSet('stmt','bs')">재무상태표</button>
@@ -603,6 +604,7 @@ async function _rpLoadAndRenderFinAnalysis(body, opts = {}) {
       </div>
       <div id="rpf-body"></div>`;
     rpfRender();
+    if (typeof runwayFillCard === 'function') runwayFillCard('rpf-runway', _rpStock.code);   // 현금 버티기 (cash-runway.js)
   } catch (e) {
     body.innerHTML = `<div style="padding:20px;text-align:center;color:var(--red);font-size:calc(12px*var(--m-sub))">재무분석 로드 실패: ${e.message}</div>`;
   }
