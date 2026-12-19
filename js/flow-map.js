@@ -469,7 +469,7 @@ function _fmSummary(pts, L) {
   const tile = q => `
     <div style="flex:1 1 120px;min-width:112px;padding:8px 10px;border-radius:var(--radius-sm);background:${q.bg};border:1px solid ${q.color}33" title="${escAttr(q.tip)}">
       <div style="font-size:calc(11px*var(--m-label));color:${q.color};font-weight:700;margin-bottom:1px">${q.short}</div>
-      <div style="font-size:calc(18px*var(--m-title));font-weight:800;color:var(--text1);line-height:1.1">${cnt[q.key] || 0}<span style="font-size:calc(11px*var(--m-label));color:var(--text3);font-weight:500">종목</span></div>
+      <div style="font-size:calc(18px*var(--m-title));font-weight:700;color:var(--text1);line-height:1.1">${cnt[q.key] || 0}<span style="font-size:calc(11px*var(--m-label));color:var(--text3);font-weight:400">종목</span></div>
     </div>`;
 
   return `

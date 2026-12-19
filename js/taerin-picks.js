@@ -101,7 +101,7 @@ function renderTaerinPicks() {
   const shown = TP.more ? list : list.slice(0, _TP_SHOW);
 
   const badge = t => `<span title="${escAttr(t.a && t.b ? 'A·B 둘 다' : t.a ? 'A — 주도 업종 빈집 + 확률 조건' : 'B — RS 70 일일 스크린')}" `
-    + `style="font-size:calc(11px*var(--m-label));font-weight:800;padding:0 5px;border-radius:var(--radius-tag);flex-shrink:0;`
+    + `style="font-size:calc(11px*var(--m-label));font-weight:700;padding:0 5px;border-radius:var(--radius-tag);flex-shrink:0;`
     + `background:color-mix(in srgb, var(--lead) 18%, transparent);color:var(--lead)">${t.label}</span>`;
   const tags = r => {
     const t = [];
@@ -134,9 +134,9 @@ function renderTaerinPicks() {
   }).join('')
   + (list.length > _TP_SHOW ? `<div style="padding:6px 12px;text-align:center">
       <button class="chip chip-sm" onclick="toggleTpMore()">${TP.more ? '접기' : `전부 보기 (+${list.length - _TP_SHOW})`}</button></div>` : '')
-  + `<div style="padding:7px 12px;font-size:calc(11px*var(--m-label));color:var(--text3);line-height:1.6;border-top:1px solid var(--border)">
-      <b style="color:var(--text2)">A</b> = 주도 업종 ∧ 수급 빈집(수급 위치 P25 미만) ∧ (거래대금 상위·상승 ∨ 컨센 상향 ∨ 250일 신고가 ∨ 신고가 군집) ·
-      <b style="color:var(--text2)">B</b> = RS 70 이상 ∧ (거래대금 ∨ 기관·외국인 순매수 상위 150) ∧ 수급 빈집 —
-      유튜브 태린이아빠 09-19 영상의 방식. 기업분석 표 '태린 후보' 열과 같은 판정.
+  + `<div style="padding:7px 12px;border-top:1px solid var(--border)">${noteFold('tp-rule', 'A·B 고르는 기준', `
+      <b style="color:var(--text1)">A</b> = 주도 업종 ∧ 수급 빈집(수급 위치 P25 미만) ∧ (거래대금 상위·상승 ∨ 컨센 상향 ∨ 250일 신고가 ∨ 신고가 군집) ·
+      <b style="color:var(--text1)">B</b> = RS 70 이상 ∧ (거래대금 ∨ 기관·외국인 순매수 상위 150) ∧ 수급 빈집 —
+      유튜브 태린이아빠 09-19 영상의 방식. 기업분석 표 '태린 후보' 열과 같은 판정.`)}
     </div>`;
 }

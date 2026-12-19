@@ -133,7 +133,7 @@ async function loadAllDisclosures() {
                 cursor:${link ? 'pointer' : 'default'}"
                 ${link ? `onclick="window.open('${escJsStr(link)}','_blank','noopener')"` : ''}>
               <div style="display:flex;align-items:center;gap:6px">
-                <span style="font-size:calc(12px*var(--m-sub));font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+                <span style="font-size:calc(12px*var(--m-sub));font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
                       title="${escAttr(d.report_nm)}">${escapeHtml(d.corp_name)}</span>
                 ${countBadge}
                 ${link ? `<a href="${escAttr(link)}" target="_blank" rel="noopener"
@@ -156,6 +156,13 @@ async function loadTodayDisclosures() {
   if (!el) return;
 
   setAsOf('inv-disclosure-date', kstToday());
+  // 없는 날 접어 둔 것 되돌리기(새로고침으로 다시 들어올 때)
+  el.style.display = '';
+  document.querySelector('#inv-disc-card .inv-disc-none')?.remove();
+  const _discNone = msg => {   // 빈 칸 카드 대신 제목 옆 '없음' 한 줄(12-19 디자인 점수)
+    el.style.display = 'none';
+    document.querySelector('#inv-disc-card .card-title')?.insertAdjacentHTML('afterend', `<span class="inv-disc-none t-meta">${msg}</span>`);
+  };
 
   const { data: cfg } = await sb.from('app_config')
     .select('value,description')
@@ -163,7 +170,7 @@ async function loadTodayDisclosures() {
     .maybeSingle();
 
   if (!cfg?.value) {
-    el.innerHTML = `<div style="padding:1.25rem;text-align:center;color:var(--text2);font-size:calc(12px*var(--m-sub))">오늘 공시 데이터 없음 (매일 18:30 업데이트)</div>`;
+    _discNone('아직 없음 — 매일 18:30 업데이트');
     if (typeof invSum === 'function') invSum('earn', null);
     return;
   }
@@ -174,7 +181,7 @@ async function loadTodayDisclosures() {
   if (typeof invSum === 'function') invSum('earn', corps.length ? { label: '오늘 실적 공시', to: 'inv-disc-card', html: `<b>${corps.length}</b>곳` } : null);
 
   if (!corps.length) {
-    el.innerHTML = `<div style="padding:1.25rem;text-align:center;color:var(--text2);font-size:calc(12px*var(--m-sub))">오늘 실적 공시 없음</div>`;
+    _discNone('오늘 없음');
     return;
   }
 
@@ -194,7 +201,7 @@ async function loadTodayDisclosures() {
         return `<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--bg3);
             border-radius:var(--radius-sm);border:1px solid ${c.is_amended ? 'rgba(245,158,11,.3)' : 'var(--border)'}">
           <span style="font-size:calc(11px*var(--m-label));padding:2px 6px;border-radius:100px;background:${badge.bg};color:${badge.color};font-weight:600;white-space:nowrap">${badge.label}</span>
-          <span style="font-size:calc(13px*var(--m-body));font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(c.corp_name)}</span>
+          <span style="font-size:calc(13px*var(--m-body));font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(c.corp_name)}</span>
         </div>`;
       }).join('')}
     </div>

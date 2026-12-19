@@ -277,7 +277,7 @@ function _renderIndustryCard(ind, subs) {
   <div class="card" style="margin-bottom:16px;border-left:3px solid var(--tg)" data-industry="${ind}">
     <div class="card-header" style="flex-wrap:wrap;gap:8px;background:rgba(237,187,0,0.06);border-bottom:1px solid var(--border)">
       <div style="display:flex;align-items:center;gap:8px">
-        <span style="font-size:calc(15px*var(--m-title));font-weight:800;color:var(--text1)">${ind}</span>
+        <span style="font-size:calc(15px*var(--m-title));font-weight:700;color:var(--text1)">${ind}</span>
         <span style="font-size:calc(11px*var(--m-label));font-weight:700;padding:2px 8px;border-radius:100px;background:var(--tg);color:var(--on-tg)">${total}개</span>
       </div>
       <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
@@ -685,11 +685,11 @@ async function loadEtfMapUI() {
     const border = isLast ? 'none' : '0.5px solid color-mix(in srgb, var(--text) 8%, transparent)';
     return `
     <div style="display:grid;grid-template-columns:100px 1fr;border-bottom:${border};align-items:start">
-      <div style="padding:13px 16px;font-size:calc(13px*var(--m-body));font-weight:500;color:color-mix(in srgb, var(--text) 50%, transparent)">${ind}</div>
+      <div style="padding:13px 16px;font-size:calc(13px*var(--m-body));font-weight:600;color:color-mix(in srgb, var(--text) 50%, transparent)">${ind}</div>
       <div style="padding:9px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
         ${tickers.map(t => `
           <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
-            border-radius:var(--radius-sm);font-size:calc(12px*var(--m-sub));font-weight:500;
+            border-radius:var(--radius-sm);font-size:calc(12px*var(--m-sub));font-weight:600;
             background:color-mix(in srgb, var(--text) 6%, transparent);border:0.5px solid color-mix(in srgb, var(--text) 15%, transparent);
             color:color-mix(in srgb, var(--text) 90%, transparent)">
             ${t}
@@ -712,7 +712,7 @@ async function loadEtfMapUI() {
             onkeydown="if(event.key===\'Enter\')addEtfTicker(\'${ind}\')">
           <button onclick="addEtfTicker(\'${ind}\')"
             style="padding:4px 10px;font-size:calc(12px*var(--m-sub));background:var(--tg);color:var(--on-tg);
-              border:none;border-radius:var(--radius-sm);cursor:pointer;font-weight:500">추가</button>
+              border:none;border-radius:var(--radius-sm);cursor:pointer;font-weight:600">추가</button>
           <button onclick="document.getElementById(\'etf-input-${ind}\').style.display=\'none\'"
             style="padding:4px 8px;font-size:calc(12px*var(--m-sub));background:none;
               border:0.5px solid color-mix(in srgb, var(--text) 20%, transparent);border-radius:var(--radius-sm);
@@ -726,8 +726,8 @@ async function loadEtfMapUI() {
   wrap.innerHTML = `
     <div style="display:grid;grid-template-columns:100px 1fr;
       background:color-mix(in srgb, var(--text) 3%, transparent);border-bottom:0.5px solid color-mix(in srgb, var(--text) 8%, transparent)">
-      <div style="padding:8px 16px;font-size:calc(11px*var(--m-label));color:color-mix(in srgb, var(--text) 30%, transparent);font-weight:500">KR 산업</div>
-      <div style="padding:8px 12px;font-size:calc(11px*var(--m-label));color:color-mix(in srgb, var(--text) 30%, transparent);font-weight:500">매핑 ETF</div>
+      <div style="padding:8px 16px;font-size:calc(11px*var(--m-label));color:color-mix(in srgb, var(--text) 30%, transparent);font-weight:600">KR 산업</div>
+      <div style="padding:8px 12px;font-size:calc(11px*var(--m-label));color:color-mix(in srgb, var(--text) 30%, transparent);font-weight:600">매핑 ETF</div>
     </div>
     ${finalHtml}`;
 }

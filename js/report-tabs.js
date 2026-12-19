@@ -160,7 +160,7 @@ function _rpOwnSummaryCard({ dp = {}, s = {}, dart, latest = {} }) {
   const kv = (label, val, sub) => `
     <div style="padding:10px 12px;background:var(--bg3);border-radius:var(--radius-sm)">
       <div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-bottom:3px">${label}</div>
-      <div style="font-size:calc(16px*var(--m-title));font-weight:800;font-variant-numeric:tabular-nums">${val}</div>
+      <div style="font-size:calc(16px*var(--m-title));font-weight:700;font-variant-numeric:tabular-nums">${val}</div>
       ${sub ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-top:2px">${sub}</div>` : ''}
     </div>`;
   return box(`
@@ -388,7 +388,7 @@ async function _rpLoadAndRenderReports(body) {
     const kv = (label, val, sub, subCol) => `
       <div style="padding:10px 12px;background:var(--bg3);border-radius:var(--radius-sm);text-align:center">
         <div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-bottom:3px">${label}</div>
-        <div style="font-size:calc(16px*var(--m-title));font-weight:800;font-variant-numeric:tabular-nums">${val}</div>
+        <div style="font-size:calc(16px*var(--m-title));font-weight:700;font-variant-numeric:tabular-nums">${val}</div>
         ${sub ? `<div style="font-size:calc(11px*var(--m-label));color:${subCol || 'var(--text3)'};margin-top:2px">${sub}</div>` : ''}
       </div>`;
 
@@ -433,7 +433,7 @@ async function _rpLoadAndRenderReports(body) {
               <td style="padding:7px 10px;color:var(--text3);font-variant-numeric:tabular-nums;
                 border-bottom:1px solid var(--border)">${(r.opinion_date || '').slice(2).replace(/-/g, '/')}</td>
               <td style="padding:7px 10px;color:var(--text1);font-weight:600;border-bottom:1px solid var(--border)">${esc(r.firm_name || '')}</td>
-              <td style="padding:7px 10px;text-align:right;font-weight:800;color:${col};
+              <td style="padding:7px 10px;text-align:right;font-weight:700;color:${col};
                 border-bottom:1px solid var(--border)">${esc(r.opinion || '—')}${changed ? ' <span style="color:var(--warn);font-weight:700" title="직전 의견에서 변경">●</span>' : ''}</td>
               <td style="padding:7px 10px;text-align:right;color:var(--text3);border-bottom:1px solid var(--border)">${esc(r.prev_opinion || '—')}</td>
               <td style="padding:7px 10px;text-align:right;font-weight:700;color:var(--text1);

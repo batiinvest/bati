@@ -116,7 +116,7 @@ function pOverview() {
               <div style="display:flex;align-items:center;gap:6px;padding:3px 0">
                 <span style="font-size:calc(12px*var(--m-sub));flex:1;color:var(--text1)">${escapeHtml(r.name)}</span>
                 <span style="font-size:calc(12px*var(--m-sub));color:var(--text1);min-width:52px;text-align:right">${(r.members||0).toLocaleString()}명</span>
-                <span style="font-size:calc(11px*var(--m-label));font-weight:500;min-width:28px;text-align:center;color:${(r.members||0)>=(r.max_members||1000)?'var(--red)':'var(--green)'}">${(r.members||0)>=(r.max_members||1000)?'마감':'입장'}</span>
+                <span style="font-size:calc(11px*var(--m-label));font-weight:400;min-width:28px;text-align:center;color:${(r.members||0)>=(r.max_members||1000)?'var(--red)':'var(--green)'}">${(r.members||0)>=(r.max_members||1000)?'마감':'입장'}</span>
                 ${safeUrl(r.link)?`<a href="${escAttr(safeUrl(r.link))}" target="_blank" rel="noopener" style="font-size:calc(12px*var(--m-sub));color:var(--tg);text-decoration:none">→</a>`:'<span style="width:12px"></span>'}
               </div>`).join('')}
           </div>
@@ -136,7 +136,7 @@ function _renderRoomRow(r) {
   return `<tr>
     <td><div style="display:flex;align-items:center;gap:6px">
       <span class="cat-dot" style="background:${CATS[r.cat]||'#888'}"></span>
-      <span style="font-weight:500">${escapeHtml(r.name)}</span>
+      <span style="font-weight:600">${escapeHtml(r.name)}</span>
       ${r.code ? `<span class="t-meta">${escapeHtml(r.code)}</span>` : ''}
     </div></td>
     <td>
@@ -393,7 +393,7 @@ async function loadLogs() {
   el.innerHTML=`<div class="table-wrap"><table><thead><tr><th>시각</th><th>채팅방</th><th>이전</th><th>이후</th><th>변화</th></tr></thead><tbody>
     ${!data.length?'<tr><td colspan="5" class="empty-row">동기화 기록이 없습니다. 멤버 수 동기화를 실행하면 여기에 기록됩니다.</td></tr>':data.map(l=>{const d=l.after-l.before;return`<tr>
       <td style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${new Date(l.synced_at).toLocaleString('ko-KR')}</td>
-      <td style="font-weight:500">${escapeHtml(l.room_name)}</td>
+      <td style="font-weight:600">${escapeHtml(l.room_name)}</td>
       <td>${(l.before||0).toLocaleString()}</td><td>${(l.after||0).toLocaleString()}</td>
       <td style="font-weight:600;color:${d>0?'var(--green)':d<0?'var(--red)':'var(--text3)'}">${d>0?'+':''}${d}</td>
     </tr>`;}).join('')}

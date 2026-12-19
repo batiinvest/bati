@@ -129,8 +129,8 @@ function sioRender(rows) {
       <span><i class="sio-sw sio-ob"></i>과매수 +80% 이상</span>
       <span><i class="sio-sw sio-sob"></i>강한 과매수 +90% 이상</span>
       <span><i class="sio-b">◆</i> Bottom 통과 — 과매도 뒤 5거래일 안에 +80% 이상</span>
-      <div class="sio-note">SIO = 그날 오른 종목의 거래량 비중과 등락폭 비중의 평균. 내린 쪽이 더 크면 그 값을 음수로 적습니다(단위 %).
-        지수 등락이 아니라 종목군 안의 투매·추격매수 쏠림을 봅니다. 태린이아빠 '한국 과매도 과매수 점검'과 같은 계산(구성종목 KRX, 정규장 마감 시세).</div>
+      ${noteFold('sio', 'SIO 계산 방법', `SIO = 그날 오른 종목의 거래량 비중과 등락폭 비중의 평균. 내린 쪽이 더 크면 그 값을 음수로 적습니다(단위 %).
+        지수 등락이 아니라 종목군 안의 투매·추격매수 쏠림을 봅니다. 태린이아빠 '한국 과매도 과매수 점검'과 같은 계산(구성종목 KRX, 정규장 마감 시세).`, 'sio-note')}
     </div>`;
   const wrap = document.getElementById('sio-strip-wrap');
   if (wrap) wrap.scrollLeft = wrap.scrollWidth;   // 좁은 화면에선 오늘 쪽이 먼저 보이게

@@ -131,7 +131,7 @@ async function rpSearchInput(q) {
           display:flex;align-items:center;gap:8px"
         onmouseover="this.style.background='var(--bg3)'"
         onmouseout="this.style.background=''">
-        <span style="font-size:calc(13px*var(--m-body));font-weight:500">${escapeHtml(r.name)}</span>
+        <span style="font-size:calc(13px*var(--m-body));font-weight:600">${escapeHtml(r.name)}</span>
         <span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${r.code}</span>
         <span style="font-size:calc(12px*var(--m-sub));color:var(--text1);margin-left:auto">${escapeHtml(r.industry||'')}</span>
       </div>`).join('');

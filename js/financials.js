@@ -1597,7 +1597,7 @@ async function loadMarketData(el) {
         ${_wicsCell(r._meta)}
         ${_themeCell(r._meta, r.stock_code)}
         <td>${fmtCap(r.market_cap)}</td>
-        <td style="font-weight:500">${fmtPrice(r.price)}</td>
+        <td style="font-weight:400">${fmtPrice(r.price)}</td>
         <td style="color:${chgC}">${chgV != null ? (chgV>0?'+':'')+chgV.toLocaleString()+'원' : '—'}</td>
         <td style="color:var(--red)">${fmtPrice(r.high_price)}</td>
         <td style="color:var(--blue)">${fmtPrice(r.low_price)}</td>
@@ -1609,7 +1609,7 @@ async function loadMarketData(el) {
         <td>${n(r.volume)}</td>
         <td class="t-meta">${p(r.volume_change_rate)}</td>
         <td style="font-size:calc(11px*var(--m-label));color:var(--tg)">${r.hgpr_cls||'—'}</td>
-        <td style="color:${chgC};font-weight:500">${chgStr(chg)}</td>
+        <td style="color:${chgC};font-weight:400">${chgStr(chg)}</td>
         <td style="color:${chgColor(r.week_return)};font-size:calc(11px*var(--m-label))">${chgStr(r.week_return)}</td>
         <td style="color:${chgColor(r.month_return)};font-size:calc(11px*var(--m-label))">${chgStr(r.month_return)}</td>
         <td style="color:${chgColor(r.quarter_return)};font-size:calc(11px*var(--m-label))">${chgStr(r.quarter_return)}</td>
@@ -1721,7 +1721,7 @@ function _finTaerinCell(r) {
             + (t.b ? 'B = RS 70↑ ∧ (거래대금 ∨ 기관·외국인 순매수 상위150) ∧ 수급 빈. ' : '')
             + why;
   const badge = txt => `<span style="display:inline-block;padding:0 5px;border-radius:var(--radius-tag);margin-right:3px;`
-    + `font-weight:800;background:color-mix(in srgb, var(--lead) 18%, transparent);color:var(--lead)">${txt}</span>`;
+    + `font-weight:700;background:color-mix(in srgb, var(--lead) 18%, transparent);color:var(--lead)">${txt}</span>`;
   return `<td style="font-size:calc(11px*var(--m-label));white-space:nowrap" title="${escAttr(tip)}">`
     + (t.label ? badge(t.label) + `<span style="color:var(--text2)">${escapeHtml(flags.join('·'))}</span>`
                : `<span style="color:var(--text3)">—</span>`)
@@ -2016,11 +2016,11 @@ async function loadFinancialData(el) {
         <td>${cap(r.cogs)}</td>
         <td>${cap(r.sga)}</td>
         <td>${cap(r.rd_expense)}</td>
-        <td style="color:${opC};font-weight:500">${cap(r.operating_profit)}</td>
+        <td style="color:${opC};font-weight:400">${cap(r.operating_profit)}</td>
         <td>${cap(r.other_operating_income)}</td>
         <td>${cap(r.other_operating_expense)}</td>
         <td>${cap(r.pretax_income)}</td>
-        <td style="color:${niC};font-weight:500">${cap(r.net_income)}</td>
+        <td style="color:${niC};font-weight:400">${cap(r.net_income)}</td>
         <td>${cap(r.total_assets)}</td>
         <td>${cap(r.total_liabilities)}</td>
         <td>${cap(r.total_equity)}</td>
@@ -2038,7 +2038,7 @@ async function loadFinancialData(el) {
         <td>${cap(r.depreciation)}</td>
         <td>${cap(r.amortization)}</td>
         <td>${cap(r.da)}</td>
-        <td style="color:${ebitdaC};font-weight:500">${cap(r.ebitda)}</td>
+        <td style="color:${ebitdaC};font-weight:400">${cap(r.ebitda)}</td>
         <td style="font-size:calc(11px*var(--m-label))">${pct(r.gross_margin)}</td>
         <td style="font-size:calc(11px*var(--m-label))">${pct(r.operating_margin)}</td>
         <td style="font-size:calc(11px*var(--m-label))">${pct(r.net_margin)}</td>
@@ -2048,7 +2048,7 @@ async function loadFinancialData(el) {
         <td style="font-size:calc(11px*var(--m-label))">${pct(r.current_ratio)}</td>
         <td style="font-size:calc(11px*var(--m-label))">${pct(r.roe)}</td>
         <td style="font-size:calc(11px*var(--m-label))">${pct(r.roa)}</td>
-        <td style="color:${fcfC};font-weight:500">${cap(r.fcf)}</td>
+        <td style="color:${fcfC};font-weight:400">${cap(r.fcf)}</td>
       </tr>`;
     },
   });

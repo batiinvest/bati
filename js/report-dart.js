@@ -89,7 +89,7 @@ async function _rpLoadAndRenderDart(body) {
   <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;
     padding-bottom:14px;border-bottom:2px solid color-mix(in srgb, var(--tg) 25%, transparent)">
     <div>
-      <div style="font-size:calc(20px*var(--m-title));font-weight:800;color:var(--text1)">${esc(dp.stockName || _rpStock?.name || '')}</div>
+      <div style="font-size:calc(20px*var(--m-title));font-weight:700;color:var(--text1)">${esc(dp.stockName || _rpStock?.name || '')}</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap">
         <span style="font-size:calc(12px*var(--m-sub));color:var(--text2)">${esc(dp.stockCode || code)}</span>
         ${data ? `<span style="font-size:calc(12px*var(--m-sub));padding:2px 9px;border-radius:100px;
@@ -403,7 +403,7 @@ function _rpDartOverview(x) {
 
   if (!rows.length) return `<div data-capture style="${_RPD_CARD}"><div style="font-size:calc(12px*var(--m-sub));color:var(--text3);padding:10px 0;text-align:center">종합할 데이터가 없습니다</div></div>`;
   const side = (title, list, color) => `<div style="background:${tint(color, 7)};border:1px solid ${tint(color, 25)};border-radius:var(--radius-sm);padding:10px 12px">
-    <div style="font-size:calc(12px*var(--m-sub));font-weight:800;color:${color};margin-bottom:6px">${title} ${list.length}</div>
+    <div style="font-size:calc(12px*var(--m-sub));font-weight:700;color:${color};margin-bottom:6px">${title} ${list.length}</div>
     ${list.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px 6px">${list.map(t => `<span style="font-size:calc(12px*var(--m-sub));color:var(--text1);background:var(--bg2);border:1px solid var(--border);border-radius:100px;padding:1px 8px">${e(t)}</span>`).join('')}</div>`
       : `<div style="font-size:calc(12px*var(--m-sub));color:var(--text3)">해당 없음</div>`}
   </div>`;
@@ -431,7 +431,7 @@ function _rpDartOverview(x) {
 // tabs = 이 구역이 가져온 원본 탭(버튼으로 이동), id = 종합분석 결과 줄에서 스크롤해 올 곳
 const _rpDartSecHead = (t, sub, tabs, id) => `
   <div${id ? ` id="rpd-sec-${id}"` : ''} style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:12px;padding-bottom:6px;border-bottom:1px solid var(--border2);scroll-margin-top:70px">
-    <span style="font-size:calc(18px*var(--m-title));font-weight:800;color:var(--text)">${t}</span>
+    <span style="font-size:calc(18px*var(--m-title));font-weight:700;color:var(--text)">${t}</span>
     ${sub ? `<span class="t-faint">${sub}</span>` : ''}
     ${(tabs || []).length ? `<span style="margin-left:auto;display:flex;gap:4px">${tabs.map(tb => `<button class="chip chip-sm"
       onclick="rpSetTab(RP_TABS.indexOf('${escJsStr(tb)}'))" title="${escAttr(tb)} 탭에서 보기">${escapeHtml(tb)} 탭 ↗</button>`).join('')}</span>` : ''}
@@ -646,7 +646,7 @@ function _rpDartConsSummary(c, mkt, own) {
   const sg = v => v ? `<span style="color:${chgColorText(v)}">${e(v)}</span>` : '';
   const tile = (k, v, sub) => `<div style="padding:10px 12px;background:var(--bg3);border-radius:var(--radius-sm);min-width:0">
       <div class="t-meta">${k}</div>
-      <div style="font-size:calc(18px*var(--m-title));font-weight:800;color:var(--text1);margin-top:2px;font-variant-numeric:tabular-nums">${v}</div>
+      <div style="font-size:calc(18px*var(--m-title));font-weight:700;color:var(--text1);margin-top:2px;font-variant-numeric:tabular-nums">${v}</div>
       ${sub ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-top:2px;overflow-wrap:anywhere">${sub}</div>` : ''}
     </div>`;
   const tiles = [];

@@ -592,7 +592,7 @@ function _rpSegInner(cache, selected, mode) {
         cursor:pointer;transition:opacity .2s;${opacity}user-select:none"
       onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity=''">
       <div style="display:flex;align-items:center;gap:7px">
-        <span style="font-size:calc(11px*var(--m-label));font-weight:800;color:${color};min-width:18px;text-align:center;
+        <span style="font-size:calc(11px*var(--m-label));font-weight:700;color:${color};min-width:18px;text-align:center;
           background:${tint(color, 13)};border-radius:var(--radius-tag);padding:1px 4px">${si + 1}</span>
         <span style="font-size:${isTop ? 'calc(13px*var(--m-body))' : 'calc(12px*var(--m-sub))'};font-weight:${isTop || isSel ? 700 : 500};color:var(--text1);
           flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(name)}</span>
@@ -884,7 +884,7 @@ function _rpValuationCard(latestF, latest) {
           <!-- 1줄: 지표 + 현재값 + 화살표 + 중앙값 + 판단 배지 -->
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
             <span style="font-size:calc(12px*var(--m-sub));font-weight:700;color:var(--text1);min-width:28px">${m.label}</span>
-            <span style="font-size:calc(20px*var(--m-title));font-weight:800;color:var(--text1)">${m.val != null ? m.fmt(m.val)+m.unit : '—'}</span>${_rpTrendArrow(m.val, m.prevVal, m.upIsGood, m.prevBasis)}
+            <span style="font-size:calc(20px*var(--m-title));font-weight:700;color:var(--text1)">${m.val != null ? m.fmt(m.val)+m.unit : '—'}</span>${_rpTrendArrow(m.val, m.prevVal, m.upIsGood, m.prevBasis)}
             ${m.peer != null ? `
               <span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">vs</span>
               <div>
@@ -1014,7 +1014,7 @@ function _rpFinHealthCard(f) {
             ${_rpTrendArrow(k.val, k.prev, k.upIsGood, '직전 분기')}
             ${sig ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;
               background:${tint(sig.color, 13)};color:${sig.color};font-weight:700">${sig.label}</span>` : ''}
-            <span style="font-size:calc(15px*var(--m-title));font-weight:800;color:var(--text1)">${disp}</span>
+            <span style="font-size:calc(15px*var(--m-title));font-weight:700;color:var(--text1)">${disp}</span>
           </div>
         </div>`;
       }).join('')}

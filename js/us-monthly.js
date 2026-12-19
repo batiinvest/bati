@@ -97,7 +97,7 @@ const _kmuChips = (a, on = []) => (a || []).length ? a.map(t => `<b class="${on.
 function _kmuCard(s, title, sub, isPreview, p) {
   const [name, cls, desc] = _kmuMode(s.mode);
   const prm = p.param || {};
-  const hold = (s.sel || []).length ? s.sel.map(t => `<b class="km-chip${t === 'SPY' || t === 'QQQ' ? ' kospi' : ''}" title="${escAttr(KMU_NAME[t] || '')}">${escapeHtml(t)}<small style="font-weight:500"> ${escapeHtml(KMU_NAME[t] || '')}</small></b>`).join('') : '<em>없음 — 현금</em>';
+  const hold = (s.sel || []).length ? s.sel.map(t => `<b class="km-chip${t === 'SPY' || t === 'QQQ' ? ' kospi' : ''}" title="${escAttr(KMU_NAME[t] || '')}">${escapeHtml(t)}<small style="font-weight:400"> ${escapeHtml(KMU_NAME[t] || '')}</small></b>`).join('') : '<em>없음 — 현금</em>';
   const rows = [
     ['Breadth', `${_kmPct(s.breadth)} <small>${s.above ?? '—'}/${s.valid ?? '—'}</small>`, '업종 ETF 가운데 120일선 위 비율'],
     ['QQQ/SPY 6개월 RS', `<span style="color:${_kmColor(s.ndx_rs)}">${_kmSignedPct(s.ndx_rs, 2)}</span>`, `${_kmPct(prm.nasdaq_rs ?? 0.05, 0)} 넘고 QQQ가 200일선 위면 나스닥 독주`],

@@ -693,7 +693,7 @@ async function loadInvestment() {
     <div class="stock-row" data-stock-open="${r.stock_code}" data-stock-name="${escAttr(r.corp_name||r.stock_code||'')}" data-stock-tab="market"
       style="display:flex;align-items:center;gap:5px;padding:5px 10px;border-bottom:1px solid var(--border)">
       <span style="width:14px;font-size:calc(11px*var(--m-label));color:var(--text2);font-weight:600;flex-shrink:0">${i+1}</span>
-      <span style="flex:1;font-size:calc(12px*var(--m-sub));font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(r.corp_name)}</span>
+      <span style="flex:1;font-size:calc(12px*var(--m-sub));font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(r.corp_name)}</span>
       ${wlBadge(r.stock_code)}
       <span style="font-size:calc(12px*var(--m-sub));font-weight:700;color:${chgColor(r.price_change_rate)};flex-shrink:0">${chgStr(r.price_change_rate)}</span>
     </div>`;
@@ -752,7 +752,7 @@ function renderVolumeLeaders() {
         border-bottom:1px solid var(--border)">
         <span style="min-width:16px;font-size:calc(11px*var(--m-label));color:var(--text2);font-weight:600">${i + 1}</span>
         <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:center;gap:4px;margin-bottom:3px"><span style="font-size:calc(12px*var(--m-sub));font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(r.corp_name)}</span>${wlBadge(r.stock_code)}</div>
+          <div style="display:flex;align-items:center;gap:4px;margin-bottom:3px"><span style="font-size:calc(12px*var(--m-sub));font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(r.corp_name)}</span>${wlBadge(r.stock_code)}</div>
           <div style="height:3px;border-radius:var(--radius-xs);background:var(--border);overflow:hidden">
             <div style="height:100%;width:${barPct}%;background:${p.color};border-radius:var(--radius-xs)"></div>
           </div>
@@ -880,7 +880,7 @@ function _msSwapRows(it, sw) {
     <div class="stock-row" data-stock-open="${x.code}" data-stock-name="${escAttr(x.name)}" data-stock-tab="market"
       style="display:flex;align-items:center;gap:8px;padding:5px 14px 5px 28px;border-top:1px dashed var(--border)">
       <span style="font-size:calc(12px*var(--m-sub));color:var(--text1);flex-shrink:0;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(x.name)}</span>
-      ${x.te?.a ? `<span title="태린 후보 A — 주도 업종 ∧ 수급 빈 ∧ 확률 조건" style="font-size:calc(11px*var(--m-label));font-weight:800;padding:0 5px;border-radius:var(--radius-tag);background:color-mix(in srgb, var(--lead) 18%, transparent);color:var(--lead);flex-shrink:0">A</span>` : ''}
+      ${x.te?.a ? `<span title="태린 후보 A — 주도 업종 ∧ 수급 빈 ∧ 확률 조건" style="font-size:calc(11px*var(--m-label));font-weight:700;padding:0 5px;border-radius:var(--radius-tag);background:color-mix(in srgb, var(--lead) 18%, transparent);color:var(--lead);flex-shrink:0">A</span>` : ''}
       <span style="font-size:calc(11px*var(--m-label));white-space:nowrap;flex-shrink:0" title="${escAttr(flowGaugeTip(x.gauge, x.gg))}">${flowBadge(x.gauge, x.gg)}</span>
       <span style="font-size:calc(11px*var(--m-label));color:var(--text1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${escapeHtml(x.mom.join(' · '))}${x.lead ? ' <span style="color:var(--lead)">· 주도 업종</span>' : ''}</span>
     </div>`).join('');
@@ -1132,7 +1132,7 @@ function _renderMyStocks() {
     <div class="stock-row" data-stock-open="${it.code}" data-stock-name="${escAttr(it.name)}" data-stock-tab="market"
       style="display:flex;align-items:center;gap:8px;padding:7px 14px 7px 12px;border-top:1px solid var(--border);
       border-left:2px solid ${it.hasEvent ? 'var(--tg)' : 'transparent'}">
-      <span style="font-size:calc(12px*var(--m-sub));font-weight:500;color:var(--text1);flex-shrink:0;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(it.name)}</span>
+      <span style="font-size:calc(12px*var(--m-sub));font-weight:600;color:var(--text1);flex-shrink:0;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(it.name)}</span>
       <span style="font-size:calc(11px*var(--m-label));padding:1px 5px;border-radius:var(--radius-tag);font-weight:700;flex-shrink:0;
         background:${it.held?'rgba(245,58,92,.13)':'color-mix(in srgb, var(--text) 6%, transparent)'};
         color:${it.held?'var(--red)':'var(--text2)'}">${it.held?'보유':'관심'}</span>

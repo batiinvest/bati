@@ -399,7 +399,7 @@ function renderStocks(list) {
       <td style="font-size:calc(11px*var(--m-label));color:var(--text1);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escAttr(s.sector||'')}">${escapeHtml(s.sector||'—')}</td>
       <td class="stock-col-keyword" style="font-size:calc(12px*var(--m-sub));color:var(--text1);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(s.keywords||'—')}</td>
       <td>
-        <span style="font-size:calc(11px*var(--m-label));font-weight:500;padding:3px 8px;border-radius:100px;background:${
+        <span style="font-size:calc(11px*var(--m-label));font-weight:600;padding:3px 8px;border-radius:100px;background:${
           s.monitoring_level==='full'?'rgba(237,187,0,.15)':
           s.monitoring_level==='news'?'rgba(45,206,137,.12)':
           'color-mix(in srgb, var(--text) 4%, transparent)'};color:${

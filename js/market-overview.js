@@ -283,7 +283,7 @@ async function loadMarketOverview(maxDate) {
       '<div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg2);z-index:1">' +
         '<div style="font-size:calc(14px*var(--m-body));font-weight:700">' + indName + '</div>' +
         '<div style="display:flex;align-items:center;gap:10px">' +
-          '<span style="font-size:calc(14px*var(--m-body));font-weight:800;color:' + avgClr + '">' + avgStr + '</span>' +
+          '<span style="font-size:calc(14px*var(--m-body));font-weight:700;color:' + avgClr + '">' + avgStr + '</span>' +
           '<span style="color:var(--red);font-size:calc(12px*var(--m-sub));font-weight:600">▲ ' + d.rise + '</span>' +
           '<span style="color:var(--blue);font-size:calc(12px*var(--m-sub));font-weight:600">▼ ' + d.fall + '</span>' +
           (d.flat ? '<span style="color:var(--text2);font-size:calc(12px*var(--m-sub))">━ ' + d.flat + '</span>' : '') +
@@ -307,7 +307,7 @@ async function loadMarketOverview(maxDate) {
         '<div class="sub-sector-row' + (si >= SUB_SHOW ? ' sub-extra' : '') + '" data-si="' + si + '" tabindex="0" role="button" data-kb style="padding:10px 16px;border-bottom:1px solid var(--border);cursor:pointer">' +
           '<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">' +
             '<span style="font-size:calc(12px*var(--m-sub));font-weight:700">' + s.sub + '</span>' +
-            '<span style="font-size:calc(13px*var(--m-body));font-weight:800;color:' + chgColor(s.avg) + '">' + chgStr(s.avg) + '</span>' +
+            '<span style="font-size:calc(13px*var(--m-body));font-weight:700;color:' + chgColor(s.avg) + '">' + chgStr(s.avg) + '</span>' +
             '<span class="t-meta">▲' + s.rise + ' ▼' + s.fall + ' · ' + s.total + '개</span>' +
           '</div>' +
           '<div style="display:flex;gap:3px;flex-wrap:wrap">' +

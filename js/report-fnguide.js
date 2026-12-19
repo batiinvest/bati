@@ -67,7 +67,7 @@ function _rpSnapshotBand(latest, annual, company) {
       border-right:1px solid var(--border)">
       <div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-bottom:3px">${label}
         ${opt.hint ? `<span style="opacity:.65">(${opt.hint})</span>` : ''}</div>
-      <div ${opt.id ? `id="${opt.id}"` : ''} style="font-size:calc(16px*var(--m-title));font-weight:800;
+      <div ${opt.id ? `id="${opt.id}"` : ''} style="font-size:calc(16px*var(--m-title));font-weight:700;
         font-variant-numeric:tabular-nums;color:${opt.color || 'var(--text1)'}">${val}</div>
       ${opt.sub ? `<div style="font-size:calc(11px*var(--m-label));font-weight:600;color:${opt.color || 'var(--text2)'}">${opt.sub}</div>` : ''}
     </div>`;
@@ -288,7 +288,7 @@ function _rpConsensusCard(analysts, currentPrice) {
     <div style="display:flex;flex-direction:column;gap:10px;padding-right:14px;border-right:1px solid var(--border)">
       <div>
         <div class="t-meta">평균 목표주가 <span style="opacity:.65">(3개월 · ${items.length}개사)</span></div>
-        <div style="font-size:calc(24px*var(--m-title));font-weight:800;font-variant-numeric:tabular-nums">
+        <div style="font-size:calc(24px*var(--m-title));font-weight:700;font-variant-numeric:tabular-nums">
           ${avgTp ? fmtNum(avgTp) + '<span style="font-size:calc(13px*var(--m-body));font-weight:600">원</span>' : '—'}</div>
         ${avgGap != null ? `<div style="font-size:calc(13px*var(--m-body));font-weight:700;
           color:${chgColor(avgGap)}">
@@ -325,7 +325,7 @@ function _rpConsensusCard(analysts, currentPrice) {
             return `<tr>
               <td style="padding:7px 10px;color:var(--text1);font-weight:600;border-bottom:1px solid var(--border)">${esc(a.firm_name || '')}</td>
               <td style="padding:7px 10px;text-align:right;color:var(--text3);border-bottom:1px solid var(--border)">${(a.opinion_date || '').slice(2, 10).replace(/-/g, '/')}</td>
-              <td style="padding:7px 10px;text-align:right;font-weight:800;color:${col};border-bottom:1px solid var(--border)">${op}</td>
+              <td style="padding:7px 10px;text-align:right;font-weight:700;color:${col};border-bottom:1px solid var(--border)">${op}</td>
               <td style="padding:7px 10px;text-align:right;font-weight:700;color:var(--text1);
                 font-variant-numeric:tabular-nums;border-bottom:1px solid var(--border)">${a.target_price ? fmtNum(a.target_price) : '—'}</td>
               <td style="padding:7px 10px;text-align:right;font-weight:700;color:${gCol};
@@ -486,7 +486,7 @@ function _rpProfileInfoCard({ comp = {}, dart, dp = {}, latest = {} }, site = 'p
   const aside = `<div style="flex:1 0 170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
       padding:16px 12px;background:var(--bg3);border-radius:var(--radius-sm);text-align:center">
       ${logo ? `<img src="${escAttr(logo)}" alt="" width="88" height="88" style="width:88px;height:88px;border-radius:50%;margin-bottom:4px" onerror="this.remove()">` : ''}
-      <div style="font-size:calc(16px*var(--m-title));font-weight:800;color:var(--text1)">${esc(_rpStock?.name || dp.legalName || '')}</div>
+      <div style="font-size:calc(16px*var(--m-title));font-weight:700;color:var(--text1)">${esc(_rpStock?.name || dp.legalName || '')}</div>
       <div style="font-size:calc(12px*var(--m-sub));color:var(--text2)">${esc([code, comp.market].filter(Boolean).join(' · '))}</div>
       ${sub ? `<div class="t-faint">${esc(sub)}</div>` : ''}
     </div>`;

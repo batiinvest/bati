@@ -265,7 +265,7 @@ async function onCmpSearch(q) {
           onclick="addCmpStockFromEl(this)"
           style="padding:8px 12px;font-size:calc(13px*var(--m-body));cursor:pointer;display:flex;justify-content:space-between;align-items:center;
           border-bottom:1px solid var(--border);${already?'opacity:.4;pointer-events:none':''}">
-          <span style="font-weight:500">${escapeHtml(r.name)} <span class="card-sub">${code}</span></span>
+          <span style="font-weight:600">${escapeHtml(r.name)} <span class="card-sub">${code}</span></span>
           <span style="font-size:calc(11px*var(--m-label));color:${CATS[r.industry]||'var(--text3)'}">
             ${already?'추가됨':escapeHtml(r.industry||'')}
           </span>
@@ -561,15 +561,15 @@ async function runComparison() {
                   <td>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                       <span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></span>
-                      <span style="font-weight:500">${escapeHtml(s.name)}</span>
+                      <span style="font-weight:600">${escapeHtml(s.name)}</span>
                       ${ma?.newHigh ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 5px;border-radius:var(--radius-tag);
                         background:${ma.newHighCode==='3'?'rgba(255,193,7,.2)':ma.newHighCode==='2'?'rgba(255,107,54,.2)':'rgba(42,171,238,.15)'};
                         color:${ma.newHighCode==='3'?'#ffc107':ma.newHighCode==='2'?'#ff6b35':'var(--tg)'};
                         font-weight:600;white-space:nowrap">${ma.newHigh}</span>` : ''}
                     </div>
                   </td>
-                  <td class="num" style="font-weight:500">${fmtPrice(price)}</td>
-                  <td class="num" style="color:${chgColor(chg)};font-weight:500">${chg != null ? chgStr(chg) : '—'}</td>
+                  <td class="num" style="font-weight:400">${fmtPrice(price)}</td>
+                  <td class="num" style="color:${chgColor(chg)};font-weight:400">${chg != null ? chgStr(chg) : '—'}</td>
                   <td class="num" style="color:${ma5pos}">${fmtPrice(ma?.ma5)}</td>
                   <td class="num" style="color:${ma20pos}">${fmtPrice(ma?.ma20)}</td>
                   <td class="num" style="color:${ma60pos}">${fmtPrice(ma?.ma60)}</td>
@@ -773,11 +773,11 @@ function renderCmpDetailTable(metricKey) {
   const fmtVal = (v) => {
     if (v == null) return `<span style="color:var(--text2)">—</span>`;
     if (metaDef.scale === 1) {
-      if (metaDef.src) return `<span style="color:var(--text1);font-weight:500">${v.toFixed(metaDef.dec ?? 1)}${metaDef.unit}</span>`;
+      if (metaDef.src) return `<span style="color:var(--text1);font-weight:400">${v.toFixed(metaDef.dec ?? 1)}${metaDef.unit}</span>`;
       const color = metaDef.key === 'debt_ratio'
         ? (v > 200 ? 'var(--red)' : v > 100 ? 'var(--yellow)' : 'var(--green)')
         : (v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : 'var(--text2)');
-      return `<span style="color:${color};font-weight:500">${v.toFixed(1)}${metaDef.unit}</span>`;
+      return `<span style="color:${color};font-weight:400">${v.toFixed(1)}${metaDef.unit}</span>`;
     }
     const eok = Math.round(v / 1e8);
     const color = eok >= 0 ? 'var(--text1)' : 'var(--red)';
@@ -833,7 +833,7 @@ function renderCmpDetailTable(metricKey) {
             <td style="padding:8px 12px;position:sticky;left:0;background:var(--bg2);min-width:120px">
               <div style="display:flex;align-items:center;gap:6px;white-space:nowrap">
                 <span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></span>
-                <span style="font-weight:500;font-size:calc(12px*var(--m-sub))">${escapeHtml(s.name)}</span>
+                <span style="font-weight:600;font-size:calc(12px*var(--m-sub))">${escapeHtml(s.name)}</span>
                 ${noData ? `<span title="보고서에 수주잔고를 싣지 않음(영업 기밀·NDA 등) 또는 수집 대상(반도체 장비 · RESEARCH '주요 수주잔고' 회사) 밖"
                   class="t-faint">잔고 없음</span>` : ''}
               </div>

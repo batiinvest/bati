@@ -1389,6 +1389,15 @@ document.addEventListener('keydown', e => {
   run();
 })();
 
+// ── 접는 설명 (12-19 디자인 점수) — 카드 아래 계산 방법·출처 문단은 접어 두고 한 줄 단추로 ──
+// 쓰기: ${noteFold('sio', 'SIO 계산 방법', `본문…`)} — 키별 펼침 상태는 다시 그려도 유지(NOTE_OPEN)
+const NOTE_OPEN = new Set();
+function noteFold(key, label, html, cls = '') {
+  return `<details class="note-fold${cls ? ' ' + cls : ''}" data-note="${key}"${NOTE_OPEN.has(key) ? ' open' : ''} ontoggle="noteFoldToggle(this)">`
+    + `<summary>${label}</summary><div class="note-fold-body">${html}</div></details>`;
+}
+function noteFoldToggle(el) { if (el.open) NOTE_OPEN.add(el.dataset.note); else NOTE_OPEN.delete(el.dataset.note); }
+
 // ── 산업 select 옵션 채우기 — index.html 모달 3곳 하드코딩 제거 (INDUSTRIES 단일 소스) ──
 // config.js는 body 끝에서 로드되므로 DOM 파싱 완료 상태 — 즉시 실행 안전
 document.querySelectorAll('[data-industry-options]').forEach(sel => {

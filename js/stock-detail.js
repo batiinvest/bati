@@ -697,7 +697,7 @@ async function _sdOpinion(body, code, name) {
           const changed = o.opinion !== o.prev_opinion ? '🔄' : '';
           return `<tr>
             <td class="t-meta">${o.opinion_date}</td>
-            <td style="font-weight:500">${escapeHtml(o.firm_name)}</td>
+            <td style="font-weight:600">${escapeHtml(o.firm_name)}</td>
             <td style="text-align:center">
               <span style="color:${opColor};font-weight:700">${changed}${escapeHtml(o.opinion||'—')}</span>
             </td>

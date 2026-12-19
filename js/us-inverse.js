@@ -74,7 +74,7 @@ function _uinvCard(s, title, sub, isPreview) {
   const name = !s.valid ? '신호 준비' : v2 ? `${s.mode}` : s.up ? '상승장' : '하락장';
   const cls = _uinvModeCls(s);
   const hold = UINV_ASSETS.filter(a => a !== '현금' && (s.w?.[a] || 0) > 1e-8)
-    .map(a => `<b class="km-chip" title="${escAttr(UINV_NAME[a])}">${escapeHtml(a)} ${Math.round(s.w[a] * 100)}%<small style="font-weight:500"> ${escapeHtml(UINV_NAME[a])}</small></b>`).join('') || '<em>없음 — 현금</em>';
+    .map(a => `<b class="km-chip" title="${escAttr(UINV_NAME[a])}">${escapeHtml(a)} ${Math.round(s.w[a] * 100)}%<small style="font-weight:400"> ${escapeHtml(UINV_NAME[a])}</small></b>`).join('') || '<em>없음 — 현금</em>';
   const vs = (px, ma) => px == null || ma == null ? '—' : `${_kmNum(px, 2)} <small>/ ${_kmNum(ma, 2)}</small>`;
   const rows = [];
   if (v2) rows.push(['국면 · 6개월선 상회 수', `<b>${escapeHtml(s.phase || '—')}</b> <small>${escapeHtml(s.transition || '')}개</small>`,

@@ -511,7 +511,7 @@ async function loadTeam() {
 
       <!-- 이름/이메일 -->
       <div style="flex:1;min-width:0">
-        <div style="font-size:calc(13px*var(--m-body));font-weight:500;display:flex;align-items:center;gap:6px">
+        <div style="font-size:calc(13px*var(--m-body));font-weight:600;display:flex;align-items:center;gap:6px">
           ${escapeHtml(u.name || '—')}
           ${isMe ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:rgba(237,187,0,.15);color:var(--tg)">나</span>` : ''}
         </div>
@@ -526,7 +526,7 @@ async function loadTeam() {
         ${isAdmin() && !isMe ? `
         <div style="position:relative">
           <select onchange="changeRole('${u.id}',this.value)"
-            style="appearance:none;-webkit-appearance:none;font-size:calc(12px*var(--m-sub));font-weight:500;padding:4px 24px 4px 10px;border-radius:100px;border:1px solid var(--border);background:${m.bg};color:${m.color};cursor:pointer;font-family:inherit">
+            style="appearance:none;-webkit-appearance:none;font-size:calc(12px*var(--m-sub));font-weight:600;padding:4px 24px 4px 10px;border-radius:100px;border:1px solid var(--border);background:${m.bg};color:${m.color};cursor:pointer;font-family:inherit">
             <option value="admin"  ${u.role==='admin' ?'selected':''}>관리자</option>
             <option value="editor" ${u.role==='editor'?'selected':''}>에디터</option>
             <option value="viewer" ${u.role==='viewer'?'selected':''}>뷰어</option>
@@ -536,7 +536,7 @@ async function loadTeam() {
           </svg>
         </div>
         ` : `
-        <span style="font-size:calc(12px*var(--m-sub));font-weight:500;padding:4px 12px;border-radius:100px;background:${m.bg};color:${m.color}">${m.label}</span>
+        <span style="font-size:calc(12px*var(--m-sub));font-weight:600;padding:4px 12px;border-radius:100px;background:${m.bg};color:${m.color}">${m.label}</span>
         `}
       </div>
     </div>`;
