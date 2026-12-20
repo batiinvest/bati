@@ -3,6 +3,34 @@
 
 // 텔레그램 묶음 화면 — 사이드바 '텔레그램'·하단 탭 '텔레그램'과 같은 목록
 const TG_PAGES = ['overview', 'rooms', 'members', 'notice', 'company', 'pro', 'botconfig', 'logs'];
+// 하단 탭 '텔레그램'이 맡는 화면 = 텔레그램 묶음 + 관리 묶음(종목 관리·팀원 관리·설정)
+const TG_TAB_PAGES = [...TG_PAGES, 'stocks', 'team', 'settings'];
+
+// 휴대폰 텔레그램·관리 화면 위 메뉴 줄(12-20 "휴대폰에서 텔레그램 관리 기능이 안 보여")
+// 하단 탭은 채팅방 관리로만 가서 나머지 화면은 전체 메뉴 맨 아래에 숨어 있었다.
+// 사이드바 '텔레그램'·'관리' 묶음을 그대로 옮겨 그린다(권한으로 숨김·잠금된 메뉴는 빼고) — 넓은 화면은 CSS가 숨김
+function _tgSubnav(page) {
+  let nav = document.getElementById('tg-subnav');
+  if (!TG_TAB_PAGES.includes(page)) { if (nav) nav.hidden = true; return; }
+  if (!nav) {
+    nav = document.createElement('nav');
+    nav.id = 'tg-subnav';
+    nav.className = 'tg-subnav';
+    nav.setAttribute('aria-label', '텔레그램·관리 메뉴');
+    document.getElementById('content')?.before(nav);
+  }
+  const chips = grp => [...document.querySelectorAll(`.nav-grp[data-grp="${grp}"] .nav-item[data-page]`)]
+    .filter(el => !el.classList.contains('hidden') && !el.classList.contains('disabled'))
+    .map(el => {
+      const p = el.dataset.page;
+      const on = p === page || (el.dataset.pageAlt || '').split(' ').includes(page);
+      const label = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();   // 아이콘·숫자 배지·☆ 빼고 이름만
+      return `<button type="button" class="tg-subnav-i${on ? ' on' : ''}"${on ? ' aria-current="page"' : ''} onclick="go('${escJsStr(p)}')">${escapeHtml(label)}</button>`;
+    }).join('');
+  const a = chips('telegram'), b = chips('admin');
+  nav.innerHTML = a + (a && b ? '<span class="tg-subnav-sep" aria-hidden="true"></span>' : '') + b;
+  nav.hidden = !(a || b);
+}
 
 function go(page) {
   // viewer 접근 제한
@@ -29,11 +57,11 @@ function go(page) {
   // 텔레그램 화면 공통 꾸밈(한글 단어 안 끊김·카드 격자 등, style.css .tg-pages)
   document.getElementById('content')?.classList.toggle('tg-pages', TG_PAGES.includes(page));
   document.getElementById('content')?.classList.toggle('inv-page', page === 'investment');   // 시황 휴대폰 카드 가볍게(style.css)
+  _tgSubnav(page);
 
   // ADMIN 페이지에서만 탑바 채널 운영 버튼 표시
-  const adminPages = [...TG_PAGES, 'stocks', 'team', 'settings'];
   const adminActions = document.getElementById('topbar-admin-actions');
-  if (adminActions) adminActions.style.display = adminPages.includes(page) ? '' : 'none';
+  if (adminActions) adminActions.style.display = TG_TAB_PAGES.includes(page) ? '' : 'none';
 
   draw();
 }
