@@ -713,6 +713,32 @@ td.ctr, th.ctr { text-align:center; }
   color:var(--tg); font:inherit; font-size:calc(12px*var(--m-sub)); font-weight:600; cursor:pointer; }
 #sub-left.sub-all .sub-more-btn { display:none; }
 
+/* ── 텔레그램 화면 휴대폰 (12-20 텔레그램 점수: 두 칸이 그대로 붙어 글자가 세로로 쌓이던 곳들) ── */
+/* 채널 대시보드 — 산업별 현황 | 멤버 순위 */
+.ov-2col { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1rem; }
+.ov-rank { padding:.75rem 1rem; max-height:400px; overflow-y:auto; }
+.ov-rank.ov-all .ov-more-btn { display:none; }
+/* 모니터링 종목 — 왼쪽 검색·산업 추가 | 오른쪽 종목 목록 */
+.mon-layout { grid-template-columns:320px minmax(0,1fr); gap:0; min-height:calc(100vh - 96px); align-items:start; }
+.mon-side { border-right:1px solid var(--border); padding:1.25rem; position:sticky; top:calc(var(--topbar-h) + 46px);
+  height:calc(100vh - var(--topbar-h) - 46px); overflow-y:auto; background:var(--bg2); }
+/* 봇 관리 — 탭 | 봇 재로드 */
+.botcfg-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:1rem; }
+.botcfg-head > .tabs { min-width:0; }
+.botcfg-head > .btn { flex:none; }
+@media(max-width:900px){
+  .ov-2col { grid-template-columns:minmax(0,1fr); }
+  .ov-rank { max-height:none; overflow-y:visible; }
+  .ov-rank:not(.ov-all) .ov-extra { display:none !important; }   /* 줄에 인라인 display:flex가 있어서 */
+  .ov-rank .ov-more-btn { display:block; margin-top:4px; border-bottom:0; border-top:1px solid var(--border); }
+  .mon-layout { grid-template-columns:minmax(0,1fr); min-height:0; }
+  .mon-side { position:static; height:auto; overflow:visible; border-right:0; border-bottom:1px solid var(--border); padding:1rem; }
+  /* 탭이 많으면 줄어들며 글자가 한 자씩 꺾이던 것 → 옆으로 밀기(앱 전체 .tabs) */
+  .tabs { overflow-x:auto; scrollbar-width:none; border-bottom:0; box-shadow:inset 0 -1px 0 var(--border); }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tabs > .tab { flex:none; white-space:nowrap; margin-bottom:0; }
+}
+
 /* ── 급등/급락 4열 그리드 ── */
 .surge-drop-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; }
 @media(max-width:900px) { .surge-drop-grid { grid-template-columns:repeat(2,1fr); gap:8px; } }

@@ -17,11 +17,9 @@ let _companyTab = 'monitoring';  // 'monitoring' | 'etf'
 // ── 모니터링 탭 컨텐츠 ──
 function _renderMonitoringTab() {
   return `
-  <div id="company-tab-monitoring" style="display:grid;
-    grid-template-columns:320px 1fr;gap:0;min-height:calc(100vh - 96px);align-items:start">
-    <!-- 46px = 위 탭 막대 높이. 탑바(--topbar-h) + 탭 막대 아래에 붙는다 -->
-    <div style="border-right:1px solid var(--border);padding:1.25rem;position:sticky;top:calc(var(--topbar-h) + 46px);
-      height:calc(100vh - var(--topbar-h) - 46px);overflow-y:auto;background:var(--bg2)">
+  <div id="company-tab-monitoring" class="mon-layout" style="display:grid">
+    <!-- 46px = 위 탭 막대 높이. 탑바(--topbar-h) + 탭 막대 아래에 붙는다. 휴대폰은 위아래로 쌓음(style.css .mon-layout) -->
+    <div class="mon-side">
       <div style="font-size:calc(12px*var(--m-sub));font-weight:700;color:var(--text1);margin-bottom:12px">🔍 기업 검색</div>
       <div style="position:relative;margin-bottom:8px">
         <input type="text" id="mon-search" class="form-input"

@@ -204,7 +204,7 @@ async function loadBotStatus() {
 function pBotConfig() {
   if (!isAdmin()) return `<div style="padding:2rem;text-align:center;color:var(--text2);font-size:calc(13px*var(--m-body))">admin만 접근 가능합니다.</div>`;
   return `
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+  <div class="botcfg-head">
     <div class="tabs" style="margin-bottom:0" id="botcfg-tabs">
       <button class="tab active" onclick="switchBotCfgTab('status',this)">현황</button>
       <button class="tab" onclick="switchBotCfgTab('dart',this)">공시 설정</button>

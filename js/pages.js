@@ -53,6 +53,8 @@ const PAGE_META = {
 // watchlist 초기화 래퍼 (onLoad 단일 함수 제약 우회)
 function _initWatchlist() { loadWatchlist(); }
 
+// 휴대폰에선 순위 상자가 따로 스크롤되지 않게 쭉 펼치되 위 10곳만, 나머지는 '더 보기'(12-20 텔레그램 점수)
+const OV_RANK_SHOW = 10;
 function pOverview() {
   const isFull = r => r.status === 'full' || r.status === 'paid' || (r.members || 0) >= (r.max_members || 1000);
 
@@ -87,7 +89,7 @@ function pOverview() {
     <div class="metric-card"><div class="metric-label">정원 마감</div><div class="metric-value" style="color:var(--red)">${full}</div><div class="metric-sub">${total?Math.round(full/total*100):0}%</div></div>
     <div class="metric-card"><div class="metric-label">입장 가능</div><div class="metric-value" style="color:var(--green)">${open}</div><div class="metric-sub">${total?Math.round(open/total*100):0}%</div></div>
   </div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+  <div class="ov-2col">
     <div class="card"><div class="card-header"><span class="card-title">산업별 현황</span></div><div class="card-body" style="padding:.75rem 1rem">
       ${Object.entries(catMap).sort((a,b)=>b[1].m-a[1].m).map(([cat,v])=>{
         const compList = companyRooms.filter(r=>r.cat===cat).sort((a,b)=>b.members-a.members);
@@ -123,8 +125,9 @@ function pOverview() {
         </div>`;
       }).join('')}
     </div></div>
-    <div class="card"><div class="card-header"><span class="card-title">채팅방 멤버 순위</span></div><div class="card-body" style="padding:.75rem 1rem;max-height:400px;overflow-y:auto">
-      ${sortedRooms.map((r,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;font-size:calc(13px*var(--m-body))"><span style="width:16px;color:var(--text2);font-size:calc(11px*var(--m-label));font-weight:600">${i+1}</span><span style="flex:1">${escapeHtml(r.name)}</span><span style="color:var(--text1);font-size:calc(12px*var(--m-sub))">${(r.members||0).toLocaleString()}</span><div style="width:50px"><div class="progress"><div class="progress-fill" style="background:${CATS[r.cat]||'#888'};width:${Math.min(100,Math.round((r.members||0)/(r.max_members||1000)*100))}%"></div></div></div></div>`).join('')}
+    <div class="card"><div class="card-header"><span class="card-title">채팅방 멤버 순위</span></div><div class="card-body ov-rank">
+      ${sortedRooms.map((r,i)=>`<div${i >= OV_RANK_SHOW ? ' class="ov-extra"' : ''} style="display:flex;align-items:center;gap:8px;padding:5px 0;font-size:calc(13px*var(--m-body))"><span style="width:16px;color:var(--text2);font-size:calc(11px*var(--m-label));font-weight:600">${i+1}</span><span style="flex:1">${escapeHtml(r.name)}</span><span style="color:var(--text1);font-size:calc(12px*var(--m-sub))">${(r.members||0).toLocaleString()}</span><div style="width:50px"><div class="progress"><div class="progress-fill" style="background:${CATS[r.cat]||'#888'};width:${Math.min(100,Math.round((r.members||0)/(r.max_members||1000)*100))}%"></div></div></div></div>`).join('')}
+      ${sortedRooms.length > OV_RANK_SHOW ? `<button type="button" class="sub-more-btn ov-more-btn" onclick="this.parentElement.classList.add('ov-all')">${sortedRooms.length - OV_RANK_SHOW}곳 더 보기</button>` : ''}
     </div></div>
   </div>`;
 }
