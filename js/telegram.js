@@ -45,7 +45,7 @@ async function syncAll() {
   if (btn) { btn.disabled = true; btn.innerHTML = '<span class="loading"></span>요청 중...'; }
   try {
     const reqId = await enqueueBotRequest('sync_all');
-    toast('📡 동기화 요청 전송 — 봇이 1분 내 처리합니다', 'info');
+    toast('동기화 요청 전송 — 봇이 1분 내 처리합니다', 'info');
     const res = await waitBotRequest(reqId, {
       onTick: (row, sec) => {
         const b = document.getElementById('sync-btn');
@@ -69,7 +69,7 @@ async function syncAll() {
 //  템플릿은 app_config.room_desc_template 단일 출처 — {name} 자리에 종목명 치환.
 //  백엔드 bot_requests._handle_sync_desc가 같은 키를 읽어 발송한다.
 // ══════════════════════════════════════════
-const _DESC_BTN_LABEL = '📌 저장 + 일괄 적용';
+const _DESC_BTN_LABEL = '저장 + 일괄 적용';
 const DESC_SAMPLE_NAME = '펩트론';
 const DESC_TEMPLATE_DEFAULT = [
   '<{name} 채팅방>',
@@ -153,7 +153,7 @@ async function syncDescriptions() {
   if (btn) { btn.disabled = true; btn.innerHTML = '<span class="loading"></span>요청 중...'; }
   try {
     const reqId = await enqueueBotRequest('sync_desc');
-    toast('📡 소개글 일괄 교체 요청 전송 — 봇이 처리합니다', 'info');
+    toast('소개글 일괄 교체 요청 전송 — 봇이 처리합니다', 'info');
     const res = await waitBotRequest(reqId, {
       timeoutMs: 300000,
       onTick: (row, sec) => {
@@ -175,7 +175,7 @@ async function syncDescriptions() {
 async function syncOne(id) {
   if (!canEdit()) { toast('권한이 없습니다.', 'error'); return; }
   const r = A.rooms.find(x => x.id === id); if (!r) return;
-  toast(`📡 ${r.name} 동기화 요청 — 봇이 1분 내 처리합니다`, 'info');
+  toast(`${r.name} 동기화 요청 — 봇이 1분 내 처리합니다`, 'info');
   try {
     const reqId = await enqueueBotRequest('sync_one', { room_id: id });
     const res = await waitBotRequest(reqId);

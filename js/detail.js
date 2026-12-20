@@ -16,7 +16,7 @@ function dtab(tab, el) {
   if (tab === 'info') {
     body.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:2px;margin-bottom:1rem">
-        ${[['이름',escapeHtml(r.name)],['종목코드',escapeHtml(r.code||'-')],['산업',escapeHtml(r.cat)],['세부 분야',escapeHtml(r.sub_cat||'-')],['멤버',`${(r.members||0).toLocaleString()} / ${r.max_members||1000}`],['상태',r.status==='full'?'<span class="badge badge-full">정원 마감</span>':'<span class="badge badge-open">입장 가능</span>'],['Chat ID',`<code style="font-size:calc(11px*var(--m-label));background:var(--bg3);padding:2px 6px;border-radius:var(--radius-tag)">${escapeHtml(r.chat_id)}</code>`],['링크',safeUrl(r.link)?`<a href="${escAttr(safeUrl(r.link))}" target="_blank" rel="noopener">${escapeHtml(r.link.slice(0,45))}</a>`:'-'],['키워드',r.keywords?`<span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${escapeHtml(r.keywords)}</span>`:'-']].map(([k,v])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:calc(13px*var(--m-body))"><span style="color:var(--text1)">${k}</span><span>${v}</span></div>`).join('')}
+        ${[['이름',escapeHtml(r.name)],['종목코드',escapeHtml(r.code||'-')],['산업',escapeHtml(r.cat)],['세부 분야',escapeHtml(r.sub_cat||'-')],['멤버',`${(r.members||0).toLocaleString()} / ${r.max_members||1000}`],['상태',`<span class="badge ${(ROOM_BADGE[r.status]||ROOM_BADGE.open).cls}">${r.status==='paid'?_ICO.lock:''}${(ROOM_BADGE[r.status]||ROOM_BADGE.open).label}</span>`],['Chat ID',`<code style="font-size:calc(12px*var(--m-sub));background:var(--bg3);padding:2px 6px;border-radius:var(--radius-tag)">${escapeHtml(r.chat_id)}</code>`],['링크',safeUrl(r.link)?`<a href="${escAttr(safeUrl(r.link))}" target="_blank" rel="noopener">${escapeHtml(r.link.slice(0,45))}</a>`:'-'],['키워드',r.keywords?`<span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${escapeHtml(r.keywords)}</span>`:'-']].map(([k,v])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:calc(13px*var(--m-body))"><span style="color:var(--text1)">${k}</span><span>${v}</span></div>`).join('')}
       </div>
       ${canEdit()?`<div style="display:flex;gap:8px">
         <button class="btn btn-sm" onclick="syncOne(${r.id})">멤버 수 동기화</button>
@@ -44,7 +44,7 @@ function dtab(tab, el) {
     DB('sync_logs').select('*').eq('room_id', r.id).order('synced_at',{ascending:false}).limit(20)
       .then(({data}) => {
         document.getElementById('r-log').innerHTML = !data?.length ? '<div style="color:var(--text2);font-size:calc(13px*var(--m-body));padding:.5rem">이력 없음</div>' :
-          data.map(l=>{const d=l.after-l.before;return`<div class="activity-item"><span class="activity-time">${new Date(l.synced_at).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</span><span>${(l.before||0).toLocaleString()} → <strong>${(l.after||0).toLocaleString()}</strong></span><span style="margin-left:auto;color:${d>0?'var(--green)':d<0?'var(--red)':'var(--text3)'};font-weight:600">${d>0?'+':''}${d}</span></div>`;}).join('');
+          data.map(l=>{const d=l.after-l.before;return`<div class="activity-item"><span class="activity-time">${fmtMdHm(l.synced_at)}</span><span>${(l.before||0).toLocaleString()} → <strong>${(l.after||0).toLocaleString()}</strong></span><span style="margin-left:auto">${syncDelta(d)}</span></div>`;}).join('');
       });
   }
 }

@@ -210,6 +210,16 @@ const _ICO = (() => {
     search:   s('<circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'),
     pen:      s('<path d="M11.5 2.5l2 2L5 13l-2.5.5L3 11l8.5-8.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 4l2 2" stroke="currentColor" stroke-width="1.3"/>'),
     star:     s('<path d="M8 2l1.5 3.5L13 6l-2.5 2.5.5 3.5L8 10.5 5 12l.5-3.5L3 6l3.5-.5L8 2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>'),
+    // 12-20 텔레그램 화면 이모지 → 선 아이콘
+    lock:     s('<rect x="3.5" y="7" width="9" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.4"/>', 12, 4),
+    check:    s('<path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>', 13, 0),
+    chev:     s('<path d="M6 3.5L10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>', 12, 0),
+    gear:     s('<circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'),
+    plus:     s('<path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', 12, 4),
+    users:    s('<circle cx="6" cy="5.5" r="2.3" stroke="currentColor" stroke-width="1.4"/><path d="M1.8 13c.4-2.2 2.1-3.6 4.2-3.6s3.8 1.4 4.2 3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M10.5 3.4a2.2 2.2 0 0 1 0 4.2M12 9.7c1.1.5 1.9 1.6 2.2 3.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>'),
+    send:     s('<path d="M14.5 1.5 7 9M14.5 1.5l-4.5 13-2.5-5.5L2 6.5l12.5-5Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'),
+    x:        s('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', 12, 0),
+    clock:    s('<circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 5v3.2l2 1.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'),
   };
 })();
 
@@ -818,6 +828,13 @@ function fmtWon(won, signed = false) {
 
 /** KST 기준 오늘 날짜 → 'YYYY-MM-DD' (앱 전체 단일 기준 — UTC/로컬 혼용 금지) */
 const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+// 'MM-DD HH:MM' 한국 시각 — 텔레그램 화면 시각 표기를 하나로(12-20: '오늘 17:59'·'12. 20. 오후 07:37'·'2026. 12. 20. 오후 5:59:38'이 섞여 있었음)
+function fmtMdHm(v) {
+  const d = v instanceof Date ? v : new Date(v);
+  if (!v || isNaN(d)) return '—';
+  const k = new Date(d.getTime() + 9 * 3600e3).toISOString();
+  return `${k.slice(5, 10)} ${k.slice(11, 16)}`;
+}
 
 /** @deprecated kstToday 별칭 — 기존 호출부 호환용 (과거 UTC 기준이던 것을 KST로 통일) */
 const todayStr = kstToday;

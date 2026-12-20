@@ -28,12 +28,12 @@ function _botDartTabHTML() {
   return `
     <div class="card" style="margin-bottom:1rem"><div class="card-header"><span class="card-title">알림 키워드</span></div><div class="card-body">
       <div class="form-group">
-        <label class="form-label">AI 트리거 키워드 <span class="t-meta">(쉼표로 구분)</span></label>
+        <label class="form-label" for="cfg-ai-kw">AI 트리거 키워드 <span class="t-meta">(쉼표로 구분)</span></label>
         <textarea class="form-input" id="cfg-ai-kw" rows="3" placeholder="공급계약,임상,무상증자,..."></textarea>
         <div class="form-hint">이 키워드가 공시 제목에 포함되면 Gemini AI 분석을 실행합니다.</div>
       </div>
       <div class="form-group">
-        <label class="form-label">전체 중요 키워드 <span class="t-meta">(쉼표로 구분)</span></label>
+        <label class="form-label" for="cfg-global-kw">전체 중요 키워드 <span class="t-meta">(쉼표로 구분)</span></label>
         <textarea class="form-input" id="cfg-global-kw" rows="2" placeholder="거래정지,상장폐지,부도,..."></textarea>
         <div class="form-hint">비보유 종목도 이 키워드가 있으면 무조건 알림 발송합니다.</div>
       </div>
@@ -44,12 +44,12 @@ function _botDartTabHTML() {
       <b style="color:var(--red)">긴급</b> → 메인+산업+기업 &nbsp;|&nbsp; <b style="color:var(--green)">중요</b> → 산업+기업 &nbsp;|&nbsp; <b style="color:var(--text1)">일반</b> → 산업+기업 &nbsp;|&nbsp; <b style="color:var(--text2)">잡공시</b> → 기업채널만
     </div>
     ${[
-      {id:'cfg-dart-urgent',  key:'dart_urgent',       color:'var(--red)',   title:'🚨 긴급 키워드',       sub:'메인 + 산업 + 기업채널', rows:3, placeholder:'거래정지,횡령,배임,상장폐지,불성실,공개매수,영업정지'},
-      {id:'cfg-dart-major',   key:'dart_major',        color:'var(--green)', title:'📈 중요 키워드',       sub:'산업 + 기업채널',         rows:4, placeholder:'공급계약,수주,잠정실적,무상증자,유상증자,최대주주변경,합병,분할,인수,전환사채,소송,특허,임상,사업보고서'},
-      {id:'cfg-dart-skip',    key:'dart_skip',         color:'var(--text3)', title:'📊 잡공시 키워드',     sub:'기업채널만 (산업/메인 발송 안 함)', rows:4, placeholder:'소유상황보고,기업설명회,IR개최,감사보고서,주주총회소집,의결권대리,증권발행실적,투자설명서,자기주식취득결과,자기주식처분결과'},
-      {id:'cfg-dart-title-filter', key:'dart_title_filter', color:'', title:'🔍 공시 제목 필터', sub:'제목에 포함 시 모든 채널 차단', rows:3, placeholder:'자기주식,증권발행실적,투자설명서,합병등종료보고...'},
-      {id:'cfg-dart-corp-filter',  key:'dart_corp_filter',  color:'', title:'🏢 기업명 부분 필터', sub:'기업명에 포함 시 차단', rows:3, placeholder:'홀딩스,지주,캐피탈,리츠...'},
-      {id:'cfg-dart-blacklist',    key:'dart_blacklist',    color:'', title:'🚫 기업 블랙리스트', sub:'정확한 기업명 일치 시 차단', rows:3, placeholder:'삼성전자,SK하이닉스,...'},
+      {id:'cfg-dart-urgent',  key:'dart_urgent',       color:'var(--red)',   title:'긴급 키워드',       sub:'메인 + 산업 + 기업채널', rows:3, placeholder:'거래정지,횡령,배임,상장폐지,불성실,공개매수,영업정지'},
+      {id:'cfg-dart-major',   key:'dart_major',        color:'var(--green)', title:'중요 키워드',       sub:'산업 + 기업채널',         rows:4, placeholder:'공급계약,수주,잠정실적,무상증자,유상증자,최대주주변경,합병,분할,인수,전환사채,소송,특허,임상,사업보고서'},
+      {id:'cfg-dart-skip',    key:'dart_skip',         color:'var(--text3)', title:'잡공시 키워드',     sub:'기업채널만 (산업/메인 발송 안 함)', rows:4, placeholder:'소유상황보고,기업설명회,IR개최,감사보고서,주주총회소집,의결권대리,증권발행실적,투자설명서,자기주식취득결과,자기주식처분결과'},
+      {id:'cfg-dart-title-filter', key:'dart_title_filter', color:'', title:'공시 제목 필터', sub:'제목에 포함 시 모든 채널 차단', rows:3, placeholder:'자기주식,증권발행실적,투자설명서,합병등종료보고...'},
+      {id:'cfg-dart-corp-filter',  key:'dart_corp_filter',  color:'', title:'기업명 부분 필터', sub:'기업명에 포함 시 차단', rows:3, placeholder:'홀딩스,지주,캐피탈,리츠...'},
+      {id:'cfg-dart-blacklist',    key:'dart_blacklist',    color:'', title:'기업 블랙리스트', sub:'정확한 기업명 일치 시 차단', rows:3, placeholder:'삼성전자,SK하이닉스,...'},
     ].map(c => `
     <div class="card" style="margin-bottom:.75rem">
       <div class="card-header">
@@ -57,7 +57,7 @@ function _botDartTabHTML() {
         <span class="t-meta">${c.sub}</span>
       </div>
       <div class="card-body">
-        <textarea class="form-input" id="${c.id}" rows="${c.rows}" placeholder="${c.placeholder}"></textarea>
+        <textarea class="form-input" id="${c.id}" rows="${c.rows}" aria-label="${c.title}" placeholder="${c.placeholder}"></textarea>
         <div style="margin-top:.75rem">
           <button class="btn btn-primary btn-sm" onclick="saveDartLevel('${c.key}','${c.id}')">저장</button>
         </div>
@@ -65,7 +65,7 @@ function _botDartTabHTML() {
     </div>`).join('')}
     <details style="margin-bottom:.75rem">
       <summary style="cursor:pointer;font-size:calc(13px*var(--m-body));font-weight:600;color:var(--text1);padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);list-style:none">
-        📋 공시 알림 규칙 요약 (클릭해서 펼치기)
+        공시 알림 규칙 요약 (클릭해서 펼치기)
       </summary>
       <div class="card" style="border-radius:0 0 var(--radius-sm) var(--radius-sm)">
         <div class="card-body" style="font-size:calc(12px*var(--m-sub));color:var(--text1);line-height:1.8">
@@ -81,10 +81,10 @@ function _botDartTabHTML() {
             <div style="font-weight:600;color:var(--text1);margin-bottom:.4rem">② 등급 분류 우선순위</div>
             <div style="display:grid;grid-template-columns:80px 1fr;gap:4px 12px;padding:8px 12px;background:var(--bg3);border-radius:var(--radius-sm);border:1px solid var(--border)">
               <span style="color:var(--text2)">판정 순서</span><span style="color:var(--text2)">잡공시 → 긴급 → 중요 → 일반</span>
-              <span style="color:var(--red);font-weight:600">🚨 긴급</span><span>거래정지, 횡령, 배임, 상장폐지, 관리종목, 공개매수, 불성실공시, 영업정지</span>
-              <span style="color:var(--green);font-weight:600">📌 중요</span><span>공급계약, 수주, 잠정실적, 무/유상증자, 최대주주변경, 합병, CB/BW, 소송, 특허, 임상</span>
-              <span style="color:var(--text2)">🔇 잡공시</span><span>소유상황보고, 기업설명회, IR개최, 감사보고서, 주주총회, 의결권대리</span>
-              <span style="color:var(--text1)">📄 일반</span><span>위 3가지 외 모두</span>
+              <span style="color:var(--red);font-weight:600">긴급</span><span>거래정지, 횡령, 배임, 상장폐지, 관리종목, 공개매수, 불성실공시, 영업정지</span>
+              <span style="color:var(--green);font-weight:600">중요</span><span>공급계약, 수주, 잠정실적, 무/유상증자, 최대주주변경, 합병, CB/BW, 소송, 특허, 임상</span>
+              <span style="color:var(--text2)">잡공시</span><span>소유상황보고, 기업설명회, IR개최, 감사보고서, 주주총회, 의결권대리</span>
+              <span style="color:var(--text1)">일반</span><span>위 3가지 외 모두</span>
             </div>
           </div>
           <div>
@@ -159,7 +159,7 @@ async function loadBotStatus() {
 
     const lastBeat = new Date(val);
     const diffMin  = Math.floor((Date.now() - lastBeat) / 60000);
-    const timeStr  = lastBeat.toLocaleString('ko-KR', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const timeStr  = fmtMdHm(lastBeat);
 
     if (diffMin < 5) {
       dotEl.className      = 'dot dot-green';
@@ -190,9 +190,10 @@ async function loadBotStatus() {
     }
     card.innerHTML = '<div class="table-wrap"><table><thead><tr><th>시각</th><th>대상</th><th>내용</th><th>성공</th></tr></thead><tbody>' +
       data.map(h => '<tr>' +
-        '<td style="font-size:calc(12px*var(--m-sub));color:var(--text1)">' + new Date(h.created_at).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) + '</td>' +
-        '<td><span class="badge badge-cat">' + (h.target||'—') + '</span></td>' +
-        '<td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12px*var(--m-sub))">' + (h.content||'') + '</td>' +
+        '<td style="font-size:calc(12px*var(--m-sub));color:var(--text1);white-space:nowrap">' + fmtMdHm(h.created_at) + '</td>' +
+        '<td><span class="badge badge-cat">' + escapeHtml(h.target||'—') + '</span></td>' +
+        // 공지 본문은 HTML 발송문이라 태그를 빼고 글자로만(예전엔 그대로 넣어 표 안에서 HTML이 실행됐음)
+        '<td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12px*var(--m-sub))">' + escapeHtml((h.content||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim().slice(0,80)) + '</td>' +
         '<td style="color:var(--green)">' + (h.ok_count||0) + '/' + (h.sent_count||0) + '</td>' +
       '</tr>').join('') +
     '</tbody></table></div>';
@@ -233,7 +234,7 @@ function pBotConfig() {
       </div>
       <div class="card-body">
         <div class="form-group">
-          <label class="form-label">패턴 목록 <span class="t-meta">(한 줄에 하나씩, 정규식 가능)</span></label>
+          <label class="form-label" for="cfg-spam-patterns">패턴 목록 <span class="t-meta">(한 줄에 하나씩, 정규식 가능)</span></label>
           <textarea class="form-input" id="cfg-spam-patterns" rows="8" placeholder="매수.*위&#10;급등.*예고&#10;순매수.*위"></textarea>
           <div class="form-hint">예: <code>매수.*위</code> → "매수 1위", "매수 3위" 등 모두 차단</div>
         </div>
@@ -247,7 +248,7 @@ function pBotConfig() {
       </div>
       <div class="card-body">
         <div class="form-group">
-          <label class="form-label">키워드 목록 <span class="t-meta">(쉼표로 구분)</span></label>
+          <label class="form-label" for="cfg-meaningful-kw">키워드 목록 <span class="t-meta">(쉼표로 구분)</span></label>
           <textarea class="form-input" id="cfg-meaningful-kw" rows="5" placeholder="계약,수주,실적,임상,특허,인수..."></textarea>
           <div class="form-hint">이 중 하나라도 제목/본문에 있어야 발송합니다.</div>
         </div>
@@ -271,7 +272,7 @@ function pBotConfig() {
 
     <!-- 채널 구조 -->
     <div class="card" style="margin-bottom:.75rem">
-      <div class="card-header"><span class="card-title">📡 채널 구조</span></div>
+      <div class="card-header"><span class="card-title">채널 구조</span></div>
       <div class="card-body" style="font-size:calc(12px*var(--m-sub));color:var(--text1);line-height:1.9">
         <div style="display:grid;grid-template-columns:150px 1fr;gap:4px 16px;padding:8px 12px;background:var(--bg3);border-radius:var(--radius-sm);border:1px solid var(--border)">
           <span style="color:var(--tg);font-weight:600">@BatiInvestChat</span><span>메인 채널 — 시장 속보 + 정기 브리핑</span>
@@ -284,109 +285,109 @@ function pBotConfig() {
 
     <!-- 채널별 수신 정보 테이블 -->
     <div class="card" style="margin-bottom:.75rem">
-      <div class="card-header"><span class="card-title">📋 채널별 수신 정보</span></div>
+      <div class="card-header"><span class="card-title">채널별 수신 정보</span></div>
       <div class="card-body" style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;font-size:calc(11px*var(--m-label));min-width:520px">
+        <table style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub));min-width:520px">
           <thead>
             <tr style="background:var(--bg3);color:var(--text2)">
               <th style="padding:6px 10px;border:1px solid var(--border);text-align:left;min-width:160px">정보 종류</th>
-              <th style="padding:6px 8px;border:1px solid var(--border);text-align:center">메인<br><span style="font-weight:400;font-size:calc(11px*var(--m-label))">@BatiInvestChat</span></th>
-              <th style="padding:6px 8px;border:1px solid var(--border);text-align:center">아카이브<br><span style="font-weight:400;font-size:calc(11px*var(--m-label))">@batiarchive</span></th>
-              <th style="padding:6px 8px;border:1px solid var(--border);text-align:center">산업<br><span style="font-weight:400;font-size:calc(11px*var(--m-label))">11개 채널</span></th>
-              <th style="padding:6px 8px;border:1px solid var(--border);text-align:center">기업<br><span style="font-weight:400;font-size:calc(11px*var(--m-label))">종목별</span></th>
+              <th style="padding:6px 8px;border:1px solid var(--border);text-align:center">메인<br><span style="font-weight:400;font-size:calc(12px*var(--m-sub))">@BatiInvestChat</span></th>
+              <th style="padding:6px 8px;border:1px solid var(--border);text-align:center">아카이브<br><span style="font-weight:400;font-size:calc(12px*var(--m-sub))">@batiarchive</span></th>
+              <th style="padding:6px 8px;border:1px solid var(--border);text-align:center">산업<br><span style="font-weight:400;font-size:calc(12px*var(--m-sub))">11개 채널</span></th>
+              <th style="padding:6px 8px;border:1px solid var(--border);text-align:center">기업<br><span style="font-weight:400;font-size:calc(12px*var(--m-sub))">종목별</span></th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--red);font-weight:600">🚨 DART 긴급 공시</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">시총 1,000억↑</span></td>
+              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--red);font-weight:600">DART 긴급 공시</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">시총 1,000억↑</span></td>
               <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span></td>
             </tr>
             <tr style="background:var(--bg2)">
-              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--green);font-weight:600">📌 DART 중요 (내 종목)</td>
+              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--green);font-weight:600">DART 중요 (내 종목)</td>
               <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
               <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span></td>
             </tr>
             <tr>
-              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--green);font-weight:600">🔥 DART 중요 (비보유+전체중요키워드)</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">시총 1,000억↑</span></td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-            </tr>
-            <tr style="background:var(--bg2)">
-              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">📄 DART 일반</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅</td>
-            </tr>
-            <tr>
-              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text2)">🔇 DART 잡공시</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅</td>
-            </tr>
-            <tr style="background:var(--bg2)">
-              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">📰 네이버 뉴스</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅</td>
-            </tr>
-            <tr>
-              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">📋 KIND IR자료 PDF</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">전체</span></td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">모니터링</span></td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">모니터링</span></td>
-            </tr>
-            <tr style="background:var(--bg2)">
-              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">🤖 AI 심층 분석</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅</td>
-            </tr>
-            <tr>
-              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">🌏 글로벌 매크로 브리핑</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">06:30</span></td>
+              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--green);font-weight:600">DART 중요 (비보유+전체중요키워드)</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">시총 1,000억↑</span></td>
               <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
               <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
               <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
             </tr>
             <tr style="background:var(--bg2)">
-              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">🍱 점심·🏁마감 시황 브리핑</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">전광판+랭킹</span></td>
+              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">DART 일반</td>
               <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">산업 랭킹</span></td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">종목 상세</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span></td>
             </tr>
             <tr>
-              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">📑 증권사 리포트 (네이버)</td>
+              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text2)">DART 잡공시</td>
               <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">목록+PDF</span></td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">산업분석</span></td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">기업분석</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span></td>
             </tr>
             <tr style="background:var(--bg2)">
-              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">🏆 주간 랭킹 (토요일)</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅</td>
+              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">네이버 뉴스</td>
               <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">산업별</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span></td>
+            </tr>
+            <tr>
+              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">KIND IR자료 PDF</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">전체</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">모니터링</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">모니터링</span></td>
+            </tr>
+            <tr style="background:var(--bg2)">
+              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">AI 심층 분석</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span></td>
+            </tr>
+            <tr>
+              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">글로벌 매크로 브리핑</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">06:30</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
+            </tr>
+            <tr style="background:var(--bg2)">
+              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">점심·마감 시황 브리핑</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">전광판+랭킹</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">산업 랭킹</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">종목 상세</span></td>
+            </tr>
+            <tr>
+              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">증권사 리포트 (네이버)</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">목록+PDF</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">산업분석</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">기업분석</span></td>
+            </tr>
+            <tr style="background:var(--bg2)">
+              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">주간 랭킹 (토요일)</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">산업별</span></td>
               <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
             </tr>
             <tr>
-              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">🗓 일요일 기술적 진단</td>
+              <td style="padding:6px 10px;border:1px solid var(--border);color:var(--text1)">일요일 기술적 진단</td>
               <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
               <td style="padding:6px 8px;border:1px solid var(--border);text-align:center;color:var(--text2)">—</td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">시총 리포트</span></td>
-              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center">✅ <span class="t-meta">차트 진단</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">시총 리포트</span></td>
+              <td style="padding:6px 8px;border:1px solid var(--border);text-align:center"><span class="tg-ok" role="img" aria-label="받음">${_ICO.check}</span> <span class="t-meta">차트 진단</span></td>
             </tr>
           </tbody>
         </table>
@@ -395,59 +396,59 @@ function pBotConfig() {
 
     <!-- 정기 브리핑 스케줄 -->
     <div class="card" style="margin-bottom:.75rem">
-      <div class="card-header"><span class="card-title">⏰ 정기 발송 스케줄</span></div>
+      <div class="card-header"><span class="card-title">정기 발송 스케줄</span></div>
       <div class="card-body" style="font-size:calc(12px*var(--m-sub));color:var(--text1)">
         <div style="display:grid;grid-template-columns:110px 1fr auto;gap:5px 12px;line-height:1.8;align-items:center">
           <span class="t-meta">평일 06:30</span>
-          <span>🌏 글로벌 매크로 — 미국 마감·야간선물·금리·환율·원자재·BTC</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--tg);white-space:nowrap">메인</span>
+          <span>글로벌 매크로 — 미국 마감·야간선물·금리·환율·원자재·BTC</span>
+          <span style="font-size:calc(12px*var(--m-sub));color:var(--tg);white-space:nowrap">메인</span>
 
           <span class="t-meta">평일 08:50</span>
-          <span>📑 증권사 리포트 — 산업분석·기업분석 PDF</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--tg);white-space:nowrap">@batiarchive · 산업 · 기업</span>
+          <span>증권사 리포트 — 산업분석·기업분석 PDF</span>
+          <span style="font-size:calc(12px*var(--m-sub));color:var(--tg);white-space:nowrap">@batiarchive · 산업 · 기업</span>
 
           <span class="t-meta">평일 09:05</span>
-          <span>📋 KIND IR자료 오전 수집</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--tg);white-space:nowrap">@batiarchive · 산업 · 기업</span>
+          <span>KIND IR자료 오전 수집</span>
+          <span style="font-size:calc(12px*var(--m-sub));color:var(--tg);white-space:nowrap">@batiarchive · 산업 · 기업</span>
 
           <span class="t-meta">평일 11:30</span>
-          <span>🍱 점심 시황 — 시장 전광판 + 유니버스 랭킹 + 산업 테마 현황</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--tg);white-space:nowrap">메인 · 산업</span>
+          <span>점심 시황 — 시장 전광판 + 유니버스 랭킹 + 산업 테마 현황</span>
+          <span style="font-size:calc(12px*var(--m-sub));color:var(--tg);white-space:nowrap">메인 · 산업</span>
 
           <span class="t-meta">평일 18:00</span>
-          <span>📑 증권사 리포트 — 장후 추가분</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--tg);white-space:nowrap">@batiarchive · 산업 · 기업</span>
+          <span>증권사 리포트 — 장후 추가분</span>
+          <span style="font-size:calc(12px*var(--m-sub));color:var(--tg);white-space:nowrap">@batiarchive · 산업 · 기업</span>
 
           <span class="t-meta">평일 18:10</span>
-          <span>📋 KIND IR자료 오후 수집</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--tg);white-space:nowrap">@batiarchive · 산업 · 기업</span>
+          <span>KIND IR자료 오후 수집</span>
+          <span style="font-size:calc(12px*var(--m-sub));color:var(--tg);white-space:nowrap">@batiarchive · 산업 · 기업</span>
 
           <span class="t-meta">평일 18:30</span>
-          <span>🏁 마감 시황 — 시장 전광판 + 유니버스 랭킹 + 종목 상세</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--tg);white-space:nowrap">메인 · 산업 · 기업</span>
+          <span>마감 시황 — 시장 전광판 + 유니버스 랭킹 + 종목 상세</span>
+          <span style="font-size:calc(12px*var(--m-sub));color:var(--tg);white-space:nowrap">메인 · 산업 · 기업</span>
 
           <span class="t-meta">토요일 10:00</span>
-          <span>🏆 주간 랭킹 — 모니터링 종목 주간 수익률</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--tg);white-space:nowrap">메인</span>
+          <span>주간 랭킹 — 모니터링 종목 주간 수익률</span>
+          <span style="font-size:calc(12px*var(--m-sub));color:var(--tg);white-space:nowrap">메인</span>
 
           <span class="t-meta">토요일 10:30</span>
-          <span>🏭 주간 산업 리포트 — 산업별 주간 수익률 + 테마 성적표</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--tg);white-space:nowrap">산업</span>
+          <span>주간 산업 리포트 — 산업별 주간 수익률 + 테마 성적표</span>
+          <span style="font-size:calc(12px*var(--m-sub));color:var(--tg);white-space:nowrap">산업</span>
 
           <span class="t-meta">일요일 10:00</span>
-          <span>🗓 산업별 시총 리포트</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--tg);white-space:nowrap">산업</span>
+          <span>산업별 시총 리포트</span>
+          <span style="font-size:calc(12px*var(--m-sub));color:var(--tg);white-space:nowrap">산업</span>
 
           <span class="t-meta">일요일 10:30</span>
-          <span>🗓 종목별 기술적 진단 — 이평선·RSI·볼린저밴드</span>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--tg);white-space:nowrap">기업</span>
+          <span>종목별 기술적 진단 — 이평선·RSI·볼린저밴드</span>
+          <span style="font-size:calc(12px*var(--m-sub));color:var(--tg);white-space:nowrap">기업</span>
         </div>
       </div>
     </div>
 
     <!-- KIND IR 흐름 -->
     <div class="card">
-      <div class="card-header"><span class="card-title">📋 KIND IR자료 흐름</span></div>
+      <div class="card-header"><span class="card-title">KIND IR자료 흐름</span></div>
       <div class="card-body" style="font-size:calc(12px*var(--m-sub));color:var(--text1);line-height:1.8">
         <div style="padding:8px 14px;background:var(--bg3);border-radius:var(--radius-sm);border:1px solid var(--border)">
           <div style="margin-bottom:6px;color:var(--text2)">하루 2회 수집: 09:05 · 18:05</div>
@@ -459,7 +460,7 @@ function pBotConfig() {
             <div>③ 해당 <b>산업 채널</b> + <b>기업 채널</b>에도 동일 PDF 전달</div>
           </div>
         </div>
-        <div style="margin-top:.75rem;font-size:calc(11px*var(--m-label));color:var(--text2)">
+        <div style="margin-top:.75rem;font-size:calc(12px*var(--m-sub));color:var(--text2)">
           * "일자" 컬럼은 IR 개최 예정일이며 업로드일과 다를 수 있음. 업로드 즉시 수집됩니다.
         </div>
       </div>
@@ -496,21 +497,21 @@ function pBotConfig() {
     </div>
 
     <div class="card" style="margin-bottom:.75rem">
-      <div class="card-header"><span class="card-title">📈 시세 알림 임계값</span></div>
+      <div class="card-header"><span class="card-title">시세 알림 임계값</span></div>
       <div class="card-body">
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:1rem">
           <div class="form-group" style="margin:0">
-            <label class="form-label">🚀 급등 기준 (%)</label>
+            <label class="form-label" for="cfg-alert-surge">급등 기준 (%)</label>
             <input class="form-input" id="cfg-alert-surge" type="number" step="0.5" min="1" max="30" placeholder="15">
             <div class="form-hint">이 이상 상승 시 급등 알림</div>
           </div>
           <div class="form-group" style="margin:0">
-            <label class="form-label">📈 강세 기준 (%)</label>
+            <label class="form-label" for="cfg-alert-up">강세 기준 (%)</label>
             <input class="form-input" id="cfg-alert-up" type="number" step="0.5" min="1" max="20" placeholder="5">
             <div class="form-hint">이 이상 상승 시 강세 알림</div>
           </div>
           <div class="form-group" style="margin:0">
-            <label class="form-label">📉 약세 기준 (%) <span class="card-sub">음수 입력</span></label>
+            <label class="form-label" for="cfg-alert-down">약세 기준 (%) <span class="card-sub">음수 입력</span></label>
             <input class="form-input" id="cfg-alert-down" type="number" step="0.5" min="-30" max="-1" placeholder="-5">
             <div class="form-hint">이 이하 하락 시 약세 알림</div>
           </div>
@@ -523,10 +524,10 @@ function pBotConfig() {
     </div>
 
     <div class="card" style="margin-bottom:.75rem">
-      <div class="card-header"><span class="card-title">👤 어드민 채팅방</span></div>
+      <div class="card-header"><span class="card-title">어드민 채팅방</span></div>
       <div class="card-body">
         <div class="form-group">
-          <label class="form-label">어드민 채팅방 ID</label>
+          <label class="form-label" for="cfg-admin-chat">어드민 채팅방 ID</label>
           <input class="form-input" id="cfg-admin-chat" placeholder="@batiinvest">
           <div class="form-hint">제보 승인 메시지, 네이버 리포트 등이 발송되는 어드민 전용 채팅방입니다. @username 또는 숫자 ID 형식.</div>
         </div>
@@ -535,10 +536,10 @@ function pBotConfig() {
     </div>
 
     <div class="card" style="margin-bottom:.75rem">
-      <div class="card-header"><span class="card-title">📑 리포트 채널</span></div>
+      <div class="card-header"><span class="card-title">리포트 채널</span></div>
       <div class="card-body">
         <div class="form-group">
-          <label class="form-label">리포트 채널 ID</label>
+          <label class="form-label" for="cfg-report-chat">리포트 채널 ID</label>
           <input class="form-input" id="cfg-report-chat" placeholder="@batiarchive">
           <div class="form-hint">네이버 증권 리포트(산업분석·기업분석 PDF)가 발송되는 채널입니다. @username 또는 숫자 ID 형식.</div>
         </div>
@@ -548,11 +549,11 @@ function pBotConfig() {
 
     <div class="card">
       <div class="card-header">
-        <span class="card-title">🔍 신뢰도 낮은 출처 <span class="card-sub">— URL에 포함 시 낮은 우선순위</span></span>
+        <span class="card-title">신뢰도 낮은 출처 <span class="card-sub">— URL에 포함 시 낮은 우선순위</span></span>
       </div>
       <div class="card-body">
         <div class="form-group">
-          <label class="form-label">출처 키워드 <span class="t-meta">(쉼표로 구분)</span></label>
+          <label class="form-label" for="cfg-low-trust">출처 키워드 <span class="t-meta">(쉼표로 구분)</span></label>
           <textarea class="form-input" id="cfg-low-trust" rows="3" placeholder="blog.naver,cafe.naver,tistory,brunch,newspim,fntoday"></textarea>
           <div class="form-hint">뉴스 링크 URL에 이 문자열이 포함되면 신뢰도 낮은 출처로 분류됩니다.</div>
         </div>
@@ -601,11 +602,11 @@ async function loadSchedules() {
       <span>${s.label}</span>
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
         <span style="font-size:calc(12px*var(--m-sub));color:${on?'var(--green)':'var(--text3)'}">${on?'ON':'OFF'}</span>
-        <input type="checkbox" ${on?'checked':''} onchange="toggleSchedule('${s.key}',this.checked)" style="width:16px;height:16px;cursor:pointer">
+        <input type="checkbox" ${on?'checked':''} aria-label="${escAttr(s.label)} 켜기" onchange="toggleSchedule('${s.key}',this.checked)" style="width:18px;height:18px;cursor:pointer">
       </label>
     </div>`;
   }).join('') +
-  '<div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-top:.75rem">변경 즉시 반영됩니다. 봇은 다음 사이클에서 확인합니다.</div>';
+  '<div style="font-size:calc(12px*var(--m-sub));color:var(--text2);margin-top:.75rem">변경 즉시 반영됩니다. 봇은 다음 사이클에서 확인합니다.</div>';
 }
 
 async function loadDartLevel() {
@@ -654,7 +655,7 @@ async function loadNewsTerms() {
     const val = map[key] || '';
     return `<div style="margin-bottom:.75rem">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-        <label class="form-label" style="margin:0;font-size:calc(12px*var(--m-sub));font-weight:600">${ind}</label>
+        <label class="form-label" for="nt-${ind}" style="margin:0;font-size:calc(12px*var(--m-sub));font-weight:600">${ind}</label>
         <button class="btn btn-sm" onclick="saveNewsTerm('${key}', document.getElementById('nt-${ind}').value)">저장</button>
       </div>
       <input class="form-input" id="nt-${ind}" value="${val}" placeholder="${ind} 관련 뉴스 검색어 (쉼표 구분)" style="font-size:calc(12px*var(--m-sub))">
@@ -903,7 +904,7 @@ function pPro() {
   if (!isAdmin()) return `<div style="padding:2rem;text-align:center;color:var(--text2);font-size:calc(13px*var(--m-body))">admin만 접근 가능합니다.</div>`;
   return `
   <!-- 현황 요약 -->
-  <div class="metrics-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:1rem">
+  <div class="metrics-grid" style="margin-bottom:1rem">
     <div class="metric-card"><div class="metric-label">전체 멤버</div><div class="metric-value" id="pro-stat-total">—</div></div>
     <div class="metric-card"><div class="metric-label">활성 구독</div><div class="metric-value" style="color:var(--green)" id="pro-stat-active">—</div></div>
     <div class="metric-card"><div class="metric-label">채널 입장 중</div><div class="metric-value" style="color:var(--tg)" id="pro-stat-inch">—</div></div>
@@ -912,15 +913,15 @@ function pPro() {
 
   <!-- 프로 채널 ID 설정 -->
   <div class="card" style="margin-bottom:.75rem">
-    <div class="card-header"><span class="card-title">⚙️ 프로 채널 설정</span></div>
+    <div class="card-header"><span class="card-title">프로 채널 설정</span></div>
     <div class="card-body">
       <div class="form-group" style="margin-bottom:.75rem">
-        <label class="form-label">프로 채널 ID</label>
+        <label class="form-label" for="cfg-pro-channel">프로 채널 ID</label>
         <input class="form-input" id="cfg-pro-channel" placeholder="@batipro">
         <div class="form-hint">유료 구독자 전용 비공개 채널의 @username 또는 숫자 ID. 봇이 해당 채널의 관리자여야 합니다.</div>
       </div>
       <div class="form-group" style="margin-bottom:.75rem">
-        <label class="form-label">구독 신청 알림 수신 ID</label>
+        <label class="form-label" for="cfg-pro-admin">구독 신청 알림 수신 ID</label>
         <input class="form-input" id="cfg-pro-admin" placeholder="숫자 ID (예: 123456789)">
         <div class="form-hint">누군가 @baticompanybot 에 말을 걸면 이 ID로 알림이 옵니다. <b>@baticompanybot 에서 /myid</b> 로 확인하세요.</div>
       </div>
@@ -930,33 +931,33 @@ function pPro() {
 
   <!-- 신규 멤버 등록 -->
   <div class="card" style="margin-bottom:.75rem">
-    <div class="card-header"><span class="card-title">➕ 신규 멤버 등록</span></div>
+    <div class="card-header"><span class="card-title">신규 멤버 등록</span></div>
     <div class="card-body">
       <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:.75rem;font-size:calc(12px*var(--m-sub));color:var(--text1);line-height:1.9">
-        💡 <b>텔레그램 ID 확인</b><br>
+        <b>텔레그램 ID 확인</b><br>
         구독 신청자가 <a href="https://t.me/baticompanybot" target="_blank" style="color:var(--tg)">@baticompanybot</a> 에 <b>말을 걸면</b> 어드민 채팅방으로 신청자 정보(이름·ID)가 자동으로 전달됩니다.<br>
         <span style="color:var(--text2)">별도로 ID를 물어보거나 복사할 필요 없습니다.</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 80px;gap:10px;margin-bottom:.75rem">
         <div class="form-group" style="margin:0">
-          <label class="form-label">텔레그램 ID <span style="color:var(--red)">*</span></label>
+          <label class="form-label" for="pro-new-tid">텔레그램 ID <span style="color:var(--red)">*</span></label>
           <input class="form-input" id="pro-new-tid" type="number" placeholder="숫자 ID (예: 123456789)">
         </div>
         <div class="form-group" style="margin:0">
-          <label class="form-label">실명</label>
+          <label class="form-label" for="pro-new-name">실명</label>
           <input class="form-input" id="pro-new-name" placeholder="홍길동">
         </div>
         <div class="form-group" style="margin:0">
-          <label class="form-label">기간(개월)</label>
+          <label class="form-label" for="pro-new-months">기간(개월)</label>
           <input class="form-input" id="pro-new-months" type="number" min="1" max="24" value="1">
         </div>
       </div>
       <div class="form-group" style="margin-bottom:.75rem">
-        <label class="form-label">텔레그램 @username</label>
+        <label class="form-label" for="pro-new-username">텔레그램 @username</label>
         <input class="form-input" id="pro-new-username" placeholder="@username (선택)">
       </div>
       <div class="form-group" style="margin-bottom:.75rem">
-        <label class="form-label">메모</label>
+        <label class="form-label" for="pro-new-memo">메모</label>
         <input class="form-input" id="pro-new-memo" placeholder="결제 방법, 특이사항 등">
       </div>
       <div style="display:flex;gap:8px">
@@ -969,7 +970,7 @@ function pPro() {
   <!-- 멤버 목록 -->
   <div class="card">
     <div class="card-header">
-      <span class="card-title">👥 멤버 목록</span>
+      <span class="card-title">멤버 목록</span>
       <button class="btn btn-sm" onclick="loadProMembers()">새로고침</button>
     </div>
     <div id="pro-member-list">
@@ -1038,7 +1039,8 @@ async function loadProMembers() {
     const inCh   = (members||[]).filter(m => m.in_channel).length;
     const exp7   = (members||[]).filter(m => m.is_active && m.paid_until <= in7 && m.paid_until >= today).length;
 
-    const s = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+    // 0이면 색을 빼서 눈길을 끌지 않게(12-20 — 초록 0·노랑 0·빨강 0이 경고처럼 보였음)
+    const s = (id, v) => { const el = document.getElementById(id); if(el) { el.textContent = v; el.classList.toggle('is-zero', !v); } };
     s('pro-stat-total',  total);
     s('pro-stat-active', active);
     s('pro-stat-inch',   inCh);
@@ -1060,13 +1062,13 @@ async function loadProMembers() {
       return `<tr>
         <td style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${m.telegram_id}</td>
         <td><b>${escapeHtml(m.real_name||'—')}</b><br><span class="t-meta">${escapeHtml(m.telegram_name||'')}</span></td>
-        <td style="${expStyle};font-size:calc(12px*var(--m-sub));font-weight:600">${until}${isExp?' <span style="font-size:calc(11px*var(--m-label))">(만료)</span>':isNear?' <span style="font-size:calc(11px*var(--m-label))">(D-'+Math.ceil((new Date(until)-new Date(today))/86400000)+')</span>':''}</td>
+        <td style="${expStyle};font-size:calc(12px*var(--m-sub));font-weight:600">${until}${isExp?' <span style="font-size:calc(12px*var(--m-sub))">(만료)</span>':isNear?' <span style="font-size:calc(12px*var(--m-sub))">(D-'+Math.ceil((new Date(until)-new Date(today))/86400000)+')</span>':''}</td>
         <td>${status}</td>
         <td>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
-            <button class="btn btn-sm btn-primary" style="padding:2px 8px;font-size:calc(11px*var(--m-label))" onclick="proSendInvite(${m.telegram_id})">초대</button>
-            <button class="btn btn-sm" style="padding:2px 8px;font-size:calc(11px*var(--m-label))" onclick="proExtend(${m.telegram_id})">+1개월</button>
-            ${m.in_channel ? `<button class="btn btn-sm" style="padding:2px 8px;font-size:calc(11px*var(--m-label));color:var(--red)" onclick="proKick(${m.telegram_id}, '${escJsStr(m.real_name||m.telegram_id)}')">퇴장</button>` : ''}
+            <button class="btn btn-sm btn-primary" style="padding:2px 8px;font-size:calc(12px*var(--m-sub))" onclick="proSendInvite(${m.telegram_id})">초대</button>
+            <button class="btn btn-sm" style="padding:2px 8px;font-size:calc(12px*var(--m-sub))" onclick="proExtend(${m.telegram_id})">+1개월</button>
+            ${m.in_channel ? `<button class="btn btn-sm" style="padding:2px 8px;font-size:calc(12px*var(--m-sub));color:var(--red)" onclick="proKick(${m.telegram_id}, '${escJsStr(m.real_name||m.telegram_id)}')">퇴장</button>` : ''}
           </div>
         </td>
       </tr>`;

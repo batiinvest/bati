@@ -1,6 +1,9 @@
 // nav.js — 페이지 라우팅, 화면 전환
 // 페이지 타이틀·함수명은 pages.js의 PAGE_META를 단일 소스로 참조
 
+// 텔레그램 묶음 화면 — 사이드바 '텔레그램'·하단 탭 '텔레그램'과 같은 목록
+const TG_PAGES = ['overview', 'rooms', 'members', 'notice', 'company', 'pro', 'botconfig', 'logs'];
+
 function go(page) {
   // viewer 접근 제한
   if (typeof canAccess === 'function' && !canAccess(page)) {
@@ -23,9 +26,11 @@ function go(page) {
       (el.dataset.pageAlt || '').split(' ').includes(page)));
   const meta = PAGE_META[page];
   document.getElementById('page-title').textContent = meta?.title || '';
+  // 텔레그램 화면 공통 꾸밈(한글 단어 안 끊김·카드 격자 등, style.css .tg-pages)
+  document.getElementById('content')?.classList.toggle('tg-pages', TG_PAGES.includes(page));
 
   // ADMIN 페이지에서만 탑바 채널 운영 버튼 표시
-  const adminPages = ['overview','rooms','members','notice','logs','company','stocks','pro','botconfig','team','settings'];
+  const adminPages = [...TG_PAGES, 'stocks', 'team', 'settings'];
   const adminActions = document.getElementById('topbar-admin-actions');
   if (adminActions) adminActions.style.display = adminPages.includes(page) ? '' : 'none';
 

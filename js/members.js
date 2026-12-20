@@ -218,11 +218,7 @@ async function memUnban(uid, btn) {
 }
 
 // ── 차단 기록 ────────────────────────────────────────────
-function memTime(iso) {
-  const d = new Date(iso);
-  const p = n => String(n).padStart(2, '0');
-  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
+const memTime = fmtMdHm;   // 텔레그램 화면 시각 표기 하나로(config.js)
 
 async function memLoadLog() {
   const el = document.getElementById('mem-log');

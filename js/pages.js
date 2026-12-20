@@ -12,7 +12,7 @@ const PAGE_META = {
   overview:   { title: '채널 대시보드', fn: 'pOverview',    onLoad: null },
   rooms:      { title: '채팅방 관리',   fn: 'pRooms',       onLoad: null },
   notice:     { title: '공지 발송',     fn: 'pNotice',      onLoad: 'loadNotices' },
-  logs:       { title: '동기화 로그',   fn: 'pLogs',        onLoad: 'loadLogs' },
+  logs:       { title: '동기화 기록',   fn: 'pLogs',        onLoad: 'loadLogs' },
   members:    { title: '멤버 관리',     fn: 'pMembers',     onLoad: 'loadMembers' },
   botconfig:  { title: '봇 관리',       fn: 'pBotConfig',   onLoad: 'loadBotConfig' },
   investment: { title: '오늘의 시황',   fn: 'pInvestment',  onLoad: 'loadInvestment', onUnload: 'unloadInvestment' },
@@ -106,69 +106,78 @@ function pOverview() {
         return `
         <div style="border-bottom:1px solid var(--border)">
           <div class="ov-cat-row" style="display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer"
-               onclick="toggleCatDetail('${catId}')">
+               aria-expanded="false" aria-controls="${catId}" onclick="toggleCatDetail('${catId}', this)">
             <span class="cat-dot" style="background:${CATS[cat]||'#888'}"></span>
             <span class="ov-c-name" style="font-weight:600;font-size:calc(13px*var(--m-body));min-width:56px">${cat}</span>
             <span class="ov-c-sub">${v.industryM > 0 ? `
-            <span style="font-size:calc(12px*var(--m-sub));color:var(--tg)">
+            <span style="font-size:calc(12px*var(--m-sub));color:var(--text2)">
               ${indLink
-                ? `<a href="${escAttr(indLink)}" target="_blank" rel="noopener" style="color:var(--tg)" onclick="event.stopPropagation()">산업채팅방</a>`
-                : '산업채팅방'}
+                ? `<a href="${escAttr(indLink)}" target="_blank" rel="noopener" class="ov-ind-link" onclick="event.stopPropagation()">산업방</a>`
+                : '산업방'}
               <span style="color:var(--text1);margin-left:3px">${v.industryM.toLocaleString()}명</span>
             </span>` : '<span></span>'}
             <span class="ov-c-sp" style="flex:1"></span>
             <span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">기업방 <b>${v.n}</b>개</span></span>
             <span class="ov-c-m" style="font-size:calc(13px*var(--m-body));font-weight:600;min-width:70px;text-align:right">${v.m.toLocaleString()}명</span>
-            <span class="ov-c-ic" style="font-size:calc(11px*var(--m-label));color:var(--text2);width:14px;text-align:center" id="${catId}-icon">▶</span>
+            <span class="ov-c-ic" aria-hidden="true">${_ICO.chev}</span>
           </div>
           <div id="${catId}" style="display:none;padding:2px 0 10px 18px">
             ${compList.map(r=>`
               <div style="display:flex;align-items:center;gap:6px;padding:3px 0">
                 <span style="font-size:calc(12px*var(--m-sub));flex:1;color:var(--text1)">${escapeHtml(r.name)}</span>
                 <span style="font-size:calc(12px*var(--m-sub));color:var(--text1);min-width:52px;text-align:right">${(r.members||0).toLocaleString()}명</span>
-                <span style="font-size:calc(11px*var(--m-label));font-weight:400;min-width:28px;text-align:center;color:${(ROOM_STATE[r.status]||ROOM_STATE.open).color}">${(ROOM_STATE[r.status]||ROOM_STATE.open).short}</span>
-                ${safeUrl(r.link)?`<a href="${escAttr(safeUrl(r.link))}" target="_blank" rel="noopener" style="font-size:calc(12px*var(--m-sub));color:var(--tg);text-decoration:none">→</a>`:'<span style="width:12px"></span>'}
+                <span style="font-size:calc(12px*var(--m-sub));font-weight:400;min-width:28px;text-align:center;color:${(ROOM_STATE[r.status]||ROOM_STATE.open).color}">${(ROOM_STATE[r.status]||ROOM_STATE.open).short}</span>
+                ${safeUrl(r.link)?`<a href="${escAttr(safeUrl(r.link))}" target="_blank" rel="noopener" class="ov-room-link" aria-label="${escAttr(r.name)} 방 열기">${_ICO.chev}</a>`:'<span style="width:12px"></span>'}
               </div>`).join('')}
           </div>
         </div>`;
       }).join('')}
     </div></div>
     <div class="card"><div class="card-header"><span class="card-title">채팅방 멤버 순위</span></div><div class="card-body ov-rank">
-      ${sortedRooms.map((r,i)=>`<div${i >= OV_RANK_SHOW ? ' class="ov-extra"' : ''} style="display:flex;align-items:center;gap:8px;padding:5px 0;font-size:calc(13px*var(--m-body))"><span style="width:16px;color:var(--text2);font-size:calc(11px*var(--m-label));font-weight:600">${i+1}</span><span style="flex:1">${escapeHtml(r.name)}</span><span style="color:var(--text1);font-size:calc(12px*var(--m-sub))">${(r.members||0).toLocaleString()}</span><div style="width:50px"><div class="progress"><div class="progress-fill" style="background:${CATS[r.cat]||'#888'};width:${Math.min(100,Math.round((r.members||0)/(r.max_members||1000)*100))}%"></div></div></div></div>`).join('')}
+      ${sortedRooms.map((r,i)=>`<div${i >= OV_RANK_SHOW ? ' class="ov-extra"' : ''} style="display:flex;align-items:center;gap:8px;padding:5px 0;font-size:calc(13px*var(--m-body))"><span style="width:18px;color:var(--text2);font-size:calc(12px*var(--m-sub));font-weight:600">${i+1}</span><span style="flex:1">${escapeHtml(r.name)}</span><span style="color:var(--text1);font-size:calc(12px*var(--m-sub))">${(r.members||0).toLocaleString()}</span><div style="width:50px"><div class="progress"><div class="progress-fill" style="background:${CATS[r.cat]||'#888'};width:${Math.min(100,Math.round((r.members||0)/(r.max_members||1000)*100))}%"></div></div></div></div>`).join('')}
       ${sortedRooms.length > OV_RANK_SHOW ? `<button type="button" class="sub-more-btn ov-more-btn" onclick="this.parentElement.classList.add('ov-all')">${sortedRooms.length - OV_RANK_SHOW}곳 더 보기</button>` : ''}
     </div></div>
   </div>`;
 }
 
 // ── 채팅방 목록 행 렌더링 (순수 함수 — 부분 업데이트에도 재사용) ──
+//  12-20: Chat ID 칸은 상세로(없을 때만 이름 옆 표시), 버튼은 하는 일을 글자로, 휴대폰은 카드(style.css .rooms-table)
+const ROOM_BADGE = {
+  open: { cls: 'badge-open', label: '일반 입장' },
+  paid: { cls: 'badge-paid', label: '유료 입장' },
+  full: { cls: 'badge-full', label: '정원 마감' },
+};
+const ROOM_NEXT_LABEL = { open: '유료로 바꾸기', paid: '마감으로 바꾸기', full: '일반으로 바꾸기' };
 function _renderRoomRow(r) {
   const fill = Math.min(100, Math.round((r.members||0) / (r.max_members||1000) * 100));
-  const barColor = (r.members||0) / (r.max_members||1000) > 0.9 ? 'var(--red)' : 'var(--tg)';
+  const barColor = fill > 90 ? 'var(--warn)' : 'var(--tg)';   // 정원에 가까움 = 주황(빨강은 '오름' 뜻이라 안 씀)
+  const st = ROOM_BADGE[r.status] || ROOM_BADGE.open;
+  const noCid = !String(r.chat_id || '').trim();
   return `<tr>
-    <td><div style="display:flex;align-items:center;gap:6px">
+    <td class="rm-name"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
       <span class="cat-dot" style="background:${CATS[r.cat]||'#888'}"></span>
       <span style="font-weight:600">${escapeHtml(r.name)}</span>
       ${r.code ? `<span class="t-meta">${escapeHtml(r.code)}</span>` : ''}
+      ${noCid ? '<span class="rm-warn" title="봇이 이 방을 모릅니다 — 상세에서 Chat ID를 넣으세요">Chat ID 없음</span>' : ''}
     </div></td>
-    <td>
+    <td class="rm-cat">
       <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
-        <span class="badge badge-cat">${r.cat}</span>
-        ${r.room_type==='industry' ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:rgba(74,158,255,.15);color:#4a9eff">산업방</span>` : ''}
+        <span class="badge badge-cat">${escapeHtml(r.cat || '')}</span>
+        ${r.room_type==='industry' ? '<span class="rm-ind">산업방</span>' : ''}
+        ${r.sub_cat && r.sub_cat !== '산업전체' ? `<span class="rm-sub">${escapeHtml(r.sub_cat)}</span>` : ''}
       </div>
-      ${r.sub_cat && r.sub_cat !== '산업전체' ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-top:2px">${r.sub_cat}</div>` : ''}
     </td>
-    <td>
-      <div>${(r.members||0).toLocaleString()}<span style="color:var(--text2)">/${r.max_members||1000}</span></div>
-      <div class="progress" style="margin-top:4px">
+    <td class="rm-mem">
+      <div>${(r.members||0).toLocaleString()}<span style="color:var(--text2)">/${(r.max_members||1000).toLocaleString()}</span></div>
+      <div class="progress" style="margin-top:4px" role="img" aria-label="정원의 ${fill}%">
         <div class="progress-fill" style="background:${barColor};width:${fill}%"></div>
       </div>
     </td>
-    <td><span class="badge ${r.status==='full'?'badge-full':r.status==='paid'?'badge-paid':'badge-open'}">${r.status==='full'?'정원 마감':r.status==='paid'?'🔒 유료':'일반 입장'}</span></td>
-    <td><span style="font-size:calc(11px*var(--m-label));color:var(--text2);font-family:monospace">${String(r.chat_id).slice(0,22)}</span></td>
-    <td><div style="display:flex;gap:5px">
-      <button class="btn btn-sm" onclick="openDetail(${r.id})">상세</button>
-      ${canEdit() ? `<button class="btn btn-sm" onclick="syncOne(${r.id})" title="동기화">↻</button>
-        <button class="btn btn-sm" onclick="toggleStatus(${r.id})" style="font-size:calc(11px*var(--m-label))">${r.status==='full'?'→ 일반':r.status==='paid'?'→ 마감':'→ 유료'}</button>` : ''}
+    <td class="rm-st"><span class="badge ${st.cls}">${r.status === 'paid' ? _ICO.lock : ''}${st.label}</span></td>
+    <td class="rm-acts"><div class="room-acts">
+      <button type="button" class="btn btn-sm" onclick="openDetail(${r.id})">상세</button>
+      ${canEdit() ? `<button type="button" class="btn btn-sm" onclick="syncOne(${r.id})" title="이 방 멤버 수를 지금 다시 셉니다">멤버 수 세기</button>
+        <button type="button" class="btn btn-sm" onclick="toggleStatus(${r.id})">${ROOM_NEXT_LABEL[r.status] || ROOM_NEXT_LABEL.open}</button>` : ''}
     </div></td>
   </tr>`;
 }
@@ -210,29 +219,36 @@ function _filterAndRenderRooms() {
     b.classList.toggle('active', b.dataset.cat === A.cat));
 }
 
+// 채팅방 관리 ↔ 동기화 기록 — 한 메뉴 안의 두 탭(12-20 메뉴 8→7, 사이드바 '채팅방 관리'가 둘 다 대표)
+function roomsTabs(cur) {
+  const t = (page, label) => `<button type="button" class="tab${cur === page ? ' active' : ''}"${cur === page ? ' aria-current="page"' : ''} onclick="go('${page}')">${label}</button>`;
+  return `<div class="tabs">${t('rooms', '채팅방 목록')}${t('logs', '동기화 기록')}</div>`;
+}
+
 function pRooms() {
   const cats = [...new Set(A.rooms.map(r => r.cat))].sort();
   const filtered = _getFilteredRooms();
   return `
+  ${roomsTabs('rooms')}
   <div class="filter-bar">
-    <input class="search-box" id="room-search-input" placeholder="이름·키워드 검색..." value="${A.q}">
+    <input class="search-box" id="room-search-input" aria-label="채팅방 이름·키워드로 찾기" placeholder="이름·키워드 검색..." value="${escAttr(A.q)}">
     <button class="chip ${A.status==='all'?'active':''}" data-status="all"
       onclick="A.status='all';_filterAndRenderRooms()">전체</button>
     <button class="chip ${A.status==='open'?'active':''}" data-status="open"
       onclick="A.status='open';_filterAndRenderRooms()">일반 입장</button>
     <button class="chip ${A.status==='paid'?'active':''}" data-status="paid"
-      onclick="A.status='paid';_filterAndRenderRooms()">🔒 유료 입장</button>
+      onclick="A.status='paid';_filterAndRenderRooms()">유료 입장</button>
     <button class="chip ${A.status==='full'?'active':''}" data-status="full"
       onclick="A.status='full';_filterAndRenderRooms()">정원 마감</button>
     <span style="width:1px;height:14px;background:var(--border2);margin:0 2px"></span>
     <button class="chip ${A.cat==='all'?'active':''}" data-cat="all"
       onclick="A.cat='all';_filterAndRenderRooms()">전체 산업</button>
-    ${cats.map(c => `<button class="chip ${A.cat===c?'active':''}" data-cat="${c}"
-      onclick="A.cat='${c}';_filterAndRenderRooms()">${c}</button>`).join('')}
+    ${cats.map(c => `<button class="chip ${A.cat===c?'active':''}" data-cat="${escAttr(c)}"
+      onclick="A.cat='${escJsStr(c)}';_filterAndRenderRooms()">${escapeHtml(c)}</button>`).join('')}
   </div>
   <div style="font-size:calc(12px*var(--m-sub));color:var(--text2);margin-bottom:.75rem" id="room-count">${filtered.length}개</div>
-  <div class="card"><div class="table-wrap"><table>
-    <thead><tr><th>채팅방</th><th>산업</th><th id="th-members" onclick="A.sortBy='members';A.sortDir=(A.sortDir==='desc'?'asc':'desc');_filterAndRenderRooms()" style="cursor:pointer;user-select:none">멤버 수 ↕</th><th>상태</th><th>Chat ID</th><th>관리</th></tr></thead>
+  <div class="card"><div class="table-wrap"><table class="rooms-table">
+    <thead><tr><th>채팅방</th><th>산업</th><th id="th-members" onclick="A.sortBy='members';A.sortDir=(A.sortDir==='desc'?'asc':'desc');_filterAndRenderRooms()" style="cursor:pointer;user-select:none">멤버 수 ↕</th><th>상태</th><th>관리</th></tr></thead>
     <tbody id="room-tbody">${filtered.map(_renderRoomRow).join('')}</tbody>
   </table></div></div>`;
 }
@@ -260,7 +276,7 @@ function pNotice() {
 
   const indChips = INDUSTRIES.map(i => {
     const n = rooms.filter(r => r.cat === i).length;
-    return n ? `<button class="chip chip-sm" data-nt onclick="ntPickTarget('${i}',this)">${IND_EMOJI_MAP[i]||'📌'} ${i} <b>${n}</b></button>` : '';
+    return n ? `<button class="chip chip-sm" data-nt onclick="ntPickTarget('${escJsStr(i)}',this)"><span class="cat-dot" style="background:${CATS[i]||'#888'}"></span> ${escapeHtml(i)} <b>${n}</b></button>` : '';
   }).join('');
 
   const roomOptions = [...rooms]
@@ -271,7 +287,7 @@ function pNotice() {
   return `
   <div class="card">
     <div class="card-header">
-      <span class="card-title">✉️ 새 공지 작성</span>
+      <span class="card-title">새 공지 작성</span>
       <span class="card-sub" id="i-target-info">→ 전체 ${rooms.length}개</span>
     </div>
     <div class="card-body">
@@ -280,13 +296,13 @@ function pNotice() {
       <div class="nt-step">
         <div class="nt-step-label"><span class="nt-step-num">1</span>발송 대상</div>
         <div class="nt-chips" id="nt-chips">
-          <button class="chip active" data-nt onclick="ntPickTarget('all',this)">📢 전체 <b>${rooms.length}</b></button>
-          <button class="chip" data-nt onclick="ntPickTarget('open',this)">🟢 일반 입장 <b>${openCount}</b></button>
-          <button class="chip" data-nt onclick="ntPickTarget('${batiTarget}',this)">📊 바티인베스트</button>
-          ${adminTarget ? `<button class="chip" data-nt onclick="ntPickTarget('${adminTarget}',this)">👤 어드민</button>` : ''}
+          <button class="chip active" data-nt onclick="ntPickTarget('all',this)">전체 <b>${rooms.length}</b></button>
+          <button class="chip" data-nt onclick="ntPickTarget('open',this)"><span class="cat-dot" style="background:var(--green)"></span> 일반 입장 <b>${openCount}</b></button>
+          <button class="chip" data-nt onclick="ntPickTarget('${batiTarget}',this)">바티인베스트</button>
+          ${adminTarget ? `<button class="chip" data-nt onclick="ntPickTarget('${adminTarget}',this)">어드민</button>` : ''}
           <span class="nt-chip-div"></span>
           ${indChips}
-          <select class="form-select nt-room-select" id="nt-room-select" onchange="ntPickTarget(this.value||'all',null)">
+          <select class="form-select nt-room-select" id="nt-room-select" aria-label="개별 채팅방 고르기" onchange="ntPickTarget(this.value||'all',null)">
             <option value="">개별 채팅방…</option>
             ${roomOptions}
           </select>
@@ -296,9 +312,9 @@ function pNotice() {
       <div class="nt-step">
         <div class="nt-step-label"><span class="nt-step-num">2</span>내용 작성
           <span class="nt-toolbar">
-            <button class="btn btn-sm" onclick="autoGenIntro()" style="background:rgba(237,187,0,.12);border-color:rgba(237,187,0,.3);color:var(--tg)">📋 소개 글 생성</button>
-            <button class="btn btn-sm" onclick="autoGenIntro(true)" title="수정본 무시하고 채팅방 데이터로 새로 생성">🔄 새로 생성</button>
-            <button class="btn btn-sm" onclick="clearNoticeContent()">🗑 지우기</button>
+            <button class="btn btn-sm" onclick="autoGenIntro()" style="background:rgba(237,187,0,.12);border-color:rgba(237,187,0,.3);color:var(--tg)">${_ICO.doc}소개 글 생성</button>
+            <button class="btn btn-sm" onclick="autoGenIntro(true)" title="수정본 무시하고 채팅방 데이터로 새로 생성">${_ICO.refresh}새로 생성</button>
+            <button class="btn btn-sm" onclick="clearNoticeContent()">지우기</button>
             <select class="form-select" id="i-parse-mode" onchange="ntUpdateSummary()" title="발송 형식">
               <option value="HTML">HTML</option>
               <option value="Markdown">Markdown</option>
@@ -307,7 +323,7 @@ function pNotice() {
         </div>
         <div class="nt-editor-grid">
           <div>
-            <textarea class="form-input nt-textarea" id="i-content"
+            <textarea class="form-input nt-textarea" id="i-content" aria-label="공지 내용"
               placeholder="직접 입력하거나 [소개 글 생성] 버튼을 누르세요&#10;&#10;--- 단독 줄을 넣으면 그 지점에서 메시지가 나뉘어 발송됩니다"
               oninput="ntPreview(this.value)"></textarea>
             <div class="nt-count" id="nt-count">0자</div>
@@ -337,12 +353,12 @@ function pNotice() {
 
   <div class="card">
     <div class="card-header">
-      <span class="card-title">📌 종목방 소개글 <span class="card-sub">— 그룹 설명(Description) · <code>{name}</code> 자리에 종목명 자동 치환 · 텔레그램 255자 제한</span></span>
+      <span class="card-title">종목방 소개글 <span class="card-sub">— 그룹 설명(Description) · <code>{name}</code> 자리에 종목명 자동 치환 · 텔레그램 255자 제한</span></span>
     </div>
     <div class="card-body">
       <div class="nt-editor-grid">
         <div>
-          <textarea class="form-input nt-textarea nt-textarea-sm" id="desc-template" oninput="descPreview()" placeholder="불러오는 중…"></textarea>
+          <textarea class="form-input nt-textarea nt-textarea-sm" id="desc-template" aria-label="종목방 소개글 틀" oninput="descPreview()" placeholder="불러오는 중…"></textarea>
           <div class="nt-count" id="desc-count">—</div>
         </div>
         <div class="nt-tg nt-tg-sm">
@@ -358,8 +374,8 @@ function pNotice() {
       </div>
       <div class="nt-sendbar">
         <span class="nt-summary">종목 채팅방 <b>${companyCount}</b>개 · 기존 설명 덮어쓰기</span>
-        <button class="btn btn-sm" onclick="saveDescTemplate()">💾 저장만</button>
-        <button class="btn btn-primary btn-sm" id="desc-sync-btn" onclick="syncDescriptions()">📌 저장 + 일괄 적용</button>
+        <button class="btn btn-sm" onclick="saveDescTemplate()">저장만</button>
+        <button class="btn btn-primary btn-sm" id="desc-sync-btn" onclick="syncDescriptions()">저장 + 일괄 적용</button>
       </div>
     </div>
   </div>
@@ -380,12 +396,12 @@ async function loadNotices() {
   el.innerHTML=`<div class="table-wrap"><table><thead><tr><th>시각</th><th>대상</th><th>내용</th><th style="text-align:right">결과</th></tr></thead><tbody>
     ${!data.length?'<tr><td colspan="4" class="empty-row">발송 기록이 없습니다. 공지를 작성하고 발송하면 여기에 기록됩니다.</td></tr>':data.map(h=>{
       const sent = h.sent_count || 0, ok = h.ok_count || 0;
-      const resColor = ok >= sent && sent > 0 ? 'var(--green)' : ok > 0 ? 'var(--yellow)' : 'var(--red)';
-      const emoji = IND_EMOJI_MAP[h.target] || '';
+      const resColor = ok >= sent && sent > 0 ? 'var(--green)' : ok > 0 ? 'var(--warn)' : 'var(--danger)';
+      const dot = CATS[h.target] ? `<span class="cat-dot" style="background:${CATS[h.target]}"></span> ` : '';
       const txt = (h.content||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
       return `<tr>
-      <td style="font-size:calc(12px*var(--m-sub));color:var(--text1);white-space:nowrap">${new Date(h.created_at).toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</td>
-      <td><span class="badge badge-cat">${emoji ? emoji+' ' : ''}${escapeHtml(h.target||'—')}</span></td>
+      <td style="font-size:calc(12px*var(--m-sub));color:var(--text1);white-space:nowrap">${fmtMdHm(h.created_at)}</td>
+      <td><span class="badge badge-cat">${dot}${escapeHtml(h.target||'—')}</span></td>
       <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12px*var(--m-sub));color:var(--text1)" title="${escAttr(txt.slice(0,300))}">${escapeHtml(txt.slice(0,50))}${txt.length>50?'…':''}</td>
       <td style="text-align:right;font-weight:600;color:${resColor}">${ok}/${sent}</td>
     </tr>`;}).join('')}
@@ -397,32 +413,53 @@ function ovSyncedAt() {
   const iso = A.config?.rooms_synced_at;
   const d = iso ? new Date(iso) : null;
   if (!d || isNaN(d)) return '매일 07:10 자동으로 셈';
-  const p = n => String(n).padStart(2, '0');
-  const day = kstToday() === `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` ? '오늘' : `${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-  return `${day} ${p(d.getHours())}:${p(d.getMinutes())}에 셈 · 매일 07:10`;
+  return `${fmtMdHm(d)}에 셈 · 매일 07:10`;
 }
 
 function pLogs() {
-  return `<div class="section-header"><span class="section-title">동기화 로그 (최근 50건)</span><button class="btn btn-sm" onclick="loadLogs()">새로고침</button></div>
-  <div class="card" id="log-list">${loadingHTML()}</div>`;
+  return `${roomsTabs('logs')}
+  <div class="section-header"><span class="section-title">멤버 수를 셀 때마다 바뀐 방</span><button class="btn btn-sm" onclick="loadLogs()">새로고침</button></div>
+  <div id="log-list">${loadingHTML()}</div>`;
 }
+
+// 늘어남/줄어듦 — 앱 전체 규칙(한국식: 오름 빨강 --up, 내림 파랑 --down)
+const syncDelta = d => `<span style="font-weight:600;color:${d > 0 ? 'var(--up)' : d < 0 ? 'var(--down)' : 'var(--text3)'}">${d > 0 ? '+' : ''}${d.toLocaleString()}</span>`;
 
 async function loadLogs() {
   const el = document.getElementById('log-list'); if (!el) return;
-  const { data, error } = await DB('sync_logs').select('*').order('synced_at',{ascending:false}).limit(50);
+  const { data, error } = await DB('sync_logs').select('*').order('synced_at',{ascending:false}).limit(300);
   if (error) { el.innerHTML = errorHTML(error.message); return; }
-  el.innerHTML=`<div class="table-wrap"><table><thead><tr><th>시각</th><th>채팅방</th><th>이전</th><th>이후</th><th>변화</th></tr></thead><tbody>
-    ${!data.length?'<tr><td colspan="5" class="empty-row">동기화 기록이 없습니다. 멤버 수 동기화를 실행하면 여기에 기록됩니다.</td></tr>':data.map(l=>{const d=l.after-l.before;return`<tr>
-      <td style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${new Date(l.synced_at).toLocaleString('ko-KR')}</td>
-      <td style="font-weight:600">${escapeHtml(l.room_name)}</td>
-      <td>${(l.before||0).toLocaleString()}</td><td>${(l.after||0).toLocaleString()}</td>
-      <td style="font-weight:600;color:${d>0?'var(--green)':d<0?'var(--red)':'var(--text3)'}">${d>0?'+':''}${d}</td>
-    </tr>`;}).join('')}
-  </tbody></table></div>`;
+  if (!data.length) { el.innerHTML = '<div class="card"><div class="card-body empty-row">동기화 기록이 없습니다. 멤버 수를 세면 바뀐 방이 여기에 남습니다.</div></div>'; return; }
+  // 한 번 셀 때(같은 분·같은 사람) 묶음으로 — 예전엔 같은 시각이 50줄 반복됐다
+  const runs = [];
+  for (const l of data) {
+    const key = fmtMdHm(l.synced_at) + '|' + (l.synced_by || '');
+    const last = runs[runs.length - 1];
+    if (last && last.key === key) last.rows.push(l); else runs.push({ key, at: l.synced_at, by: l.synced_by, rows: [l] });
+  }
+  el.innerHTML = runs.map((run, i) => {
+    const sum = run.rows.reduce((s, l) => s + ((l.after || 0) - (l.before || 0)), 0);
+    const who = run.by ? '직접 셈' : '자동';
+    return `<details class="card sync-run"${i === 0 ? ' open' : ''}>
+      <summary class="sync-run-head">
+        <span class="sync-run-time">${fmtMdHm(run.at)}</span>
+        <span>${run.rows.length}개 방 바뀜 · 합계 ${syncDelta(sum)}명</span>
+        <span class="t-meta">${who}</span>
+      </summary>
+      <div class="table-wrap"><table><thead><tr><th>채팅방</th><th class="num">이전</th><th class="num">이후</th><th class="num">변화</th></tr></thead><tbody>
+      ${run.rows.map(l => `<tr>
+        <td style="font-weight:600">${escapeHtml(l.room_name || '')}</td>
+        <td class="num">${(l.before||0).toLocaleString()}</td><td class="num">${(l.after||0).toLocaleString()}</td>
+        <td class="num">${syncDelta((l.after||0) - (l.before||0))}</td>
+      </tr>`).join('')}
+      </tbody></table></div>
+    </details>`;
+  }).join('');
 }
 
 // ── 재무 상태 ──
 
-function toggleCatDetail(id) {
-  toggleSection(id, id + '-icon', ['▼', '▶']);
+function toggleCatDetail(id, row) {
+  const open = toggleSection(id);
+  if (row) { row.classList.toggle('open', !!open); row.setAttribute('aria-expanded', String(!!open)); }
 }

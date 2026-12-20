@@ -413,7 +413,7 @@ async function sendSingleNotice(id) {
   const content = document.getElementById('s-content').value.trim();
   if (!content) { toast('내용 입력 필요', 'error'); return; }
   try {
-    toast(`📡 ${r.name} 발송 요청 — 봇이 1분 내 처리합니다`, 'info');
+    toast(`${r.name} 발송 요청 — 봇이 1분 내 처리합니다`, 'info');
     const reqId = await enqueueBotRequest('notice_single', { room_id: id, content });
     await waitBotRequest(reqId);
     toast(`✓ ${r.name} 발송 완료`, 'success');
