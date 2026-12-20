@@ -46,19 +46,27 @@ function pFinancials() {
   <div class="tabs" style="margin-bottom:.75rem">
     <button class="tab fin-tab ${F.mode==='market'?'active':''}" data-mode="market" onclick="F.mode='market';loadFinancials()">시장 현황</button>
     <button class="tab fin-tab ${F.mode==='financial'?'active':''}" data-mode="financial" onclick="F.mode='financial';loadFinancials()">재무제표</button>
-    <div style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:calc(11px*var(--m-label));padding:0 4px">
+    <div class="fin-src-legend" style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:calc(11px*var(--m-label));padding:0 4px">
       <span style="padding:1px 6px;border-radius:var(--radius-tag);background:rgba(45,206,137,.15);color:var(--green);font-weight:600">DART</span><span style="color:var(--text2)">금융감독원 공시</span>
       <span style="padding:1px 6px;border-radius:var(--radius-tag);background:rgba(251,99,64,.15);color:var(--yellow);font-weight:600">계산</span><span style="color:var(--text2)">DB 자동계산</span>
       <span style="padding:1px 6px;border-radius:var(--radius-tag);background:rgba(237,187,0,.15);color:var(--tg);font-weight:600">KIS</span><span style="color:var(--text2)">한투 API</span>
     </div>
   </div>
 
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:1rem">
-    <select class="form-select" id="fin-scope" onchange="F.scope=this.value;loadFinancials()" style="width:130px;padding:6px 10px">
+  <div class="fin-bar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:1rem">
+    <input class="search-box" id="fin-q" placeholder="종목명 검색..." aria-label="종목명 검색" oninput="_finSearchDebounce()" style="max-width:160px">
+    <!-- 휴대폰: 고르기 상자 6개가 첫 화면 절반을 차지하던 것 → '필터' 버튼 하나 + 아래에서 올라오는 창(12-20) -->
+    <button type="button" class="btn btn-sm fin-filter-btn" id="fin-filter-btn" onclick="finFilterSheet(true)" aria-expanded="false" aria-controls="fin-filters">${_ICO.flow}필터</button>
+    <div class="fin-view-tg" role="group" aria-label="보기 방식">
+      <button type="button" data-view="card" onclick="setFinView('card')">카드</button><button type="button" data-view="table" onclick="setFinView('table')">표</button>
+    </div>
+    <div class="fin-sheet-bg" onclick="finFilterSheet(false)"></div>
+    <div class="fin-filters" id="fin-filters" role="dialog" aria-label="필터">
+    <div class="fin-sheet-head"><b>필터</b><button type="button" class="mon-ico-btn" onclick="finFilterSheet(false)" aria-label="필터 닫기">${_ICO.x}</button></div>
+    <select class="form-select" id="fin-scope" aria-label="종목 범위" onchange="F.scope=this.value;loadFinancials()" style="width:130px;padding:6px 10px">
       <option value="monitored" ${F.scope==='monitored'?'selected':''}>모니터링 종목</option>
       <option value="all" ${F.scope==='all'?'selected':''}>전체</option>
     </select>
-    <input class="search-box" id="fin-q" placeholder="종목명 검색..." oninput="_finSearchDebounce()" style="max-width:160px">
     <!-- 필터 2축. 옵션·건수는 로드된 데이터에서 _syncFinSectorOptions()가 채운다.
          업종(WICS) = 무슨 사업을 하나 · 전 종목 / 테마 = 어떤 이야기로 묶이나 · 일부 종목 -->
     <select class="form-select" id="fin-wsec" title="섹터 — 업종의 상위 묶음 (GICS 표준 10종)"
@@ -77,6 +85,15 @@ function pFinancials() {
       onchange="F.subIndustry=this.value;_renderFinView()" style="width:145px;padding:6px 10px">
       <option value="전체">세부테마 전체</option>
     </select>
+    <!-- 카드 보기엔 열 머리가 없어 정렬을 여기서(휴대폰 창에만 보임) -->
+    <div class="fin-sheet-sort">
+      <select class="form-select" id="fin-sort-col" aria-label="정렬 기준" onchange="F.sortBy=this.value;_renderFinView()"></select>
+      <select class="form-select" id="fin-sort-dir" aria-label="정렬 방향" onchange="F.sortDir=this.value;_renderFinView()">
+        <option value="desc">큰 순</option><option value="asc">작은 순</option>
+      </select>
+    </div>
+    <button type="button" class="btn btn-primary fin-sheet-done" onclick="finFilterSheet(false)"><span id="fin-sheet-n"></span> 보기</button>
+    </div>
     <span style="font-size:calc(12px*var(--m-sub));color:var(--text2)" id="fin-count"></span>
     <div style="margin-left:auto;display:flex;gap:6px">
       <button class="btn btn-sm" onclick="reloadFinancials()">새로고침</button>
@@ -1231,6 +1248,23 @@ function _applyFinColVisibility() {
     rules.push(`${sel(idx[0])}{border-left:1px solid var(--border2)}`);
     rules.push(`${sel(idx[idx.length - 1])}{border-right:1px solid var(--border2)}`);
   });
+  // 휴대폰 카드 보기에서 보일 칸(열 숨김보다 우선) — 정렬 중인 칸도 같이 보여 줌
+  const spec = FIN_CARD_COLS[F.mode] || FIN_CARD_COLS.market;
+  const C = n => `#fin-table.fin-cards tbody td:nth-child(${n})`;
+  const sortTh = ths.find(th => th.querySelector(`[onclick="_sortFin('${F.sortBy}')"]`));
+  const sortLabel = sortTh ? _finThLabel(sortTh) : null;
+  const metas = [...spec.meta];
+  if (sortLabel && sortLabel !== spec.r1 && sortLabel !== spec.r2 && !metas.includes(sortLabel) && ths.indexOf(sortTh) > 0) metas.push(sortLabel);
+  const r1 = label2idx.get(spec.r1), r2 = label2idx.get(spec.r2);
+  if (r1) rules.push(`${C(r1)}{display:block;order:2;margin-left:auto;text-align:right;font-weight:600;color:var(--text);font-size:calc(14px*var(--m-body)) !important}`);
+  if (r2) rules.push(`${C(r2)}{display:block;order:6;margin-left:auto;text-align:right;font-weight:600;font-size:calc(13px*var(--m-body)) !important}`);
+  metas.forEach(lb => {
+    const i = label2idx.get(lb);
+    if (!i) return;
+    const q = JSON.stringify(lb + ' ');
+    rules.push(`${C(i)}{display:inline-block;order:4;font-size:calc(12px*var(--m-sub)) !important}`, `${C(i)}::before{content:${q};color:var(--text3);font-weight:400}`);
+    if (lb === sortLabel) rules.push(`${C(i)}::before{color:var(--tg)}`);
+  });
   el.textContent = rules.join('');
 
   const info = document.getElementById('fin-col-info');
@@ -1338,6 +1372,73 @@ function _renderFinView() {
   _syncFinColChips();            // 탭마다 그룹이 달라 매 렌더 갱신
   _applyFinColVisibility();      // 헤더 인덱스가 바뀔 수 있어 렌더 후 다시 적용
   _applyFinFont();               // 칩 줄이 새로 그려지므로 표시값도 함께 갱신
+  _finSyncPhoneBar(rows.length); // 휴대폰 필터 버튼 개수·정렬 목록·카드 보기
+}
+
+// ══════════════════════════════════════════
+//  휴대폰 기업 분석 (12-20 디자인 개선) — 필터는 아래에서 올라오는 창, 표는 두 줄 카드
+//  카드: 1줄 = 종목명 … 현재가 / 2줄 = 업종·시가총액·거래대금·정렬 중인 값 … 등락률 (재무제표 탭은 매출·영업이익 등)
+//  같은 표 행을 CSS로 카드처럼 보이게 한다(행을 따로 만들지 않음 → 이어 붙이는 행·열 숨김이 그대로 적용).
+//  보이는 칸은 _applyFinColVisibility()가 열 번호로 만든다. '표'를 고르면 예전 표(기기에 기억)
+// ══════════════════════════════════════════
+const FIN_VIEW_LS = 'bati-fin-view';
+const FIN_CARD_COLS = {
+  market:    { r1: '현재가', r2: '등락률', meta: ['업종', '시가총액', '거래대금'] },
+  financial: { r1: '매출액', r2: '영업이익', meta: ['OPM', '부채비율', 'ROE'] },
+};
+const _FIN_PHONE = matchMedia('(max-width: 900px)');
+
+function _finCardMode() {
+  let v = null;
+  try { v = localStorage.getItem(FIN_VIEW_LS); } catch (e) { /* 저장소 차단 */ }
+  return _FIN_PHONE.matches && v !== 'table';
+}
+
+function setFinView(v) {
+  try { localStorage.setItem(FIN_VIEW_LS, v); } catch (e) { /* 이번 화면에만 */ }
+  _finApplyView();
+}
+
+function _finApplyView() {
+  const on = _finCardMode();
+  document.getElementById('fin-table')?.classList.toggle('fin-cards', on);
+  document.getElementById('content')?.classList.toggle('fin-card-mode', on);
+  document.querySelectorAll('.fin-view-tg [data-view]').forEach(b => {
+    const act = (b.dataset.view === 'card') === on;
+    b.classList.toggle('active', act);
+    b.setAttribute('aria-pressed', String(act));
+  });
+  _setFinTableHeight();
+}
+_FIN_PHONE.addEventListener?.('change', () => { if (document.getElementById('fin-table')) _finApplyView(); });
+
+function finFilterSheet(open) {
+  document.getElementById('fin-filters')?.classList.toggle('open', open);
+  document.querySelector('.fin-sheet-bg')?.classList.toggle('open', open);
+  document.getElementById('fin-filter-btn')?.setAttribute('aria-expanded', String(open));
+  if (open) document.getElementById('fin-sort-col')?.focus({ preventScroll: true });
+}
+
+function _finSyncPhoneBar(n) {
+  const on = v => v && v !== '전체';
+  const cnt = (F.scope === 'monitored' ? 1 : 0) + (on(F.wicsSector) ? 1 : 0) + (_finCatSel('_wics').size ? 1 : 0)
+    + (_finCatSel('_ind').size ? 1 : 0) + (on(F.subIndustry) ? 1 : 0);
+  const btn = document.getElementById('fin-filter-btn');
+  if (btn) btn.innerHTML = `${_ICO.flow}필터${cnt ? ` <b>${cnt}</b>` : ''}`;
+  const sn = document.getElementById('fin-sheet-n');
+  if (sn) sn.textContent = `${(n || 0).toLocaleString()}개`;
+  // 정렬 목록 — 지금 탭의 열 머리(정렬 버튼이 있는 칸)에서
+  const sel = document.getElementById('fin-sort-col');
+  if (sel) {
+    const opts = [...document.querySelectorAll('#fin-table thead th [onclick^="_sortFin("]')].map(s => {
+      const col = (s.getAttribute('onclick').match(/_sortFin\('([^']+)'\)/) || [])[1];
+      return col ? `<option value="${escAttr(col)}"${col === F.sortBy ? ' selected' : ''}>${escapeHtml(_finThLabel(s.closest('th')))}</option>` : '';
+    });
+    sel.innerHTML = opts.join('');
+  }
+  const dir = document.getElementById('fin-sort-dir');
+  if (dir) dir.value = F.sortDir === 'asc' ? 'asc' : 'desc';
+  _finApplyView();
 }
 
 /** 아래로 스크롤하면 다음 묶음을 이어 붙인다 (행 높이가 제각각이라 가상 스크롤 대신 점진 렌더) */
@@ -1345,21 +1446,30 @@ function _bindFinLazyRows() {
   const wrap = document.getElementById('fin-table');
   if (!wrap) return;
   wrap.onscroll = () => {
-    if (!FIN.cfg || FIN.rendered >= (_finData?.length || 0)) return;
     if (wrap.scrollTop + wrap.clientHeight < wrap.scrollHeight - 400) return;
-    const tbody = wrap.querySelector('tbody');
-    if (!tbody) return;
-    const next = _finData.slice(FIN.rendered, FIN.rendered + FIN_CHUNK);
-    tbody.insertAdjacentHTML('beforeend', next.map(FIN.cfg.rowTemplate).join(''));
-    FIN.rendered += next.length;
+    _finMoreRows();
   };
 }
+function _finMoreRows() {
+  const wrap = document.getElementById('fin-table');
+  if (!wrap || !FIN.cfg || FIN.rendered >= (_finData?.length || 0)) return;
+  const tbody = wrap.querySelector('tbody');
+  if (!tbody) return;
+  const next = _finData.slice(FIN.rendered, FIN.rendered + FIN_CHUNK);
+  tbody.insertAdjacentHTML('beforeend', next.map(FIN.cfg.rowTemplate).join(''));
+  FIN.rendered += next.length;
+}
+// 카드 보기(휴대폰)는 표 상자가 아니라 화면이 스크롤 → 바닥 가까이 오면 다음 묶음
+window.addEventListener('scroll', () => {
+  const wrap = document.getElementById('fin-table');
+  if (wrap?.classList.contains('fin-cards') && wrap.getBoundingClientRect().bottom < innerHeight + 600) _finMoreRows();
+}, { passive: true });
 
 function _setFinTableHeight() {
   const el = document.getElementById('fin-table');
   if (!el) return;
   const top = el.getBoundingClientRect().top;
-  el.style.maxHeight = Math.max(200, window.innerHeight - top - 8) + 'px';
+  el.style.maxHeight = el.classList.contains('fin-cards') ? '' : Math.max(200, window.innerHeight - top - 8) + 'px';
   // fin-table-inner 너비를 fin-table 내부 너비(스크롤바 제외)로 명시 고정
   // → overflow:visible인 inner가 테이블 너비를 body로 흘리는 경로를 차단
   const inner = document.getElementById('fin-table-inner');
