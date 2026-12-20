@@ -412,7 +412,16 @@ textarea.form-input { resize:vertical; min-height:100px; }
 .toast-error { border-left:3px solid var(--danger); }
 .toast-info { border-left:3px solid var(--tg); }
 @keyframes slideUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
-.loading { display:inline-block; width:14px; height:14px; border:2px solid var(--border2); border-top-color:var(--tg); border-radius:50%; animation:spin .6s linear infinite; vertical-align:middle; margin-right:6px; }
+/* 불러오는 중 = 로고 모래시계가 뒤집힘(12-20, 로고 D3). 받침 색만 화면 밝기 따라 — 밝은 화면에서도 남색인 사이드바·상단 바 안은 흰 받침
+   --hg-sm: 작은 크기(.loading 16px)는 유리 셀레스테 한 색 · --hg: 그보다 큰 곳(loadingHTML·당겨서 새로고침)은 유리 속 국기 3단 */
+:root, html[data-theme="light"] :is(.sidebar, .topbar, .bnav, .mobile-market-strip) { --hg-sm:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 100'><path d='M11 12C11 36 23 42 23 50C23 58 11 64 11 88H41C41 64 29 58 29 50C29 42 41 36 41 12Z' fill='%2375AADB'/><path d='M8 9H44M8 91H44' stroke='%23fff' stroke-width='16' stroke-linecap='round'/></svg>");
+  --hg:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 100'><clipPath id='g'><path d='M11 12C11 36 23 42 23 50C23 58 11 64 11 88H41C41 64 29 58 29 50C29 42 41 36 41 12Z'/></clipPath><g clip-path='url(%23g)'><rect width='52' height='100' fill='%2375AADB'/><rect y='37.3' width='52' height='25.4' fill='%23fff'/></g><path d='M8 9H44M8 91H44' stroke='%23fff' stroke-width='16' stroke-linecap='round'/></svg>"); }
+html[data-theme="light"] { --hg-sm:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 100'><path d='M11 12C11 36 23 42 23 50C23 58 11 64 11 88H41C41 64 29 58 29 50C29 42 41 36 41 12Z' fill='%2375AADB'/><path d='M8 9H44M8 91H44' stroke='%23181733' stroke-width='16' stroke-linecap='round'/></svg>");
+  --hg:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 100'><clipPath id='g'><path d='M11 12C11 36 23 42 23 50C23 58 11 64 11 88H41C41 64 29 58 29 50C29 42 41 36 41 12Z'/></clipPath><g clip-path='url(%23g)'><rect width='52' height='100' fill='%2375AADB'/><rect y='37.3' width='52' height='25.4' fill='%23fff'/></g><path d='M8 9H44M8 91H44' stroke='%23181733' stroke-width='16' stroke-linecap='round'/></svg>"); }
+.loading { display:inline-block; width:9px; height:16px; background:var(--hg-sm) center/contain no-repeat; animation:hg-flip 1.6s ease-in-out infinite; vertical-align:middle; margin-right:6px; }
+.hg-load { display:inline-block; flex:none; width:11px; height:20px; background:var(--hg) center/contain no-repeat; }
+/* 가만히 있다가 반 바퀴 — 위아래가 같은 모양이라 끊김 없이 되풀이 */
+@keyframes hg-flip { 0%, 45% { transform:rotate(0deg); } 80%, 100% { transform:rotate(180deg); } }
 @keyframes spin { to{transform:rotate(360deg)} }
 
 /* ── Viewer lock overlay ── */
@@ -1939,8 +1948,7 @@ html[data-theme="light"] .es-st-4 { color:#16449a; background:rgba(59,130,246,.2
   box-shadow:0 4px 14px rgba(0,0,0,.35); opacity:0; transform:translate(-50%,0); pointer-events:none; transition:opacity .12s; }
 .ptr.on { opacity:1; }
 .ptr.ready { color:var(--tg); border-color:var(--tg); }
-.ptr svg { width:18px; height:18px; }
-.ptr.spin svg { animation:spin .7s linear infinite; }
+.ptr.spin .hg-load { animation:hg-flip 1s ease-in-out infinite; }
 
 /* 터치 영역 — 보이는 크기는 그대로, 누르는 영역만 넓힘(chip·tab·btn-sm은 위 규칙) */
 @media (pointer: coarse) {
@@ -1952,7 +1960,8 @@ html[data-theme="light"] .es-st-4 { color:#16449a; background:rgba(59,130,246,.2
 
 /* 불러오는 중 — 도는 원 대신 내용 자리를 흐리게 미리 보여 줌(loadingHTML) */
 .skel { display:flex; flex-direction:column; gap:10px; padding:1.25rem 1rem; }
-.skel-msg { font-size:calc(12px*var(--m-sub)); color:var(--text3); }
+.skel-msg { display:flex; align-items:center; gap:8px; font-size:calc(12px*var(--m-sub)); color:var(--text3); }
+.skel .hg-load { animation:hg-flip 1.6s ease-in-out infinite; }
 .skel i { display:block; height:12px; border-radius:var(--radius-xs);
   background:linear-gradient(90deg, var(--bg3) 25%, color-mix(in srgb, var(--bg3) 70%, var(--text3)) 50%, var(--bg3) 75%);
   background-size:200% 100%; animation:skel 1.4s ease-in-out infinite; }
@@ -1960,7 +1969,7 @@ html[data-theme="light"] .es-st-4 { color:#16449a; background:rgba(59,130,246,.2
 .skel i:nth-of-type(2) { width:74%; }
 .skel i:nth-of-type(3) { width:84%; }
 @keyframes skel { from { background-position:100% 0; } to { background-position:-100% 0; } }
-@media (prefers-reduced-motion: reduce) { .skel i { animation:none; } .ptr.spin svg { animation-duration:2s; } }
+@media (prefers-reduced-motion: reduce) { .skel i { animation:none; } .loading, .skel .hg-load { animation-duration:3.2s; } .ptr.spin .hg-load { animation-duration:2s; } }
 
 /* ── 사이드바 묶음 접기 · 즐겨찾기 (12-17, nav.js navToggleSec·navRenderFav) ── */
 .nav-sec-fold { cursor:pointer; user-select:none; }

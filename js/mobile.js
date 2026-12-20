@@ -29,7 +29,7 @@ function _mobIndicator() {
   const el = document.createElement('div');
   el.className = 'ptr';
   el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  el.innerHTML = '<span class="hg-load"></span>';   // 로고 모래시계 — 손을 떼면 뒤집힘(.ptr.spin)
   document.body.appendChild(el);
   return (MOB.el = el);
 }

@@ -273,9 +273,9 @@ const escJsStr = s => escAttr(String(s ?? '').replace(/\\/g, '\\\\').replace(/'/
 // href/window.open용 URL 검증 — http(s)만 허용, 그 외(javascript: 등)는 빈 문자열
 const safeUrl = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
 
-// 불러오는 중 = 내용 자리 뼈대(.skel, 12-17) — 도는 원 대신 줄 세 개가 흐르듯 깜빡임
+// 불러오는 중 = 내용 자리 뼈대(.skel, 12-17) — 도는 원 대신 줄 세 개가 흐르듯 깜빡임 · 문구 앞 로고 모래시계가 뒤집힘(12-20)
 const loadingHTML = (msg = '') =>
-  `<div class="skel" role="status"><span class="skel-msg">${msg || '불러오는 중'}</span><i></i><i></i><i></i></div>`;
+  `<div class="skel" role="status"><span class="skel-msg"><span class="hg-load" aria-hidden="true"></span>${msg || '불러오는 중'}</span><i></i><i></i><i></i></div>`;
 
 const emptyHTML = (msg = '데이터 없음', hint = '') =>
   `<div style="padding:2.5rem;text-align:center">
