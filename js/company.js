@@ -155,7 +155,7 @@ function _collectionScheduleCard() {
       </div>
       <div style="border:1px solid color-mix(in srgb, var(--text) 6%, transparent);border-radius:0 0 6px 6px;overflow:hidden">
         ${items.map((s, i) => `
-          <div style="display:grid;grid-template-columns:80px 1fr auto;
+          <div class="sched-row" style="display:grid;grid-template-columns:80px 1fr auto;
             align-items:center;gap:12px;padding:9px 1rem;
             background:${i%2===0?'transparent':'color-mix(in srgb, var(--text) 2%, transparent)'};
             border-bottom:${i<items.length-1?'1px solid color-mix(in srgb, var(--text) 4%, transparent)':'none'}">
