@@ -960,8 +960,8 @@ td.ctr, th.ctr { text-align:center; }
   .rooms-table .rm-mem { grid-area:mem; justify-self:end; text-align:right; }
   .rooms-table .rm-mem .progress { margin-left:auto; }
   .rooms-table .rm-acts { grid-area:acts; }
-  .rooms-table .room-acts > :not(.rm-more) { display:none; }
-  .rooms-table .rm-more { display:inline-flex; min-width:56px; }
+  #content .rooms-table .room-acts > :not(.rm-more) { display:none; }   /* #content.tg-pages .btn-sm(36px·inline-flex)보다 세게 */
+  #content .rooms-table .rm-more { display:inline-flex; min-width:56px; }
   /* 모니터링 종목: 서브섹터 요약은 이름 아래 줄로 */
   .mon-fold { flex-wrap:wrap; row-gap:2px; }
   .mon-ind-sum { flex-basis:100%; white-space:normal; padding-left:22px; }
