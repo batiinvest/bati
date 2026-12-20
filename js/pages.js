@@ -97,21 +97,21 @@ function pOverview() {
         const indLink = safeUrl(v.industryLink);  // javascript: 등 비정상 스킴 차단
         return `
         <div style="border-bottom:1px solid var(--border)">
-          <div style="display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer"
+          <div class="ov-cat-row" style="display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer"
                onclick="toggleCatDetail('${catId}')">
             <span class="cat-dot" style="background:${CATS[cat]||'#888'}"></span>
-            <span style="font-weight:600;font-size:calc(13px*var(--m-body));min-width:56px">${cat}</span>
-            ${v.industryM > 0 ? `
+            <span class="ov-c-name" style="font-weight:600;font-size:calc(13px*var(--m-body));min-width:56px">${cat}</span>
+            <span class="ov-c-sub">${v.industryM > 0 ? `
             <span style="font-size:calc(12px*var(--m-sub));color:var(--tg)">
               ${indLink
                 ? `<a href="${escAttr(indLink)}" target="_blank" rel="noopener" style="color:var(--tg)" onclick="event.stopPropagation()">산업채팅방</a>`
                 : '산업채팅방'}
               <span style="color:var(--text1);margin-left:3px">${v.industryM.toLocaleString()}명</span>
             </span>` : '<span></span>'}
-            <span style="flex:1"></span>
-            <span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">기업방 <b>${v.n}</b>개</span>
-            <span style="font-size:calc(13px*var(--m-body));font-weight:600;min-width:70px;text-align:right">${v.m.toLocaleString()}명</span>
-            <span style="font-size:calc(11px*var(--m-label));color:var(--text2);width:14px;text-align:center" id="${catId}-icon">▶</span>
+            <span class="ov-c-sp" style="flex:1"></span>
+            <span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">기업방 <b>${v.n}</b>개</span></span>
+            <span class="ov-c-m" style="font-size:calc(13px*var(--m-body));font-weight:600;min-width:70px;text-align:right">${v.m.toLocaleString()}명</span>
+            <span class="ov-c-ic" style="font-size:calc(11px*var(--m-label));color:var(--text2);width:14px;text-align:center" id="${catId}-icon">▶</span>
           </div>
           <div id="${catId}" style="display:none;padding:2px 0 10px 18px">
             ${compList.map(r=>`
