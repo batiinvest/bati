@@ -53,6 +53,7 @@ async function syncAll() {
       },
     });
     await loadRooms();
+    if (res.synced_at) A.config.rooms_synced_at = res.synced_at;   // 대시보드 '언제 셈' 표시
     if (A.page === 'rooms' || A.page === 'overview') draw();
     toast(`✓ 동기화 완료 — ${res.updated ?? 0}/${res.total ?? A.rooms.length}개 방 변경`, 'success');
   } catch (e) {

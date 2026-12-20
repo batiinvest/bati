@@ -238,7 +238,7 @@ function showDashboard() {
   // 역할에 따라 네비 잠금
   if (!isAdmin()) {
     // 즐겨찾기(☆)에 복제된 메뉴까지 같이 잠그려고 id 대신 data-page로
-    document.querySelectorAll('.nav-item[data-page="settings"], .nav-item[data-page="team"], .nav-item[data-page="botconfig"]')
+    document.querySelectorAll('.nav-item[data-page="settings"], .nav-item[data-page="team"], .nav-item[data-page="botconfig"], .nav-item[data-page="members"]')
       .forEach(el => el.classList.add('disabled'));
   }
   // viewer는 '오늘의 시황'만 노출 — 나머지 메뉴·섹션 전부 숨김

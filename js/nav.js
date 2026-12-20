@@ -25,7 +25,7 @@ function go(page) {
   document.getElementById('page-title').textContent = meta?.title || '';
 
   // ADMIN 페이지에서만 탑바 채널 운영 버튼 표시
-  const adminPages = ['overview','rooms','notice','logs','company','stocks','pro','botconfig','team','settings'];
+  const adminPages = ['overview','rooms','members','notice','logs','company','stocks','pro','botconfig','team','settings'];
   const adminActions = document.getElementById('topbar-admin-actions');
   if (adminActions) adminActions.style.display = adminPages.includes(page) ? '' : 'none';
 

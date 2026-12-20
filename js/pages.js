@@ -13,6 +13,7 @@ const PAGE_META = {
   rooms:      { title: '채팅방 관리',   fn: 'pRooms',       onLoad: null },
   notice:     { title: '공지 발송',     fn: 'pNotice',      onLoad: 'loadNotices' },
   logs:       { title: '동기화 로그',   fn: 'pLogs',        onLoad: 'loadLogs' },
+  members:    { title: '멤버 관리',     fn: 'pMembers',     onLoad: 'loadMembers' },
   botconfig:  { title: '봇 관리',       fn: 'pBotConfig',   onLoad: 'loadBotConfig' },
   investment: { title: '오늘의 시황',   fn: 'pInvestment',  onLoad: 'loadInvestment', onUnload: 'unloadInvestment' },
   usmarket:   { title: '미국 지표',     fn: 'pUsMarket',    onLoad: 'loadUsMarket', onUnload: 'unloadUsMarket' },
@@ -92,7 +93,7 @@ function pOverview() {
   return `
   <div class="metrics-grid">
     <div class="metric-card"><div class="metric-label">기업방</div><div class="metric-value">${total}</div><div class="metric-sub">산업방 ${industryRooms.length}곳은 따로 · 모두 ${A.rooms.length}곳</div></div>
-    <div class="metric-card"><div class="metric-label">기업방 멤버</div><div class="metric-value">${totalM.toLocaleString()}</div><div class="metric-sub" title="멤버 수는 채팅방 관리의 동기화 버튼을 누를 때만 다시 셉니다(자동 갱신 없음)">동기화 버튼을 누른 때 기준</div></div>
+    <div class="metric-card"><div class="metric-label">기업방 멤버</div><div class="metric-value">${totalM.toLocaleString()}</div><div class="metric-sub" title="멤버 수는 봇이 매일 07:10에 다시 셉니다. 채팅방 관리의 동기화 버튼으로 바로 셀 수도 있습니다.">${ovSyncedAt()}</div></div>
     <div class="metric-card"><div class="metric-label">일반 입장</div><div class="metric-value" style="color:${ROOM_STATE.open.color}">${open}</div><div class="metric-sub">기업방의 ${pct(open)}%</div></div>
     <div class="metric-card"><div class="metric-label">유료 입장</div><div class="metric-value" style="color:${ROOM_STATE.paid.color}">${paid}</div><div class="metric-sub">${fullN ? `정원 마감 ${fullN}곳 따로` : '일반 정원이 차서 유료로 바꾼 방'}</div></div>
   </div>
@@ -389,6 +390,16 @@ async function loadNotices() {
       <td style="text-align:right;font-weight:600;color:${resColor}">${ok}/${sent}</td>
     </tr>`;}).join('')}
   </tbody></table></div>`;
+}
+
+// 대시보드 '기업방 멤버' 밑 — 언제 센 숫자인지(app_config rooms_synced_at, 매일 07:10 자동·동기화 버튼이 적음)
+function ovSyncedAt() {
+  const iso = A.config?.rooms_synced_at;
+  const d = iso ? new Date(iso) : null;
+  if (!d || isNaN(d)) return '매일 07:10 자동으로 셈';
+  const p = n => String(n).padStart(2, '0');
+  const day = kstToday() === `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` ? '오늘' : `${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return `${day} ${p(d.getHours())}:${p(d.getMinutes())}에 셈 · 매일 07:10`;
 }
 
 function pLogs() {

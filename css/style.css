@@ -713,6 +713,30 @@ td.ctr, th.ctr { text-align:center; }
   color:var(--tg); font:inherit; font-size:calc(12px*var(--m-sub)); font-weight:600; cursor:pointer; }
 #sub-left.sub-all .sub-more-btn { display:none; }
 
+/* ── 텔레그램 멤버 관리 (members.js, 12-20) ── */
+.mem-form { display:flex; gap:8px; max-width:520px; }
+.mem-form .form-input { flex:1; min-width:0; }
+.mem-form .btn { flex:none; }
+.mem-find .note-fold { margin-top:10px; }
+.mem-how { margin:0; padding-left:1.1em; display:grid; gap:4px; }
+.mem-status { min-height:1.5em; margin:10px 0 2px; }
+.mem-empty { margin:6px 0 0; }
+.mem-row { display:grid; gap:8px; padding:12px 0; border-top:1px solid var(--border); }
+.mem-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; }
+.mem-name { font-weight:600; }
+.mem-tag { font-size:calc(11px*var(--m-label)); padding:1px 7px; border-radius:var(--radius-tag); border:1px solid var(--border2); color:var(--text2); }
+.mem-tag-ban { color:var(--danger); border-color:color-mix(in srgb, var(--danger) 45%, transparent); }
+.mem-rooms { display:flex; flex-wrap:wrap; gap:6px; }
+.mem-room { display:inline-flex; align-items:center; gap:6px; padding:2px 3px 2px 10px; border:1px solid var(--border); border-radius:100px;
+  font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.mem-kick { border:0; background:none; color:var(--warn); font:inherit; font-weight:600; cursor:pointer; padding:3px 8px; border-radius:100px; }
+.mem-kick:hover, .mem-kick:focus-visible { background:color-mix(in srgb, var(--warn) 14%, transparent); }
+.mem-kick:disabled { color:var(--text3); cursor:default; }
+.mem-acts { display:flex; flex-wrap:wrap; gap:8px; }
+.mem-log-table td { vertical-align:top; }
+.mem-log-table td:nth-child(2) .t-meta { display:block; }
+.mem-reason { max-width:260px; color:var(--text2); }
+
 /* ── 텔레그램 화면 휴대폰 (12-20 텔레그램 점수: 두 칸이 그대로 붙어 글자가 세로로 쌓이던 곳들) ── */
 /* 채널 대시보드 — 산업별 현황 | 멤버 순위 */
 .ov-2col { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1rem; }
