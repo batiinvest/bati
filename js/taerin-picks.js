@@ -106,7 +106,7 @@ function renderTaerinPicks() {
   const tags = r => {
     const t = [];
     if (r.te.a) r.te.extra.forEach(k => t.push(TAERIN_TAGS[k]));
-    if (r.f.rs != null && r.f.rs >= 70) t.push(`RS ${r.f.rs}`);
+    if (r.f.rs != null && r.f.rs >= 70) t.push(`RS\u00a0${r.f.rs}`);   // 'RS'와 숫자가 줄바꿈으로 떨어지지 않게
     if (r.te.b && !r.te.a) t.push(...['tv', 'nb'].filter(k => r.f[k]).map(k => TAERIN_TAGS[k]));
     return t.join(' · ');
   };
