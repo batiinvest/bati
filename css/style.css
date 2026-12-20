@@ -726,7 +726,8 @@ td.ctr, th.ctr { text-align:center; }
 .tp-tags { grid-area:tags; } .tp-chg { grid-area:chg; text-align:right; } .tp-tv { grid-area:tv; text-align:right; }
 @media(max-width:760px) {
   .tp-row { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto; gap:2px 8px; padding:6px 12px;
-            grid-template-areas:"name sec chg" "gauge tags tv"; }
+            grid-template-areas:"name sec chg" "gauge tags tv"; align-items:start; }
+  .tp-row .tp-sec, .tp-row .tp-tags { white-space:normal !important; overflow:visible !important; }   /* 휴대폰은 말줄임 대신 줄바꿈(12-20) */
   .tp-head { display:none; }
 }
 
