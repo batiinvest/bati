@@ -785,8 +785,8 @@ td.ctr, th.ctr { text-align:center; }
 #content.tg-pages th { font-size:calc(12px*var(--m-sub)); }
 .metric-value.is-zero { color:var(--text2) !important; }   /* 0은 색 없이 */
 /* 공용 작은 부품(배지·숫자 카드 이름·보조 글·칩)도 텔레그램 화면에선 12px, 작은 버튼은 누르기 좋게 28px 이상 */
-#content.tg-pages :is(.badge, .metric-label, .metric-sub, .t-meta, .form-hint, .chip.chip-sm) { font-size:calc(12px*var(--m-sub)); }
-#content.tg-pages .chip.chip-sm { min-height:28px; }
+#content.tg-pages :is(.badge, .metric-label, .metric-sub, .t-meta, .form-hint, .card-sub, .note-fold, .nt-count, .chip) { font-size:calc(12px*var(--m-sub)); }
+#content.tg-pages .chip { min-height:28px; }
 #content.tg-pages .btn-sm { min-height:28px; }
 .tg-ok { display:inline-flex; vertical-align:-2px; color:var(--green); }
 .badge svg { vertical-align:-1px; margin-right:3px; }
@@ -846,7 +846,7 @@ td.ctr, th.ctr { text-align:center; }
   .rooms-table .rm-mem { grid-area:mem; justify-self:end; text-align:right; }
   .rooms-table .rm-mem .progress { margin-left:auto; }
   .rooms-table .rm-acts { grid-area:acts; }
-  .room-acts .btn-sm { min-height:36px; flex:1 1 auto; }
+  #content .room-acts .btn-sm { min-height:36px; flex:1 1 auto; }
   /* 모니터링 종목: 서브섹터 요약은 이름 아래 줄로 */
   .mon-fold { flex-wrap:wrap; row-gap:2px; }
   .mon-ind-sum { flex-basis:100%; white-space:normal; padding-left:22px; }
