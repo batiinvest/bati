@@ -890,6 +890,7 @@ td.ctr, th.ctr { text-align:center; }
 @media(max-width:900px){
   /* 휴대폰은 손가락 크기(12-20 점수: 28px 칩·버튼이 공지 발송 23개·모니터링 종목 12개) → 36px */
   #content.tg-pages .chip, #content.tg-pages .btn-sm { min-height:36px; display:inline-flex; align-items:center; justify-content:center; }
+  #content.tg-pages .form-select { min-height:36px; }   /* 공지 발송 '개별 채팅방'·'HTML' 고르기 상자도 */
   #content.tg-pages .mon-ico-btn { width:36px; height:36px; }
 }
 .tg-ok { display:inline-flex; vertical-align:-2px; color:var(--green); }
