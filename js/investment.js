@@ -45,6 +45,11 @@ function _skelList(n=5, compact=false) {
 // ── 페이지 HTML ──
 function pInvestment() {
   return `
+  <!-- 휴대폰 위 네 칸 탭(12-20, invTabInit) — 카드 10장을 한 줄로 내려 보지 않게 오늘·업종·수급·종목으로 나눔.
+       넓은 화면은 숨기고 카드 전부를 그대로 보여 준다 -->
+  <nav class="tabs inv-tabs" id="inv-tabs" role="tablist" aria-label="시황 나눠 보기">
+    ${_INV_TABS.map(t => `<button type="button" class="tab" role="tab" data-inv-tab="${t.k}" aria-selected="false" onclick="setInvTab('${t.k}')">${t.label}</button>`).join('')}
+  </nav>
   <!-- 페이지 헤더 — 페이지 제목은 탑바가 보여 주므로 '오늘 한 줄' + 기준 시각·새로고침.
        오늘 한 줄(#inv-sum) = 아래 카드들의 결론만. 탑바의 지수·상승 종목 수는 넣지 않는다(12-18, invSum) -->
   <div class="inv-head">
@@ -54,12 +59,10 @@ function pInvestment() {
       <button class="btn btn-sm" id="inv-refresh-btn" onclick="refreshInvestment()">${_ICO.refresh}새로고침</button>
     </div>
   </div>
-  <!-- 휴대폰 바로가기 줄 — 카드 10장을 내려 찾지 않게 위에 붙어 있음(12-20, invJumpInit). 넓은 화면에선 숨김 -->
-  <nav class="inv-jump" id="inv-jump" aria-label="시황 카드 바로가기"></nav>
 
   <!-- 상단: 피어앤그리드 — 시장 심리(공포↔탐욕) 한눈에. 좌 차트 | 우 요약·구성 요소 (fear-greed.js) -->
   <!-- (구 '오늘의 시장 판단' 온도계+투자포인트 카드는 09-28 이 카드로 대체 — market-temperature/-insight.js 삭제) -->
-  <div class="card insight-card card--hero" id="fg-card" style="margin-bottom:1rem">
+  <div class="card insight-card card--hero inv-fold" id="fg-card" data-fold-card="fg" style="margin-bottom:1rem">
     <div class="card-header card-header--wrap">
       <span class="card-title">${_ICO.temp}피어앤그리드</span>
       <span class="card-sub">시장 심리 0~100</span>
@@ -71,7 +74,8 @@ function pInvestment() {
     </div>
     <!-- 오늘 위치 — 0~100 띠 위에 오늘 값을 꽂고 1달 전·1주 전·전일 자리와 EMA20을 같은 눈금에 (fear-greed.js) -->
     <div id="fg-scale" class="fg-scale"></div>
-    <div class="fg-grid">
+    ${invFoldBtn('fg', '차트 · 구성 요소')}
+    <div class="fg-grid inv-more">
       <!-- 좌: 지수·EMA20·시장 지수 차트 + 오실레이터 + 범례 -->
       <div class="fg-col-chart">
         <div id="fg-charts">
@@ -117,7 +121,7 @@ function pInvestment() {
   <div class="inv-3col">
 
       <!-- 수급 요약 -->
-      <div class="card" style="margin-bottom:0">
+      <div class="card" id="inv-flow-card" style="margin-bottom:0">
         <div class="card-header">
           <span class="card-title">${_ICO.flow}기관/외국인 수급</span>
           <span class="t-meta" id="flow-date-label">집계 중…</span>
@@ -139,7 +143,7 @@ function pInvestment() {
       </div>
 
       <!-- 투자자별 매매동향 — 시장 전체 개인·외국인·기관 순매수 (market-investor.js) -->
-      <div class="card" id="mif-card" style="margin-bottom:0">
+      <div class="card inv-fold" id="mif-card" data-fold-card="mif" style="margin-bottom:0">
         <div class="card-header card-header--wrap">
           <span class="card-title">${_ICO.bar}투자자별 매매동향</span>
           <span class="card-sub">누가 사고 파나 — 개인·외국인·기관</span>
@@ -148,7 +152,7 @@ function pInvestment() {
             <button class="chip chip-sm active" data-mif-market="kospi"  onclick="setMifMarket('kospi')" >코스피</button>
             <button class="chip chip-sm"        data-mif-market="kosdaq" onclick="setMifMarket('kosdaq')">코스닥</button>
           </div>
-          <div style="display:flex;gap:4px">
+          <div class="inv-more" style="display:flex;gap:4px">
             ${[{d:90,l:'3달'},{d:180,l:'6달'},{d:365,l:'1년'},{d:0,l:'전체'}].map(({d,l})=>`
               <button class="chip chip-sm ${d===90?'active':''}" data-mif-period="${d}"
                 onclick="setMifPeriod(${d})">${l}</button>
@@ -156,7 +160,8 @@ function pInvestment() {
           </div>
         </div>
         <div id="mif-summary" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--border)"></div>
-        <div style="padding:.75rem 1rem;position:relative;height:220px;border-top:1px solid var(--border)">
+        ${invFoldBtn('mif', '누적 차트 · 기간')}
+        <div class="inv-more" style="padding:.75rem 1rem;position:relative;height:220px;border-top:1px solid var(--border)">
           <canvas id="mif-chart" role="img" aria-label="개인·외국인·기관 누적 순매수 추이 차트"></canvas>
           <div id="mif-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--text2);font-size:calc(12px*var(--m-sub))">
             데이터 수집 중... (매일 18:20 업데이트)
@@ -165,12 +170,12 @@ function pInvestment() {
       </div>
 
       <!-- 신용융자 잔고 추이 — KOFIA 신용공여 잔고 (credit-balance.js) -->
-      <div class="card" style="margin-bottom:0">
+      <div class="card inv-fold" id="cb-card" data-fold-card="cb" style="margin-bottom:0">
         <div class="card-header card-header--wrap">
           <span class="card-title">${_ICO.bank}신용융자 잔고</span>
           <span class="card-sub">빚투 규모 — 레버리지 과열·위축</span>
           <span id="cb-date" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-left:auto"></span>
-          <div style="display:flex;gap:4px">
+          <div class="inv-more" style="display:flex;gap:4px">
             ${[{d:90,l:'3달'},{d:180,l:'6달'},{d:365,l:'1년'},{d:0,l:'전체'}].map(({d,l})=>`
               <button class="chip chip-sm ${d===180?'active':''}" data-cb-period="${d}"
                 onclick="setCbPeriod(${d})">${l}</button>
@@ -178,7 +183,8 @@ function pInvestment() {
           </div>
         </div>
         <div id="cb-summary" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid var(--border)"></div>
-        <div style="padding:.75rem 1rem;position:relative;height:220px;border-top:1px solid var(--border)">
+        ${invFoldBtn('cb', '잔고 차트 · 기간')}
+        <div class="inv-more" style="padding:.75rem 1rem;position:relative;height:220px;border-top:1px solid var(--border)">
           <canvas id="cb-chart" role="img" aria-label="코스피·코스닥 신용융자 잔고 추이 차트"></canvas>
           <div id="cb-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--text2);font-size:calc(12px*var(--m-sub))">
             데이터 수집 중... (매일 19:00 업데이트)
@@ -230,7 +236,7 @@ function pInvestment() {
     <!-- (주도 업종 → '내 종목 현황' 바로 아래 업종 보드로 이동) -->
 
     <!-- ⑦ 산업 동향 -->
-    <div class="card" style="margin-bottom:12px">
+    <div class="card" id="inv-ind-card" style="margin-bottom:12px">
       <div class="card-header" style="flex-wrap:wrap;gap:4px;padding-bottom:6px">
         <span class="card-title">${_ICO.grid}산업 동향</span>
         <!-- US ETF 배너 -->
@@ -246,7 +252,7 @@ function pInvestment() {
     </div>
 
     <!-- Zone C — 심화 분석 (기본 접힘) -->
-    <div onclick="toggleZoneC()" style="cursor:pointer;display:flex;align-items:center;gap:8px;
+    <div id="inv-zonec-bar" onclick="toggleZoneC()" style="cursor:pointer;display:flex;align-items:center;gap:8px;
       padding:10px 14px;margin-bottom:12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm)">
       <span style="font-size:calc(13px*var(--m-body));font-weight:600;color:var(--text1)">${_ICO.grid}심화 분석</span>
       <span class="card-sub">종목별 수급 · 거래대금 · 급등/급락 · 비교 차트</span>
@@ -581,51 +587,100 @@ function invSum(key, item) {
     + `<span class="inv-sum-l">${escapeHtml(it.label)}</span><span class="inv-sum-v">${it.html}</span></button>`).join('');
 }
 
-// ── 휴대폰 바로가기 줄 (12-20) ──
-// 시황 카드 제목으로 칩을 만들고, 지금 보고 있는 카드의 칩을 노랗게(지금 위치 규칙). 넓은 화면은 CSS로 숨김
-const _INV_JUMP_SHORT = {
-  '과매도·과매수': '과매도', '내 종목 현황': '내 종목', '기관/외국인 수급': '수급', '투자자별 매매동향': '매매동향',
-  '신용융자 잔고': '신용', '오늘의 아이디어': '아이디어', '오늘 실적 공시 종목': '실적 공시', '오늘의 공시': '공시',
-};
-function invJumpInit() {
-  const bar = document.getElementById('inv-jump');
-  if (!bar) return;
-  const secs = [...document.querySelectorAll('#content .card')]
-    .filter(c => !c.parentElement.closest('.card') && c.offsetParent && c.querySelector('.card-title'));
-  bar.innerHTML = secs.map((c, i) => {
-    if (!c.id) c.id = 'inv-sec-' + i;
-    const t = c.querySelector('.card-title');
-    const name = [...t.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() || t.textContent.trim();
-    return `<button type="button" class="inv-jump-i" data-to="${c.id}" onclick="invSumGo('${c.id}')">${escapeHtml(_INV_JUMP_SHORT[name] || name)}</button>`;
-  }).join('');
-  _invJumpSync();
+// ── 휴대폰 위 네 칸 탭 (12-20, 옛 바로가기 칩 줄 대체) ──
+// 카드 10장이 넓은 화면 순서대로 한 줄로 쌓여 11화면을 내려야 했다 → 오늘·업종·수급·종목으로 나눠 한 탭 2~3화면.
+// 넓은 화면(901px~)은 .inv-off를 CSS가 무시해 전부 보인다. 수급 탭 = 사용자가 묶은 '수급 3종'(10-03) 그대로.
+// ids = 그 탭에 보일 맨 위 단계 요소(카드·오늘 한 줄·심화 분석 막대). 새 카드를 넣으면 여기에도 넣을 것 — 빠지면 모든 탭에 보인다
+const _INV_TABS = [
+  { k: 'today',  label: '오늘', ids: ['inv-sum', 'fg-card', 'sio-card'] },
+  { k: 'sector', label: '업종', ids: ['sl-card', 'inv-ind-card'] },
+  { k: 'flow',   label: '수급', ids: ['inv-flow-card', 'mif-card', 'cb-card'] },
+  { k: 'stock',  label: '종목', ids: ['my-stocks-card', 'tp-card', 'inv-disc-card', 'inv-zonec-bar', 'inv-zonec'] },
+];
+const _INV_TAB_KEY = 'bati-inv-tab';   // 같은 창 안에서만 기억(sessionStorage) — 앱을 새로 열면 '오늘'부터
+
+function _invTabOf(id) {
+  return _INV_TABS.find(t => t.ids.includes(id))?.k || null;
 }
-function _invJumpSync() {
-  const bar = document.getElementById('inv-jump');
-  if (!bar || !bar.offsetParent) return;
-  const line = bar.getBoundingClientRect().bottom + 12;
-  let cur = null;
-  bar.querySelectorAll('.inv-jump-i').forEach(b => {
-    const c = document.getElementById(b.dataset.to);
-    if (c && c.getBoundingClientRect().top <= line) cur = b;
+
+function setInvTab(k, keepScroll = false) {
+  if (!_INV_TABS.some(t => t.k === k)) k = 'today';
+  INV.tab = k;
+  try { sessionStorage.setItem(_INV_TAB_KEY, k); } catch (e) {}
+  document.querySelectorAll('#inv-tabs .tab').forEach(b => {
+    const on = b.dataset.invTab === k;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on);
   });
-  cur = cur || bar.querySelector('.inv-jump-i');
-  bar.querySelectorAll('.inv-jump-i').forEach(b => b.classList.toggle('on', b === cur));
-  if (cur && cur.dataset.to !== bar.dataset.cur) {
-    bar.dataset.cur = cur.dataset.to;
-    bar.scrollTo({ left: cur.offsetLeft - 16, behavior: 'auto' });   // 지금 칩이 줄 밖이면 보이게
+  _INV_TABS.forEach(t => t.ids.forEach(id => document.getElementById(id)?.classList.toggle('inv-off', t.k !== k)));
+  // 세 칸 묶음(.inv-3col)은 안의 카드가 모두 꺼지면 빈 틈만 남으니 같이 끈다
+  document.querySelectorAll('#content .inv-3col').forEach(g =>
+    g.classList.toggle('inv-off', ![...g.children].some(c => !c.classList.contains('inv-off'))));
+  if (!keepScroll && document.getElementById('inv-tabs')?.offsetParent) window.scrollTo(0, 0);
+  _invRedraw(k);
+}
+
+// 숨어 있을 때 폭·높이를 재서 그린 것은 보일 때 다시 잰다(display:none이면 0)
+function _invRedraw(k) {
+  if (k === 'today') {
+    const sc = document.getElementById('fg-scale');
+    if (sc && typeof _fgPlaceScale === 'function') _fgPlaceScale(sc);
+  }
+  if (k === 'sector') {
+    const sl = document.getElementById('sl-body');
+    if (sl && typeof _slDrawLadder === 'function') { _slDrawLadder(sl); _slStickCols(sl); }
   }
 }
-let _invJumpRaf = 0;
-window.addEventListener('scroll', () => {
-  if (_invJumpRaf) return;
-  _invJumpRaf = requestAnimationFrame(() => { _invJumpRaf = 0; _invJumpSync(); });
-}, { passive: true });
+
+function invTabInit() {
+  _invFoldSet();
+  document.querySelectorAll('#content [data-fold-card]').forEach(c => c.classList.toggle('open', INV.fold.has(c.dataset.foldCard)));
+  let k = INV.tab;
+  try { k = k || sessionStorage.getItem(_INV_TAB_KEY); } catch (e) {}
+  setInvTab(k || 'today', true);
+}
+
+// ── 휴대폰 카드 접기 (12-20) — 결론(큰 숫자)만 먼저, 차트·표·설명은 단추로 펼침 ──
+// 카드 = .inv-fold + data-fold-card="키", 접히는 부분 = .inv-more. 넓은 화면은 단추를 숨기고 늘 펼침(CSS).
+// 펼친 카드는 localStorage에 남겨 다음에도 펼친 채로(차트를 늘 보는 사람은 한 번만 누르면 됨)
+const _INV_FOLD_KEY = 'bati-inv-fold';
+function _invFoldLoad() {
+  try { return JSON.parse(localStorage.getItem(_INV_FOLD_KEY) || '[]'); } catch (e) { return []; }
+}
+function _invFoldSet() {
+  return INV.fold = INV.fold || new Set(_invFoldLoad());
+}
+function invFoldBtn(key, label) {
+  const open = _invFoldSet().has(key);
+  return `<button type="button" class="inv-fold-btn" data-fold="${key}" aria-expanded="${open}" onclick="invFold('${key}')">`
+    + `<span>${label}</span>${_ICO.chev}</button>`;
+}
+function invFold(key) {
+  _invFoldSet();
+  const open = !INV.fold.has(key);
+  if (open) INV.fold.add(key); else INV.fold.delete(key);
+  try { localStorage.setItem(_INV_FOLD_KEY, JSON.stringify([...INV.fold])); } catch (e) {}
+  document.querySelectorAll(`#content [data-fold-card="${key}"]`).forEach(c => c.classList.toggle('open', open));
+  document.querySelectorAll(`#content .inv-fold-btn[data-fold="${key}"]`).forEach(b => b.setAttribute('aria-expanded', open));
+  if (!open) return;
+  // 숨어 있다 보이는 것 다시 맞추기 — 차트(Chart.js)는 스스로 크기를 다시 잰다
+  if (key === 'sio') {
+    const w = document.getElementById('sio-strip-wrap');
+    if (w) w.scrollLeft = w.scrollWidth;   // 오늘 쪽이 먼저 보이게(sioRender와 같음)
+  }
+  if (key === 'sl') {
+    const sl = document.getElementById('sl-body');
+    if (sl && typeof _slStickCols === 'function') _slStickCols(sl);
+  }
+}
 
 // 카드로 내려가며 테두리를 잠깐 노랗게 — 어디에 왔는지 보이게 (움직임 줄이기 설정이면 바로 이동·깜빡임 없음)
+// 휴대폰에선 그 카드가 다른 탭에 있으면 탭부터 바꾼다
 function invSumGo(id) {
   const el = document.getElementById(id);
   if (!el) return;
+  const tab = _invTabOf(id);
+  if (tab && tab !== INV.tab) setInvTab(tab, true);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
   el.classList.remove('inv-flash');
@@ -636,7 +691,7 @@ function invSumGo(id) {
 // ── 메인 로드 ──
 async function loadInvestment() {
   INV.sum = {};   // 오늘 한 줄 — 페이지를 새로 그릴 때마다 비우고 카드들이 다시 채운다
-  invJumpInit(); setTimeout(invJumpInit, 2500);   // 늦게 보이는 카드(실적 공시 등)까지 다시
+  invTabInit();   // 휴대폰 탭·접기 상태 — 카드 뼈대가 그려진 뒤 바로(넓은 화면은 CSS가 무시)
   // 보유/관심 종목 교차표시용 코드 로드 (각 진입 시 최신화) — 목록 렌더 전 준비
   loadWatchlistCodes(true);
   loadMyStocksCard(); // 내 종목 현황 — 공시·보고서 먼저 비동기 로드

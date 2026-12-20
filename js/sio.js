@@ -17,7 +17,7 @@ const SIO_FETCH = 40;   // Bottom 판정에 앞 날짜가 필요해 조금 더 �
 
 function pSio() {
   return `
-  <div class="card" id="sio-card" style="margin-bottom:1rem">
+  <div class="card inv-fold" id="sio-card" data-fold-card="sio" style="margin-bottom:1rem">
     <div class="card-header card-header--wrap">
       <span class="card-title">${typeof _ICO !== 'undefined' && _ICO.temp ? _ICO.temp : ''}과매도·과매수</span>
       <span class="card-sub">SIO — 종목군 안에서 오른 쪽과 내린 쪽의 쏠림</span>
@@ -119,12 +119,13 @@ function sioRender(rows) {
 
   body.innerHTML = `
     <div class="sio-tiles">${tiles}</div>
-    <div class="sio-strip-wrap" id="sio-strip-wrap">
+    ${typeof invFoldBtn === 'function' ? invFoldBtn('sio', `최근 ${show.length}거래일 표 · 계산 방법`) : ''}
+    <div class="sio-strip-wrap inv-more" id="sio-strip-wrap">
       <div class="sio-strip" style="grid-template-columns:auto repeat(${show.length}, minmax(34px, 1fr))">
         <div class="sio-g sio-gh">최근 ${show.length}거래일</div>${head}${lines}
       </div>
     </div>
-    <div class="sio-foot">
+    <div class="sio-foot inv-more">
       <span><i class="sio-sw sio-os"></i>과매도 −80% 이하</span>
       <span><i class="sio-sw sio-ob"></i>과매수 +80% 이상</span>
       <span><i class="sio-sw sio-sob"></i>강한 과매수 +90% 이상</span>

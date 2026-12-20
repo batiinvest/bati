@@ -61,12 +61,12 @@ const _SL_TAG = {
 
 function pSectorLead() {
   return `
-  <div class="card" id="sl-card" style="margin-bottom:12px">
+  <div class="card inv-fold" id="sl-card" data-fold-card="sl" style="margin-bottom:12px">
     <div class="card-header card-header--wrap">
       <span class="card-title">${_ICO.chart}주도 업종</span>
       <span class="card-sub">돈이 몰리는 곳</span>
       <span id="sl-date" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-left:auto"></span>
-      <button id="sl-all-btn" class="chip chip-sm" onclick="toggleSlAll()">전체 업종</button>
+      <button id="sl-all-btn" class="chip chip-sm inv-more" onclick="toggleSlAll()">전체 업종</button>
     </div>
     <div id="sl-body">${loadingHTML('주도 업종 불러오는 중...')}</div>
   </div>`;
@@ -301,8 +301,8 @@ function _renderSectorLead() {
   }).join('');
 
   SL.ncol = 11 + (SL.osc ? 1 : 0) + (SL.ext ? 3 : 0);
-  el.innerHTML = summary + `
-    <div style="overflow-x:auto;border-top:1px solid var(--border)">
+  el.innerHTML = summary + (typeof invFoldBtn === 'function' ? invFoldBtn('sl', '업종 표 · 6개월 추이') : '') + `
+    <div class="inv-more" style="overflow-x:auto;border-top:1px solid var(--border)">
       <table class="sl-tbl" style="width:100%;min-width:${760 + (SL.osc ? 120 : 0) + (SL.ext ? 200 : 0)}px;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">
         <thead><tr>
           ${th('lead', '구분', `주도 = 모멘텀 상위 ${_SL_TOP} ∩ 매수 상위 ${_SL_TOP}`, 'center', 'sl-sk1')}
@@ -324,7 +324,7 @@ function _renderSectorLead() {
         <tbody>${body}</tbody>
       </table>
     </div>
-    <div style="padding:7px 12px;border-top:1px solid var(--border)">${noteFold('sl-src', '고르는 방법·출처', `
+    <div class="inv-more" style="padding:7px 12px;border-top:1px solid var(--border)">${noteFold('sl-src', '고르는 방법·출처', `
       출처: 유튜브 <b>태린이아빠</b> 2026-09-19·09-25 영상. 국내 주도 업종은 6개월 수익률을 하방 표준편차로 나눈 값이 센 업종과,
       장 마감 후 기관·외국인 수급을 쪼개 보아 꾸준히 매수가 들어오는 업종의 교집합으로 고른다.
       '매수'는 2024-10 영상의 방식(사모·투신·연금·외국인 매수 — "이때 매수만 본다")이다.
