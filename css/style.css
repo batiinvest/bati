@@ -784,13 +784,17 @@ td.ctr, th.ctr { text-align:center; }
 #content.tg-pages .metrics-grid { grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); }   /* 카드 수만큼 꽉 채움(auto-fill은 빈 칸을 남겨 2/3만 찼음) */
 #content.tg-pages th { font-size:calc(12px*var(--m-sub)); }
 .metric-value.is-zero { color:var(--text2) !important; }   /* 0은 색 없이 */
+/* 공용 작은 부품(배지·숫자 카드 이름·보조 글·칩)도 텔레그램 화면에선 12px, 작은 버튼은 누르기 좋게 28px 이상 */
+#content.tg-pages :is(.badge, .metric-label, .metric-sub, .t-meta, .form-hint, .chip.chip-sm) { font-size:calc(12px*var(--m-sub)); }
+#content.tg-pages .chip.chip-sm { min-height:28px; }
+#content.tg-pages .btn-sm { min-height:28px; }
 .tg-ok { display:inline-flex; vertical-align:-2px; color:var(--green); }
 .badge svg { vertical-align:-1px; margin-right:3px; }
 /* 채널 대시보드 */
 .ov-c-ic { display:inline-flex; color:var(--text2); transition:transform .15s; }
 .ov-cat-row.open .ov-c-ic { transform:rotate(90deg); }
 .ov-cat-row:focus-visible { outline:2px solid var(--tg); outline-offset:2px; border-radius:var(--radius-xs); }
-.ov-ind-link { color:var(--text2); text-decoration:underline; text-decoration-color:color-mix(in srgb, var(--text) 25%, transparent); text-underline-offset:2px; }
+.ov-ind-link { display:inline-block; padding:6px 2px; margin:-6px 0; color:var(--text2); text-decoration:underline; text-decoration-color:color-mix(in srgb, var(--text) 25%, transparent); text-underline-offset:2px; }
 .ov-ind-link:hover, .ov-ind-link:focus-visible { color:var(--tg); }
 .ov-room-link { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; color:var(--text2); border-radius:var(--radius-xs); }
 .ov-room-link:hover, .ov-room-link:focus-visible { color:var(--tg); background:color-mix(in srgb, var(--text) 6%, transparent); }

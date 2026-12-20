@@ -315,7 +315,7 @@ function pNotice() {
             <button class="btn btn-sm" onclick="autoGenIntro()" style="background:rgba(237,187,0,.12);border-color:rgba(237,187,0,.3);color:var(--tg)">${_ICO.doc}소개 글 생성</button>
             <button class="btn btn-sm" onclick="autoGenIntro(true)" title="수정본 무시하고 채팅방 데이터로 새로 생성">${_ICO.refresh}새로 생성</button>
             <button class="btn btn-sm" onclick="clearNoticeContent()">지우기</button>
-            <select class="form-select" id="i-parse-mode" onchange="ntUpdateSummary()" title="발송 형식">
+            <select class="form-select" id="i-parse-mode" aria-label="발송 형식" onchange="ntUpdateSummary()" title="발송 형식">
               <option value="HTML">HTML</option>
               <option value="Markdown">Markdown</option>
             </select>
