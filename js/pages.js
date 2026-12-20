@@ -55,17 +55,24 @@ function _initWatchlist() { loadWatchlist(); }
 
 // 휴대폰에선 순위 상자가 따로 스크롤되지 않게 쭉 펼치되 위 10곳만, 나머지는 '더 보기'(12-20 텔레그램 점수)
 const OV_RANK_SHOW = 10;
+// 방 상태 이름·색 = 채팅방 관리 표와 같은 기준(rooms.status) — 12-20 숫자 이름 맞추기
+//   예전엔 유료(paid)를 '정원 마감'으로 세고, 방별 목록은 멤버 수로만 마감/입장을 갈라 화면마다 달랐다
+const ROOM_STATE = {
+  open: { short: '입장', color: 'var(--green)' },
+  paid: { short: '유료', color: 'var(--accent)' },
+  full: { short: '마감', color: 'var(--warn)' },
+};
 function pOverview() {
-  const isFull = r => r.status === 'full' || r.status === 'paid' || (r.members || 0) >= (r.max_members || 1000);
-
   // 기업/산업 채팅방 분리
   const companyRooms  = A.rooms.filter(r => r.room_type !== 'industry');
   const industryRooms = A.rooms.filter(r => r.room_type === 'industry');
 
   const total  = companyRooms.length;
-  const full   = companyRooms.filter(isFull).length;
-  const open   = companyRooms.filter(r => !isFull(r)).length;
+  const paid   = companyRooms.filter(r => r.status === 'paid').length;
+  const fullN  = companyRooms.filter(r => r.status === 'full').length;
+  const open   = companyRooms.filter(r => r.status === 'open').length;
   const totalM = companyRooms.reduce((s,r) => s + (r.members||0), 0);
+  const pct = n => total ? Math.round(n / total * 100) : 0;
 
   // 산업별 집계 (기업 채팅방 기준, 산업채팅방만 있는 경우도 포함)
   const catMap = {};
@@ -84,10 +91,10 @@ function pOverview() {
   const sortedRooms = [...companyRooms].sort((a,b) => b.members - a.members);
   return `
   <div class="metrics-grid">
-    <div class="metric-card"><div class="metric-label">전체 채팅방</div><div class="metric-value">${total}</div><div class="metric-sub">Supabase DB 기준</div></div>
-    <div class="metric-card"><div class="metric-label">전체 멤버</div><div class="metric-value">${totalM.toLocaleString()}</div><div class="metric-sub">동기화 기준</div></div>
-    <div class="metric-card"><div class="metric-label">정원 마감</div><div class="metric-value" style="color:var(--red)">${full}</div><div class="metric-sub">${total?Math.round(full/total*100):0}%</div></div>
-    <div class="metric-card"><div class="metric-label">입장 가능</div><div class="metric-value" style="color:var(--green)">${open}</div><div class="metric-sub">${total?Math.round(open/total*100):0}%</div></div>
+    <div class="metric-card"><div class="metric-label">기업방</div><div class="metric-value">${total}</div><div class="metric-sub">산업방 ${industryRooms.length}곳은 따로 · 모두 ${A.rooms.length}곳</div></div>
+    <div class="metric-card"><div class="metric-label">기업방 멤버</div><div class="metric-value">${totalM.toLocaleString()}</div><div class="metric-sub" title="멤버 수는 채팅방 관리의 동기화 버튼을 누를 때만 다시 셉니다(자동 갱신 없음)">동기화 버튼을 누른 때 기준</div></div>
+    <div class="metric-card"><div class="metric-label">일반 입장</div><div class="metric-value" style="color:${ROOM_STATE.open.color}">${open}</div><div class="metric-sub">기업방의 ${pct(open)}%</div></div>
+    <div class="metric-card"><div class="metric-label">유료 입장</div><div class="metric-value" style="color:${ROOM_STATE.paid.color}">${paid}</div><div class="metric-sub">${fullN ? `정원 마감 ${fullN}곳 따로` : '일반 정원이 차서 유료로 바꾼 방'}</div></div>
   </div>
   <div class="ov-2col">
     <div class="card"><div class="card-header"><span class="card-title">산업별 현황</span></div><div class="card-body" style="padding:.75rem 1rem">
@@ -118,7 +125,7 @@ function pOverview() {
               <div style="display:flex;align-items:center;gap:6px;padding:3px 0">
                 <span style="font-size:calc(12px*var(--m-sub));flex:1;color:var(--text1)">${escapeHtml(r.name)}</span>
                 <span style="font-size:calc(12px*var(--m-sub));color:var(--text1);min-width:52px;text-align:right">${(r.members||0).toLocaleString()}명</span>
-                <span style="font-size:calc(11px*var(--m-label));font-weight:400;min-width:28px;text-align:center;color:${(r.members||0)>=(r.max_members||1000)?'var(--red)':'var(--green)'}">${(r.members||0)>=(r.max_members||1000)?'마감':'입장'}</span>
+                <span style="font-size:calc(11px*var(--m-label));font-weight:400;min-width:28px;text-align:center;color:${(ROOM_STATE[r.status]||ROOM_STATE.open).color}">${(ROOM_STATE[r.status]||ROOM_STATE.open).short}</span>
                 ${safeUrl(r.link)?`<a href="${escAttr(safeUrl(r.link))}" target="_blank" rel="noopener" style="font-size:calc(12px*var(--m-sub));color:var(--tg);text-decoration:none">→</a>`:'<span style="width:12px"></span>'}
               </div>`).join('')}
           </div>
@@ -273,7 +280,7 @@ function pNotice() {
         <div class="nt-step-label"><span class="nt-step-num">1</span>발송 대상</div>
         <div class="nt-chips" id="nt-chips">
           <button class="chip active" data-nt onclick="ntPickTarget('all',this)">📢 전체 <b>${rooms.length}</b></button>
-          <button class="chip" data-nt onclick="ntPickTarget('open',this)">🟢 입장 가능 <b>${openCount}</b></button>
+          <button class="chip" data-nt onclick="ntPickTarget('open',this)">🟢 일반 입장 <b>${openCount}</b></button>
           <button class="chip" data-nt onclick="ntPickTarget('${batiTarget}',this)">📊 바티인베스트</button>
           ${adminTarget ? `<button class="chip" data-nt onclick="ntPickTarget('${adminTarget}',this)">👤 어드민</button>` : ''}
           <span class="nt-chip-div"></span>

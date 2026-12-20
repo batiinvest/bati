@@ -189,7 +189,7 @@ function _ntTargetText(target) {
   }
   if (target === 'bati_direct') return '@BatiInvestChat 1개';
   if (target === 'all')  return `전체 ${A.rooms.length}개`;
-  if (target === 'open') return `입장 가능 ${A.rooms.filter(r=>r.status==='open').length}개`;
+  if (target === 'open') return `일반 입장 ${A.rooms.filter(r=>r.status==='open').length}개`;
   return `${target} ${A.rooms.filter(r=>r.cat===target).length}개`;
 }
 
