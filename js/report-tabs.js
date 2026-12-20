@@ -307,30 +307,31 @@ function _rpOwnershipParts({ discs, dp, s, dart, prices, latest, trades, majors 
   const listHTML = box(`
     ${secT('지분 변동내역 (최근 ' + (discs?.length || 0) + '건)')}
     ${discs?.length ? `
-    <div style="overflow-x:auto">
-    <table style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub));white-space:nowrap">
+    <div class="rp-rows-wrap" style="overflow-x:auto">
+    <table class="rp-rows" data-fz-own="1" style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub));white-space:nowrap">
       <thead><tr style="background:var(--bg3)">
         ${['공시일', '구분', '공시명', '누가 · 어떻게'].map((h, i) => `<th style="padding:6px 10px;text-align:left;
           color:var(--text2);font-weight:600;border-bottom:1px solid var(--border)">${h}</th>`).join('')}
       </tr></thead>
       <tbody>
-        ${discs.map(d => {
+        ${discs.map((d, i) => {
           const c = catCol[d.category] || 'var(--text2)';
-          return `<tr>
+          return `<tr class="${_rpRowX(i)}">
             <td style="padding:6px 10px;color:var(--text3);font-variant-numeric:tabular-nums;
               border-bottom:1px solid var(--border)">${(d.base_date || '').slice(2)}</td>
             <td style="padding:6px 10px;border-bottom:1px solid var(--border)">
               <span style="font-size:calc(11px*var(--m-label));padding:2px 8px;border-radius:100px;background:${tint(c, 13)};
                 color:${c};font-weight:700">${esc(d.category || '')}</span></td>
-            <td style="padding:6px 10px;border-bottom:1px solid var(--border);max-width:340px;
+            <td class="rp-c-full rp-c-ttl" style="padding:6px 10px;border-bottom:1px solid var(--border);max-width:340px;
               overflow:hidden;text-overflow:ellipsis">
               <a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${encodeURIComponent(d.rcept_no || '')}"
                 target="_blank" rel="noopener" style="color:var(--text1);text-decoration:none">${esc(d.report_nm || '')}</a></td>
-            <td style="padding:6px 10px;border-bottom:1px solid var(--border);font-size:calc(12px*var(--m-sub));white-space:normal;min-width:300px;line-height:1.6">${_rpOwnDetail(d, trades, major)}</td>
+            <td class="rp-c-full rp-c-note" style="padding:6px 10px;border-bottom:1px solid var(--border);font-size:calc(12px*var(--m-sub));white-space:normal;min-width:300px;line-height:1.6">${_rpOwnDetail(d, trades, major)}</td>
           </tr>`;
         }).join('')}
       </tbody>
     </table>
+    ${_rpRowsMore(discs.length, '지분 공시')}
     </div>
     <div style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-top:6px">* 종류: 기관·연금·최대주주·임원·주요주주(10% 이상)·5% 보유 — 보고서 종류·관계·이름으로 구분 ·
       2026-05 이전이거나 본문을 못 읽은 보고서는 DART 목록 기준(사유·단가 없음, 날짜는 접수일)</div>`
@@ -416,8 +417,9 @@ async function _rpLoadAndRenderReports(body) {
           `증권사 ${items.length}곳 · 매수 ${buy} · 기타 ${items.length - buy}`)}
         ${kv('전체 이력', rows.length + '건', `${(rows[rows.length-1]?.opinion_date || '').slice(0,7)} ~`)}
       </div>
-      <div style="overflow-x:auto">
-      <table style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub));white-space:nowrap">
+      <!-- 휴대폰 두 줄: 증권사·일자 … 의견 / 목표가·변동·괴리율·직전 (.rp-rows.rp-2l, rp-o*) -->
+      <div class="rp-rows-wrap" style="overflow-x:auto">
+      <table class="rp-rows rp-2l" data-fz-own="1" style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub));white-space:nowrap">
         <thead><tr style="background:var(--bg3)">
           ${['일자', '제공처', '투자의견', '직전의견', '목표가', '변동', '괴리율'].map((h, i) => `
             <th style="padding:7px 10px;text-align:${i <= 1 ? 'left' : i === 5 ? 'center' : 'right'};color:var(--text2);
@@ -429,22 +431,23 @@ async function _rpLoadAndRenderReports(body) {
             const changed = r.prev_opinion && r.opinion !== r.prev_opinion;
             const gap = r.gap_rate;
             const gCol = gap > 0 ? 'var(--red)' : gap < 0 ? 'var(--blue)' : 'var(--text3)';
-            return `<tr>
-              <td style="padding:7px 10px;color:var(--text3);font-variant-numeric:tabular-nums;
+            return `<tr class="${_rpRowX(i)}">
+              <td class="rp-o2" style="padding:7px 10px;color:var(--text3);font-variant-numeric:tabular-nums;
                 border-bottom:1px solid var(--border)">${(r.opinion_date || '').slice(2).replace(/-/g, '/')}</td>
-              <td style="padding:7px 10px;color:var(--text1);font-weight:600;border-bottom:1px solid var(--border)">${esc(r.firm_name || '')}</td>
-              <td style="padding:7px 10px;text-align:right;font-weight:700;color:${col};
+              <td class="rp-o1" style="padding:7px 10px;color:var(--text1);font-weight:600;border-bottom:1px solid var(--border)">${esc(r.firm_name || '')}</td>
+              <td class="rp-o3 rp-c-end" style="padding:7px 10px;text-align:right;font-weight:700;color:${col};
                 border-bottom:1px solid var(--border)">${esc(r.opinion || '—')}${changed ? ' <span style="color:var(--warn);font-weight:700" title="직전 의견에서 변경">●</span>' : ''}</td>
-              <td style="padding:7px 10px;text-align:right;color:var(--text3);border-bottom:1px solid var(--border)">${esc(r.prev_opinion || '—')}</td>
-              <td style="padding:7px 10px;text-align:right;font-weight:700;color:var(--text1);
+              <td class="rp-o8 rp-c-end" data-l="직전" style="padding:7px 10px;text-align:right;color:var(--text3);border-bottom:1px solid var(--border)">${esc(r.prev_opinion || '—')}</td>
+              <td class="rp-o5" data-l="목표가" style="padding:7px 10px;text-align:right;font-weight:700;color:var(--text1);
                 font-variant-numeric:tabular-nums;border-bottom:1px solid var(--border)">${r.target_price ? fmtNum(r.target_price) : '—'}</td>
-              <td style="padding:7px 10px;text-align:center;border-bottom:1px solid var(--border)">${tpChange(r, i)}</td>
-              <td style="padding:7px 10px;text-align:right;font-weight:700;color:${gCol};
+              <td class="rp-o6" style="padding:7px 10px;text-align:center;border-bottom:1px solid var(--border)">${tpChange(r, i)}</td>
+              <td class="rp-o7" data-l="괴리율" style="padding:7px 10px;text-align:right;font-weight:700;color:${gCol};
                 font-variant-numeric:tabular-nums;border-bottom:1px solid var(--border)">${gap != null ? (gap >= 0 ? '+' : '') + gap.toFixed(1) + '%' : '—'}</td>
             </tr>`;
           }).join('')}
         </tbody>
       </table>
+      ${_rpRowsMore(rows.length, '의견')}
       </div>
       <div style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-top:6px">
         * 평균 목표주가·범위·매수 수 = 최근 3개월 안 증권사별 마지막 의견(기업현황과 같은 계산) · 변동: N=신규 · ▲=직전 대비 상향 · ▼=하향 · ==변동없음 (같은 증권사 직전 목표가 기준) · 리포트 원문/제목은 데이터 미수집</div>`;
@@ -509,27 +512,29 @@ function _rpFssRenderList() {
     el.innerHTML = '<div style="color:var(--text3);padding:30px;text-align:center;font-size:calc(12px*var(--m-sub))">해당 카테고리 공시 없음</div>';
     return;
   }
+  // 휴대폰: 날짜·구분 / 공시명 / 비고 두 줄 행(.rp-rows) + 20건 먼저 — 예전엔 줄당 100~200px(비고가 좁은 칸에서 꺾임)
   el.innerHTML = `
-    <div style="overflow-x:auto">
-    <table style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub));white-space:nowrap">
+    <div class="rp-rows-wrap" style="overflow-x:auto">
+    <table class="rp-rows" data-fz-own="1" style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub));white-space:nowrap">
       <thead><tr style="background:var(--bg3)">
         ${['공시일', '구분', '공시명', '비고'].map(h => `<th style="padding:6px 10px;text-align:left;
           color:var(--text2);font-weight:600;border-bottom:1px solid var(--border)">${h}</th>`).join('')}
       </tr></thead>
       <tbody>
-        ${rows.map(d => `<tr>
+        ${rows.map((d, i) => `<tr class="${_rpRowX(i)}">
           <td style="padding:6px 10px;color:var(--text3);font-variant-numeric:tabular-nums;
             border-bottom:1px solid var(--border)">${(d.base_date || '').slice(2)}</td>
           <td style="padding:6px 10px;border-bottom:1px solid var(--border)">
             <span class="chip chip-sm" style="cursor:default">${esc(d.category || '기타')}</span></td>
-          <td style="padding:6px 10px;border-bottom:1px solid var(--border);max-width:420px;
+          <td class="rp-c-full rp-c-ttl" style="padding:6px 10px;border-bottom:1px solid var(--border);max-width:420px;
             overflow:hidden;text-overflow:ellipsis">
             <a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${encodeURIComponent(d.rcept_no || '')}"
               target="_blank" rel="noopener" style="color:var(--text1);text-decoration:none">${esc(d.report_nm || '')}</a></td>
-          <td style="padding:6px 10px;border-bottom:1px solid var(--border);font-size:calc(12px*var(--m-sub));white-space:normal;line-height:1.6">${_RP_OWN_CATS.includes(d.category) ? _rpOwnDetail(d, RFD.trades) : ''}</td>
+          <td class="rp-c-full rp-c-note" style="padding:6px 10px;border-bottom:1px solid var(--border);font-size:calc(12px*var(--m-sub));white-space:normal;line-height:1.6">${_RP_OWN_CATS.includes(d.category) ? _rpOwnDetail(d, RFD.trades) : ''}</td>
         </tr>`).join('')}
       </tbody>
     </table>
+    ${_rpRowsMore(rows.length, '공시')}
     </div>`;
 }
 

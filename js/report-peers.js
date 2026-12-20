@@ -345,21 +345,22 @@ function _rpPeerPosition(box, note) {
       <div style="display:flex;justify-content:space-between;margin:2px 6px 0;${sm}">
         <span>${fmt(m, vals[0].v)}</span><span>${fmt(m, vals[n - 1].v)}</span></div>` : '';
     return `<tr>
-      <td style="${td}"><div style="font-weight:700;color:var(--text1)">${m.label}</div><div style="${sm}">${m.basis}</div></td>
-      <td style="${td};text-align:right;font-weight:700;color:var(--text1)">${ok ? fmt(m, v) : '<span style="color:var(--text3)">적자</span>'}</td>
-      <td style="${td};text-align:right;color:var(--text2)">${med != null ? fmt(m, med) : '—'}</td>
-      <td style="${td};text-align:right"><span style="font-weight:700;color:${dcol}">${diff}</span>${dlab
+      <td class="rp-o1" style="${td}"><div style="font-weight:700;color:var(--text1)">${m.label}</div><div style="${sm}">${m.basis}</div></td>
+      <td class="rp-o2 rp-c-end rp-c-big" style="${td};text-align:right;font-weight:700;color:var(--text1)">${ok ? fmt(m, v) : '<span style="color:var(--text3)">적자</span>'}</td>
+      <td class="rp-o5" data-l="동종 중앙" style="${td};text-align:right;color:var(--text2)">${med != null ? fmt(m, med) : '—'}</td>
+      <td class="rp-o6 rp-c-inl" style="${td};text-align:right"><span style="font-weight:700;color:${dcol}">${diff}</span>${dlab
         ? `<div><span style="font-size:calc(10px*var(--m-label));padding:1px 6px;border-radius:100px;background:${tint(dcol, 13)};color:${dcol}">${dlab}</span></div>` : ''}</td>
-      <td style="${td};text-align:right;color:var(--text1)">${rank ? `<b>${rank}</b><span style="color:var(--text3)">/${n}</span>
+      <td class="rp-o7 rp-c-end rp-c-inl" style="${td};text-align:right;color:var(--text1)">${rank ? `<b>${rank}</b><span style="color:var(--text3)">/${n}</span>
         <div style="${sm}">${m.low ? '낮은 순' : '높은 순'}</div>` : '—'}</td>
-      <td style="${td};width:34%">${strip}</td>
+      <td class="rp-o8 rp-c-full" style="${td};width:34%">${strip}</td>
     </tr>`;
   }).join('');
   if (!rows) return '';
   const others = RPPEER.list.length - 1;
   return `<div data-capture="동종 대비 위치" style="${box}">
     ${_rpSecT(`동종 대비 위치 — ${escapeHtml(RPPEER.me.name)}`, `${escapeHtml(RPPEER.me.sub_industry)} ${others}개사와 비교 · 기준 ${_rpqKor(RPPEER.L)}`)}
-    <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:calc(12px*var(--m-sub));font-variant-numeric:tabular-nums">
+    <!-- 휴대폰 세 줄: 지표 … 이 종목 / 동종 중앙·차이·순위 / 분포 (.rp-rows.rp-2l) -->
+    <div class="rp-rows-wrap" style="overflow-x:auto"><table class="rp-rows rp-2l" data-fz-own="1" style="border-collapse:collapse;width:100%;font-size:calc(12px*var(--m-sub));font-variant-numeric:tabular-nums">
       <thead><tr>
         <th style="${th};text-align:left">지표</th><th style="${th};text-align:right">이 종목</th>
         <th style="${th};text-align:right" title="이 종목을 뺀 비교 대상의 중앙값">동종 중앙값</th>

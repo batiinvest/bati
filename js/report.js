@@ -10,6 +10,12 @@ const RP_TABS = ['기업현황','기업개요','사업분석','재무분석','�
 const _RP_TAB_MAIN = { '기업현황': '현황', '재무분석': '재무', '금감원공시': '공시', 'DART 분석': 'DART' };
 let _rpTabIdx = 0;
 
+// 휴대폰 두 줄 행 표(.rp-rows, CSS) — 긴 목록은 20줄만 먼저, 나머지는 'N개 더 보기'(넓은 화면은 다 보임·단추 없음)
+const _RP_ROWS_SHOW = 20;
+const _rpRowX = i => i >= _RP_ROWS_SHOW ? ' rp-x' : '';
+const _rpRowsMore = (n, what) => n > _RP_ROWS_SHOW
+  ? `<button type="button" class="sub-more-btn rp-more-btn" onclick="this.closest('.rp-rows-wrap').classList.add('rp-all')">${what} ${n - _RP_ROWS_SHOW}개 더 보기</button>` : '';
+
 /** 휴대폰 탭 '더보기' — 나머지 일곱 탭을 아래에서 올라오는 창으로(공용 openActSheet) */
 function rpTabMore(opener) {
   const acts = RP_TABS.map((t, i) => ({ t, i })).filter(x => !_RP_TAB_MAIN[x.t])

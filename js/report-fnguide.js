@@ -309,8 +309,9 @@ function _rpConsensusCard(analysts, currentPrice) {
     </div>`;
 
   const tableCol = items.length ? `
-    <div style="overflow-x:auto">
-      <table style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub));white-space:nowrap">
+    <div class="rp-rows-wrap" style="overflow-x:auto">
+      <!-- 휴대폰 두 줄: 증권사·의견 … 목표주가 / 날짜·괴리율 (.rp-rows.rp-2l) -->
+      <table class="rp-rows rp-2l" data-fz-own="1" style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub));white-space:nowrap">
         <thead><tr style="background:var(--bg3)">
           ${['제공처', '최종일자', '투자의견', '목표주가', '괴리율'].map((h, i) => `
             <th style="padding:6px 10px;text-align:${i === 0 ? 'left' : 'right'};color:var(--text2);
@@ -323,12 +324,12 @@ function _rpConsensusCard(analysts, currentPrice) {
             const gap = a.gap_rate;
             const gCol = gap > 0 ? 'var(--red)' : gap < 0 ? 'var(--blue)' : 'var(--text3)';
             return `<tr>
-              <td style="padding:7px 10px;color:var(--text1);font-weight:600;border-bottom:1px solid var(--border)">${esc(a.firm_name || '')}</td>
-              <td style="padding:7px 10px;text-align:right;color:var(--text3);border-bottom:1px solid var(--border)">${(a.opinion_date || '').slice(2, 10).replace(/-/g, '/')}</td>
-              <td style="padding:7px 10px;text-align:right;font-weight:700;color:${col};border-bottom:1px solid var(--border)">${op}</td>
-              <td style="padding:7px 10px;text-align:right;font-weight:700;color:var(--text1);
+              <td class="rp-o1" style="padding:7px 10px;color:var(--text1);font-weight:600;border-bottom:1px solid var(--border)">${esc(a.firm_name || '')}</td>
+              <td class="rp-o5" style="padding:7px 10px;text-align:right;color:var(--text3);border-bottom:1px solid var(--border)">${(a.opinion_date || '').slice(2, 10).replace(/-/g, '/')}</td>
+              <td class="rp-o2" style="padding:7px 10px;text-align:right;font-weight:700;color:${col};border-bottom:1px solid var(--border)">${op}</td>
+              <td class="rp-o3 rp-c-end" style="padding:7px 10px;text-align:right;font-weight:700;color:var(--text1);
                 font-variant-numeric:tabular-nums;border-bottom:1px solid var(--border)">${a.target_price ? fmtNum(a.target_price) : '—'}</td>
-              <td style="padding:7px 10px;text-align:right;font-weight:700;color:${gCol};
+              <td class="rp-o6 rp-c-end" data-l="괴리율" style="padding:7px 10px;text-align:right;font-weight:700;color:${gCol};
                 font-variant-numeric:tabular-nums;border-bottom:1px solid var(--border)">${gap != null ? (gap >= 0 ? '+' : '') + gap.toFixed(1) + '%' : '—'}</td>
             </tr>`;
           }).join('')}
@@ -537,7 +538,7 @@ function _rpProfileTab({ comp, dart, dp, discs, latest }) {
     ${discs.length ? `
     <div style="display:flex;flex-direction:column">
       ${discs.map(d => `
-      <div style="display:flex;align-items:baseline;gap:10px;padding:6px 2px;
+      <div class="rp-disc-row" style="display:flex;align-items:baseline;gap:10px;padding:6px 2px;
         border-bottom:1px solid var(--border)">
         <span style="font-size:calc(11px*var(--m-label));color:var(--text3);font-variant-numeric:tabular-nums;
           white-space:nowrap;width:72px">${(d.base_date || '').slice(2)}</span>
