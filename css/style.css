@@ -178,6 +178,17 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
   .inv-fold-btn[aria-expanded="true"] svg { transform:rotate(-90deg); }
   .inv-fold-btn:active { background:var(--bg3); }
   .inv-fold-btn:focus-visible { outline:2px solid var(--tg); outline-offset:-2px; }
+  /* 손가락 36px(12-20 4단계) — 시황 안 칩(시장·기간·필터)·작은 버튼(새로고침·전체 공시)·접는 설명(ⓘ)·수급 더보기.
+     칩·버튼은 <button>이라 min-height만 주면 글자는 가운데(display는 건드리지 않음 — 다른 규칙의 숨김을 깨지 않게) */
+  #content.inv-page :is(.chip, .btn-sm) { min-height:36px; }
+  #content.inv-page .note-fold > summary { min-height:36px; }
+  #content.inv-page [onclick^="toggleFlowMore"] { display:flex; align-items:center; justify-content:center; min-height:44px; }
+  /* 빈 카드 한 줄: 실적 공시가 없는 날은 '오늘 없음'이 이미 오늘이라 기준 날짜를 빼서 제목·없음·전체 공시가 한 줄에 */
+  #content.inv-page #inv-disc-card:has(.inv-disc-none) #inv-disclosure-date { display:none; }
+  /* 심화 분석 막대: 제목이 '심화 분/석'으로 꺾이던 것 → 제목·펼치기 한 줄, 설명은 아랫줄 */
+  #content.inv-page #inv-zonec-bar { flex-wrap:wrap; row-gap:2px; min-height:44px; }
+  #content.inv-page #inv-zonec-bar > :first-child { white-space:nowrap; }
+  #content.inv-page #inv-zonec-bar > .card-sub { order:3; flex-basis:100%; }
   /* 기관/외국인 수급: 위 세 칸 단추로 한 칸만(쌓으면 865px). 칸 머리(동시매수·외국인·기관)는 단추가 대신함 */
   #content.inv-page .inv-seg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; padding:8px 14px; border-top:1px solid var(--border); }
   #content.inv-page .inv-seg .chip { min-height:36px; justify-content:center; text-align:center; font-size:calc(13px*var(--m-body)); }
@@ -804,7 +815,7 @@ td.ctr, th.ctr { text-align:center; }
   #content.inv-page .ist-head { display:flex !important; flex-wrap:wrap; align-items:center; gap:6px !important; padding:8px 14px !important; }   /* 인라인 gap:0을 이김 */
   #content.inv-page .ist-head::before { content:'정렬'; color:var(--text3); font-size:calc(12px*var(--m-sub)); }
   #content.inv-page .ist-head > :is(.ist-rk, .ist-nm) { display:none; }
-  #content.inv-page .ist-head > span { display:inline-flex; align-items:center; min-height:32px; padding:0 9px !important; border:1px solid var(--border2); border-radius:100px;
+  #content.inv-page .ist-head > span { display:inline-flex; align-items:center; min-height:36px; padding:0 9px !important; border:1px solid var(--border2); border-radius:100px;
     font-size:calc(12px*var(--m-sub)) !important; }
   #content.inv-page .ist-row { display:flex !important; flex-wrap:wrap; align-items:baseline; gap:4px 12px !important; padding:10px 14px !important; }
   #content.inv-page .ist-row::after { content:''; order:3; flex-basis:100%; height:0; }
@@ -1201,6 +1212,11 @@ td.ctr, th.ctr { text-align:center; }
   #content.inv-page .sl-tbl td.sl-c-d1 { order:2; font-size:calc(14px*var(--m-body)); font-weight:700; }
   #content.inv-page .sl-tbl td:is(.sl-c-spark, .sl-c-6m, .sl-c-flow) { display:block; order:4; font-size:calc(12px*var(--m-sub)); }
   #content.inv-page .sl-tbl td[data-l]::before { content:attr(data-l) ' '; color:var(--text3); }
+  /* 업종명(→ 기업 분석)·업종 수급(→ 차트) 누르는 자리 16px → 36px — 위아래 여백을 넣고 같은 만큼 당겨 줄 높이는 그대로 */
+  #content.inv-page .sl-tbl :is(td.sl-c-name, td.sl-c-flow) > span[onclick] { display:inline-block; padding:10px 0; margin:-10px 0; }
+  /* 사다리 줄 27px → 36px, 줄 어디를 눌러도 그 업종(이름 단추의 ::after가 줄을 덮음 — 이름 칸 overflow에 안 잘리게 줄이 기준) */
+  #content.inv-page .sl-lad-row { height:36px; }
+  #content.inv-page .sl-lad-name > span[onclick]::after { content:''; position:absolute; inset:0; }
   #content.inv-page .sl-tbl tr.sl-osc-tr { display:block; padding:0; }
   #content.inv-page .sl-tbl tr.sl-osc-tr::after { display:none; }
   #content.inv-page .sl-tbl tr.sl-osc-tr > td { display:block; padding:8px 14px 12px !important; white-space:normal; word-break:keep-all; }   /* 표에서 물려받은 nowrap — 칸 설명이 986px로 잘렸음 */
