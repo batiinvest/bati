@@ -2124,3 +2124,19 @@ html[data-theme="light"] :is([style*="color:#ffeb84" i]:not([style*="-color:#ffe
 .u5-tbl.rw-tbl th.rw-sort { cursor:pointer; }
 .u5-tbl.rw-tbl th.rw-sort.on { color:var(--text); }
 .u5-tbl.rw-tbl td.u5-n small { display:block; }
+
+/* ══ 바르사 느낌 — 빛 번짐 + 두 색 테두리 (12-20, 사용자 결정: 로그인 화면과 같은 디자인을 앱 안쪽까지) ══
+   · 바탕: 화면에 고정된 빛 두 개 — 위 왼쪽 블라우, 아래 오른쪽 그라나(body::before, 카드 사이 빈 곳으로 보임). 밝은 화면은 옅게
+   · 상자(.card·.metric-card·.modal·.modal-lg): 테두리만 블라우→그라나. 배경 두 겹(padding-box 단색 + border-box --edge)으로 그림
+     ⚠️ 이 상자들에 background를 따로 주면 테두리가 사라짐 — 안 색을 바꾸려면 --edge-fill, 테두리를 평범하게 하려면 .edge-off
+   · 줄무늬·띠는 쓰지 않음(사용자가 싫어함). 로그인 화면(.login-wrap·.login-box)은 같은 디자인을 조금 더 진하게 · 이미지 저장(흰 배경)은 card-capture.js가 --edge를 회색으로 */
+:root { --glow-blue:rgba(0,77,152,.30); --glow-garnet:rgba(165,0,68,.22);
+  --edge:linear-gradient(135deg, var(--fcb-blue), var(--fcb-garnet)); }
+html[data-theme="light"] { --glow-blue:rgba(0,77,152,.16); --glow-garnet:rgba(165,0,68,.12);
+  --edge:linear-gradient(135deg, color-mix(in srgb, var(--fcb-blue) 50%, #fff), color-mix(in srgb, var(--fcb-garnet) 50%, #fff)); }
+body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:radial-gradient(circle at 20% 0%, var(--glow-blue), transparent 52%), radial-gradient(circle at 100% 100%, var(--glow-garnet), transparent 50%); }
+.card:not(.edge-off), .metric-card, .modal, .modal-lg { border-color:transparent;
+  background:linear-gradient(var(--edge-fill, var(--bg2)), var(--edge-fill, var(--bg2))) padding-box, var(--edge) border-box;
+  background-color:var(--edge-fill, var(--bg2)); }
+.card.edge-off, .card.km-pos.preview { background:var(--bg2); border-color:var(--border2); }   /* 점선 미리보기 칸은 평범한 테두리 */
