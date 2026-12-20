@@ -13,11 +13,10 @@
   --text:#f0f2f8; --text1:#cfd4e4; --text2:#b3b8cd; --text3:#9aa0b7;
   /* ── FC 바르셀로나 색 (12-17 사용자 결정) — 쓰는 자리를 나눠 등락색과 헷갈리지 않게 ──
      블라우(파랑): 선택한 칩·칸 '채우기' 전용(흰 글자 8.4:1). 글자색 금지 — 바탕 위 대비 2.1
-     그라나(자주): 줄무늬·로고 장식 전용. 빨강=상승 규칙과 겹치니 숫자·상태에 쓰지 말 것
+     그라나(자주): 장식 전용(12-20 상단바·로그인 줄무늬는 사용자 결정으로 뺌). 빨강=상승 규칙과 겹치니 숫자·상태에 쓰지 말 것
      노랑: 누르는 것·지금 위치(링크·활성 메뉴·탭·포커스·주 버튼). 노랑 위 글자는 --on-tg(남색) */
   --fcb-blue:#004D98; --fcb-garnet:#A50044; --fcb-gold:#EDBB00;
   --fcb-navy:#181733;   /* 두 화면 공용 남색 — 옅게 칠한 거품 안 숫자 등 (밝은 화면에서도 안 바뀜) */
-  --fcb-stripe:repeating-linear-gradient(90deg, var(--fcb-blue) 0 22px, var(--fcb-garnet) 22px 44px);
   --tg:var(--fcb-gold); --tg2:#d4a700; --on-tg:#181733;   /* --tg: 예전 텔레그램 하늘색 자리 — 이름은 그대로 둠(202곳) */
   --green:#2dce89; --red:#f5365c; --yellow:#fb6340;
   /* 모서리 5단계 (12-17): xs 2 = 막대·선 · tag 4 = 태그·작은 칩 · sm 6 = 안쪽 상자·입력칸 · 기본 10 = 카드 · lg 16 = 창·시트.
@@ -150,10 +149,6 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
 /* ── Login screen ── */
 .login-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; }
 .login-box { position:relative; overflow:hidden; background:var(--bg2); border:1px solid var(--border2); border-radius:var(--radius-lg); padding:2.5rem; width:380px; max-width:94vw; }
-/* 바르셀로나 유니폼 줄무늬 — 상단바 밑과 로그인 상자 위, 이 두 곳에만 (12-17) */
-.login-box::before, .topbar::after { content:''; position:absolute; left:0; right:0; height:3px; background:var(--fcb-stripe); pointer-events:none; }
-.login-box::before { top:0; height:4px; }
-.topbar::after { bottom:0; }
 /* 로고 = 글자 로고 BATI INVEST(국기 3단 글자 + 남색 테두리, 마지막 I가 모래시계 · brand/bati-d3-wordmark-inline*.svg · 12-20 D3).
    남색 화면용(노란 INVEST)과 밝은 화면용(블라우 INVEST — 흰 바탕에선 남색 테두리가 글자 모양을 잡음) 두 판. 사이드바는 밝은 화면에서도 남색이라 남색 판만,
    로그인 상자는 밝은 화면에서 흰 바탕이 되므로 판을 바꿔 끼움. 만드는 곳 tools/brand_logo.py */
@@ -177,9 +172,9 @@ html[data-auth="restore"] #login-form, html[data-auth="restore"] #signup-form, h
    06-11~11-10 그렇게 탑바·리포트 탭 막대·스크리너 필터 등이 스크롤에 같이 밀려 올라갔다.
    화면에 붙는 요소는 탑바 아래에 붙도록 top을 var(--topbar-h) 기준으로 줄 것. */
 .main { margin-left:var(--sidebar-w); flex:1; min-width:0; display:flex; flex-direction:column; overflow-x:clip; }
-.topbar { background:var(--bg2); border-bottom:0; padding:0 1.25rem; height:var(--topbar-h); display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:40; }
+.topbar { background:var(--bg2); border-bottom:1px solid var(--border); padding:0 1.25rem; height:var(--topbar-h); display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:40; }
 .content { padding:1.25rem 1.5rem; flex:1; width:100%; max-width:var(--content-max); box-sizing:border-box; }
-.logo { height:var(--topbar-h); box-sizing:border-box; padding:0 1.25rem; display:flex; align-items:center; flex:none; border-bottom:1px solid var(--border); }   /* 탑바와 같은 높이 — 밑줄이 탑바 줄무늬와 맞닿음 */
+.logo { height:var(--topbar-h); box-sizing:border-box; padding:0 1.25rem; display:flex; align-items:center; flex:none; border-bottom:1px solid var(--border); }   /* 탑바와 같은 높이 — 밑줄이 탑바 밑줄과 이어짐 */
 .logo-mark { display:block; height:24px; width:auto; }
 .nav { padding:.75rem 0; flex:1; overflow-y:auto; scrollbar-width:none; -ms-overflow-style:none; }
 .nav::-webkit-scrollbar { display:none; }
