@@ -2069,8 +2069,9 @@ html[data-theme="light"] .es-st-4 { color:#16449a; background:rgba(59,130,246,.2
   .toast-container { bottom:calc(var(--bnav-h) + 12px + env(safe-area-inset-bottom)); right:12px; }
   /* 전체 메뉴는 하단 탭 바의 '전체 메뉴'로 — 상단 햄버거는 겹치므로 숨김 */
   .menu-btn { display:none !important; }
-  /* 글을 쓰는 동안은 키보드 위에 탭 바가 뜨지 않게 */
-  .app:has(input:focus, textarea:focus, select:focus) .bnav { display:none; }
+  /* 키보드가 실제로 떴을 때만 탭 바 숨김 — html.kb-open은 mobile.js가 붙임.
+     예전 '입력칸에 커서만 있어도 숨김'(:has(input:focus))은 체크박스·고르기 상자·자동 커서에도 숨어 '누르면 사라짐'(12-20) */
+  html.kb-open .bnav { display:none; }
   /* 가로로 돌린 아이폰 노치 */
   .topbar { padding-left:max(1rem, env(safe-area-inset-left)); padding-right:max(1rem, env(safe-area-inset-right)); }
   /* 표 첫 열 고정(mobile.js가 옆으로 넘치는 표에만 붙임) */

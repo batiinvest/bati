@@ -78,8 +78,12 @@ function draw() {
       A.q = inp.value;
       if (typeof _filterAndRenderRooms === 'function') _filterAndRenderRooms();
     });
-    inp.focus();
-    inp.setSelectionRange(inp.value.length, inp.value.length);
+    // 마우스 화면에서만 자동 커서 — 휴대폰은 커서가 들어가면 키보드가 뜨고 하단 탭 바가 숨어
+    // '텔레그램 탭을 누르면 탭 바가 사라짐'(12-20)
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
   }
 }
 

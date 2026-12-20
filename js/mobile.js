@@ -139,6 +139,26 @@ function mobFreezeTables() {
   }
 }
 
+// ── 키보드가 떴을 때만 하단 탭 바 숨김 (12-20) ──
+// 글 쓰는 칸에 커서가 있고, 보이는 화면 높이가 키보드 없을 때보다 150px 넘게 줄었을 때만 html.kb-open.
+// 체크박스·고르기 상자·자동 커서는 키보드가 없으니 탭 바가 그대로 남는다. 키보드를 내리면(뒤로 가기) 커서가 남아도 다시 보임.
+(function mobKeyboardWatch() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])'
+    + ':not([type=button]):not([type=submit]):not([type=file]), textarea, [contenteditable="true"]';
+  let full = vv.height * vv.scale;
+  const update = () => {
+    const h = vv.height * vv.scale;   // 손가락으로 확대한 만큼은 빼고 본 높이
+    const typing = !!document.activeElement?.matches?.(TYPING);
+    if (!typing) full = h;            // 키보드 없을 때 높이를 기준으로(화면 돌리기도 여기서 따라감)
+    document.documentElement.classList.toggle('kb-open', typing && full - h > 150);
+  };
+  vv.addEventListener('resize', update);
+  document.addEventListener('focusin', update);
+  document.addEventListener('focusout', () => setTimeout(update, 0));
+})();
+
 (function mobInitFreeze() {
   const content = document.getElementById('content');
   if (!content) return;
