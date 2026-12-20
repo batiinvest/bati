@@ -1043,7 +1043,7 @@ async function loadMyStocksCard() {
   const watchCnt = wlRows.filter(r => r.group_name !== '보유중').length;
   const badgeEl  = document.getElementById('ms-count-badge');
   if (badgeEl) badgeEl.innerHTML =
-    `<span style="color:var(--red);font-weight:600">보유 ${heldCnt}</span>` +
+    `<span style="color:var(--text);font-weight:600">보유 ${heldCnt}</span>` +   // 빨강은 '오름' 뜻이라 안 씀(12-20)
     `<span style="color:var(--border);margin:0 5px">·</span>` +
     `<span style="color:var(--text2)">관심 ${watchCnt}</span>`;
 

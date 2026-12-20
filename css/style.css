@@ -93,12 +93,12 @@ html[data-theme="light"] {
   /* 역할별 글자 크기 배율 = 기기 기본(--d-*) × 사용자 설정(--u-*, config.js applyFontRoles가 세팅, 기본 1).
      제목·수치(≥15px)=--m-title · 본문(13~14px)=--m-body · 보조·표(12px)=--m-sub · 라벨(≤11px)=--m-label.
      전 파일 font-size:NNpx 는 calc(NNpx*var(--m-역할))로 감싸 이 배율을 따른다.
-     12-20 "글자가 너무 작다"(사용자): 넓은 화면은 한 단계씩(라벨 12·보조 13·본문 14·제목 16),
+     12-20 "글자가 너무 작다"(사용자): 넓은 화면은 라벨·보조 13 · 본문 14 · 제목 16,
      휴대폰(아래 900px 이하)은 2px씩 벌림(라벨·보조 13 → 본문 15 → 제목 17). 11px 글자는 더 이상 없음 */
   --d-title: 1.067;
   --d-body: 1.077;
   --d-sub: 1.083;
-  --d-label: 1.09;
+  --d-label: 1.18;
   --m-title: calc(var(--u-title, 1) * var(--d-title));
   --m-body: calc(var(--u-body, 1) * var(--d-body));
   --m-sub: calc(var(--u-sub, 1) * var(--d-sub));
@@ -827,7 +827,7 @@ td.ctr, th.ctr { text-align:center; }
 
 /* ── 기업 분석 휴대폰 (12-20 디자인 개선) — 필터는 아래에서 올라오는 창, 표는 두 줄 카드(financials.js) ── */
 .fin-filters { display:contents; }   /* 넓은 화면은 예전처럼 한 줄(감싼 칸이 없는 것처럼) */
-.fin-filter-btn, .fin-view-tg, .fin-sheet-bg, .fin-sheet-head, .fin-sheet-sort, .fin-sheet-done { display:none; }
+.fin-filter-btn, .fin-view-tg, .fin-sheet-bg, .fin-sheet-head, .fin-sheet-cap, .fin-sheet-sort, .fin-sheet-done { display:none; }
 @media(max-width:900px){
   .fin-src-legend { display:none !important; }
   .fin-bar #fin-q { flex:1 1 120px; max-width:none !important; min-height:36px; }
@@ -842,6 +842,7 @@ td.ctr, th.ctr { text-align:center; }
     background:var(--bg2); border-top:1px solid var(--border2); border-radius:var(--radius-lg) var(--radius-lg) 0 0; box-shadow:0 -12px 32px rgba(0,0,0,.45); }
   .fin-filters.open .form-select { width:100% !important; min-height:44px; }
   .fin-sheet-head { display:flex; align-items:center; justify-content:space-between; font-size:calc(15px*var(--m-title)); }
+  .fin-sheet-cap { display:block; margin:4px 0 -4px; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
   .fin-sheet-sort { display:grid; grid-template-columns:minmax(0,1fr) 110px; gap:8px; }
   .fin-sheet-done { display:block; min-height:44px; font-weight:700; }
   .fin-sheet-bg.open { display:block; position:fixed; inset:0; z-index:var(--z-modal); background:rgba(0,0,0,.5); }

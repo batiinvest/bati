@@ -65,7 +65,7 @@ function pFinancials() {
     <div class="fin-sheet-head"><b>필터</b><button type="button" class="mon-ico-btn" onclick="finFilterSheet(false)" aria-label="필터 닫기">${_ICO.x}</button></div>
     <select class="form-select" id="fin-scope" aria-label="종목 범위" onchange="F.scope=this.value;loadFinancials()" style="width:130px;padding:6px 10px">
       <option value="monitored" ${F.scope==='monitored'?'selected':''}>모니터링 종목</option>
-      <option value="all" ${F.scope==='all'?'selected':''}>전체</option>
+      <option value="all" ${F.scope==='all'?'selected':''}>전체 종목</option>
     </select>
     <!-- 필터 2축. 옵션·건수는 로드된 데이터에서 _syncFinSectorOptions()가 채운다.
          업종(WICS) = 무슨 사업을 하나 · 전 종목 / 테마 = 어떤 이야기로 묶이나 · 일부 종목 -->
@@ -86,6 +86,7 @@ function pFinancials() {
       <option value="전체">세부테마 전체</option>
     </select>
     <!-- 카드 보기엔 열 머리가 없어 정렬을 여기서(휴대폰 창에만 보임) -->
+    <div class="fin-sheet-cap">정렬</div>
     <div class="fin-sheet-sort">
       <select class="form-select" id="fin-sort-col" aria-label="정렬 기준" onchange="F.sortBy=this.value;_renderFinView()"></select>
       <select class="form-select" id="fin-sort-dir" aria-label="정렬 방향" onchange="F.sortDir=this.value;_renderFinView()">
@@ -1383,8 +1384,8 @@ function _renderFinView() {
 // ══════════════════════════════════════════
 const FIN_VIEW_LS = 'bati-fin-view';
 const FIN_CARD_COLS = {
-  market:    { r1: '현재가', r2: '등락률', meta: ['업종', '시가총액', '거래대금'] },
-  financial: { r1: '매출액', r2: '영업이익', meta: ['OPM', '부채비율', 'ROE'] },
+  market:    { r1: '현재가', r2: '등락률', meta: ['업종', '시가총액'] },      // 정렬 중인 칸은 따로 붙음
+  financial: { r1: '매출액', r2: '영업이익', meta: ['OPM', 'ROE'] },
 };
 const _FIN_PHONE = matchMedia('(max-width: 900px)');
 
