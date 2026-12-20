@@ -920,12 +920,6 @@ td { padding:7px 10px; font-size:var(--fs-data); }
 /* ── Task 8-1: 종목 툴팁 ── */
 
 /* ── Task 2: 사이드바 ADMIN 섹션 ── */
-.nav-sec-admin { cursor:pointer; user-select:none; }
-.nav-sec-admin::after { content:'›'; float:right; transition:.2s; }
-.nav-sec-admin.open::after { transform:rotate(90deg); }
-.nav-admin-items { display:none; }
-.nav-admin-items.open { display:block; }
-.nav-admin-items .nav-item { padding-left:2.25rem; font-size:calc(12px*var(--m-sub)); opacity:.8; }
 
 /* ── market-strip 추가 스타일 ── */
 /* ⚠️ display:flex !important 금지 — 위 @media(max-width:900px)의 display:none !important를
@@ -1991,6 +1985,7 @@ html[data-theme="light"] .es-st-4 { color:#16449a; background:rgba(59,130,246,.2
 .nav-star:hover { color:var(--tg); opacity:1; }
 .nav-star.on { opacity:1; color:var(--tg); }
 .nav-star.on svg { fill:currentColor; }
+.nav-badge ~ .nav-star { margin-left:4px; }   /* 채팅방 수 배지 옆 — 둘 다 auto면 배지가 가운데로 밀림 */
 @media (pointer: coarse) {
   .nav-item { min-height:44px; padding-top:4px; padding-bottom:4px; }   /* 별(36px)+여백 8 = 44 */
   .nav-star { opacity:.55; width:36px; height:36px; margin-right:-10px; }

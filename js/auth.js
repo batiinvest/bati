@@ -234,12 +234,12 @@ function showDashboard() {
   document.getElementById('user-name').textContent  = name;
   document.getElementById('user-email').textContent = email;
   document.getElementById('user-avatar').textContent = name.slice(0,2).toUpperCase();
-  document.getElementById('badge').textContent = A.rooms.length;
+  document.querySelectorAll('.nav-rooms-n').forEach(b => { b.textContent = A.rooms.length; });   // 즐겨찾기에 복제된 것까지
   // 역할에 따라 네비 잠금
   if (!isAdmin()) {
-    document.getElementById('nav-settings').classList.add('disabled');
-    document.getElementById('nav-team').classList.add('disabled');
-    document.getElementById('nav-botconfig').classList.add('disabled');
+    // 즐겨찾기(☆)에 복제된 메뉴까지 같이 잠그려고 id 대신 data-page로
+    document.querySelectorAll('.nav-item[data-page="settings"], .nav-item[data-page="team"], .nav-item[data-page="botconfig"]')
+      .forEach(el => el.classList.add('disabled'));
   }
   // viewer는 '오늘의 시황'만 노출 — 나머지 메뉴·섹션 전부 숨김
   if (isViewer()) {
@@ -255,7 +255,6 @@ function showDashboard() {
       }
       if (!hasVisible) sec.classList.add('hidden');
     });
-    document.getElementById('nav-admin-items')?.classList.add('hidden');
     // 상단 버튼 전체 숨김
     ['btn-notice','btn-add','sync-btn'].forEach(id => {
       const el = document.getElementById(id);

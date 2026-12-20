@@ -36,7 +36,7 @@ async function addRoom() {
     }
 
     A.rooms.push(data); A.rooms.sort((a,b) => a.name.localeCompare(b.name,'ko'));
-    document.getElementById('badge').textContent = A.rooms.length;
+    document.querySelectorAll('.nav-rooms-n').forEach(b => { b.textContent = A.rooms.length; });
     closeModal('m-add'); draw(); toast(`${name} 추가 완료`, 'success');
   } catch(e) { toast('추가 실패: ' + e.message, 'error'); }
 }
@@ -71,7 +71,7 @@ async function deleteRoom(id) {
   }
 
   A.rooms = A.rooms.filter(x => x.id !== id);
-  document.getElementById('badge').textContent = A.rooms.length;
+  document.querySelectorAll('.nav-rooms-n').forEach(b => { b.textContent = A.rooms.length; });
   closeModal('m-detail'); draw(); toast(`${r.name} 삭제됨`, 'info');
 }
 

@@ -1332,15 +1332,6 @@ const IND_COLORS = {
 };
 
 
-// ADMIN 섹션 접기/펼치기
-function toggleAdminNav() {
-  const sec = document.getElementById('nav-sec-admin');
-  const items = document.getElementById('nav-admin-items');
-  if (!sec || !items) return;
-  sec.classList.toggle('open');
-  items.classList.toggle('open');
-}
-
 // 키보드 단축키 (Task 8-2)
 document.addEventListener('keydown', e => {
   // 입력 요소·모달/드로어 열림 상태에선 무시 — 모달 위에서 1~5로 배경 페이지가 바뀌는 문제 방지

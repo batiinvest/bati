@@ -84,7 +84,7 @@ function draw() {
 //  사이드바 묶음 접기 · 즐겨찾기 (12-17 사용자 결정: 질문별 6묶음 + 즐겨찾기 + 묶음 접기)
 //  - 묶음 이름을 누르면 접힘. 접어도 지금 보는 화면의 메뉴는 남김(style.css .nav-grp.folded)
 //  - 메뉴 옆 ☆를 누르면 맨 위 '즐겨찾기'에 고정. 고른 순서대로, 기기마다 localStorage에 기억
-//  - 관리 묶음은 예전처럼 toggleAdminNav(config.js), 별 없음
+//  - 12-20 텔레그램·관리도 같은 묶음으로(예전엔 맨 아래 접힌 '관리', toggleAdminNav — 지움)
 // ══════════════════════════════════════════
 const NAV_FOLD_KEY = 'bati-nav-fold';
 const NAV_FAV_KEY = 'bati-nav-fav';
@@ -127,7 +127,9 @@ function navRenderFav() {
   for (const page of fav) {
     const src = document.querySelector(`.nav-grp[data-grp] .nav-item[data-page="${page}"]`);
     if (!src || src.classList.contains('hidden')) continue;
-    box.appendChild(src.cloneNode(true));
+    const c = src.cloneNode(true);
+    c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));   // 같은 id가 둘 생기지 않게
+    box.appendChild(c);
   }
   head.classList.toggle('hidden', !box.children.length);
   document.querySelectorAll('.nav .nav-star').forEach(b => {
@@ -139,7 +141,7 @@ function navRenderFav() {
 }
 
 (function navInitMenu() {
-  // 묶음 안 메뉴마다 별 버튼(관리 묶음 제외)
+  // 묶음 안 메뉴마다 별 버튼
   document.querySelectorAll('.nav-grp[data-grp] .nav-item[data-page]').forEach(el => {
     if (el.querySelector('.nav-star')) return;
     const b = document.createElement('button');
