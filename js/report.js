@@ -6,6 +6,45 @@
 // ── 상태 ──────────────────────────────────────────────────────────────────────
 // FnGuide식 메인 탭 (인덱스 하드코딩 금지 — RP_TABS.indexOf('...')로 참조)
 const RP_TABS = ['기업현황','기업개요','사업분석','재무분석','동종비교','투자지표','지분현황','최근리포트','금감원공시','수급흐름','DART 분석'];
+// 휴대폰 탭 줄에 바로 보이는 넷과 짧은 이름 — 나머지는 '더보기' 창(rpTabMore). 넓은 화면은 열한 개 다 보임
+const _RP_TAB_MAIN = { '기업현황': '현황', '재무분석': '재무', '금감원공시': '공시', 'DART 분석': 'DART' };
+let _rpTabIdx = 0;
+
+/** 휴대폰 탭 '더보기' — 나머지 일곱 탭을 아래에서 올라오는 창으로(공용 openActSheet) */
+function rpTabMore(opener) {
+  const acts = RP_TABS.map((t, i) => ({ t, i })).filter(x => !_RP_TAB_MAIN[x.t])
+    .map(x => ({ label: x.t + (x.i === _rpTabIdx ? ' · 보는 중' : ''), run: () => rpSetTab(x.i) }));
+  openActSheet('리포트 탭 더 보기', acts, opener);
+}
+
+/** 휴대폰 머리 '+ 추가' — 기업비교·투자노트에 담기 */
+function rpHeadAdd(opener) {
+  if (!_rpStock) return;
+  const { code, name } = _rpStock;
+  openActSheet(`${name} 추가`, [
+    { label: '기업비교에 추가', run: () => rpAddToCompare() },
+    { label: '투자노트에 추가', run: () => typeof scAddToWatchlist === 'function' && scAddToWatchlist(code, name) },
+  ], opener);
+}
+
+/** 기업비교에 추가 — 예전엔 비교 화면으로 넘어가기만 하고 종목은 안 넣었음(들어가면 initCmpPage가 비움) → 넘어간 뒤 넣기 */
+function rpAddToCompare() {
+  if (!_rpStock) return;
+  const { code, name } = _rpStock, ind = _rpData?.company?.industry || '';
+  go('comparison');
+  // 권한이 없어 화면이 안 바뀌면 넣지 않음(addCmpStock은 비교 화면의 검색 칸을 만짐)
+  if (document.getElementById('cmp-search') && typeof addCmpStock === 'function') addCmpStock(code, name, ind);
+}
+
+/** 휴대폰에서 탭을 바꿀 때 탭 줄이 위에 붙어 있으면(아래로 내려 읽던 중) 새 탭 첫머리로 올림 — 안 그러면 새 내용 중간에 떨어짐 */
+function _rpTabScroll(body) {
+  if (!matchMedia('(max-width:900px)').matches) return;
+  const nav = document.getElementById('rp-tabnav');
+  if (!nav) return;
+  const th = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 0;
+  const target = window.scrollY + body.getBoundingClientRect().top - th - nav.offsetHeight - 8;
+  if (window.scrollY > target) window.scrollTo(0, Math.max(0, target));
+}
 let _rpStock     = null;   // 선택된 종목 { code, name }
 let _rpData      = {};     // 로드된 데이터 캐시
 let _rpSegCache  = null;   // 제품별 차트 캐시
@@ -57,11 +96,13 @@ function pReport() {
         <span class="t-faint">PBR <span id="rp-pbr-val" style="color:var(--text);font-weight:600">—</span></span>
         <span class="t-faint">ROE <span id="rp-roe-val" style="color:var(--text);font-weight:600">—</span></span>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <!-- 휴대폰: [분석 리포트][재무추이][+ 추가] 한 줄 — '추가' 둘은 아래에서 올라오는 창(rpHeadAdd). 넓은 화면은 네 개 그대로 -->
+      <div class="rp-hd-acts" style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn btn-sm btn-primary" onclick="rpLoadReport()">분석 리포트</button>
         <button class="btn btn-sm" onclick="openFinTrend&&openFinTrend('${_rpStock.code}','${escJsStr(_rpStock.name)}')">재무추이</button>
-        <button class="btn btn-sm" onclick="go('comparison')">기업비교에 추가</button>
-        <button class="btn btn-sm" onclick="scAddToWatchlist&&scAddToWatchlist('${_rpStock.code}','${escJsStr(_rpStock.name)}')">투자노트에 추가</button>
+        <button class="btn btn-sm rp-hd-x" onclick="rpAddToCompare()">기업비교에 추가</button>
+        <button class="btn btn-sm rp-hd-x" onclick="scAddToWatchlist&&scAddToWatchlist('${_rpStock.code}','${escJsStr(_rpStock.name)}')">투자노트에 추가</button>
+        <button type="button" class="btn btn-sm rp-hd-add" onclick="rpHeadAdd(this)" aria-haspopup="dialog">${_ICO.plus}추가</button>
       </div>
     </div>` : ''}
 
@@ -340,13 +381,15 @@ async function rpRenderReport() {
   ${_rpSnapshotBand(latest, _rpData.annual, _rpData.company)}
 
   <!-- ② FnGuide식 메인 탭 네비게이션 (지표밴드 바로 아래·sticky) ──── -->
-  <div class="card" data-capture-off style="padding:0;overflow:hidden;position:sticky;top:var(--topbar-h);z-index:var(--z-sticky)">
-    <div style="display:flex;background:var(--bg2);overflow-x:auto;scrollbar-width:none">
+  <!-- 휴대폰: 자주 쓰는 넷(_RP_TAB_MAIN, 짧은 이름) + '더보기'(나머지 일곱은 아래에서 올라오는 창) — 넓은 화면은 열한 개 그대로 -->
+  <div class="card" id="rp-tabnav" data-capture-off style="padding:0;overflow:hidden;position:sticky;top:var(--topbar-h);z-index:var(--z-sticky)">
+    <div class="rp-tabs" role="tablist" aria-label="리포트 탭" style="display:flex;background:var(--bg2);overflow-x:auto;scrollbar-width:none">
       ${RP_TABS.map((t,i) => `
-        <button onclick="rpSetTab(${i})" id="rp-tabbtn-${i}"
+        <button type="button" role="tab" aria-selected="${i===0}" onclick="rpSetTab(${i})" id="rp-tabbtn-${i}" class="rp-tabbtn${_RP_TAB_MAIN[t] ? '' : ' rp-tab-sub'}"
           style="flex:1 0 auto;padding:11px 14px;font-size:calc(14px*var(--m-body));font-weight:600;border:none;white-space:nowrap;
             background:none;cursor:pointer;border-bottom:2px solid ${i===0?'var(--tg)':'transparent'};
-            color:${i===0?'var(--tg)':'var(--text3)'};transition:all .2s">${t}</button>`).join('')}
+            color:${i===0?'var(--tg)':'var(--text3)'};transition:all .2s">${_RP_TAB_MAIN[t] ? `<span class="rp-tl">${t}</span><span class="rp-ts">${_RP_TAB_MAIN[t]}</span>` : t}</button>`).join('')}
+      <button type="button" class="rp-tabmore" id="rp-tabmore" aria-haspopup="dialog" onclick="rpTabMore(this)"><span id="rp-tabmore-l">더보기</span>${_ICO.chev}</button>
     </div>
   </div>
 
@@ -469,12 +512,21 @@ function _rpTabOverview() {
 
 // ── 탭 전환 (RP_TABS 순서 기준) ───────────────────────────────────────────────
 async function rpSetTab(idx) {
+  _rpTabIdx = idx;
   document.querySelectorAll('[id^="rp-tabbtn-"]').forEach((b, i) => {
     b.style.borderBottomColor = i === idx ? 'var(--tg)' : 'transparent';
     b.style.color = i === idx ? 'var(--tg)' : 'var(--text3)';
+    b.setAttribute('aria-selected', String(i === idx));
   });
+  // 휴대폰 '더보기' 칸 — 창에서 고른 탭이면 그 이름을 띄우고 켜진 색
+  const more = document.getElementById('rp-tabmore'), sub = !_RP_TAB_MAIN[RP_TABS[idx]];
+  if (more) {
+    more.classList.toggle('on', sub);
+    document.getElementById('rp-tabmore-l').textContent = sub ? RP_TABS[idx] : '더보기';
+  }
   const body = document.getElementById('rp-tab-body');
   if (!body || !_rpStock) return;
+  _rpTabScroll(body);
 
   // 기업현황(0) — 이미 로드된 _rpData로 즉시 렌더 (카드 나열, 래퍼 없음)
   if (idx === 0) {
