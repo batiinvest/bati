@@ -167,8 +167,11 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
     margin:0 -.875rem .75rem; padding:8px .875rem; background:var(--bg); border-bottom:1px solid var(--border); }
   .inv-jump::-webkit-scrollbar { display:none; }
   #content.inv-page .card[id] { scroll-margin-top:calc(var(--topbar-h) + 60px); }
-  .tg-subnav:not([hidden]) { display:flex; flex-wrap:wrap; gap:6px; padding:10px .875rem; background:var(--bg); border-bottom:1px solid var(--border); }
-  .tg-subnav-sep { width:1px; margin:4px 2px; background:var(--border2); }
+  .tg-subnav:not([hidden]) { display:flex; flex-wrap:wrap; gap:6px 5px; padding:10px .875rem; background:var(--bg); border-bottom:1px solid var(--border); }
+  .tg-subnav-i { padding:0 10px; min-height:36px; display:inline-flex; align-items:center; }   /* 두 줄에 들어가게 좌우 10px, 손가락 36px */
+  .tg-subnav-more svg { margin-left:3px; transform:rotate(90deg); transition:transform .15s; }
+  .tg-subnav-more.open svg { transform:rotate(-90deg); }
+  .tg-subnav-adm:not([hidden]) { display:flex; flex-wrap:wrap; gap:5px; flex-basis:100%; padding-top:6px; margin-top:2px; border-top:1px dashed var(--border); }
   /* 카드 가볍게: 화면 끝까지 펴고 좌우 테두리·둥근 모서리 없이 위아래 구분선만(넓은 화면 두 색 테두리는 그대로) */
   #content.inv-page .card:not(.card .card) { margin-left:-.875rem; margin-right:-.875rem; border-radius:0; border-left-width:0; border-right-width:0;
     --edge:var(--border); box-shadow:none; }
@@ -805,6 +808,11 @@ td.ctr, th.ctr { text-align:center; }
 .botcfg-head > .tabs { min-width:0; }
 .botcfg-head > .btn { flex:none; }
 @media(max-width:900px){
+  .botcfg-head { flex-wrap:wrap; }
+  .botcfg-head > .tabs { flex-basis:100%; order:2; }
+  .botcfg-head > .btn { order:1; margin-left:auto; min-height:36px; }
+}
+@media(max-width:900px){
   .ov-2col { grid-template-columns:minmax(0,1fr); }
   .ov-rank { max-height:none; overflow-y:visible; }
   .ov-rank:not(.ov-all) .ov-extra { display:none !important; }   /* 줄에 인라인 display:flex가 있어서 */
@@ -879,6 +887,11 @@ td.ctr, th.ctr { text-align:center; }
 #content.tg-pages :is(.badge, .metric-label, .metric-sub, .t-meta, .form-hint, .card-sub, .note-fold, .nt-count, .chip) { font-size:calc(12px*var(--m-sub)); }
 #content.tg-pages .chip { min-height:28px; }
 #content.tg-pages .btn-sm { min-height:28px; }
+@media(max-width:900px){
+  /* 휴대폰은 손가락 크기(12-20 점수: 28px 칩·버튼이 공지 발송 23개·모니터링 종목 12개) → 36px */
+  #content.tg-pages .chip, #content.tg-pages .btn-sm { min-height:36px; display:inline-flex; align-items:center; justify-content:center; }
+  #content.tg-pages .mon-ico-btn { width:36px; height:36px; }
+}
 .tg-ok { display:inline-flex; vertical-align:-2px; color:var(--green); }
 .badge svg { vertical-align:-1px; margin-right:3px; }
 /* 채널 대시보드 */
@@ -892,6 +905,15 @@ td.ctr, th.ctr { text-align:center; }
 /* 채팅방 관리 */
 .room-acts { display:flex; gap:6px; flex-wrap:wrap; }
 .room-acts .btn-sm { min-height:32px; }
+.rm-more { display:none; }   /* 휴대폰 카드에서만(아래 @media) */
+/* 아래에서 올라오는 동작 창(휴대폰 채팅방 '관리' 등 — pages.js openActSheet) */
+.act-sheet-bg { position:fixed; inset:0; z-index:var(--z-modal); background:rgba(0,0,0,.5); }
+.act-sheet { position:fixed; left:0; right:0; bottom:0; z-index:calc(var(--z-modal) + 1); display:flex; flex-direction:column; gap:8px;
+  padding:14px 16px calc(16px + env(safe-area-inset-bottom)); background:var(--bg2); border-top:1px solid var(--border2);
+  border-radius:var(--radius-lg) var(--radius-lg) 0 0; box-shadow:0 -12px 32px rgba(0,0,0,.45); }
+.act-sheet-t { font-size:calc(15px*var(--m-title)); font-weight:700; color:var(--text); margin-bottom:2px; }
+.act-sheet .btn { min-height:44px; font-size:calc(14px*var(--m-body)); }
+@media(min-width:901px){ .act-sheet { left:50%; right:auto; bottom:auto; top:50%; transform:translate(-50%,-50%); width:360px; border:1px solid var(--border2); border-radius:var(--radius-lg); } }
 .rm-warn { font-size:calc(12px*var(--m-sub)); color:var(--warn); border:1px solid color-mix(in srgb, var(--warn) 45%, transparent); padding:0 6px; border-radius:var(--radius-tag); }
 .rm-ind { font-size:calc(12px*var(--m-sub)); color:var(--tg); }
 .rm-sub { font-size:calc(12px*var(--m-sub)); color:var(--text2); }
@@ -929,7 +951,8 @@ td.ctr, th.ctr { text-align:center; }
   /* 채팅방 표 → 카드: 위 = 이름·상태 / 가운데 = 산업·멤버 / 아래 = 버튼(옆으로 숨던 버튼이 보이게) */
   .rooms-table, .rooms-table tbody { display:block; }
   .rooms-table thead { display:none; }
-  .rooms-table tr { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"name st" "cat mem" "acts acts"; gap:8px 12px; padding:12px 14px; border-bottom:1px solid var(--border); }
+  /* 12-20 점수: 카드 한 장 130px(80개 = 13화면) → 두 줄. 버튼 셋은 '관리' 하나로 묶어 아래에서 올라오는 창(pages.js roomActSheet) */
+  .rooms-table tr { display:grid; grid-template-columns:minmax(0,1fr) auto auto; grid-template-areas:"name name st" "cat mem acts"; align-items:center; gap:6px 10px; padding:10px 14px; border-bottom:1px solid var(--border); }
   .rooms-table td { display:block; padding:0; border:0; white-space:normal; background:none !important; }
   .rooms-table .rm-name { grid-area:name; min-width:0; }
   .rooms-table .rm-st { grid-area:st; justify-self:end; }
@@ -937,7 +960,8 @@ td.ctr, th.ctr { text-align:center; }
   .rooms-table .rm-mem { grid-area:mem; justify-self:end; text-align:right; }
   .rooms-table .rm-mem .progress { margin-left:auto; }
   .rooms-table .rm-acts { grid-area:acts; }
-  #content .room-acts .btn-sm { min-height:36px; flex:1 1 auto; }
+  .rooms-table .room-acts > :not(.rm-more) { display:none; }
+  .rooms-table .rm-more { display:inline-flex; min-width:56px; }
   /* 모니터링 종목: 서브섹터 요약은 이름 아래 줄로 */
   .mon-fold { flex-wrap:wrap; row-gap:2px; }
   .mon-ind-sum { flex-basis:100%; white-space:normal; padding-left:22px; }

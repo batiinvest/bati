@@ -9,6 +9,9 @@ const TG_TAB_PAGES = [...TG_PAGES, 'stocks', 'team', 'settings'];
 // 휴대폰 텔레그램·관리 화면 위 메뉴 줄(12-20 "휴대폰에서 텔레그램 관리 기능이 안 보여")
 // 하단 탭은 채팅방 관리로만 가서 나머지 화면은 전체 메뉴 맨 아래에 숨어 있었다.
 // 사이드바 '텔레그램'·'관리' 묶음을 그대로 옮겨 그린다(권한으로 숨김·잠금된 메뉴는 빼고) — 넓은 화면은 CSS가 숨김
+// 두 줄에 들어가게(12-20 점수: 세 줄 136px이 화면마다 첫 화면을 먹음) 관리 묶음은 '관리' 칩 하나 → 누르면 셋째 줄로 펼침
+// (종목 관리·팀원 관리·설정 화면에 있을 땐 늘 펼침). 관리 메뉴가 하나뿐이면 그 메뉴를 바로 칩으로.
+let _tgAdminOpen = false;
 function _tgSubnav(page) {
   let nav = document.getElementById('tg-subnav');
   if (!TG_TAB_PAGES.includes(page)) { if (nav) nav.hidden = true; return; }
@@ -19,17 +22,39 @@ function _tgSubnav(page) {
     nav.setAttribute('aria-label', '텔레그램·관리 메뉴');
     document.getElementById('content')?.before(nav);
   }
-  const chips = grp => [...document.querySelectorAll(`.nav-grp[data-grp="${grp}"] .nav-item[data-page]`)]
-    .filter(el => !el.classList.contains('hidden') && !el.classList.contains('disabled'))
-    .map(el => {
-      const p = el.dataset.page;
-      const on = p === page || (el.dataset.pageAlt || '').split(' ').includes(page);
-      const label = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();   // 아이콘·숫자 배지·☆ 빼고 이름만
-      return `<button type="button" class="tg-subnav-i${on ? ' on' : ''}"${on ? ' aria-current="page"' : ''} onclick="go('${escJsStr(p)}')">${escapeHtml(label)}</button>`;
-    }).join('');
-  const a = chips('telegram'), b = chips('admin');
-  nav.innerHTML = a + (a && b ? '<span class="tg-subnav-sep" aria-hidden="true"></span>' : '') + b;
-  nav.hidden = !(a || b);
+  const items = grp => [...document.querySelectorAll(`.nav-grp[data-grp="${grp}"] .nav-item[data-page]`)]
+    .filter(el => !el.classList.contains('hidden') && !el.classList.contains('disabled'));
+  const isOn = el => el.dataset.page === page || (el.dataset.pageAlt || '').split(' ').includes(page);
+  const chip = el => {
+    const on = isOn(el);
+    const label = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();   // 아이콘·숫자 배지·☆ 빼고 이름만
+    return `<button type="button" class="tg-subnav-i${on ? ' on' : ''}"${on ? ' aria-current="page"' : ''} onclick="go('${escJsStr(el.dataset.page)}')">${escapeHtml(label)}</button>`;
+  };
+  const tg = items('telegram'), adm = items('admin');
+  const inAdmin = adm.some(isOn);
+  let html = tg.map(chip).join('');
+  if (adm.length === 1) html += chip(adm[0]);
+  else if (adm.length > 1) {
+    const open = inAdmin || _tgAdminOpen;
+    html += `<button type="button" class="tg-subnav-i tg-subnav-more${inAdmin ? ' on' : ''}${open ? ' open' : ''}" aria-expanded="${open}" aria-controls="tg-subnav-adm"`
+      + ` onclick="_tgAdminOpen=!_tgAdminOpen;_tgSubnav(A.page)">관리${_ICO.chev}</button>`
+      + `<div class="tg-subnav-adm" id="tg-subnav-adm"${open ? '' : ' hidden'}>${adm.map(chip).join('')}</div>`;
+  }
+  nav.innerHTML = html;
+  nav.hidden = !html;
+}
+
+// 넓은 화면 왼쪽 메뉴: 지금 화면 메뉴가 메뉴 칸 밖이면 그 자리로 내림(12-20 점수 — 텔레그램 묶음이 2.4화면 아래라 어디인지 안 보였음)
+// 즐겨찾기 복제본이든 원래 메뉴든 하나라도 보이면 그대로 둔다(사용자가 내려 둔 자리 존중). 접힌 묶음도 활성 메뉴는 보임(style.css .nav-grp.folded)
+function navRevealActive() {
+  const nav = document.querySelector('#sidebar .nav');
+  if (!nav || !nav.clientHeight) return;
+  const nr = nav.getBoundingClientRect();
+  const act = [...nav.querySelectorAll('.nav-item.active')].filter(el => el.getBoundingClientRect().height > 0);
+  if (!act.length || act.some(el => { const r = el.getBoundingClientRect(); return r.top >= nr.top && r.bottom <= nr.bottom; })) return;
+  const el = act.find(e => !e.closest('.nav-fav')) || act[0];
+  const r = el.getBoundingClientRect();
+  nav.scrollTop += (r.top - nr.top) - (nr.height - r.height) / 2;   // 메뉴 칸 가운데쯤
 }
 
 function go(page) {
@@ -52,6 +77,7 @@ function go(page) {
     el.classList.toggle('active',
       el.dataset.page === page ||
       (el.dataset.pageAlt || '').split(' ').includes(page)));
+  navRevealActive();
   const meta = PAGE_META[page];
   document.getElementById('page-title').textContent = meta?.title || '';
   // 텔레그램 화면 공통 꾸밈(한글 단어 안 끊김·카드 격자 등, style.css .tg-pages)

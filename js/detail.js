@@ -68,7 +68,51 @@ function toggleSidebar() {
   const isOpen = sb.classList.contains('open');
   sb.classList.toggle('open', !isOpen);
   ov.classList.toggle('active', !isOpen);
+  if (!isOpen && typeof navRevealActive === 'function') navRevealActive();   // 휴대폰 전체 메뉴도 지금 화면 메뉴 자리에서 열림
 }
+// 아래에서 올라오는 동작 창(넓은 화면은 가운데 작은 창) — 휴대폰 카드의 '관리' 같은 곳에서 버튼 여러 개를 한 곳에 모을 때.
+// acts = [{ label, run }] · 바깥·Esc·취소로 닫히고, 닫히면 연 버튼으로 초점이 돌아감
+function openActSheet(title, acts, opener) {
+  closeActSheet();
+  const bg = document.createElement('div');
+  bg.className = 'act-sheet-bg';
+  bg.onclick = closeActSheet;
+  const sh = document.createElement('div');
+  sh.className = 'act-sheet';
+  sh.setAttribute('role', 'dialog');
+  sh.setAttribute('aria-modal', 'true');
+  sh.setAttribute('aria-label', title);
+  const t = document.createElement('div');
+  t.className = 'act-sheet-t';
+  t.textContent = title;
+  sh.appendChild(t);
+  acts.forEach(a => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn';
+    b.textContent = a.label;
+    b.onclick = () => { closeActSheet(); a.run(); };
+    sh.appendChild(b);
+  });
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'btn';
+  cancel.style.color = 'var(--text2)';
+  cancel.textContent = '취소';
+  cancel.onclick = closeActSheet;
+  sh.appendChild(cancel);
+  sh.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); closeActSheet(); } };
+  closeActSheet._opener = opener || null;
+  document.body.append(bg, sh);
+  sh.querySelector('.btn')?.focus();
+}
+function closeActSheet() {
+  document.querySelectorAll('.act-sheet, .act-sheet-bg').forEach(el => el.remove());
+  const o = closeActSheet._opener;
+  closeActSheet._opener = null;
+  if (o && document.contains(o)) o.focus({ preventScroll: true });
+}
+
 function closeSidebar() {
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('sidebar-overlay').classList.remove('active');

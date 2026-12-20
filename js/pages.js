@@ -178,8 +178,21 @@ function _renderRoomRow(r) {
       <button type="button" class="btn btn-sm" onclick="openDetail(${r.id})">상세</button>
       ${canEdit() ? `<button type="button" class="btn btn-sm" onclick="syncOne(${r.id})" title="이 방 멤버 수를 지금 다시 셉니다">멤버 수 세기</button>
         <button type="button" class="btn btn-sm" onclick="toggleStatus(${r.id})">${ROOM_NEXT_LABEL[r.status] || ROOM_NEXT_LABEL.open}</button>` : ''}
+      <button type="button" class="btn btn-sm rm-more" onclick="roomActSheet(${r.id}, this)" aria-haspopup="dialog" aria-label="${escAttr(r.name)} 관리">관리</button>
     </div></td>
   </tr>`;
+}
+
+/** 휴대폰 채팅방 카드의 '관리' — 상세·멤버 수 세기·상태 바꾸기를 아래에서 올라오는 창으로(12-20, 카드 두 줄로 줄이며) */
+function roomActSheet(id, opener) {
+  const r = (A.rooms || []).find(x => x.id === id);
+  if (!r) return;
+  const acts = [{ label: '상세 보기', run: () => openDetail(id) }];
+  if (canEdit()) {
+    acts.push({ label: '멤버 수 세기', run: () => syncOne(id) });
+    acts.push({ label: ROOM_NEXT_LABEL[r.status] || ROOM_NEXT_LABEL.open, run: () => toggleStatus(id) });
+  }
+  openActSheet(r.name, acts, opener);
 }
 
 /** 현재 A 상태 기준으로 채팅방 필터+정렬 결과 반환 */
