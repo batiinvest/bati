@@ -14,6 +14,15 @@ function _rpSecT(title, right = '', color = 'var(--tg)') {
     ${right ? `<span class="t-faint">${right}</span>` : ''}
   </div>`;
 }
+// 빈 카드 휴대폰 한 줄(12-21) — 카드에 class="rp-empty-card"를 주고 이 줄을 넣으면 휴대폰은 [제목 … 사연] 한 줄만(style.css).
+// 넓은 화면은 숨김이라 카드 본문 그대로
+function _rpEmptyLine(title, note, color = 'var(--tg)') {
+  return `<div class="rp-empty-line">
+    <span style="display:inline-flex;align-items:center;gap:7px;font-size:calc(13px*var(--m-body));font-weight:700;color:var(--text1)">
+      <span style="width:3px;height:13px;background:${color};border-radius:var(--radius-xs);flex-shrink:0"></span>${title}</span>
+    <span class="t-faint">${note}</span>
+  </div>`;
+}
 
 // 발행주식수 추정 (시총 ÷ 주가 — 동일 base_date 행이라 정합)
 function _rpShares(latest) {

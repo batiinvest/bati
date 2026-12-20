@@ -167,7 +167,7 @@ function _bizTable(m, opts) {
 function _rpBizTab(data) {
   const S = _rpBizSections(data);
   if (S.allEmpty) return `<div style="padding:40px;text-align:center;color:var(--text2);font-size:calc(13px*var(--m-body))">
-    <div style="font-size:calc(26px*var(--m-title));margin-bottom:10px">📊</div>사업분석 데이터가 없습니다.<br>
+    사업분석 데이터가 없습니다.<br>
     <span style="font-size:calc(12px*var(--m-sub));color:var(--text3)">DART 분석 MD를 업로드하면 매출·원재료·생산·수주 데이터가 표시됩니다.</span></div>`;
   return `<div style="display:flex;flex-direction:column;gap:12px">${S.list.map(x => x.html).join('')}</div>`;
 }

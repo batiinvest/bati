@@ -980,6 +980,7 @@ td.ctr, th.ctr { text-align:center; }
 /* 종목 리포트 휴대폰 머리·탭(12-21) — 넓은 화면은 단추 넷·탭 열하나 그대로. 휴대폰: [분석 리포트][재무추이][+ 추가] 한 줄,
    탭은 자주 쓰는 넷(짧은 이름) + '더보기'(나머지 일곱은 openActSheet, report.js rpTabMore) — 옆으로 밀던 1,012px 줄을 없앰 */
 .rp-ts, .rp-tabmore, .rp-hd-add, .rp-qlab .y-short { display:none; }
+.rp-empty-line { display:none; }   /* 빈 카드 휴대폰 한 줄(_rpEmptyLine) — 넓은 화면은 카드 본문 그대로 */
 @media(max-width:900px){
   .rp-hd-acts { display:grid!important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; }
   .rp-hd-acts > .rp-hd-x { display:none; }
@@ -1034,6 +1035,23 @@ td.ctr, th.ctr { text-align:center; }
   /* 기업개요 최근 공시 이력: 날짜·구분 / 제목(말줄임이 카드 밖으로 나가던 것 → 줄바꿈) */
   .rp-disc-row { flex-wrap:wrap; row-gap:2px; }
   .rp-disc-row > a { flex-basis:100%; white-space:normal!important; overflow:visible!important; word-break:keep-all; overflow-wrap:anywhere; }
+  /* 4단계(12-21): 손가락 36px — #content.rp-page(nav.js). 칩·작은 단추는 <button>이라 min-height만(글자는 가운데) */
+  #content.rp-page :is(button.chip, .btn-sm, .rp-dart-act) { min-height:36px; }
+  #content.rp-page #rp-search { min-height:38px; }
+  /* 공시·뉴스 제목 링크 18px → 줄 어디를 눌러도 원문(링크 ::after가 줄을 덮음 — 줄 안에 다른 누를 거리 없음) */
+  #content.rp-page :is(.rp-rows tr, .rp-disc-row, .rp-dl-row) { position:relative; }
+  #content.rp-page :is(.rp-rows td.rp-c-ttl, .rp-disc-row, .rp-dl-row) a::after { content:''; position:absolute; inset:0; }
+  #content.rp-page .rp-dl-row { min-height:36px; align-items:center!important; }
+  /* 재무 표 줄(누르면 차트에 넣기)·정렬 머리 33px → 36px */
+  #content.rp-page tr[onclick] > td, #content.rp-page th[onclick] { height:36px; }
+  /* 동종 비교: 차트 넣기 점 9px·빼기 ✕ 18px — 점은 오른쪽 이름(누르면 종목 열기)은 안 덮게 왼쪽·위아래로만 */
+  #content.rp-page span[onclick^="rpPeerChartToggle"] { position:relative; }
+  #content.rp-page span[onclick^="rpPeerChartToggle"]::after { content:''; position:absolute; top:-14px; bottom:-14px; left:-12px; right:-5px; }
+  #content.rp-page button[onclick^="rpPeerExclude"] { min-width:36px; min-height:36px; }
+  /* 빈 카드 한 줄: 투자포인트·리스크(둘 다 빔)·제품별 매출 — 204·147px 카드 → 제목 … 'DART 분석 전' */
+  .rp-empty-card { padding:12px 16px!important; }
+  .rp-empty-card > :not(.rp-empty-line) { display:none!important; }
+  .rp-empty-line { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:24px; }
 }
 .rm-warn { font-size:calc(12px*var(--m-sub)); color:var(--warn); border:1px solid color-mix(in srgb, var(--warn) 45%, transparent); padding:0 6px; border-radius:var(--radius-tag); }
 .rm-ind { font-size:calc(12px*var(--m-sub)); color:var(--tg); }

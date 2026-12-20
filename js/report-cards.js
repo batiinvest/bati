@@ -37,7 +37,7 @@ function _rpSummaryCard(s) {
         const col = discCatStyle(cat).color   // config.js 공용(hex — 아래 `${col}22` 배경);
         const nm  = esc((d.report_nm || '').trim());
         const url = safeUrl(`https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${encodeURIComponent(d.rcept_no || '')}`);
-        return `<div style="display:flex;align-items:flex-start;gap:7px;font-size:calc(12px*var(--m-sub))">
+        return `<div class="rp-dl-row" style="display:flex;align-items:flex-start;gap:7px;font-size:calc(12px*var(--m-sub))">
           <span style="flex-shrink:0;padding:1px 6px;border-radius:var(--radius-tag);font-size:calc(10px*var(--m-label));font-weight:600;
             background:${col}22;color:${col}">${esc(cat)}</span>
           ${url ? `<a href="${escAttr(url)}" target="_blank" rel="noopener" style="color:var(--text1);text-decoration:none;line-height:1.4">${nm}</a>`
@@ -54,7 +54,7 @@ function _rpSummaryCard(s) {
         // sources = cluster_news가 저장한 매체 수(정수). 배열이 아니라 카운트.
         const nsrc = (typeof n.sources === 'number') ? n.sources : (Array.isArray(n.sources) ? n.sources.length : 0);
         const meta = [nsrc > 1 ? `${nsrc}개 매체` : '', esc(n.time || '')].filter(Boolean).join(' · ');
-        return `<div style="display:flex;align-items:flex-start;gap:7px;font-size:calc(12px*var(--m-sub))">
+        return `<div class="rp-dl-row" style="display:flex;align-items:flex-start;gap:7px;font-size:calc(12px*var(--m-sub))">
           <span style="flex-shrink:0;color:var(--tg);margin-top:1px">📰</span>
           <div style="line-height:1.4">
             ${url ? `<a href="${escAttr(url)}" target="_blank" rel="noopener" style="color:var(--text1);text-decoration:none">${t}</a>`
@@ -406,7 +406,8 @@ function _rpSegmentCard(rows) {
     (r.category || '').trim() !== '합계' && (r.subcategory || '').trim() !== '합계');
 
   if (!clean.length) return `
-    <div class="card" style="padding:16px">
+    <div class="card rp-empty-card" style="padding:16px">
+      ${_rpEmptyLine('제품·사업부별 매출', 'DART 분석 전')}
       ${_rpSecT('제품·사업부별 매출')}
       <div style="color:var(--text3);font-size:calc(12px*var(--m-sub));padding:20px;text-align:center">
         DART 파일을 업로드하면 사업별 매출이 연도별로 표시됩니다

@@ -459,8 +459,10 @@ function _rpBullBearCard(dartPts = [], dartRisks = []) {
       </div>`
     : `<div style="font-size:calc(13px*var(--m-body));color:var(--text3)">DART 분석 리스크가 아직 없습니다</div>`;
 
+  const empty = !dartPts.length && !dartRisks.length;   // 둘 다 비면 휴대폰은 한 줄(204px → 한 줄)
   return `
-  <div class="card" style="padding:16px">
+  <div class="card${empty ? ' rp-empty-card' : ''}" style="padding:16px">
+    ${empty ? _rpEmptyLine('투자포인트 · 리스크', 'DART 분석 전') : ''}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">
         <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px">
           <div style="font-size:calc(13px*var(--m-body));font-weight:700;color:var(--text1);margin-bottom:10px;display:flex;align-items:center;gap:7px">

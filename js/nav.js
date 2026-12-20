@@ -83,6 +83,7 @@ function go(page) {
   // 텔레그램 화면 공통 꾸밈(한글 단어 안 끊김·카드 격자 등, style.css .tg-pages)
   document.getElementById('content')?.classList.toggle('tg-pages', TG_PAGES.includes(page));
   document.getElementById('content')?.classList.toggle('inv-page', page === 'investment');   // 시황 휴대폰 카드 가볍게(style.css)
+  document.getElementById('content')?.classList.toggle('rp-page', page === 'report');        // 종목 리포트 휴대폰 손가락 36px 등(style.css)
   _tgSubnav(page);
 
   // ADMIN 페이지에서만 탑바 채널 운영 버튼 표시
