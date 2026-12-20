@@ -342,7 +342,7 @@ function _rpConsensusCard(analysts, currentPrice) {
 
   return `<div class="card" style="padding:16px">
     ${_rpSecT('투자의견 컨센서스')}
-    <div style="display:grid;grid-template-columns:190px 1fr;gap:14px">
+    <div class="rp-2col" style="display:grid;grid-template-columns:190px 1fr;gap:14px">
       ${summaryCol}
       ${tableCol}
     </div>

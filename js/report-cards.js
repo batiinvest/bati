@@ -140,11 +140,11 @@ function _rpEarningsCard(fin) {
       }).join('')}
     </div>
 
-    <!-- 기간 라벨 -->
-    <div style="display:flex;gap:6px;margin-top:6px">
+    <!-- 기간 라벨 — 휴대폰은 칸이 19px라 연도를 두 자리('23)로(.rp-qlab, 넷 자리는 옆 칸과 겹침) -->
+    <div class="rp-qlab" style="display:flex;gap:6px;margin-top:6px">
       ${items.map(f => `
         <div style="flex:1;min-width:0;text-align:center">
-          <div style="font-size:calc(11px*var(--m-label));font-weight:600;color:var(--text1)">${f.bsns_year||''}</div>
+          <div style="font-size:calc(11px*var(--m-label));font-weight:600;color:var(--text1)"><span class="y-full">${f.bsns_year||''}</span><span class="y-short">'${String(f.bsns_year||'').slice(2)}</span></div>
           <div style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${f.quarter||''}</div>
         </div>`).join('')}
     </div>
@@ -717,7 +717,7 @@ function _rpValuationCard(latestF, latest) {
       const pctPos=((curPer-mn)/range*100).toFixed(0);
       const bandColor=curPer>avg*1.3?RP_JUDGE_COLOR.caution:curPer<avg*0.8?RP_JUDGE_COLOR.good:RP_JUDGE_COLOR.mid;
       return `<div style="margin-bottom:10px;padding:10px 14px;background:var(--bg3);border-radius:var(--radius-sm)">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div class="rp-band-hd" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
           <span style="font-size:calc(11px*var(--m-label));font-weight:700;color:var(--text1)">최근 PER 범위 (${pts.length}거래일 · 약 ${Math.max(1, Math.round(pts.length / 21))}개월)</span>
           <div style="display:flex;gap:10px;font-size:calc(11px*var(--m-label));color:var(--text1)">
             <span>최저 <b style="color:${RP_JUDGE_COLOR.good}">${mn.toFixed(1)}x</b></span>
@@ -730,7 +730,7 @@ function _rpValuationCard(latestF, latest) {
           <path d="${path}" fill="none" stroke="var(--text2)" stroke-width="1.2" opacity="0.8"/>
           <circle cx="${xs[xs.length-1].toFixed(1)}" cy="${curY}" r="3" fill="${bandColor}" stroke="var(--bg3)" stroke-width="1.5"/>
         </svg>
-        <div style="display:flex;justify-content:space-between;font-size:calc(11px*var(--m-label));color:var(--text1);margin-top:3px">
+        <div class="rp-band-ft" style="display:flex;justify-content:space-between;font-size:calc(11px*var(--m-label));color:var(--text1);margin-top:3px">
           <span>← ${pts.length}거래일 전</span>
           <span style="color:${bandColor};font-weight:700">현재 ${curPer.toFixed(1)}x · 최저~최고 사이 ${pctPos}% 지점</span>
           <span>현재 →</span>
@@ -810,7 +810,7 @@ function _rpValuationCard(latestF, latest) {
           ${xLabels}
         </svg>
         ${curVal != null ? `
-        <div style="display:flex;justify-content:space-between;font-size:calc(11px*var(--m-label));color:var(--text1);margin-top:2px">
+        <div class="rp-band-ft" style="display:flex;justify-content:space-between;font-size:calc(11px*var(--m-label));color:var(--text1);margin-top:2px">
           <span>← ${n}분기 이전</span>
           <span style="color:${curColor};font-weight:700">
             현재 ${curVal.toFixed(unit==='x'?1:2)}${unit}
@@ -881,14 +881,14 @@ function _rpValuationCard(latestF, latest) {
         return `<div style="padding:10px 14px;background:var(--bg3);border-radius:var(--radius-sm);
           border-left:3px solid ${jColor}">
 
-          <!-- 1줄: 지표 + 현재값 + 화살표 + 중앙값 + 판단 배지 -->
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <!-- 1줄: 지표 + 현재값 + 화살표 + 중앙값 + 판단 배지 (휴대폰은 넘치면 배지가 아랫줄 — .rp-met-l1) -->
+          <div class="rp-met-l1" style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
             <span style="font-size:calc(12px*var(--m-sub));font-weight:700;color:var(--text1);min-width:28px">${m.label}</span>
             <span style="font-size:calc(20px*var(--m-title));font-weight:700;color:var(--text1)">${m.val != null ? m.fmt(m.val)+m.unit : '—'}</span>${_rpTrendArrow(m.val, m.prevVal, m.upIsGood, m.prevBasis)}
             ${m.peer != null ? `
               <span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">vs</span>
               <div>
-                <div style="font-size:calc(11px*var(--m-label));color:var(--text1)">업종 중앙</div>
+                <div class="rp-met-peer" style="font-size:calc(11px*var(--m-label));color:var(--text1)">업종 중앙</div>
                 <div style="font-size:calc(15px*var(--m-title));font-weight:700;color:var(--text1)">${m.fmt(m.peer)}${m.unit}</div>
               </div>
               ${judge ? `
@@ -1000,14 +1000,14 @@ function _rpFinHealthCard(f) {
         const sig  = noJudge ? null : _rpSignal(k.key, k.val);
         k = { ...k, hint: sig?.hint || null, upIsGood: noJudge ? null : k.upIsGood };   // 설명은 칩과 같은 기준(RP_SIGNAL_HINT)
         const disp = k.fmt(k.val) + k.unit;
-        return `<div style="display:flex;align-items:center;gap:10px;padding:7px 12px;
+        return `<div class="rp-fh-row" style="display:flex;align-items:center;gap:10px;padding:7px 12px;
           border-radius:var(--radius-sm);border-left:3px solid ${sig?.color||'var(--border)'};
           background:var(--bg3)">
           <div style="min-width:64px">
             <div style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${k.label}</div>
             <div class="t-faint">${k.period}</div>
           </div>
-          <div style="flex:1;min-width:0">
+          <div class="rp-fh-hint" style="flex:1;min-width:0">
             ${k.hint ? `<div style="font-size:calc(11px*var(--m-label));color:${sig?.color||'var(--text2)'}">${k.hint}</div>` : ''}
           </div>
           <div style="display:flex;align-items:center;gap:6px;white-space:nowrap">

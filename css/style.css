@@ -979,7 +979,7 @@ td.ctr, th.ctr { text-align:center; }
 @media(min-width:901px){ .act-sheet { left:50%; right:auto; bottom:auto; top:50%; transform:translate(-50%,-50%); width:360px; border:1px solid var(--border2); border-radius:var(--radius-lg); } }
 /* 종목 리포트 휴대폰 머리·탭(12-21) — 넓은 화면은 단추 넷·탭 열하나 그대로. 휴대폰: [분석 리포트][재무추이][+ 추가] 한 줄,
    탭은 자주 쓰는 넷(짧은 이름) + '더보기'(나머지 일곱은 openActSheet, report.js rpTabMore) — 옆으로 밀던 1,012px 줄을 없앰 */
-.rp-ts, .rp-tabmore, .rp-hd-add { display:none; }
+.rp-ts, .rp-tabmore, .rp-hd-add, .rp-qlab .y-short { display:none; }
 @media(max-width:900px){
   .rp-hd-acts { display:grid!important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; }
   .rp-hd-acts > .rp-hd-x { display:none; }
@@ -994,6 +994,21 @@ td.ctr, th.ctr { text-align:center; }
     font-size:calc(14px*var(--m-body)); font-weight:600; white-space:nowrap; cursor:pointer; }
   .rp-tabs > .rp-tabmore.on { color:var(--tg); border-bottom-color:var(--tg); }
   .rp-tabmore svg { flex:none; transform:rotate(90deg); }
+  /* 2단계(12-21): 넓은 화면 두 칸 배치(밸류에이션|재무 건전성, 분기 실적|제품별 매출, 컨센서스 요약|증권사 표)를
+     휴대폰은 한 칸씩 위아래 — 156px·85px 칸에 끼어 글자가 한두 자씩 꺾이던 것 */
+  .rp-2col { grid-template-columns:minmax(0,1fr)!important; }
+  /* 카드 안 한 줄 배치도 넘치면 줄바꿈(report-cards.js): 범위 막대 머리(최저·평균·최고는 아랫줄)·아래 줄(가운데 '현재 …'를 윗줄 가득),
+     지표 줄(판단 배지가 잘리던 것 → 아랫줄), 재무 건전성(설명이 10px 칸에 한 자씩 → 아랫줄 가득) */
+  .rp-band-hd { flex-wrap:wrap; gap:2px 10px; }
+  .rp-band-ft { flex-wrap:wrap; row-gap:2px; }
+  .rp-band-ft > :nth-child(2) { order:-1; flex-basis:100%; }
+  .rp-met-l1 { flex-wrap:wrap; row-gap:4px; }
+  .rp-met-peer { white-space:nowrap; }
+  .rp-fh-row { flex-wrap:wrap; row-gap:2px; }
+  .rp-fh-row > :first-child { flex:1 1 auto; }
+  .rp-fh-row > .rp-fh-hint { order:3; flex:1 1 100%!important; }   /* 인라인 flex:1(기준 0)을 이겨야 아랫줄로 감 */
+  .rp-qlab .y-full { display:none; }
+  .rp-qlab .y-short { display:inline; }
 }
 .rm-warn { font-size:calc(12px*var(--m-sub)); color:var(--warn); border:1px solid color-mix(in srgb, var(--warn) 45%, transparent); padding:0 6px; border-radius:var(--radius-tag); }
 .rm-ind { font-size:calc(12px*var(--m-sub)); color:var(--tg); }

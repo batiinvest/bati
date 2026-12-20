@@ -411,7 +411,7 @@ async function _rpLoadAndRenderReports(body) {
         ${kv(`평균 목표주가 <span style="opacity:.65">(3개월 · ${items.length}개사)</span>`, avgTp ? fmtNum(avgTp) + '원' : '—',
           upside != null ? `현재가 대비 ${upside >= 0 ? '+' : ''}${upside.toFixed(1)}%` : '',
           chgColor(upside))}
-        ${kv('목표가 범위', tps.length ? `${fmtNum(Math.min(...tps))}~${fmtNum(Math.max(...tps))}` : '—', tps.length ? '원' : '')}
+        ${kv('목표가 범위', tps.length ? `${fmtNum(Math.min(...tps))}~<wbr>${fmtNum(Math.max(...tps))}` : '—', tps.length ? '원' : '')}
         ${kv('의견 수 <span style="opacity:.65">(3개월)</span>', recent.length + '건',
           `증권사 ${items.length}곳 · 매수 ${buy} · 기타 ${items.length - buy}`)}
         ${kv('전체 이력', rows.length + '건', `${(rows[rows.length-1]?.opinion_date || '').slice(0,7)} ~`)}

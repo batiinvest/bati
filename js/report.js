@@ -496,14 +496,14 @@ function _rpTabOverview() {
   <!-- 연간 실적 요약 -->
   ${_rpAnnualTable(_rpData.annual, latest, _rpData.dart?.summary?.consensus)}
 
-  <!-- 밸류에이션(밴드차트 포함) + 재무 건전성 -->
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+  <!-- 밸류에이션(밴드차트 포함) + 재무 건전성 — 휴대폰은 한 칸씩 위아래(.rp-2col) -->
+  <div class="rp-2col" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
     ${_rpValuationCard(latestF, latest)}
     ${_rpFinHealthCard(latestF)}
   </div>
 
-  <!-- 분기 실적 트렌드 + 제품별 매출 -->
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+  <!-- 분기 실적 트렌드 + 제품별 매출 — 휴대폰은 위아래(.rp-2col) -->
+  <div class="rp-2col" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
     ${_rpEarningsCard(_rpData.fin)}
     ${_rpSegmentCard(_rpData.segment)}
   </div>
