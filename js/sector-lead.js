@@ -274,28 +274,30 @@ function _renderSectorLead() {
   const list = (SL.showAll ? rows.slice() : rows.filter(r => r._tag)).sort(_slCmp);
   const th = (key, label, tip, align = 'right', cls = '') =>
     `<th${cls ? ` class="${cls}"` : ''} onclick="sortSl('${key}')" title="${escAttr(tip || '')}" style="cursor:pointer;text-align:${align};padding:6px 8px;white-space:nowrap;font-weight:600;color:var(--text2);font-size:calc(11px*var(--m-label))">${label}${SL.sortCol === key ? (SL.sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
-  const td = (html, align = 'right', extra = '', cls = '') =>
-    `<td${cls ? ` class="${cls}"` : ''} style="padding:5px 8px;text-align:${align};white-space:nowrap;${extra}">${html}</td>`;
+  // attrs = title·data-l 같은 속성(예전엔 extra 자리에 넣어 style 안에 들어가 툴팁이 안 떴다).
+  // cls의 sl-c-* = 휴대폰 두 줄 카드에 보일 칸(style.css), data-l = 카드에서 값 앞에 붙는 이름
+  const td = (html, align = 'right', extra = '', cls = '', attrs = '') =>
+    `<td${cls ? ` class="${cls}"` : ''}${attrs ? ' ' + attrs : ''} style="padding:5px 8px;text-align:${align};white-space:nowrap;${extra}">${html}</td>`;
   const pct = (v, d = 1) => v == null ? '—' : `${v >= 0 ? '+' : ''}${Number(v).toFixed(d)}%`;
   const ma = v => v ? '<span style="color:var(--text1)">●</span>' : '<span style="color:var(--text3)">○</span>';
   const body = list.map(r => {
     const t = r._tag ? _SL_TAG[r._tag] : null;
     return `<tr class="${r.leading ? 'sl-lead' : ''}" style="border-top:1px solid var(--border)">
-      ${td(t ? `<span title="${escAttr(t.tip)}" style="font-size:calc(11px*var(--m-label));font-weight:700;color:${t.color};background:${t.bg};border-radius:var(--radius-tag);padding:1px 6px">${t.txt}</span>` : '', 'center', '', 'sl-sk1')}
-      ${td(nameBtn(r), 'left', 'font-weight:600;color:var(--text1)', 'sl-sk2')}
-      ${SL.ext ? td(`<span style="color:${chgColor(r.ret_1d)}">${pct(r.ret_1d, 2)}</span>`) : ''}
-      ${td(_slSparkSvg(r.spark, chgColor(r.ret_6m)), 'center')}
-      ${td(`<span style="color:${chgColor(r.ret_6m)}">${pct(r.ret_6m)}</span>`)}
-      ${td(r.mom_rank != null ? `${r.mom_rank}<span style="color:var(--text3)">/${nM}</span>` : '—', 'right',
-           `title="${escAttr(`수익률 ÷ 하방 표준편차 = ${r.score ?? '—'} (하방 표준편차 ${r.down_dev ?? '—'}%)`)}"`)}
-      ${td(r.buy_rank != null ? `${r.buy_rank}<span style="color:var(--text3)">/${nB}</span>` : '—')}
-      ${SL.ext ? td(_slTvCell(r), 'right', `title="${escAttr(_slTvTip(r))}"`) : ''}
-      ${SL.ext ? td(_slBuyCell(r), 'right', `title="${escAttr(_slBuyTip(r))}"`) : ''}
+      ${td(t ? `<span title="${escAttr(t.tip)}" style="font-size:calc(11px*var(--m-label));font-weight:700;color:${t.color};background:${t.bg};border-radius:var(--radius-tag);padding:1px 6px">${t.txt}</span>` : '', 'center', '', 'sl-sk1 sl-c-tag')}
+      ${td(nameBtn(r), 'left', 'font-weight:600;color:var(--text1)', 'sl-sk2 sl-c-name')}
+      ${SL.ext ? td(`<span style="color:${chgColor(r.ret_1d)}">${pct(r.ret_1d, 2)}</span>`, 'right', '', 'sl-c-d1') : ''}
+      ${td(_slSparkSvg(r.spark, chgColor(r.ret_6m)), 'center', '', 'sl-c-spark')}
+      ${td(`<span style="color:${chgColor(r.ret_6m)}">${pct(r.ret_6m)}</span>`, 'right', '', 'sl-c-6m', 'data-l="6개월"')}
+      ${td(r.mom_rank != null ? `${r.mom_rank}<span style="color:var(--text3)">/${nM}</span>` : '—', 'right', '', 'sl-c-mom',
+           `data-l="모멘텀" title="${escAttr(`수익률 ÷ 하방 표준편차 = ${r.score ?? '—'} (하방 표준편차 ${r.down_dev ?? '—'}%)`)}"`)}
+      ${td(r.buy_rank != null ? `${r.buy_rank}<span style="color:var(--text3)">/${nB}</span>` : '—', 'right', '', 'sl-c-buy', 'data-l="매수"')}
+      ${SL.ext ? td(_slTvCell(r), 'right', '', '', `title="${escAttr(_slTvTip(r))}"`) : ''}
+      ${SL.ext ? td(_slBuyCell(r), 'right', '', '', `title="${escAttr(_slBuyTip(r))}"`) : ''}
       ${td(`${ma(r.above_ma11)} ${ma(r.above_ma20)} ${ma(r.above_ma50)}`, 'center')}
       ${td(r.flow_pos_days != null ? `${r.flow_pos_days}<span style="color:var(--text3)">/${r.flow_days ?? 20}일</span>` : '—')}
       ${td(r.newhigh_5d ?? 0)}
-      ${SL.osc ? td(_slFlowCell(r), 'left') : ''}
-      ${td(`${r.n_empty ?? '—'}<span style="color:var(--text3)"> · </span><span style="color:#2dce89">${r.n_start ?? '—'}</span>`, 'right', 'title="빈집 종목 · 이제 시작 종목"')}
+      ${SL.osc ? td(_slFlowCell(r), 'left', '', 'sl-c-flow') : ''}
+      ${td(`${r.n_empty ?? '—'}<span style="color:var(--text3)"> · </span><span style="color:#2dce89">${r.n_start ?? '—'}</span>`, 'right', '', '', 'title="빈집 종목 · 이제 시작 종목"')}
       ${td(r.n_stocks ?? '—', 'right', 'color:var(--text3)')}
     </tr>${SL.open === r.mid_code ? _slOscRow(r) : ''}`;
   }).join('');
@@ -376,7 +378,7 @@ function _slOscRow(r) {
     const st = g?.gg ? `${pos ? ` P${Math.round(pos.p)}` : ''} <span style="color:${g.gg.color}">${g.gg.label}</span>` : '';
     return `<button class="chip chip-sm ${SL.oscMkt === k ? 'active' : ''}" onclick="setSlOscMkt('${k}')">${lbl}${st}</button>`;
   }).join('');
-  return `<tr><td colspan="${SL.ncol}" style="padding:8px 12px 12px;background:var(--bg2);border-top:1px solid var(--border)">
+  return `<tr class="sl-osc-tr"><td colspan="${SL.ncol}" style="padding:8px 12px 12px;background:var(--bg2);border-top:1px solid var(--border)">
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
       <b style="color:var(--text1);font-size:calc(12px*var(--m-sub))">${escapeHtml(r.name)} · 업종 수급 오실레이터</b>
       <span style="display:flex;gap:4px;flex-wrap:wrap">${chips}</span>

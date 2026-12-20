@@ -343,6 +343,7 @@ async function loadMarketOverview(maxDate) {
       const f = fall != null ? fall : all.filter(s => s.price_change_rate < 0).length;
       const fl = flat != null ? flat : all.filter(s => s.price_change_rate === 0).length;
       const COLS = '16px 1fr 80px 62px 68px 70px 70px';
+      const IST_SHOW = 5;
       // 고정폭 컬럼 합계(~370px+종목명)가 좁은 화면에서 잘리지 않도록
       // 패널(#sub-stock-panel)은 가로 스크롤, 내용은 최소폭 확보 (.ind-stock-panel-inner)
       return '<div class="ind-stock-panel-inner">' +
@@ -354,9 +355,10 @@ async function loadMarketOverview(maxDate) {
             (fl ? '<span style="color:var(--text2);font-size:calc(12px*var(--m-sub))">━ ' + fl + '</span>' : '') +
           '</div>' +
         '</div>' +
-        '<div style="display:grid;grid-template-columns:' + COLS + ';gap:0;padding:4px 14px;border-bottom:1px solid var(--border);background:var(--bg3)">' +
-          '<span></span>' +
-          '<span style="font-size:calc(11px*var(--m-label));color:var(--text1)">종목</span>' +
+        // ist-* = 휴대폰 시황에서 두 줄 행·정렬 단추 줄로 바꿀 때 쓰는 이름(style.css, 12-20). 넓은 화면은 그대로
+        '<div class="ist-head" style="display:grid;grid-template-columns:' + COLS + ';gap:0;padding:4px 14px;border-bottom:1px solid var(--border);background:var(--bg3)">' +
+          '<span class="ist-rk"></span>' +
+          '<span class="ist-nm" style="font-size:calc(11px*var(--m-label));color:var(--text1)">종목</span>' +
           th('price', '현재가') +
           th('price_change_rate', '등락률') +
           th('market_cap', '시총') +
@@ -364,23 +366,25 @@ async function loadMarketOverview(maxDate) {
           th('foreign_hold_rate', '외국인보유율') +
         '</div>' +
         all.map((st, i) =>
-          '<div class="stock-row" data-stock-open="' + st.stock_code + '" data-stock-name="' + escAttr(st.corp_name || '') + '" ' +
+          '<div class="stock-row ist-row' + (i >= IST_SHOW ? ' ist-extra' : '') + '" data-stock-open="' + st.stock_code + '" data-stock-name="' + escAttr(st.corp_name || '') + '" ' +
             'style="display:grid;grid-template-columns:' + COLS + ';align-items:center;gap:0;padding:6px 14px;border-bottom:1px solid var(--border)">' +
-            '<span class="t-meta">' + (i+1) + '</span>' +
-            '<span style="font-size:calc(13px*var(--m-body))">' + escapeHtml(st.corp_name) + '</span>' +
-            '<span style="font-size:calc(12px*var(--m-sub));color:var(--text1);text-align:right;padding-right:8px">' +
+            '<span class="t-meta ist-rk">' + (i+1) + '</span>' +
+            '<span class="ist-nm" style="font-size:calc(13px*var(--m-body))">' + escapeHtml(st.corp_name) + '</span>' +
+            '<span class="ist-px" style="font-size:calc(12px*var(--m-sub));color:var(--text1);text-align:right;padding-right:8px">' +
               fmtPrice(st.price) +
             '</span>' +
-            '<span style="font-size:calc(13px*var(--m-body));font-weight:700;color:' + chgColor(st.price_change_rate) + ';text-align:right">' +
+            '<span class="ist-chg" style="font-size:calc(13px*var(--m-body));font-weight:700;color:' + chgColor(st.price_change_rate) + ';text-align:right">' +
               chgStr(st.price_change_rate) +
             '</span>' +
-            '<span style="font-size:calc(11px*var(--m-label));color:var(--text1);text-align:right;padding-right:6px">' +
+            '<span class="ist-cap" data-l="시총" style="font-size:calc(11px*var(--m-label));color:var(--text1);text-align:right;padding-right:6px">' +
               (st.market_cap != null ? fmtCap(st.market_cap) : '—') +
             '</span>' +
-            '<span style="font-size:calc(11px*var(--m-label));text-align:right;padding-right:4px;color:' + ((st.foreign_net_buy||0)<0?'var(--blue)':'var(--red)') + '">' + (st.foreign_net_buy!=null?st.foreign_net_buy.toLocaleString():'—') + '</span>' +
-            '<span style="font-size:calc(11px*var(--m-label));text-align:right;color:var(--text1)">' + (st.foreign_hold_rate!=null?st.foreign_hold_rate.toFixed(1)+'%':'—') + '</span>' +
+            '<span class="ist-fb" data-l="외국인" style="font-size:calc(11px*var(--m-label));text-align:right;padding-right:4px;color:' + ((st.foreign_net_buy||0)<0?'var(--blue)':'var(--red)') + '">' + (st.foreign_net_buy!=null?st.foreign_net_buy.toLocaleString():'—') + '</span>' +
+            '<span class="ist-fh" data-l="보유율" style="font-size:calc(11px*var(--m-label));text-align:right;color:var(--text1)">' + (st.foreign_hold_rate!=null?st.foreign_hold_rate.toFixed(1)+'%':'—') + '</span>' +
           '</div>'
         ).join('') +
+        // 휴대폰은 IST_SHOW개만 먼저(칸 안 스크롤 대신 길이를 묶음 — 세부 섹터 '더 보기'와 같은 규칙). 정렬하면 다시 접힘
+        (all.length > IST_SHOW ? '<button type="button" class="sub-more-btn ist-more-btn" onclick="this.parentElement.classList.add(\'ist-all\')">종목 ' + (all.length - IST_SHOW) + '개 더 보기</button>' : '') +
         '</div>';   // /.ind-stock-panel-inner
     };
 
@@ -402,10 +406,12 @@ async function loadMarketOverview(maxDate) {
     // 초기 우측 패널 = 전체 종목
     const initStockPanel = renderStockPanel(indName + ' 전체', d.avg, d.stocks, d.rise, d.fall, d.flat);
 
+    // 휴대폰 시황: 종목 표는 접어 두고 단추로(investment.js invFoldBtn — 넓은 화면은 단추 없이 그대로). 세부 섹터를 누르면 저절로 펼침
     panel.innerHTML =
       '<div class="ind-sub-grid">' +
         '<div id="sub-left">' + leftHtml + '</div>' +
-        '<div id="sub-stock-panel">' + initStockPanel + '</div>' +
+        (typeof invFoldBtn === 'function' ? invFoldBtn('ind', '종목 표 · 정렬') : '') +
+        '<div id="sub-stock-panel" class="inv-more">' + initStockPanel + '</div>' +
       '</div>';
 
     // 섹터 클릭 이벤트
@@ -427,6 +433,7 @@ async function loadMarketOverview(maxDate) {
         const sp = document.getElementById('sub-stock-panel');
         if (!s || !sp) return;
         sp.innerHTML = renderStockPanel(s.sub, s.avg, s.stocks, s.rise, s.fall, s.flat);
+        if (typeof invFoldSet === 'function') invFoldSet('ind', true);   // 접혀 있으면 고른 섹터 종목이 안 보이니 펼침
       });
     });
 
@@ -616,7 +623,8 @@ function _renderFlowCol(tab, bodyId) {
        </div>`
     : '';
 
-  const header = `<div style="display:grid;grid-template-columns:${cols};padding:4px 8px;background:var(--bg3);border-bottom:1px solid var(--border)">${hdr}</div>`;
+  // flow-hd·flow-row = 휴대폰 시황에서 한 칸만 보일 때 칸 폭을 넓히는 이름(style.css, 12-20)
+  const header = `<div class="flow-hd" style="display:grid;grid-template-columns:${cols};padding:4px 8px;background:var(--bg3);border-bottom:1px solid var(--border)">${hdr}</div>`;
 
   // ── 행 렌더링 ────────────────────────────────────────────────────────────────
   const TOP_N = 5;
@@ -644,7 +652,7 @@ function _renderFlowCol(tab, bodyId) {
       cells = `<span style="font-size:calc(11px*var(--m-label));font-weight:600;text-align:right;color:var(--yellow)">${amt}</span>`;
     }
 
-    return `<div class="stock-row" data-stock-open="${r.stock_code}" data-stock-name="${escAttr(name)}"
+    return `<div class="stock-row flow-row" data-stock-open="${r.stock_code}" data-stock-name="${escAttr(name)}"
       style="display:grid;grid-template-columns:${cols};align-items:center;padding:5px 8px;border-bottom:1px solid color-mix(in srgb, var(--text) 4%, transparent)">
       <span style="font-size:calc(12px*var(--m-sub));overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escAttr(name)}">${dispName}</span>
       <span style="font-size:calc(11px*var(--m-label));font-weight:700;color:${chgColor(r.price_change_rate)};text-align:right">${chgStr(r.price_change_rate)}</span>

@@ -126,17 +126,22 @@ function pInvestment() {
           <span class="card-title">${_ICO.flow}기관/외국인 수급</span>
           <span class="t-meta" id="flow-date-label">집계 중…</span>
         </div>
-        <div class="flow-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border)">
-          <div>
-            <div style="padding:5px 8px;font-size:calc(11px*var(--m-label));font-weight:600;color:var(--text1);background:var(--bg2);border-bottom:1px solid var(--border)">${_ICO.shuffle}동시매수</div>
+        <!-- 휴대폰: 세 칸을 세로로 쌓지 않고 하나만 — 전환 단추(setInvFlowCol). 넓은 화면은 단추 없이 세 칸 그대로 -->
+        <div class="inv-seg" role="tablist" aria-label="수급 종목 고르기">
+          ${[['both', '동시매수'], ['frgn', '외국인'], ['orgn', '기관']].map(([k, l]) =>
+            `<button type="button" class="chip${(INV.flowCol || 'both') === k ? ' active' : ''}" role="tab" data-flow-col="${k}" aria-selected="${(INV.flowCol || 'both') === k}" onclick="setInvFlowCol('${k}')">${l}</button>`).join('')}
+        </div>
+        <div class="flow-grid" data-col="${INV.flowCol || 'both'}" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border)">
+          <div data-col="both">
+            <div class="flow-col-h" style="padding:5px 8px;font-size:calc(11px*var(--m-label));font-weight:600;color:var(--text1);background:var(--bg2);border-bottom:1px solid var(--border)">${_ICO.shuffle}동시매수</div>
             <div id="flow-body-both">${_skelList(6, true)}</div>
           </div>
-          <div style="border-left:1px solid var(--border)">
-            <div style="padding:5px 8px;font-size:calc(11px*var(--m-label));font-weight:600;color:var(--tg);background:var(--bg2);border-bottom:1px solid var(--border)">${_ICO.globe}외국인</div>
+          <div data-col="frgn" style="border-left:1px solid var(--border)">
+            <div class="flow-col-h" style="padding:5px 8px;font-size:calc(11px*var(--m-label));font-weight:600;color:var(--tg);background:var(--bg2);border-bottom:1px solid var(--border)">${_ICO.globe}외국인</div>
             <div id="flow-body-frgn">${_skelList(6, true)}</div>
           </div>
-          <div style="border-left:1px solid var(--border)">
-            <div style="padding:5px 8px;font-size:calc(11px*var(--m-label));font-weight:600;color:var(--yellow);background:var(--bg2);border-bottom:1px solid var(--border)">${_ICO.building}기관</div>
+          <div data-col="orgn" style="border-left:1px solid var(--border)">
+            <div class="flow-col-h" style="padding:5px 8px;font-size:calc(11px*var(--m-label));font-weight:600;color:var(--yellow);background:var(--bg2);border-bottom:1px solid var(--border)">${_ICO.building}기관</div>
             <div id="flow-body-orgn">${_skelList(6, true)}</div>
           </div>
         </div>
@@ -236,7 +241,7 @@ function pInvestment() {
     <!-- (주도 업종 → '내 종목 현황' 바로 아래 업종 보드로 이동) -->
 
     <!-- ⑦ 산업 동향 -->
-    <div class="card" id="inv-ind-card" style="margin-bottom:12px">
+    <div class="card inv-fold" id="inv-ind-card" data-fold-card="ind" style="margin-bottom:12px">
       <div class="card-header" style="flex-wrap:wrap;gap:4px;padding-bottom:6px">
         <span class="card-title">${_ICO.grid}산업 동향</span>
         <!-- US ETF 배너 -->
@@ -656,8 +661,12 @@ function invFoldBtn(key, label) {
     + `<span>${label}</span>${_ICO.chev}</button>`;
 }
 function invFold(key) {
+  invFoldSet(key, !_invFoldSet().has(key));
+}
+// open = true 펼침 / false 접음 — 다른 파일이 '저절로 펼치기'에 씀(산업 동향 세부 섹터 누르면)
+function invFoldSet(key, open) {
   _invFoldSet();
-  const open = !INV.fold.has(key);
+  if (open === INV.fold.has(key)) return;
   if (open) INV.fold.add(key); else INV.fold.delete(key);
   try { localStorage.setItem(_INV_FOLD_KEY, JSON.stringify([...INV.fold])); } catch (e) {}
   document.querySelectorAll(`#content [data-fold-card="${key}"]`).forEach(c => c.classList.toggle('open', open));
@@ -672,6 +681,19 @@ function invFold(key) {
     const sl = document.getElementById('sl-body');
     if (sl && typeof _slStickCols === 'function') _slStickCols(sl);
   }
+}
+
+// ── 휴대폰 기관/외국인 수급: 동시매수·외국인·기관 중 한 칸만 (12-20) — 세 표를 쌓아 865px이던 것 ──
+// 넓은 화면은 .inv-seg를 숨기고 세 칸을 다 보여 준다(CSS). 고른 칸은 이 창에서만 기억(INV.flowCol)
+function setInvFlowCol(k) {
+  INV.flowCol = k;
+  const g = document.querySelector('#inv-flow-card .flow-grid');
+  if (g) g.dataset.col = k;
+  document.querySelectorAll('#inv-flow-card .inv-seg [data-flow-col]').forEach(b => {
+    const on = b.dataset.flowCol === k;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on);
+  });
 }
 
 // 카드로 내려가며 테두리를 잠깐 노랗게 — 어디에 왔는지 보이게 (움직임 줄이기 설정이면 바로 이동·깜빡임 없음)
