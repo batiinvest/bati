@@ -18,6 +18,7 @@ function pMembers() {
   const how = `<ul class="mem-how">
       <li>이름(앞부분이나 일부)은 관리자 계정이 ${A.rooms.length}개 방 멤버를 모두 뒤집니다. 1~3분 걸립니다.</li>
       <li>@아이디나 숫자 ID는 봇이 방마다 확인합니다. 30초 안팎이고, 차단된 방도 같이 보입니다.</li>
+      <li>이름으로 찾으면 텔레그램 검색이 일부 방을 빠뜨릴 수 있습니다. 내보내기 전에 '모든 방 다시 확인'으로 정확한 방 목록을 보세요.</li>
       <li>봇이 요청을 1분마다 가져가서 시작까지 최대 1분 기다릴 수 있습니다.</li>
       <li>내보내기는 그 방에서만 빼고, 링크로 다시 들어올 수 있습니다. 모든 방에서 차단하면 해제하기 전까지 못 들어옵니다.</li>
       <li>운영 계정과 봇은 내보내거나 차단할 수 없습니다. 찾은 명단은 이 화면에만 있고 저장하지 않습니다.</li>
@@ -90,6 +91,12 @@ async function memSearch() {
   }
 }
 
+function memSearchId(uid) {
+  const el = document.getElementById('mem-q');
+  if (el) el.value = String(Number(uid));
+  memSearch();
+}
+
 function memRenderResults() {
   const el = document.getElementById('mem-results');
   if (!el) return;
@@ -126,10 +133,12 @@ function memRow(m, i, mode) {
     : `<div class="t-meta">${unknown ? '우리 방 어디에도 들어온 적이 없는 ID입니다' : '들어가 있는 방 없음'}</div>`;
   const nb = (m.banned_rooms || []).length;
   const bannedHtml = nb ? `<div class="t-meta">차단된 방 ${nb}곳${m.rooms_total ? ` / 모두 ${m.rooms_total}곳` : ''}</div>` : '';
-  const acts = (m.protected || unknown) ? '' : `<div class="mem-acts">
+  const reid = mode === 'name'
+    ? `<button type="button" class="btn btn-sm" onclick="memSearchId(${uid})" title="이름 찾기는 일부 방이 빠질 수 있습니다. ID로 찾으면 봇이 모든 방을 하나씩 확인합니다.">모든 방 다시 확인</button>` : '';
+  const ban = (m.protected || unknown) ? '' : `
       <button type="button" class="btn btn-sm btn-danger" onclick="memBanAll(${i},this)">모든 방에서 차단</button>
-      ${(banned || nb) ? `<button type="button" class="btn btn-sm" onclick="memUnban(${uid},this)">차단 해제</button>` : ''}
-    </div>`;
+      ${(banned || nb) ? `<button type="button" class="btn btn-sm" onclick="memUnban(${uid},this)">차단 해제</button>` : ''}`;
+  const acts = (reid || ban) ? `<div class="mem-acts">${ban}${reid}</div>` : '';
   return `<div class="mem-row">${head}${roomsHtml}${bannedHtml}${acts}</div>`;
 }
 
