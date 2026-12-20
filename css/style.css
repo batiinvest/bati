@@ -90,13 +90,19 @@ html[data-theme="light"] {
   --z-modal-top: 300;
   --z-toast: 400;
 
-  /* 역할별 글자 크기 배율 — JS(config.js applyFontRoles)가 사용자값으로 덮어씀. 기본 1.
+  /* 역할별 글자 크기 배율 = 기기 기본(--d-*) × 사용자 설정(--u-*, config.js applyFontRoles가 세팅, 기본 1).
      제목·수치(≥15px)=--m-title · 본문(13~14px)=--m-body · 보조·표(12px)=--m-sub · 라벨(≤11px)=--m-label.
-     전 파일 font-size:NNpx 는 calc(NNpx*var(--m-역할))로 감싸 이 배율을 따른다. */
-  --m-title: 1;
-  --m-body: 1;
-  --m-sub: 1;
-  --m-label: 1;
+     전 파일 font-size:NNpx 는 calc(NNpx*var(--m-역할))로 감싸 이 배율을 따른다.
+     12-20 "글자가 너무 작다"(사용자): 넓은 화면은 한 단계씩(라벨 12·보조 13·본문 14·제목 16),
+     휴대폰(아래 900px 이하)은 2px씩 벌림(라벨·보조 13 → 본문 15 → 제목 17). 11px 글자는 더 이상 없음 */
+  --d-title: 1.067;
+  --d-body: 1.077;
+  --d-sub: 1.083;
+  --d-label: 1.09;
+  --m-title: calc(var(--u-title, 1) * var(--d-title));
+  --m-body: calc(var(--u-body, 1) * var(--d-body));
+  --m-sub: calc(var(--u-sub, 1) * var(--d-sub));
+  --m-label: calc(var(--u-label, 1) * var(--d-label));
 
   /* 정보 밀도 타이포그래피 — 위 역할 배율과 연동 */
   --fs-data: calc(12px*var(--m-sub));
@@ -109,6 +115,7 @@ html[data-theme="light"] {
   --topbar-h: 48px;
   --content-max: 100%;
 }
+@media(max-width:900px){ :root { --d-title:1.135; --d-body:1.155; --d-sub:1.125; --d-label:1.2; } }
 body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple SD Gothic Neo',-apple-system,sans-serif; font-size:calc(14px*var(--m-body)); line-height:1.5; min-height:100vh; }
 
 /* ── 시황 '오늘 한 줄' (12-18, investment.js invSum) — 아래 카드 결론만, 누르면 그 카드로 ── */
@@ -123,12 +130,52 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
 .inv-sum-i:hover { background:var(--bg3); }
 .inv-sum-i:focus-visible { outline:2px solid var(--tg); outline-offset:-2px; border-radius:var(--radius-sm); }
 .inv-sum-l { font-size:calc(11px*var(--m-label)); color:var(--text3); }
-.inv-sum-v { font-size:calc(13px*var(--m-body)); font-weight:600; color:var(--text1); font-variant-numeric:tabular-nums; }
+.inv-sum-v { font-size:calc(14px*var(--m-body)); font-weight:600; color:var(--text); font-variant-numeric:tabular-nums; }   /* 오늘 한 줄 = 시황의 주인공 숫자(12-20) */
 .inv-sum-v b { font-weight:700; }
 .inv-sum-v small { font-size:calc(11px*var(--m-label)); font-weight:400; color:var(--text2); }
 .inv-sum-none { color:var(--text3); font-weight:400; }
 .inv-sum-v .nw { white-space:nowrap; }
 #content .card[id] { scroll-margin-top:calc(var(--topbar-h) + 12px); }
+/* 휴대폰 바로가기 줄(12-20, investment.js invJumpInit) — 위에 붙어서 카드로 바로 감. 지금 보는 카드 = 노랑 */
+.inv-jump { display:none; }
+.inv-jump-i { flex:none; padding:6px 12px; min-height:32px; border:1px solid var(--border2); border-radius:100px; background:var(--bg2);
+  color:var(--text1); font:inherit; font-size:calc(12px*var(--m-sub)); font-weight:600; cursor:pointer; white-space:nowrap; }
+.inv-jump-i.on { background:var(--tg); border-color:var(--tg); color:var(--on-tg); }
+.inv-jump-i:focus-visible { outline:2px solid var(--tg); outline-offset:2px; }
+/* 내 종목 현황 한 줄(12-20) — 색은 뜻에만: 등락만 빨강·파랑, 보유/관심은 굵기·테두리, 리포트는 회색 */
+.ms-head { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; padding:8px 14px 8px 12px; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.ms-head-mark { width:2px; height:12px; background:var(--tg); border-radius:var(--radius-xs); flex:none; }
+.ms-head-asof { margin-left:auto; color:var(--text3); }
+.ms-row { display:flex; align-items:center; gap:8px; padding:8px 14px 8px 12px; border-top:1px solid var(--border); border-left:2px solid transparent; }
+.ms-row.ms-ev-on { border-left-color:var(--tg); }   /* 오늘 공시·리포트가 있는 종목 */
+.ms-name { flex-shrink:0; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:calc(13px*var(--m-body)); font-weight:600; color:var(--text); }
+.ms-own { flex:none; font-size:calc(11px*var(--m-label)); padding:0 6px; border-radius:var(--radius-tag); color:var(--text3); border:1px solid transparent; }
+.ms-own.held { color:var(--text); font-weight:700; border-color:var(--border2); }
+.ms-chg { flex:none; min-width:56px; text-align:right; font-size:calc(13px*var(--m-body)); font-weight:700; font-variant-numeric:tabular-nums; }
+.ms-br { display:none; }
+.ms-stage { flex-shrink:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:calc(11px*var(--m-label)); }
+.ms-ev { display:flex; align-items:center; gap:5px; flex:1; min-width:0; overflow:hidden; }
+.ms-ev:empty { display:none; }
+.ms-rep { display:inline-flex; align-items:center; flex:none; white-space:nowrap; font-size:calc(11px*var(--m-label)); font-weight:600; padding:1px 6px; border-radius:var(--radius-tag);
+  color:var(--text1); background:color-mix(in srgb, var(--text) 8%, transparent); }
+.ms-rep svg { width:11px; height:11px; margin-right:3px; }
+@media (max-width: 900px) {
+  /* 바로가기 줄: 탑바 바로 아래에 붙음 — 카드는 그만큼 아래에서 멈추게 */
+  .inv-jump { display:flex; gap:6px; position:sticky; top:var(--topbar-h); z-index:20; overflow-x:auto; scrollbar-width:none;
+    margin:0 -.875rem .75rem; padding:8px .875rem; background:var(--bg); border-bottom:1px solid var(--border); }
+  .inv-jump::-webkit-scrollbar { display:none; }
+  #content.inv-page .card[id] { scroll-margin-top:calc(var(--topbar-h) + 60px); }
+  /* 카드 가볍게: 화면 끝까지 펴고 좌우 테두리·둥근 모서리 없이 위아래 구분선만(넓은 화면 두 색 테두리는 그대로) */
+  #content.inv-page .card:not(.card .card) { margin-left:-.875rem; margin-right:-.875rem; border-radius:0; border-left-width:0; border-right-width:0;
+    --edge:var(--border); box-shadow:none; }
+  /* 내 종목 현황: 두 줄 — 위 이름·보유·등락(오른쪽 끝) / 아래 수급 단계·규칙·공시 */
+  .ms-row { flex-wrap:wrap; row-gap:5px; }
+  .ms-row > .ms-chg { margin-left:auto; }
+  .ms-row > .ms-br { display:block; flex-basis:100%; height:0; }
+  .ms-row > .ms-stage { flex-shrink:0; overflow:visible; }
+  .ms-name { max-width:60%; }
+  .ms-head-asof { margin-left:0; flex-basis:100%; }
+}
 @keyframes inv-flash { from { box-shadow:0 0 0 2px var(--tg); } to { box-shadow:0 0 0 2px transparent; } }
 .inv-flash { animation:inv-flash 1.6s ease-out; }
 @media (prefers-reduced-motion: reduce) { .inv-flash { animation:none; } }
@@ -1039,7 +1086,7 @@ td { padding:7px 10px; font-size:var(--fs-data); }
 
 /* 메트릭 카드 컴팩트 */
 .metric-value { font-size:var(--fs-big); font-weight:700; font-variant-numeric:tabular-nums; line-height:1; }
-.metric-label { font-size:var(--fs-label); letter-spacing:.08em; }
+.metric-label { font-size:var(--fs-label); letter-spacing:0; color:var(--text2); }   /* 한글은 자간을 벌리면 더 안 읽힘(12-20) */
 .metric-sub   { font-size:calc(11px*var(--m-label)); }
 .metrics-grid { grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; }
 
@@ -2054,7 +2101,7 @@ html[data-theme="light"] .es-st-4 { color:#16449a; background:rgba(59,130,246,.2
     height:calc(var(--bnav-h) + env(safe-area-inset-bottom)); padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     background:var(--bg2); border-top:1px solid var(--border2); }
   .bnav-item { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-width:0;
-    background:none; border:0; padding:0 2px; color:var(--text3); font-family:inherit; font-size:calc(11px*var(--m-label)); cursor:pointer;
+    background:none; border:0; padding:0 2px; color:var(--text2); font-family:inherit; font-size:calc(10px*var(--m-label)); cursor:pointer;   /* 휴대폰 기본 12px(12-20) */
     -webkit-tap-highlight-color:transparent; }
   .bnav-item svg { width:22px; height:22px; flex:none; }
   .bnav-item span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

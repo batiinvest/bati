@@ -54,6 +54,8 @@ function pInvestment() {
       <button class="btn btn-sm" id="inv-refresh-btn" onclick="refreshInvestment()">${_ICO.refresh}새로고침</button>
     </div>
   </div>
+  <!-- 휴대폰 바로가기 줄 — 카드 10장을 내려 찾지 않게 위에 붙어 있음(12-20, invJumpInit). 넓은 화면에선 숨김 -->
+  <nav class="inv-jump" id="inv-jump" aria-label="시황 카드 바로가기"></nav>
 
   <!-- 상단: 피어앤그리드 — 시장 심리(공포↔탐욕) 한눈에. 좌 차트 | 우 요약·구성 요소 (fear-greed.js) -->
   <!-- (구 '오늘의 시장 판단' 온도계+투자포인트 카드는 09-28 이 카드로 대체 — market-temperature/-insight.js 삭제) -->
@@ -579,6 +581,47 @@ function invSum(key, item) {
     + `<span class="inv-sum-l">${escapeHtml(it.label)}</span><span class="inv-sum-v">${it.html}</span></button>`).join('');
 }
 
+// ── 휴대폰 바로가기 줄 (12-20) ──
+// 시황 카드 제목으로 칩을 만들고, 지금 보고 있는 카드의 칩을 노랗게(지금 위치 규칙). 넓은 화면은 CSS로 숨김
+const _INV_JUMP_SHORT = {
+  '과매도·과매수': '과매도', '내 종목 현황': '내 종목', '기관/외국인 수급': '수급', '투자자별 매매동향': '매매동향',
+  '신용융자 잔고': '신용', '오늘의 아이디어': '아이디어', '오늘 실적 공시 종목': '실적 공시', '오늘의 공시': '공시',
+};
+function invJumpInit() {
+  const bar = document.getElementById('inv-jump');
+  if (!bar) return;
+  const secs = [...document.querySelectorAll('#content .card')]
+    .filter(c => !c.parentElement.closest('.card') && c.offsetParent && c.querySelector('.card-title'));
+  bar.innerHTML = secs.map((c, i) => {
+    if (!c.id) c.id = 'inv-sec-' + i;
+    const t = c.querySelector('.card-title');
+    const name = [...t.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() || t.textContent.trim();
+    return `<button type="button" class="inv-jump-i" data-to="${c.id}" onclick="invSumGo('${c.id}')">${escapeHtml(_INV_JUMP_SHORT[name] || name)}</button>`;
+  }).join('');
+  _invJumpSync();
+}
+function _invJumpSync() {
+  const bar = document.getElementById('inv-jump');
+  if (!bar || !bar.offsetParent) return;
+  const line = bar.getBoundingClientRect().bottom + 12;
+  let cur = null;
+  bar.querySelectorAll('.inv-jump-i').forEach(b => {
+    const c = document.getElementById(b.dataset.to);
+    if (c && c.getBoundingClientRect().top <= line) cur = b;
+  });
+  cur = cur || bar.querySelector('.inv-jump-i');
+  bar.querySelectorAll('.inv-jump-i').forEach(b => b.classList.toggle('on', b === cur));
+  if (cur && cur.dataset.to !== bar.dataset.cur) {
+    bar.dataset.cur = cur.dataset.to;
+    bar.scrollTo({ left: cur.offsetLeft - 16, behavior: 'auto' });   // 지금 칩이 줄 밖이면 보이게
+  }
+}
+let _invJumpRaf = 0;
+window.addEventListener('scroll', () => {
+  if (_invJumpRaf) return;
+  _invJumpRaf = requestAnimationFrame(() => { _invJumpRaf = 0; _invJumpSync(); });
+}, { passive: true });
+
 // 카드로 내려가며 테두리를 잠깐 노랗게 — 어디에 왔는지 보이게 (움직임 줄이기 설정이면 바로 이동·깜빡임 없음)
 function invSumGo(id) {
   const el = document.getElementById(id);
@@ -593,6 +636,7 @@ function invSumGo(id) {
 // ── 메인 로드 ──
 async function loadInvestment() {
   INV.sum = {};   // 오늘 한 줄 — 페이지를 새로 그릴 때마다 비우고 카드들이 다시 채운다
+  invJumpInit(); setTimeout(invJumpInit, 2500);   // 늦게 보이는 카드(실적 공시 등)까지 다시
   // 보유/관심 종목 교차표시용 코드 로드 (각 진입 시 최신화) — 목록 렌더 전 준비
   loadWatchlistCodes(true);
   loadMyStocksCard(); // 내 종목 현황 — 공시·보고서 먼저 비동기 로드
@@ -871,8 +915,7 @@ function toggleMsRule(code) {
 function _msStageHTML(v) {
   const gg = v?.flow_gauge ? flowGauge(v.flow_gauge) : null;
   if (!gg) return '';
-  return `<span data-no-detail title="${escAttr('수급 오실레이터 ' + flowGaugeTip(v.flow_gauge, gg))}" `
-    + `style="font-size:calc(11px*var(--m-label));white-space:nowrap;flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${flowBadge(v.flow_gauge, gg)}</span>`;
+  return `<span class="ms-stage" data-no-detail title="${escAttr('수급 오실레이터 ' + flowGaugeTip(v.flow_gauge, gg))}">${flowBadge(v.flow_gauge, gg)}</span>`;
 }
 
 function _msSwapRows(it, sw) {
@@ -1098,8 +1141,8 @@ function _renderMyStocks() {
 
     // 등락률
     const chgHTML = it.chg != null
-      ? `<span style="font-size:calc(12px*var(--m-sub));font-weight:700;color:${chgColor(it.chg)};flex-shrink:0;min-width:52px;text-align:right">${chgStr(it.chg)}</span>`
-      : `<span style="font-size:calc(11px*var(--m-label));color:var(--text3);flex-shrink:0;min-width:52px;text-align:right">${priceReady ? '—' : '·'}</span>`;
+      ? `<span class="ms-chg" style="color:${chgColor(it.chg)}">${chgStr(it.chg)}</span>`
+      : `<span class="ms-chg" style="color:var(--text3);font-weight:400">${priceReady ? '—' : '·'}</span>`;
 
     // 공시 — 카테고리 배지 + 공시 제목(첫 건), 추가 건은 +N. 클릭 시 DART
     let discHTML = '';
@@ -1123,33 +1166,28 @@ function _renderMyStocks() {
     if (it.reports.length) {
       const latest = it.reports[0];
       const md = (latest.receive_date || '').slice(5).replace('-', '/');
-      reportHTML = `<span title="${escAttr(latest.report_type || 'DART 분석 보고서')}"
-        style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:var(--radius-tag);font-weight:600;white-space:nowrap;flex-shrink:0;
-        background:rgba(42,171,238,.13);color:#2AABEE">📄 리포트${md ? ' ' + md : ''}${it.reports.length > 1 ? ` +${it.reports.length - 1}` : ''}</span>`;
+      reportHTML = `<span class="ms-rep" title="${escAttr(latest.report_type || 'DART 분석 보고서')}">${_ICO.doc}리포트${md ? ' ' + md : ''}${it.reports.length > 1 ? ` +${it.reports.length - 1}` : ''}</span>`;
     }
 
+    // 12-20: 색은 뜻에만 — 보유/관심은 빨강(=오름 뜻) 대신 글자 굵기·테두리로, 리포트 배지는 회색.
+    //        휴대폰은 두 줄(위: 이름·보유·등락 / 아래: 수급 단계·규칙·공시) — style.css .ms-row
     return `
-    <div class="stock-row" data-stock-open="${it.code}" data-stock-name="${escAttr(it.name)}" data-stock-tab="market"
-      style="display:flex;align-items:center;gap:8px;padding:7px 14px 7px 12px;border-top:1px solid var(--border);
-      border-left:2px solid ${it.hasEvent ? 'var(--tg)' : 'transparent'}">
-      <span style="font-size:calc(12px*var(--m-sub));font-weight:600;color:var(--text1);flex-shrink:0;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(it.name)}</span>
-      <span style="font-size:calc(11px*var(--m-label));padding:1px 5px;border-radius:var(--radius-tag);font-weight:700;flex-shrink:0;
-        background:${it.held?'rgba(245,58,92,.13)':'color-mix(in srgb, var(--text) 6%, transparent)'};
-        color:${it.held?'var(--red)':'var(--text2)'}">${it.held?'보유':'관심'}</span>
+    <div class="stock-row ms-row${it.hasEvent ? ' ms-ev-on' : ''}" data-stock-open="${it.code}" data-stock-name="${escAttr(it.name)}" data-stock-tab="market">
+      <span class="ms-name">${escapeHtml(it.name)}</span>
+      <span class="ms-own${it.held ? ' held' : ''}">${it.held?'보유':'관심'}</span>
       ${chgHTML}
+      <span class="ms-br" aria-hidden="true"></span>
       ${_msStageHTML(it.fvRow)}
       ${_msRuleChip(it)}
-      <div style="display:flex;align-items:center;gap:5px;flex:1;min-width:0;overflow:hidden">
-        ${discHTML}${reportHTML}
-      </div>
+      <div class="ms-ev">${discHTML}${reportHTML}</div>
     </div>${_msRuleOpen === it.code && _msRuleChip(it) ? _msRulePanel(it) : ''}`;
   }).join('');
 
-  const header = `<div style="display:flex;align-items:center;gap:6px;padding:7px 14px 7px 12px;font-size:calc(11px*var(--m-label));color:var(--text2)">
-    <span style="width:2px;height:11px;background:var(--tg);border-radius:var(--radius-xs);flex-shrink:0"></span>
-    ${eventCnt ? `오늘 <b style="color:var(--text1)">${eventCnt}</b>종목에 공시·리포트` : '오늘 공시·리포트 있는 종목 없음'}
-    ${swapCnt ? `<span style="color:var(--border)">·</span> <span title="보유 종목 수급 오실레이터가 다 찼다·꺾임 — 교체 후보 버튼에서 확인">교체 검토 <b style="color:#fb6340">${swapCnt}</b>종목</span>` : ''}
-    <span style="color:var(--text3);margin-left:auto">${todayKst} 기준 · 리포트 30일${fv?.date ? ` · 수급 ${fv.date}` : ''}</span>
+  const header = `<div class="ms-head">
+    <span class="ms-head-mark" aria-hidden="true"></span>
+    <span>${eventCnt ? `오늘 <b style="color:var(--text1)">${eventCnt}</b>종목에 공시·리포트` : '오늘 공시·리포트 있는 종목 없음'}</span>
+    ${swapCnt ? `<span title="보유 종목 수급 오실레이터가 다 찼다·꺾임 — 교체 후보 버튼에서 확인">교체 검토 <b style="color:var(--warn)">${swapCnt}</b>종목</span>` : ''}
+    <span class="ms-head-asof">${todayKst} 기준 · 리포트 30일${fv?.date ? ` · 수급 ${fv.date}` : ''}</span>
   </div>`;
 
   body.innerHTML = header + rows;

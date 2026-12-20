@@ -374,17 +374,24 @@ function getFontRoles() {
   return out;
 }
 
-// 역할 배율 즉시 적용 (저장 안 함) — --m-* 변수 세팅. 1이면 변수 제거(기본값 상속).
+// 역할 배율 즉시 적용 (저장 안 함) — 사용자 몫 --u-* 세팅(1이면 제거). 실제 배율 --m-*은
+// style.css가 기기 기본 --d-*(넓은 화면/휴대폰)와 곱해서 만든다(12-20).
 function applyFontRoles(roles) {
   const r = { ...getFontRoles(), ...(roles || {}) };
   for (const k of FONT_ROLE_KEYS) {
     const v = _clampRole(r[k]);
-    if (v === 1) document.documentElement.style.removeProperty(`--m-${k}`);
-    else document.documentElement.style.setProperty(`--m-${k}`, String(v));
+    if (v === 1) document.documentElement.style.removeProperty(`--u-${k}`);
+    else document.documentElement.style.setProperty(`--u-${k}`, String(v));
   }
   // 글자가 커지면 탑바 지수 줄이 넘칠 수 있다 — 뒤쪽 항목 숨김 다시 계산 (chart-macro.js)
   if (typeof _fitTopbarStrip === 'function') _fitTopbarStrip();
   return r;
+}
+
+// 지금 실제로 쓰이는 역할 배율(사용자 설정 × 기기 기본) — --m-*는 calc라 getComputedStyle로 숫자를 못 읽는다
+function fontRoleScale(k) {
+  const d = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--d-${k}`)) || 1;
+  return (getFontRoles()[k] || 1) * d;
 }
 
 // 단일 역할 배율 저장 + 적용 — 반환: 적용된 전체 역할맵

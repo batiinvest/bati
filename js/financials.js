@@ -1118,8 +1118,7 @@ function _applyFinFont() {
   const el = document.getElementById('fin-table');
   if (!el) return;
   const r = _finFontPct() / 100;
-  const rootCs = getComputedStyle(document.documentElement);
-  const g = k => parseFloat(rootCs.getPropertyValue(`--m-${k}`)) || 1;   // 전역 역할 배율
+  const g = k => fontRoleScale(k);   // 전역 역할 배율(사용자 × 기기, config.js)
 
   ['title', 'body', 'sub', 'label'].forEach(k =>
     el.style.setProperty(`--m-${k}`, r === 1 ? '' : String(g(k) * r)));
@@ -1572,9 +1571,9 @@ async function loadMarketData(el) {
       const yn   = v => v ? '예' : '—';
       const warn = c => {
         if (!c || c === '00') return '—';
-        return `<span style="color:var(--yellow)">${{'01':'주의','02':'경고','03':'위험예고'}[c]||c}</span>`;
+        return `<span style="color:var(--warn)">${{'01':'주의','02':'경고','03':'위험예고'}[c]||c}</span>`;
       };
-      const buyClr = v => v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : 'var(--text3)';
+      const buyClr = v => v > 0 ? 'var(--up)' : v < 0 ? 'var(--down)' : 'var(--text3)';   // 앱 규칙: + 빨강 / − 파랑(12-20, 예전 + 초록 / − 빨강)
       const buyFmt = v => v != null ? (v>0?'+':'')+v.toLocaleString() : '—';
       // 52주 프로그레스바
       const w52pct = (r.w52_high && r.w52_low && r.price && r.w52_high > r.w52_low)
@@ -1608,7 +1607,7 @@ async function loadMarketData(el) {
         <td style="color:var(--blue);font-size:calc(12px*var(--m-sub))">${n(r.w52_low)}</td>
         <td>${n(r.volume)}</td>
         <td class="t-meta">${p(r.volume_change_rate)}</td>
-        <td style="font-size:calc(11px*var(--m-label));color:var(--tg)">${r.hgpr_cls||'—'}</td>
+        <td style="font-size:calc(11px*var(--m-label));color:var(--text1)">${r.hgpr_cls||'—'}</td>
         <td style="color:${chgC};font-weight:400">${chgStr(chg)}</td>
         <td style="color:${chgColor(r.week_return)};font-size:calc(11px*var(--m-label))">${chgStr(r.week_return)}</td>
         <td style="color:${chgColor(r.month_return)};font-size:calc(11px*var(--m-label))">${chgStr(r.month_return)}</td>
