@@ -7,11 +7,21 @@
 const SB_URL = 'https://ngyzcpogfxbkoqkcfipv.supabase.co';
 const SB_KEY = 'sb_publishable_Z1NulIB63zzJABeC4eWLFw_UOyXCosq';               // ← 교체
 
-// 로그인 유지: 세션은 localStorage(storage 기본값)에 저장 → 브라우저·설치 앱을 닫아도 남고, 만료되면 SDK가 refresh token으로 갱신.
-// 저장 이름 'bati-auth-v2'는 index.html 머리 스크립트(로그인 확인 중 화면)도 읽음 — 바꾸면 같이 바꿀 것. 흐름은 auth.js 머리말.
+// 로그인 유지: 만료되면 SDK가 refresh token으로 갱신. 저장 이름 'bati-auth-v2'는 index.html 머리 스크립트(로그인 확인 중 화면)도 읽음 — 바꾸면 같이 바꿀 것.
+// 자동 로그인(12-20, 로그인 화면 체크 · 기본 켬): 켬 = localStorage(브라우저·설치 앱을 닫아도 남음), 끔 = sessionStorage(창·앱을 닫으면 로그아웃).
+//   고른 값은 localStorage 'bati-remember'('0' = 끔) — 로그인 버튼을 누를 때 auth.js authSetRemember가 정함. 흐름은 auth.js 머리말.
+const AUTH_STORAGE_KEY = 'bati-auth-v2';
+const AUTH_REMEMBER_KEY = 'bati-remember';
+function authRemember() { try { return localStorage.getItem(AUTH_REMEMBER_KEY) !== '0'; } catch (e) { return true; } }
+const AUTH_STORE = {   // SDK가 세션을 읽고 쓸 때마다 지금 고른 쪽 저장소로
+  getItem(k)    { try { return (authRemember() ? localStorage : sessionStorage).getItem(k); } catch (e) { return null; } },
+  setItem(k, v) { try { (authRemember() ? localStorage : sessionStorage).setItem(k, v); } catch (e) { /* 저장소 차단 */ } },
+  removeItem(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) { /* 저장소 차단 */ } },
+};
 const sb = supabase.createClient(SB_URL, SB_KEY, {
   auth: {
-    storageKey: 'bati-auth-v2',
+    storageKey: AUTH_STORAGE_KEY,
+    storage: AUTH_STORE,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,

@@ -1,7 +1,8 @@
 // auth.js — 로그인, 회원가입, 세션 관리
 //
 // 로그인 유지(12-19)
-//   · 세션은 Supabase SDK가 localStorage 'bati-auth-v2'(config.js storageKey)에 두고 스스로 갱신한다 → 브라우저·설치 앱을 닫아도 남는다.
+//   · 세션은 Supabase SDK가 'bati-auth-v2'(config.js AUTH_STORAGE_KEY)에 두고 스스로 갱신한다.
+//     자동 로그인 켬(기본) = localStorage → 브라우저·설치 앱을 닫아도 남음 · 끔 = sessionStorage → 창·앱을 닫으면 로그아웃(12-20, config.js AUTH_STORE)
 //   · 열 때 access token(1시간)이 지났으면 SDK가 refresh token으로 새로 받는데, 그 순간 연결이 안 되면 SDK는 약 25초
 //     다시 시도한 뒤 getSession()에 '세션 없음 + AuthRetryableFetchError'를 준다(저장된 세션은 그대로 둠).
 //     예전 bootAuth는 이걸 로그아웃으로 보고 로그인 화면을 띄웠다 → 이제 연결 문제면 저장된 로그인을 지키고,
@@ -30,6 +31,14 @@ function authLastEmail() {
   try { return localStorage.getItem(AUTH_LAST_EMAIL_KEY) || ''; } catch (e) { return ''; }
 }
 
+// 자동 로그인 켜고 끄기 — 고른 쪽 저장소를 쓰고, 다른 쪽에 남은 옛 세션은 지움(켬→끔으로 바꿨는데 닫아도 남는 일 없게)
+function authSetRemember(on) {
+  try {
+    localStorage.setItem(AUTH_REMEMBER_KEY, on ? '1' : '0');
+    (on ? sessionStorage : localStorage).removeItem(AUTH_STORAGE_KEY);
+  } catch (e) { /* 저장소 차단 — 기본(켬)으로 동작 */ }
+}
+
 // 로그인 칸 위 안내(빨간 오류와 별개). 빈 문자열이면 숨김
 function authNote(msg) {
   const el = document.getElementById('login-note');
@@ -50,6 +59,7 @@ async function doLogin() {
   }
 
   await withBtn('login-btn', '로그인 중...', async () => {
+    authSetRemember(document.getElementById('login-remember')?.checked !== false);   // 세션을 쓰기 전에 저장소부터 정함
     const { error } = await sb.auth.signInWithPassword({ email, password: pw });
     if (error) throw error;
     try { localStorage.setItem(AUTH_LAST_EMAIL_KEY, email); } catch (e) { /* 저장소 차단 — 다음엔 직접 입력 */ }
@@ -265,6 +275,8 @@ function showLoginScreen(note = '') {
   authNote(note);
   const em = document.getElementById('login-email');
   if (em && !em.value) em.value = authLastEmail();
+  const rm = document.getElementById('login-remember');
+  if (rm) rm.checked = authRemember();   // 지난번에 고른 대로
   document.getElementById('dashboard').classList.add('hidden');
   document.getElementById('login-screen').classList.remove('hidden');
 }

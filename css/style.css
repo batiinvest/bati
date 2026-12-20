@@ -162,6 +162,10 @@ html[data-theme="light"] .login-logo-mark.lm-light { display:block; }
 .login-restoring { display:none; align-items:center; justify-content:center; min-height:96px; color:var(--text2); font-size:calc(13px*var(--m-body)); }
 html[data-auth="restore"] .login-restoring { display:flex; }
 html[data-auth="restore"] #login-form, html[data-auth="restore"] #signup-form, html[data-auth="restore"] .login-box .pwa-install { display:none; }
+/* 자동 로그인 체크(12-20) — 체크 채우기는 블라우(선택 채우기 규칙) */
+.login-remember { display:flex; align-items:center; gap:8px; margin:-.25rem 0 1rem; font-size:calc(13px*var(--m-body)); color:var(--text1); cursor:pointer; user-select:none; }
+.login-remember input { width:16px; height:16px; margin:0; flex:none; accent-color:var(--fcb-blue); cursor:pointer; }
+.login-remember-hint { margin-left:auto; font-size:calc(11px*var(--m-label)); color:var(--text3); }
 /* 로그인 칸 위 안내(연결 문제·로그인 풀림) — 빨간 오류(#login-err)와 별개 */
 .login-note { margin-bottom:1rem; padding:8px 10px; border-radius:var(--radius-sm); border-left:3px solid var(--tg); background:color-mix(in srgb, var(--text) 5%, transparent); color:var(--text2); font-size:calc(12px*var(--m-sub)); line-height:1.5; }
 
