@@ -289,7 +289,7 @@ function _wlCardsHTML(k) {
     const delta = x.delta == null ? null : Math.round(x.delta);
     const l3 = x.estTp ? `목표가 ${_wlNum(x.estTp, 0)}${x.upside != null ? ' · 기대 ' + sg(x.upside, pctS) : ''}` : '';
     const meta = [WL_MKT[c.market] || '', r.bucket ? escapeHtml(r.bucket) : ''].filter(Boolean).join(' · ');
-    return `<div class="pb-crow">
+    return `<div class="pb-crow pb-crow-ed" onclick="wlEditSheet(${r.id}, this, event)" aria-label="${escAttr((r.corp_name || r.stock_code) + ' 입력')}">
       <div class="pb-cl">
         <span class="pb-c-name"><span ${isStock ? `class="stock-row" data-stock-open="${escAttr(r.stock_code)}" data-stock-name="${escAttr(r.corp_name || '')}"` : ''}>${name}</span><span class="pb-c-mkt">${r.hedge ? '<span class="pb-c-tag">헤지</span>' : ''}${meta}</span></span>
         <span class="pb-c-px">${x.price ? _wlNum(x.price, 0) : '—'}${x.ret != null ? sg(x.ret, pctS) : ''}</span>
@@ -388,7 +388,7 @@ function _wlBookHTML(k) {
       <td colspan="6"></td><td class="ae-num">${_wlNum(k.stockValue / 1e8, 2)}</td><td colspan="3"></td></tr>`;
   const bucketRows = Object.entries(k.buckets).map(([b, v]) => `<tr><td>${escapeHtml(b)}</td><td class="ae-num">${v.toFixed(1)}%</td></tr>`).join('');
   return `
-  <div class="pb-view-bar"><span>종목 ${k.rows.length}개</span>
+  <div class="pb-view-bar"><span>종목 ${k.rows.length}개 · 눌러서 입력</span>
     <button type="button" id="pb-view-btn" class="pb-view-btn" onclick="wlPhoneView()">${_wlViewLabel()}</button></div>
   ${_wlCardsHTML(k)}
   <div class="card pb-tblcard" style="margin-bottom:1rem"><div class="table-wrap pb-wrap"><table class="pb-tbl">
@@ -430,14 +430,34 @@ document.addEventListener('click', e => {
   inp.addEventListener('blur', () => finish(true));
 });
 
-async function _wlSave(id, f, raw) {
+// 입력 글자 → 저장 값: 묶음은 글자(빈칸 = 없음), 헤지는 참/거짓, 나머지는 숫자(쉼표·빈칸 무시, 빈칸 = 없음, 숫자 아니면 NaN), 현보유는 정수
+function _wlParse(f, raw) {
+  if (f === 'hedge') return !!raw;
+  if (f === 'bucket') return String(raw ?? '').trim() || null;
+  const t = String(raw ?? '').replace(/[,\s]/g, '');
+  if (t === '') return null;
+  const v = Number(t);
+  return !isFinite(v) ? NaN : f === 'quantity' ? Math.round(v) : v;
+}
+
+// 표 칸 하나 입력 → 같은 저장(한 칸짜리)
+function _wlSave(id, f, raw) { return _wlSaveFields(id, { [f]: raw }); }
+
+// 한 종목 여러 칸 한 번에 저장(휴대폰 편집 창·표 칸) — vals: { 칸: 입력 글자 }. 바뀐 칸만 씀.
+// 현보유가 0 ↔ 양수로 바뀌면 보유 시작일·상태·청산 기록(매도가 확인)은 예전 표 입력과 같은 규칙
+async function _wlSaveFields(id, vals) {
   const r = WL.data.rows.find(x => x.id === id);
-  const v = f === 'bucket' ? (raw.trim() || null) : (raw.trim() === '' ? null : Number(raw));
-  if (f !== 'bucket' && v != null && !isFinite(v)) { _wlRender(); return; }
-  if ((r[f] ?? null) === v) { _wlRender(); return; }
-  const upd = { [f]: f === 'quantity' && v != null ? Math.round(v) : v, updated_at: new Date().toISOString() };
+  if (!r) return;
+  const upd = {};
+  for (const [f, raw] of Object.entries(vals)) {
+    const v = _wlParse(f, raw);
+    if (Number.isNaN(v)) { _wlRender(); return; }
+    if (f === 'hedge' ? !!r.hedge !== v : (r[f] ?? null) !== v) upd[f] = v;
+  }
+  if (!Object.keys(upd).length) { _wlRender(); return; }
+  upd.updated_at = new Date().toISOString();
   try {
-    if (f === 'quantity') {
+    if ('quantity' in upd) {
       const prev = r.quantity || 0, now = upd.quantity || 0;
       if (prev <= 0 && now > 0) { upd.opened_at = r.opened_at || kstToday(); upd.group_name = '보유중'; }
       if (prev > 0 && now <= 0) {
@@ -454,6 +474,53 @@ async function _wlSave(id, f, raw) {
     alert('저장 실패: ' + (e.message || e));
   }
   loadWatchlist();
+}
+
+// 휴대폰 카드 누르면 편집 창(12-21) — 표에 흩어진 입력 칸 여섯을 한곳에. 종목 이름(누르면 종목 열기)은 빼고
+function wlEditSheet(id, opener, ev) {
+  if (ev?.target?.closest?.('[data-stock-open]')) return;
+  const x = _wlCompute().rows.find(z => z.r.id === id);
+  if (!x) return;
+  const { r } = x;
+  const fld = (f, label, val, hint, mode = 'decimal') => `<label class="pb-f">
+      <span class="pb-f-l">${label}${hint ? `<small>${hint}</small>` : ''}</span>
+      <input class="form-input pb-f-in" data-f="${f}" type="text" ${mode ? `inputmode="${mode}"` : ''} autocomplete="off" value="${escAttr(val == null ? '' : String(val))}"></label>`;
+  const sh = openFormSheet(`${r.corp_name || r.stock_code} 입력`, `
+    <div class="pb-f-grid">
+      ${fld('quantity', '현보유(주)', r.quantity, x.can ? `편입가능 ${_wlNum(x.can)}주` : '', 'numeric')}
+      ${fld('avg_price', '매입가', r.avg_price, x.price ? `현재가 ${_wlNum(x.price)}` : '')}
+      ${fld('target_weight', '목표비중(%)', r.target_weight, x.weight != null ? `지금 비중 ${_wlPct(x.weight, 1)}` : '')}
+      ${fld('cur_port', '현재포트(%)', r.cur_port, '')}
+      ${fld('bucket', '묶음', r.bucket, '같은 이름끼리 합침', '')}
+      <label class="pb-f pb-f-chk"><span class="pb-f-l">헤지 칸<small>인버스·레버리지</small></span>
+        <input type="checkbox" data-f="hedge" ${r.hedge ? 'checked' : ''}></label>
+    </div>
+    <div class="pb-f-err" role="alert"></div>
+    <div class="pb-f-acts">
+      <button type="button" class="btn pb-f-del">표에서 빼기</button>
+      <button type="button" class="btn btn-primary pb-f-save">저장</button>
+    </div>`, opener);
+  const err = sh.querySelector('.pb-f-err');
+  const save = () => {
+    const vals = {};
+    for (const el of sh.querySelectorAll('[data-f]')) {
+      const f = el.dataset.f;
+      vals[f] = el.type === 'checkbox' ? el.checked : el.value;
+      if (Number.isNaN(_wlParse(f, vals[f]))) {
+        err.textContent = `${el.closest('.pb-f').querySelector('.pb-f-l').firstChild.textContent.trim()}: 숫자만 넣을 수 있어요`;
+        el.focus();
+        return;
+      }
+    }
+    closeActSheet();
+    _wlSaveFields(id, vals);
+  };
+  sh.querySelector('.pb-f-save').onclick = save;
+  sh.querySelector('.pb-f-del').onclick = () => { closeActSheet(); wlRemoveRow(id); };
+  sh.querySelectorAll('.pb-f-in').forEach(el => {
+    el.addEventListener('input', () => { err.textContent = ''; });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+  });
 }
 
 async function wlSetHedge(id, on) {

@@ -106,6 +106,25 @@ function openActSheet(title, acts, opener) {
   document.body.append(bg, sh);
   sh.querySelector('.btn')?.focus();
 }
+// 아래에서 올라오는 입력 창(12-21) — openActSheet와 같은 틀(.act-sheet, 넓은 화면은 가운데 창), 내용은 bodyHTML.
+// 닫기는 closeActSheet(바탕 누르기·Esc 포함). 만든 창 요소를 돌려줌 — 부른 쪽이 입력·단추에 일을 붙임
+function openFormSheet(title, bodyHTML, opener) {
+  closeActSheet();
+  const bg = document.createElement('div');
+  bg.className = 'act-sheet-bg';
+  bg.onclick = closeActSheet;
+  const sh = document.createElement('div');
+  sh.className = 'act-sheet form-sheet';
+  sh.setAttribute('role', 'dialog');
+  sh.setAttribute('aria-modal', 'true');
+  sh.setAttribute('aria-label', title);
+  sh.innerHTML = `<div class="act-sheet-t"></div>${bodyHTML}`;
+  sh.querySelector('.act-sheet-t').textContent = title;
+  sh.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); closeActSheet(); } };
+  closeActSheet._opener = opener || null;
+  document.body.append(bg, sh);
+  return sh;
+}
 function closeActSheet() {
   document.querySelectorAll('.act-sheet, .act-sheet-bg').forEach(el => el.remove());
   const o = closeActSheet._opener;

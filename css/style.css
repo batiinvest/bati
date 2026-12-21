@@ -976,6 +976,19 @@ td.ctr, th.ctr { text-align:center; }
   border-radius:var(--radius-lg) var(--radius-lg) 0 0; box-shadow:0 -12px 32px rgba(0,0,0,.45); }
 .act-sheet-t { font-size:calc(15px*var(--m-title)); font-weight:700; color:var(--text); margin-bottom:2px; }
 .act-sheet .btn { min-height:44px; font-size:calc(14px*var(--m-body)); }
+/* 입력 창(openFormSheet) — 키보드가 올라와도 안에서 밀리게 높이 제한. 투자노트 편집 칸(.pb-f*)은 두 칸씩 */
+.form-sheet { max-height:88dvh; overflow-y:auto; overscroll-behavior:contain; }
+.pb-f-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px 10px; }
+.pb-f { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.pb-f-l { display:flex; justify-content:space-between; align-items:baseline; gap:6px; font-size:calc(12px*var(--m-sub)); font-weight:600; color:var(--text2); }
+.pb-f-l small { font-size:calc(11px*var(--m-label)); font-weight:400; color:var(--text3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.pb-f-in { width:100%; min-height:44px; font-size:max(16px, calc(14px*var(--m-body))); font-variant-numeric:tabular-nums; }   /* 16px 밑이면 아이폰이 칸을 눌렀을 때 화면을 확대 */
+.pb-f-chk { justify-content:flex-end; }
+.pb-f-chk input { width:22px; height:22px; margin:11px 0; accent-color:var(--tg); }
+.pb-f-err { font-size:calc(12px*var(--m-sub)); color:var(--danger); }
+.pb-f-err:empty { display:none; }
+.pb-f-acts { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; margin-top:4px; }
+.pb-f-del { color:var(--danger); }
 @media(min-width:901px){ .act-sheet { left:50%; right:auto; bottom:auto; top:50%; transform:translate(-50%,-50%); width:360px; border:1px solid var(--border2); border-radius:var(--radius-lg); } }
 /* 종목 리포트 휴대폰 머리·탭(12-21) — 넓은 화면은 단추 넷·탭 열하나 그대로. 휴대폰: [분석 리포트][재무추이][+ 추가] 한 줄,
    탭은 자주 쓰는 넷(짧은 이름) + '더보기'(나머지 일곱은 openActSheet, report.js rpTabMore) — 옆으로 밀던 1,012px 줄을 없앰 */
@@ -1500,6 +1513,8 @@ textarea.nt-textarea-sm { min-height:240px; }
   .pb-c-tag { margin-right:5px; padding:0 6px; border:1px solid var(--border2); border-radius:100px; color:var(--text2); }
   .pb-c-px { font-size:calc(14px*var(--m-body)); font-weight:600; color:var(--text1); }
   .pb-c-px > span { margin-left:6px; font-size:calc(12px*var(--m-sub)); }
+  .pb-crow-ed { cursor:pointer; margin:0 -14px; padding-left:14px; padding-right:14px; }   /* 누르면 편집 창(wlEditSheet) — 누르는 자리는 카드 폭 가득 */
+  .pb-crow-ed:active { background:var(--bg3); }
   .pb-c-total { border-top:2px solid var(--border); }
   .pb-c-total .pb-cl:first-child { font-size:calc(13px*var(--m-body)); font-weight:700; color:var(--text1); }
 }
