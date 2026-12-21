@@ -72,7 +72,7 @@ function toggleSidebar() {
 }
 // 아래에서 올라오는 동작 창(넓은 화면은 가운데 작은 창) — 휴대폰 카드의 '관리' 같은 곳에서 버튼 여러 개를 한 곳에 모을 때.
 // acts = [{ label, run }] · 바깥·Esc·취소로 닫히고, 닫히면 연 버튼으로 초점이 돌아감
-// acts: { label, run } — { head }는 묶음 이름 줄, on: true는 지금 것(체크·aria-current). cls는 창 모양(예: act-sheet-menu 두 칸)
+// acts: { label, run } — { head }는 묶음 이름 줄, on: true는 지금 것(체크·aria-current). cls는 창에 붙일 클래스(12-21 텔레그램 메뉴 창에 쓰다 그 창은 지움 — 지금은 안 씀)
 function openActSheet(title, acts, opener, cls = '') {
   closeActSheet();
   const bg = document.createElement('div');

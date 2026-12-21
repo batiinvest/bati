@@ -1,53 +1,35 @@
 // nav.js — 페이지 라우팅, 화면 전환
 // 페이지 타이틀·함수명은 pages.js의 PAGE_META를 단일 소스로 참조
 
-// 텔레그램 묶음 화면 — 사이드바 '텔레그램'·하단 탭 '텔레그램'과 같은 목록
+// 텔레그램 화면 꾸밈 범위(style.css .tg-pages — 한글 단어 안 끊김·카드 격자 등). 메뉴 묶음과는 별개(12-21 메뉴를 나눠 옮긴 뒤에도 그대로)
 const TG_PAGES = ['overview', 'rooms', 'members', 'notice', 'company', 'pro', 'botconfig', 'logs'];
-// 하단 탭 '텔레그램'이 맡는 화면 = 텔레그램 묶음 + 관리 묶음(종목 관리·팀원 관리·설정)
+// 휴대폰 손가락 36px 범위(style.css #content.tg-tab) = 위 + 종목 관리·팀원 관리·내 설정
 const TG_TAB_PAGES = [...TG_PAGES, 'stocks', 'team', 'settings'];
+// 사이드바 '텔레그램' 묶음 세 메뉴(채팅방 관리·공지 발송·멤버 관리)가 맡는 화면 — 휴대폰 맨 위 세 칸·탑바 채널 단추가 켜지는 곳
+// (12-21 사용자 결정 '메뉴 나눠 옮기기': 채널 대시보드 → 채팅방 관리 '산업별 현황' 탭, 프로 채널 → 멤버 관리 '프로 멤버' 탭)
+const TG_SEC_PAGES = ['rooms', 'overview', 'logs', 'notice', 'members', 'pro'];
 
-// 휴대폰 텔레그램·관리 화면 메뉴(12-21 "메뉴가 많은 게 디자인이 좋지 않아") — 12-20에 만든 칩 두세 줄(본문 위 100~140px,
-// "휴대폰에서 텔레그램 관리 기능이 안 보여"의 답) 대신 상단 제목이 단추: "멤버 관리 ▾"를 누르면 아래에서 올라오는 창에
-// 텔레그램·관리 묶음 메뉴(사이드바 그대로 — 권한으로 숨김·잠금된 메뉴는 빼고). 넓은 화면은 CSS가 단추를 숨기고 제목 그대로
-function _tgTitleMenu(page) {
-  const on = TG_TAB_PAGES.includes(page);
-  const title = document.getElementById('page-title');
-  let btn = document.getElementById('tg-title-btn');
-  if (on && !btn && title) {
-    btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'tg-title-btn';
-    btn.className = 'tg-title-btn';
-    btn.setAttribute('aria-haspopup', 'dialog');
-    btn.onclick = () => tgMenuSheet(btn);
-    title.after(btn);
+// 휴대폰 텔레그램 맨 위 세 칸(채팅방·공지·멤버) — 12-20 칩 두세 줄, 12-21 오전 '제목을 누르면 메뉴 창'("직관적이지 않아")을 거쳐
+// 메뉴를 텔레그램 3 + 관리자 3 + 내 설정으로 나눈 뒤 남은 세 개만 한 줄에 다 보이게. 이름은 사이드바 data-short,
+// 권한으로 숨긴 메뉴(멤버 관리 = admin만)는 빠짐. 넓은 화면은 CSS가 숨김(사이드바가 같은 일)
+function _tgSecNav(page) {
+  let nav = document.getElementById('tg-secnav');
+  if (!TG_SEC_PAGES.includes(page)) { if (nav) nav.hidden = true; return; }
+  if (!nav) {
+    nav = document.createElement('nav');
+    nav.id = 'tg-secnav';
+    nav.className = 'tg-secnav';
+    nav.setAttribute('aria-label', '텔레그램 메뉴');
+    document.getElementById('content')?.before(nav);
   }
-  title?.closest('.topbar')?.classList.toggle('tg-title-on', on);
-  if (!btn) return;
-  btn.hidden = !on;
-  if (!on) return;
-  const t = PAGE_META[page]?.title || '';
-  btn.innerHTML = `<span>${escapeHtml(t)}</span>${_ICO.chev}`;
-  btn.setAttribute('aria-label', `${t} — 다른 텔레그램 화면 고르기`);
-}
-function _tgMenuItems(grp) {
-  return [...document.querySelectorAll(`.nav-grp[data-grp="${grp}"] .nav-item[data-page]`)]
-    .filter(el => !el.classList.contains('hidden') && !el.classList.contains('disabled'))
-    .map(el => ({
-      page: el.dataset.page,
-      on: el.dataset.page === A.page || (el.dataset.pageAlt || '').split(' ').includes(A.page),
-      label: [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(),   // 아이콘·숫자 배지·☆ 빼고 이름만
-    }));
-}
-function tgMenuSheet(opener) {
-  const acts = [];
-  for (const [grp, head] of [['telegram', '텔레그램'], ['admin', '관리']]) {
-    const items = _tgMenuItems(grp);
-    if (!items.length) continue;
-    acts.push({ head });
-    items.forEach(it => acts.push({ label: it.label, on: it.on, run: it.on ? () => {} : () => go(it.page) }));
-  }
-  openActSheet('화면 고르기', acts, opener, 'act-sheet-menu');
+  const items = [...document.querySelectorAll('.nav-grp[data-grp="telegram"] .nav-item[data-page]')]
+    .filter(el => !el.classList.contains('hidden') && !el.classList.contains('disabled'));
+  nav.innerHTML = items.map(el => {
+    const on = el.dataset.page === page || (el.dataset.pageAlt || '').split(' ').includes(page);
+    return `<button type="button" class="tg-secnav-i${on ? ' on' : ''}"${on ? ' aria-current="page"' : ''}`
+      + ` onclick="go('${escJsStr(el.dataset.page)}')">${escapeHtml(el.dataset.short || '')}</button>`;
+  }).join('');
+  nav.hidden = items.length < 2;   // 한 칸뿐이면(권한) 줄 자체가 쓸모없음
 }
 
 // 넓은 화면 왼쪽 메뉴: 지금 화면 메뉴가 메뉴 칸 밖이면 그 자리로 내림(12-20 점수 — 텔레그램 묶음이 2.4화면 아래라 어디인지 안 보였음)
@@ -79,7 +61,7 @@ function go(page) {
   closeSidebar();
   // 한 메뉴가 탭으로 묶인 여러 페이지를 대표할 수 있다(data-page-alt, 공백 구분).
   // 예: '기업 분석' 메뉴는 financials·screener 두 페이지에서 모두 활성 유지.
-  document.querySelectorAll('.nav-item, .bnav-item[data-page]').forEach(el =>
+  document.querySelectorAll('.nav-item, .bnav-item[data-page], .user-info[data-page]').forEach(el =>
     el.classList.toggle('active',
       el.dataset.page === page ||
       (el.dataset.pageAlt || '').split(' ').includes(page)));
@@ -91,11 +73,11 @@ function go(page) {
   document.getElementById('content')?.classList.toggle('tg-tab', TG_TAB_PAGES.includes(page));   // 하단 탭 '텔레그램' 화면 전체(관리 묶음 포함) — 휴대폰 손가락 36px(style.css)
   document.getElementById('content')?.classList.toggle('inv-page', page === 'investment');   // 시황 휴대폰 카드 가볍게(style.css)
   document.getElementById('content')?.classList.toggle('rp-page', page === 'report');        // 종목 리포트 휴대폰 손가락 36px 등(style.css)
-  _tgTitleMenu(page);
+  _tgSecNav(page);
 
-  // ADMIN 페이지에서만 탑바 채널 운영 버튼 표시
+  // 텔레그램 세 메뉴 화면에서만 탑바 채널 운영 버튼(공지·+ 추가·멤버 수 동기화) — 관리자·내 설정 화면엔 안 맞아서 뺌(12-21)
   const adminActions = document.getElementById('topbar-admin-actions');
-  if (adminActions) adminActions.style.display = TG_TAB_PAGES.includes(page) ? '' : 'none';
+  if (adminActions) adminActions.style.display = TG_SEC_PAGES.includes(page) ? '' : 'none';
 
   draw();
 }
@@ -181,9 +163,16 @@ function navToggleSec(sec) {
   _navSave(NAV_FOLD_KEY, [...set]);
 }
 
+// 12-21 메뉴를 합치며 사라진 메뉴에 걸어 둔 ☆는 합쳐진 메뉴로(채널 대시보드·동기화 기록→채팅방 관리, 모니터링 종목→종목 관리, 프로 채널→멤버 관리).
+// 옛 '설정'은 사이드바 아래 내 이름 칸으로 가서 메뉴가 없음 → 저절로 빠짐
+const NAV_FAV_MOVED = { overview: 'rooms', logs: 'rooms', company: 'stocks', pro: 'members' };
+function _navFavList() {
+  return [...new Set(_navLoad(NAV_FAV_KEY).map(p => NAV_FAV_MOVED[p] || p))];
+}
+
 function navFavToggle(e, page) {
   e.stopPropagation();   // 메뉴로 이동하지 않고 별만
-  const fav = _navLoad(NAV_FAV_KEY);
+  const fav = _navFavList();
   const i = fav.indexOf(page);
   i >= 0 ? fav.splice(i, 1) : fav.push(page);
   _navSave(NAV_FAV_KEY, fav);
@@ -194,7 +183,7 @@ function navFavToggle(e, page) {
 function navRenderFav() {
   const box = document.getElementById('nav-fav'), head = document.getElementById('nav-sec-fav');
   if (!box || !head) return;
-  const fav = _navLoad(NAV_FAV_KEY);
+  const fav = _navFavList();
   box.innerHTML = '';
   for (const page of fav) {
     const src = document.querySelector(`.nav-grp[data-grp] .nav-item[data-page="${page}"]`);

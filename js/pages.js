@@ -9,12 +9,12 @@
  * onUnload: 다른 페이지로 떠날 때 정리 함수명 (타이머·폴링·차트 해제) — go()가 호출
  */
 const PAGE_META = {
-  overview:   { title: '채널 대시보드', fn: 'pOverview',    onLoad: null },
+  overview:   { title: '산업별 현황',   fn: 'pOverview',    onLoad: null },
   rooms:      { title: '채팅방 관리',   fn: 'pRooms',       onLoad: null },
   notice:     { title: '공지 발송',     fn: 'pNotice',      onLoad: 'loadNotices' },
   logs:       { title: '동기화 기록',   fn: 'pLogs',        onLoad: 'loadLogs' },
   members:    { title: '멤버 관리',     fn: 'pMembers',     onLoad: 'loadMembers' },
-  botconfig:  { title: '봇 관리',       fn: 'pBotConfig',   onLoad: 'loadBotConfig' },
+  botconfig:  { title: '봇 설정',       fn: 'pBotConfig',   onLoad: 'loadBotConfig' },
   investment: { title: '오늘의 시황',   fn: 'pInvestment',  onLoad: 'loadInvestment', onUnload: 'unloadInvestment' },
   usmarket:   { title: '미국 지표',     fn: 'pUsMarket',    onLoad: 'loadUsMarket', onUnload: 'unloadUsMarket' },
   krsched:    { title: '주요일정',      fn: 'pKrSchedule',  onLoad: 'loadKrSchedule' },
@@ -46,16 +46,14 @@ const PAGE_META = {
   krmonth:    { title: '국내 월 리밸런싱', fn: 'pKrMonthly', onLoad: 'loadKrMonthly', onUnload: 'unloadKrMonthly' },
   usmonth:    { title: '미국 월 리밸런싱', fn: 'pUsMonthly', onLoad: 'loadUsMonthly', onUnload: 'unloadUsMonthly' },
   stocks:     { title: '종목 관리',     fn: 'pStocks',      onLoad: 'loadStocks' },
-  pro:        { title: '프로 채널',     fn: 'pPro',         onLoad: 'initPro' },
+  pro:        { title: '프로 멤버',     fn: 'pPro',         onLoad: 'initPro' },
   team:       { title: '팀원 관리',     fn: 'pTeam',        onLoad: 'loadTeam' },
-  settings:   { title: '설정',          fn: 'pSettings',    onLoad: null },
+  settings:   { title: '내 설정',       fn: 'pSettings',    onLoad: null },
 };
 
 // watchlist 초기화 래퍼 (onLoad 단일 함수 제약 우회)
 function _initWatchlist() { loadWatchlist(); }
 
-// 휴대폰에선 순위 상자가 따로 스크롤되지 않게 쭉 펼치되 위 10곳만, 나머지는 '더 보기'(12-20 텔레그램 점수)
-const OV_RANK_SHOW = 10;
 // 방 상태 이름·색 = 채팅방 관리 표와 같은 기준(rooms.status) — 12-20 숫자 이름 맞추기
 //   예전엔 유료(paid)를 '정원 마감'으로 세고, 방별 목록은 멤버 수로만 마감/입장을 갈라 화면마다 달랐다
 const ROOM_STATE = {
@@ -63,17 +61,31 @@ const ROOM_STATE = {
   paid: { short: '유료', color: 'var(--accent)' },
   full: { short: '마감', color: 'var(--warn)' },
 };
-function pOverview() {
-  // 기업/산업 채팅방 분리
+// 채팅방 관리 목록 위 숫자 네 칸(12-21 — 예전 '채널 대시보드' 맨 위. 메뉴를 합치며 이리로, 휴대폰은 한 줄 네 칸 style.css .room-stats)
+function _roomStatsHTML() {
   const companyRooms  = A.rooms.filter(r => r.room_type !== 'industry');
   const industryRooms = A.rooms.filter(r => r.room_type === 'industry');
-
   const total  = companyRooms.length;
   const paid   = companyRooms.filter(r => r.status === 'paid').length;
   const fullN  = companyRooms.filter(r => r.status === 'full').length;
   const open   = companyRooms.filter(r => r.status === 'open').length;
   const totalM = companyRooms.reduce((s,r) => s + (r.members||0), 0);
   const pct = n => total ? Math.round(n / total * 100) : 0;
+  return `
+  <div class="metrics-grid room-stats">
+    <div class="metric-card"><div class="metric-label">기업방</div><div class="metric-value">${total}</div><div class="metric-sub">산업방 ${industryRooms.length}곳은 따로 · 모두 ${A.rooms.length}곳</div></div>
+    <div class="metric-card"><div class="metric-label">기업방 멤버</div><div class="metric-value">${totalM.toLocaleString()}</div><div class="metric-sub" title="멤버 수는 봇이 매일 07:10에 다시 셉니다. 채팅방 관리의 동기화 버튼으로 바로 셀 수도 있습니다.">${ovSyncedAt()}</div></div>
+    <div class="metric-card"><div class="metric-label">일반 입장</div><div class="metric-value" style="color:${ROOM_STATE.open.color}">${open}</div><div class="metric-sub">기업방의 ${pct(open)}%</div></div>
+    <div class="metric-card"><div class="metric-label">유료 입장</div><div class="metric-value" style="color:${ROOM_STATE.paid.color}">${paid}</div><div class="metric-sub">${fullN ? `정원 마감 ${fullN}곳 따로` : '일반 정원이 차서 유료로 바꾼 방'}</div></div>
+  </div>`;
+}
+
+// 채팅방 관리 '산업별 현황' 탭 — 예전 '채널 대시보드'(12-21 메뉴 나눠 옮기기: 숫자 네 칸은 목록 위로,
+// '채팅방 멤버 순위'는 목록의 멤버 수 정렬과 같아서 뺌)
+function pOverview() {
+  // 기업/산업 채팅방 분리
+  const companyRooms  = A.rooms.filter(r => r.room_type !== 'industry');
+  const industryRooms = A.rooms.filter(r => r.room_type === 'industry');
 
   // 산업별 집계 (기업 채팅방 기준, 산업채팅방만 있는 경우도 포함)
   const catMap = {};
@@ -89,55 +101,43 @@ function pOverview() {
     catMap[r.cat].m += r.members || 0;
   });
 
-  const sortedRooms = [...companyRooms].sort((a,b) => b.members - a.members);
   return `
-  <div class="metrics-grid">
-    <div class="metric-card"><div class="metric-label">기업방</div><div class="metric-value">${total}</div><div class="metric-sub">산업방 ${industryRooms.length}곳은 따로 · 모두 ${A.rooms.length}곳</div></div>
-    <div class="metric-card"><div class="metric-label">기업방 멤버</div><div class="metric-value">${totalM.toLocaleString()}</div><div class="metric-sub" title="멤버 수는 봇이 매일 07:10에 다시 셉니다. 채팅방 관리의 동기화 버튼으로 바로 셀 수도 있습니다.">${ovSyncedAt()}</div></div>
-    <div class="metric-card"><div class="metric-label">일반 입장</div><div class="metric-value" style="color:${ROOM_STATE.open.color}">${open}</div><div class="metric-sub">기업방의 ${pct(open)}%</div></div>
-    <div class="metric-card"><div class="metric-label">유료 입장</div><div class="metric-value" style="color:${ROOM_STATE.paid.color}">${paid}</div><div class="metric-sub">${fullN ? `정원 마감 ${fullN}곳 따로` : '일반 정원이 차서 유료로 바꾼 방'}</div></div>
-  </div>
-  <div class="ov-2col">
-    <div class="card"><div class="card-header"><span class="card-title">산업별 현황</span></div><div class="card-body" style="padding:.75rem 1rem">
-      ${Object.entries(catMap).sort((a,b)=>b[1].m-a[1].m).map(([cat,v])=>{
-        const compList = companyRooms.filter(r=>r.cat===cat).sort((a,b)=>b.members-a.members);
-        const catId = 'cat-' + cat.replace(/[^a-zA-Z0-9가-힣]/g,'');
-        const indLink = safeUrl(v.industryLink);  // javascript: 등 비정상 스킴 차단
-        return `
-        <div style="border-bottom:1px solid var(--border)">
-          <div class="ov-cat-row" style="display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer"
-               aria-expanded="false" aria-controls="${catId}" onclick="toggleCatDetail('${catId}', this)">
-            <span class="cat-dot" style="background:${CATS[cat]||'#888'}"></span>
-            <span class="ov-c-name" style="font-weight:600;font-size:calc(13px*var(--m-body));min-width:56px">${cat}</span>
-            <span class="ov-c-sub">${v.industryM > 0 ? `
-            <span style="font-size:calc(12px*var(--m-sub));color:var(--text2)">
-              ${indLink
-                ? `<a href="${escAttr(indLink)}" target="_blank" rel="noopener" class="ov-ind-link" onclick="event.stopPropagation()">산업방</a>`
-                : '산업방'}
-              <span style="color:var(--text1);margin-left:3px">${v.industryM.toLocaleString()}명</span>
-            </span>` : '<span></span>'}
-            <span class="ov-c-sp" style="flex:1"></span>
-            <span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">기업방 <b>${v.n}</b>개</span></span>
-            <span class="ov-c-m" style="font-size:calc(13px*var(--m-body));font-weight:600;min-width:70px;text-align:right">${v.m.toLocaleString()}명</span>
-            <span class="ov-c-ic" aria-hidden="true">${_ICO.chev}</span>
-          </div>
-          <div id="${catId}" style="display:none;padding:2px 0 10px 18px">
-            ${compList.map(r=>`
-              <div style="display:flex;align-items:center;gap:6px;padding:3px 0">
-                <span style="font-size:calc(12px*var(--m-sub));flex:1;color:var(--text1)">${escapeHtml(r.name)}</span>
-                <span style="font-size:calc(12px*var(--m-sub));color:var(--text1);min-width:52px;text-align:right">${(r.members||0).toLocaleString()}명</span>
-                <span style="font-size:calc(12px*var(--m-sub));font-weight:400;min-width:28px;text-align:center;color:${(ROOM_STATE[r.status]||ROOM_STATE.open).color}">${(ROOM_STATE[r.status]||ROOM_STATE.open).short}</span>
-                ${safeUrl(r.link)?`<a href="${escAttr(safeUrl(r.link))}" target="_blank" rel="noopener" class="ov-room-link" aria-label="${escAttr(r.name)} 방 열기">${_ICO.chev}</a>`:'<span style="width:12px"></span>'}
-              </div>`).join('')}
-          </div>
-        </div>`;
-      }).join('')}
-    </div></div>
-    <div class="card"><div class="card-header"><span class="card-title">채팅방 멤버 순위</span></div><div class="card-body ov-rank">
-      ${sortedRooms.map((r,i)=>`<div${i >= OV_RANK_SHOW ? ' class="ov-extra"' : ''} style="display:flex;align-items:center;gap:8px;padding:5px 0;font-size:calc(13px*var(--m-body))"><span style="width:18px;color:var(--text2);font-size:calc(12px*var(--m-sub));font-weight:600">${i+1}</span><span style="flex:1">${escapeHtml(r.name)}</span><span style="color:var(--text1);font-size:calc(12px*var(--m-sub))">${(r.members||0).toLocaleString()}</span><div style="width:50px"><div class="progress"><div class="progress-fill" style="background:${CATS[r.cat]||'#888'};width:${Math.min(100,Math.round((r.members||0)/(r.max_members||1000)*100))}%"></div></div></div></div>`).join('')}
-      ${sortedRooms.length > OV_RANK_SHOW ? `<button type="button" class="sub-more-btn ov-more-btn" onclick="this.parentElement.classList.add('ov-all')">${sortedRooms.length - OV_RANK_SHOW}곳 더 보기</button>` : ''}
-    </div></div>
-  </div>`;
+  ${roomsTabs('overview')}
+  <div class="card"><div class="card-header"><span class="card-title">산업별 현황</span></div><div class="card-body" style="padding:.75rem 1rem">
+    ${Object.entries(catMap).sort((a,b)=>b[1].m-a[1].m).map(([cat,v])=>{
+      const compList = companyRooms.filter(r=>r.cat===cat).sort((a,b)=>b.members-a.members);
+      const catId = 'cat-' + cat.replace(/[^a-zA-Z0-9가-힣]/g,'');
+      const indLink = safeUrl(v.industryLink);  // javascript: 등 비정상 스킴 차단
+      return `
+      <div style="border-bottom:1px solid var(--border)">
+        <div class="ov-cat-row" style="display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer"
+             aria-expanded="false" aria-controls="${catId}" onclick="toggleCatDetail('${catId}', this)">
+          <span class="cat-dot" style="background:${CATS[cat]||'#888'}"></span>
+          <span class="ov-c-name" style="font-weight:600;font-size:calc(13px*var(--m-body));min-width:56px">${cat}</span>
+          <span class="ov-c-sub">${v.industryM > 0 ? `
+          <span style="font-size:calc(12px*var(--m-sub));color:var(--text2)">
+            ${indLink
+              ? `<a href="${escAttr(indLink)}" target="_blank" rel="noopener" class="ov-ind-link" onclick="event.stopPropagation()">산업방</a>`
+              : '산업방'}
+            <span style="color:var(--text1);margin-left:3px">${v.industryM.toLocaleString()}명</span>
+          </span>` : '<span></span>'}
+          <span class="ov-c-sp" style="flex:1"></span>
+          <span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">기업방 <b>${v.n}</b>개</span></span>
+          <span class="ov-c-m" style="font-size:calc(13px*var(--m-body));font-weight:600;min-width:70px;text-align:right">${v.m.toLocaleString()}명</span>
+          <span class="ov-c-ic" aria-hidden="true">${_ICO.chev}</span>
+        </div>
+        <div id="${catId}" style="display:none;padding:2px 0 10px 18px">
+          ${compList.map(r=>`
+            <div style="display:flex;align-items:center;gap:6px;padding:3px 0">
+              <span style="font-size:calc(12px*var(--m-sub));flex:1;color:var(--text1)">${escapeHtml(r.name)}</span>
+              <span style="font-size:calc(12px*var(--m-sub));color:var(--text1);min-width:52px;text-align:right">${(r.members||0).toLocaleString()}명</span>
+              <span style="font-size:calc(12px*var(--m-sub));font-weight:400;min-width:28px;text-align:center;color:${(ROOM_STATE[r.status]||ROOM_STATE.open).color}">${(ROOM_STATE[r.status]||ROOM_STATE.open).short}</span>
+              ${safeUrl(r.link)?`<a href="${escAttr(safeUrl(r.link))}" target="_blank" rel="noopener" class="ov-room-link" aria-label="${escAttr(r.name)} 방 열기">${_ICO.chev}</a>`:'<span style="width:12px"></span>'}
+            </div>`).join('')}
+        </div>
+      </div>`;
+    }).join('')}
+  </div></div>`;
 }
 
 // ── 채팅방 목록 행 렌더링 (순수 함수 — 부분 업데이트에도 재사용) ──
@@ -234,10 +234,10 @@ function _filterAndRenderRooms() {
     b.classList.toggle('active', b.dataset.cat === A.cat));
 }
 
-// 채팅방 관리 ↔ 동기화 기록 — 한 메뉴 안의 두 탭(12-20 메뉴 8→7, 사이드바 '채팅방 관리'가 둘 다 대표)
+// 채팅방 관리 = 목록·산업별 현황·동기화 기록 세 탭(12-20 동기화 기록, 12-21 채널 대시보드를 합침 — 사이드바 '채팅방 관리'가 셋 다 대표)
 function roomsTabs(cur) {
   const t = (page, label) => `<button type="button" class="tab${cur === page ? ' active' : ''}"${cur === page ? ' aria-current="page"' : ''} onclick="go('${page}')">${label}</button>`;
-  return `<div class="tabs">${t('rooms', '채팅방 목록')}${t('logs', '동기화 기록')}</div>`;
+  return `<div class="tabs">${t('rooms', '채팅방 목록')}${t('overview', '산업별 현황')}${t('logs', '동기화 기록')}</div>`;
 }
 
 function pRooms() {
@@ -245,6 +245,7 @@ function pRooms() {
   const filtered = _getFilteredRooms();
   return `
   ${roomsTabs('rooms')}
+  ${_roomStatsHTML()}
   <div class="filter-bar rooms-filter">
     <input class="search-box" id="room-search-input" aria-label="채팅방 이름·키워드로 찾기" placeholder="이름·키워드 검색..." value="${escAttr(A.q)}">
     <select class="form-select rf-cat-sel" id="room-cat-sel" aria-label="산업으로 거르기" onchange="A.cat=this.value;_filterAndRenderRooms()">

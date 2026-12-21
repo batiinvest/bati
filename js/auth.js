@@ -235,11 +235,11 @@ function showDashboard() {
   document.getElementById('user-email').textContent = email;
   document.getElementById('user-avatar').textContent = name.slice(0,2).toUpperCase();
   document.querySelectorAll('.nav-rooms-n').forEach(b => { b.textContent = A.rooms.length; });   // 즐겨찾기에 복제된 것까지
-  // 역할에 따라 네비 잠금
+  // 역할에 따라 네비 — admin만 쓰는 메뉴(멤버 관리·봇 설정·팀원 관리)는 아예 숨김(12-21: 잠긴 메뉴가 절반이던 것).
+  // '내 설정'(사이드바 아래 내 이름 칸)은 누구나. 즐겨찾기(☆)에 복제된 메뉴까지 같이 숨기려고 id 대신 data-page로
   if (!isAdmin()) {
-    // 즐겨찾기(☆)에 복제된 메뉴까지 같이 잠그려고 id 대신 data-page로
-    document.querySelectorAll('.nav-item[data-page="settings"], .nav-item[data-page="team"], .nav-item[data-page="botconfig"], .nav-item[data-page="members"]')
-      .forEach(el => el.classList.add('disabled'));
+    document.querySelectorAll('.nav-item[data-page="team"], .nav-item[data-page="botconfig"], .nav-item[data-page="members"]')
+      .forEach(el => el.classList.add('hidden'));
   }
   // viewer는 '오늘의 시황'만 노출 — 나머지 메뉴·섹션 전부 숨김
   if (isViewer()) {

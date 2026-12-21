@@ -190,23 +190,8 @@ function _collectionScheduleCard() {
 function pCompany() {
   return `
   <div style="min-height:calc(100vh - 56px)">
-  <!-- 탭 헤더 -->
-  <div style="display:flex;gap:0;border-bottom:2px solid var(--border);padding:0 1.25rem;background:var(--bg);position:sticky;top:var(--topbar-h);z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.3)">
-    <button class="company-tab ${_companyTab==='monitoring'?'active':''}"
-      data-tab="monitoring" onclick="switchCompanyTab('monitoring')"
-      style="padding:12px 20px;font-size:calc(13px*var(--m-body));font-weight:600;background:none;border:none;
-        cursor:pointer;border-bottom:2px solid ${_companyTab==='monitoring'?'var(--tg)':'transparent'};
-        color:${_companyTab==='monitoring'?'var(--text)':'var(--text3)'};margin-bottom:-1px">
-      모니터링 종목
-    </button>
-    <button class="company-tab ${_companyTab==='etf'?'active':''}"
-      data-tab="etf" onclick="switchCompanyTab('etf');setTimeout(loadEtfMapUI,50)"
-      style="padding:12px 20px;font-size:calc(13px*var(--m-body));font-weight:600;background:none;border:none;
-        cursor:pointer;border-bottom:2px solid ${_companyTab==='etf'?'var(--tg)':'transparent'};
-        color:${_companyTab==='etf'?'var(--text)':'var(--text3)'};margin-bottom:-1px">
-      US 종목 관리
-    </button>
-  </div>
+  <!-- 탭 = 종목 관리 네 탭(stocks.js stkTabs, 12-21). 위에 붙는 높이 46px은 그대로(.mon-side가 그만큼 아래에 붙음, style.css .co-head) -->
+  <div class="co-head">${stkTabs(_companyTab)}</div>
 
   ${_renderMonitoringTab()}
   ${_renderEtfTab()}
@@ -219,12 +204,7 @@ function switchCompanyTab(tab) {
   const etfEl = document.getElementById('company-tab-etf');
   if (monEl) monEl.style.display = tab === 'monitoring' ? 'grid' : 'none';
   if (etfEl) etfEl.style.display = tab === 'etf' ? 'block' : 'none';
-  // 탭 버튼 스타일
-  document.querySelectorAll('.company-tab').forEach(btn => {
-    const isActive = btn.dataset.tab === tab;
-    btn.style.borderBottomColor = isActive ? 'var(--tg)' : 'transparent';
-    btn.style.color = isActive ? 'var(--text)' : 'var(--text3)';
-  });
+  _stkTabsMark(tab);
   if (tab === 'etf') loadEtfMapUI();
 }
 
@@ -234,6 +214,7 @@ let _monInds     = [];
 let _monSelStock = null;
 
 async function loadCompanyPage() {
+  if (_companyTab !== 'monitoring') switchCompanyTab(_companyTab);   // 탭 줄은 _companyTab대로 그려지는데 내용은 늘 모니터링으로 그려져서(12-21)
   await _monLoadBoard();
 }
 

@@ -214,6 +214,7 @@ function pBotConfig() {
       <button class="tab" onclick="switchBotCfgTab('alert',this)">알림·채널</button>
       <button class="tab" onclick="switchBotCfgTab('schedule',this)">스케줄</button>
       <button class="tab" onclick="switchBotCfgTab('guide',this)">채널 안내</button>
+      <button class="tab" onclick="switchBotCfgTab('app',this)">앱 설정</button>
     </div>
     <button class="btn btn-sm btn-primary" id="botcfg-reload-btn" onclick="requestBotReload('botcfg-reload-btn')" title="저장한 설정을 봇에 즉시 반영합니다">
       <svg style="width:12px;height:12px;vertical-align:middle;margin-right:3px" viewBox="0 0 16 16" fill="none"><path d="M13.5 8A5.5 5.5 0 112.5 5M2.5 2v3h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -223,6 +224,9 @@ function pBotConfig() {
 
   <!-- ① 현황 탭 (봇 모니터링 통합) -->
   <div id="botcfg-status">${_botCardsHTML()}</div>
+
+  <!-- ⑦ 앱 설정 탭 — 예전 '설정' 메뉴의 admin 카드(봇 연결 테스트·대시보드 이름·Supabase 정보, 12-21 메뉴 나눠 옮기기) -->
+  <div id="botcfg-app" style="display:none">${_appAdminCardsHTML()}</div>
 
   <!-- ② 공시 설정 탭 -->
   <div id="botcfg-dart" style="display:none">${_botDartTabHTML()}</div>
@@ -548,6 +552,8 @@ function pBotConfig() {
       </div>
     </div>
 
+    ${_proChannelCardHTML()}
+
     <div class="card">
       <div class="card-header">
         <span class="card-title">신뢰도 낮은 출처 <span class="card-sub">— URL에 포함 시 낮은 우선순위</span></span>
@@ -565,7 +571,7 @@ function pBotConfig() {
 }
 
 function switchBotCfgTab(tab, el) {
-  ['status','dart','news','alert','schedule','guide'].forEach(t => {
+  ['status','dart','news','alert','schedule','guide','app'].forEach(t => {
     document.getElementById(`botcfg-${t}`).style.display = t === tab ? '' : 'none';
   });
   document.querySelectorAll('#botcfg-tabs .tab').forEach(t => t.classList.remove('active'));
@@ -574,7 +580,7 @@ function switchBotCfgTab(tab, el) {
   if (tab === 'status')   loadBotStatus();
   if (tab === 'dart')     loadDartLevel();
   if (tab === 'news')     { loadNewsFilter(); loadNewsTerms(); }
-  if (tab === 'alert')    loadAlertConfig();
+  if (tab === 'alert')    { loadAlertConfig(); loadProChannelConfig(); }
   if (tab === 'schedule') loadSchedules();
 }
 
@@ -867,10 +873,27 @@ function onResetTextColors() {
   if (typeof toast === 'function') toast('글자색 초기화', 'info');
 }
 
+// 내 설정 — 누구나(기기별 개인 설정): 밝은 화면·글자 크기·역할별 글자·글자색. 사이드바 아래 내 이름 칸에서 들어옴(12-21 메뉴 나눠 옮기기 —
+// 예전 '설정' 메뉴는 admin 잠금이라 편집자가 글자 크기를 못 바꿨음. admin 카드는 봇 설정 '앱 설정' 탭 _appAdminCardsHTML로)
 function pSettings() {
-  const prefCards = _fontScaleCard() + _fontRoleCard() + _textColorCard();   // 글자 크기·색은 누구나 조절 가능
-  if (!isAdmin()) return prefCards;
-  return prefCards + `
+  return _themeCard() + _fontScaleCard() + _fontRoleCard() + _textColorCard();
+}
+
+// 밝은 화면 — 사이드바 아래 단추와 같은 toggleTheme·data-theme-toggle(applyTheme가 둘 다 글자를 바꿈)
+function _themeCard() {
+  const light = getTheme() === 'light';
+  return `
+  <div class="card" style="max-width:560px;margin-bottom:1rem"><div class="card-header"><span class="card-title">화면 밝기</span></div><div class="card-body">
+    <button class="btn theme-toggle" type="button" data-theme-toggle aria-pressed="${light}" onclick="toggleTheme()">
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>
+      <span data-theme-label>${light ? '어두운 화면' : '밝은 화면'}</span>
+    </button>
+  </div></div>`;
+}
+
+// 봇 설정 '앱 설정' 탭(admin) — 봇 연결 테스트·대시보드 이름·Supabase 연결 정보
+function _appAdminCardsHTML() {
+  return `
   <div class="card" style="max-width:560px;margin-bottom:1rem"><div class="card-header"><span class="card-title">텔레그램 봇</span></div><div class="card-body">
     <div style="font-size:calc(12px*var(--m-sub));color:var(--text2);line-height:1.7;margin-bottom:.75rem">
       봇 토큰은 백엔드 서버(.env)에만 보관됩니다 — 대시보드는 토큰을 갖지 않으며,
@@ -893,8 +916,7 @@ function pSettings() {
     <p>Project URL: <code style="background:var(--bg3);padding:1px 6px;border-radius:var(--radius-tag);font-size:calc(12px*var(--m-sub))">${SB_URL}</code></p>
     <p style="margin-top:.5rem">연결된 유저: <strong style="color:var(--text)">${escapeHtml(A.user?.email || '')}</strong> (${escapeHtml(A.profile?.role || '')})</p>
     <p style="margin-top:.5rem;font-size:calc(12px*var(--m-sub));color:var(--text2)">URL/Key 변경이 필요하면 index.html 상단의 SB_URL, SB_KEY를 직접 수정하세요.</p>
-  </div></div>
-`;
+  </div></div>`;
 }
 
 // ══════════════════════════════════════════
@@ -904,30 +926,13 @@ function pSettings() {
 function pPro() {
   if (!isAdmin()) return `<div style="padding:2rem;text-align:center;color:var(--text2);font-size:calc(13px*var(--m-body))">admin만 접근 가능합니다.</div>`;
   return `
+  ${membersTabs('pro')}
   <!-- 현황 요약 -->
   <div class="metrics-grid" style="margin-bottom:1rem">
     <div class="metric-card"><div class="metric-label">전체 멤버</div><div class="metric-value" id="pro-stat-total">—</div></div>
     <div class="metric-card"><div class="metric-label">활성 구독</div><div class="metric-value" style="color:var(--green)" id="pro-stat-active">—</div></div>
     <div class="metric-card"><div class="metric-label">채널 입장 중</div><div class="metric-value" style="color:var(--tg)" id="pro-stat-inch">—</div></div>
     <div class="metric-card"><div class="metric-label">7일 내 만료</div><div class="metric-value" style="color:var(--yellow)" id="pro-stat-exp">—</div></div>
-  </div>
-
-  <!-- 프로 채널 ID 설정 -->
-  <div class="card" style="margin-bottom:.75rem">
-    <div class="card-header"><span class="card-title">프로 채널 설정</span></div>
-    <div class="card-body">
-      <div class="form-group" style="margin-bottom:.75rem">
-        <label class="form-label" for="cfg-pro-channel">프로 채널 ID</label>
-        <input class="form-input" id="cfg-pro-channel" placeholder="@batipro">
-        <div class="form-hint">유료 구독자 전용 비공개 채널의 @username 또는 숫자 ID. 봇이 해당 채널의 관리자여야 합니다.</div>
-      </div>
-      <div class="form-group" style="margin-bottom:.75rem">
-        <label class="form-label" for="cfg-pro-admin">구독 신청 알림 수신 ID</label>
-        <input class="form-input" id="cfg-pro-admin" placeholder="숫자 ID (예: 123456789)">
-        <div class="form-hint">누군가 @baticompanybot 에 말을 걸면 이 ID로 알림이 옵니다. <b>@baticompanybot 에서 /myid</b> 로 확인하세요.</div>
-      </div>
-      <button class="btn btn-primary" onclick="saveProChannelConfig()">저장</button>
-    </div>
   </div>
 
   <!-- 신규 멤버 등록 -->
@@ -981,8 +986,29 @@ function pPro() {
 }
 
 function initPro() {
-  loadProChannelConfig();
   loadProMembers();
+}
+
+// 프로 채널 ID·구독 신청 알림 받을 ID — 봇 설정 '알림·채널' 탭(12-21 메뉴 나눠 옮기기: 다른 채널 ID 카드들 옆으로. 값은 loadAlertConfig 때 loadProChannelConfig가 채움)
+function _proChannelCardHTML() {
+  return `
+  <!-- 프로 채널 ID 설정 -->
+  <div class="card" style="margin-bottom:.75rem">
+    <div class="card-header"><span class="card-title">프로 채널 설정</span></div>
+    <div class="card-body">
+      <div class="form-group" style="margin-bottom:.75rem">
+        <label class="form-label" for="cfg-pro-channel">프로 채널 ID</label>
+        <input class="form-input" id="cfg-pro-channel" placeholder="@batipro">
+        <div class="form-hint">유료 구독자 전용 비공개 채널의 @username 또는 숫자 ID. 봇이 해당 채널의 관리자여야 합니다.</div>
+      </div>
+      <div class="form-group" style="margin-bottom:.75rem">
+        <label class="form-label" for="cfg-pro-admin">구독 신청 알림 수신 ID</label>
+        <input class="form-input" id="cfg-pro-admin" placeholder="숫자 ID (예: 123456789)">
+        <div class="form-hint">누군가 @baticompanybot 에 말을 걸면 이 ID로 알림이 옵니다. <b>@baticompanybot 에서 /myid</b> 로 확인하세요.</div>
+      </div>
+      <button class="btn btn-primary" onclick="saveProChannelConfig()">저장</button>
+    </div>
+  </div>`;
 }
 
 // ══════════════════════════════════════════

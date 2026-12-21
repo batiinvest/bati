@@ -2,13 +2,29 @@
 // INDUSTRIES는 config.js에서 전역으로 제공됨
 let _stocksTab = 'list'; // 'list' | 'subindustry'
 
+// 종목 관리 = 종목 목록·세부분야(이 화면 stocks) + 모니터링 종목·US 종목(company.js 화면 company) — 한 메뉴 네 탭.
+// 12-21 메뉴 나눠 옮기기: 따로 있던 '모니터링 종목' 메뉴도 같은 companies 표(monitoring_level·industry)를 고쳐서 합침
+const STK_TABS = [['stocks', 'list', '종목 목록'], ['stocks', 'subindustry', '세부분야'], ['company', 'monitoring', '모니터링 종목'], ['company', 'etf', 'US 종목']];
+function stkTabs(cur) {
+  return `<div class="tabs stk-tabs">${STK_TABS.map(([page, key, label]) =>
+    `<button type="button" class="tab${key === cur ? ' active' : ''}" data-stk="${key}"${key === cur ? ' aria-current="page"' : ''} onclick="stkTabGo('${page}','${key}')">${label}</button>`).join('')}</div>`;
+}
+function stkTabGo(page, key) {
+  if (A.page !== page) go(page);   // 다른 화면 탭이면 그 화면을 그린 뒤 탭을 고름(세부분야·US 종목은 고를 때 불러옴)
+  page === 'stocks' ? switchStocksTab(key) : switchCompanyTab(key);
+}
+function _stkTabsMark(key) {
+  document.querySelectorAll('.stk-tabs .tab').forEach(t => {
+    const on = t.dataset.stk === key;
+    t.classList.toggle('active', on);
+    on ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current');
+  });
+}
+
 function pStocks() {
   const industries = ['전체', ...INDUSTRIES];
   return `
-  <div class="tabs" style="margin-bottom:1rem">
-    <button class="tab ${_stocksTab==='list'?'active':''}" onclick="switchStocksTab('list')">종목 목록</button>
-    <button class="tab ${_stocksTab==='subindustry'?'active':''}" onclick="switchStocksTab('subindustry')">세부분야 관리</button>
-  </div>
+  ${stkTabs(_stocksTab)}
 
   <!-- 종목 목록 탭 -->
   <div id="stocks-list-tab" style="${_stocksTab==='list'?'':'display:none'}">
@@ -68,9 +84,7 @@ function switchStocksTab(tab) {
   _stocksTab = tab;
   const listTab = document.getElementById('stocks-list-tab');
   const subTab  = document.getElementById('stocks-sub-tab');
-  document.querySelectorAll('.tabs .tab').forEach((t,i) => {
-    t.classList.toggle('active', (i===0 && tab==='list') || (i===1 && tab==='subindustry'));
-  });
+  _stkTabsMark(tab);
   if (listTab) listTab.style.display = tab==='list' ? '' : 'none';
   if (subTab)  subTab.style.display  = tab==='subindustry' ? '' : 'none';
   if (tab === 'subindustry') loadSubIndustryPanel();

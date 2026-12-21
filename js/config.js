@@ -652,8 +652,8 @@ const isEditor = () => ['admin','editor'].includes(A.profile?.role);
 const isViewer = () => !isEditor();  // viewer 또는 미설정
 const canEdit  = () => isEditor();
 const canDel   = () => isAdmin();
-// viewer가 접근 가능한 페이지
-const VIEWER_PAGES = ['investment'];
+// viewer가 접근 가능한 페이지 — 내 설정(글자 크기·색·밝기)은 기기별 개인 설정이라 누구나(12-21)
+const VIEWER_PAGES = ['investment', 'settings'];
 const canAccess = (page) => isEditor() || VIEWER_PAGES.includes(page);
 
 // ══════════════════════════════════════════

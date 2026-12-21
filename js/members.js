@@ -13,6 +13,12 @@ const MEM_ACTION = {
 };
 const MEM_SOURCE = { app: '앱', bot: '봇', auto: '자동' };
 
+// 멤버 관리 = 찾기·차단(이 화면) + 프로 멤버(bots.js pPro) 두 탭(12-21 메뉴 나눠 옮기기 — 예전 따로 있던 '프로 채널' 메뉴, 사이드바 '멤버 관리'가 둘 다 대표)
+function membersTabs(cur) {
+  const t = (page, label) => `<button type="button" class="tab${cur === page ? ' active' : ''}"${cur === page ? ' aria-current="page"' : ''} onclick="go('${page}')">${label}</button>`;
+  return `<div class="tabs">${t('members', '찾기·차단')}${t('pro', '프로 멤버')}</div>`;
+}
+
 function pMembers() {
   if (!isAdmin()) return `<div class="card"><div class="card-body t-meta">admin만 쓸 수 있는 화면입니다.</div></div>`;
   const how = `<ul class="mem-how">
@@ -24,6 +30,7 @@ function pMembers() {
       <li>운영 계정과 봇은 내보내거나 차단할 수 없습니다. 찾은 명단은 이 화면에만 있고 저장하지 않습니다.</li>
     </ul>`;
   return `
+  ${membersTabs('members')}
   <div class="card mem-find">
     <div class="card-header"><span class="card-title">멤버 찾기</span></div>
     <div class="card-body">
