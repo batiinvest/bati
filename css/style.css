@@ -1546,6 +1546,26 @@ textarea.nt-textarea-sm { min-height:240px; }
   /* 원본 표 상자 안 세로 스크롤(75vh) 풀기 — 휴대폰은 화면이 짧아 상자 안에 갇혔음. 옆으로 밀기는 그대로 */
   .pb-wrap { max-height:none; }
 }
+/* ── 종목 관리 휴대폰(12-21) — 표 대신 종목 카드(stocks.js _stkCardsHTML), 누르면 수정 창 ── */
+.stk-cards, .se-del { display:none; }
+@media(max-width:900px){
+  #stock-list .stk-tbl { display:none; }
+  #stock-list .stk-cards { display:block; }
+  .stk-card { padding:10px 14px; cursor:pointer; }
+  .stk-card + .stk-card { border-top:1px solid var(--border); }
+  .stk-card:active { background:var(--bg3); }
+  .stk-l1 { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .stk-name { font-weight:600; color:var(--text1); font-size:calc(14px*var(--m-body)); word-break:keep-all; }
+  .stk-code { margin-left:6px; font-weight:400; font-size:calc(12px*var(--m-sub)); color:var(--text2); font-variant-numeric:tabular-nums; }
+  .stk-off { margin-left:6px; font-weight:600; font-size:calc(11px*var(--m-label)); color:var(--text3); }
+  .stk-l2 { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin-top:4px; font-size:calc(12px*var(--m-sub)); color:var(--text2); word-break:keep-all; }
+  .stk-sec { color:var(--text3); }
+  .stk-more { display:block; width:100%; min-height:44px; border:0; border-top:1px solid var(--border); background:none;
+    color:var(--tg); font:inherit; font-size:calc(13px*var(--m-body)); font-weight:600; cursor:pointer; }
+  .stk-more:active { background:var(--bg3); }
+  .se-del { display:inline-flex; margin-right:auto; }
+}
+
 /* ── 기업 비교 휴대폰(12-21) ── */
 #cmp-result { scroll-margin-top:calc(var(--topbar-h) + 12px); }
 .cmp-ran-bar, .cmp-fold-btn, .cmp-fold-sum, .cmp-mcards, .cmp-view-btn { display:none; }

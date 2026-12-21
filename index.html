@@ -35,7 +35,7 @@
   <script>try{var k='bati-auth-v2',s=JSON.parse(localStorage.getItem(k)||sessionStorage.getItem(k)||'null');if(s&&s.refresh_token)document.documentElement.dataset.auth='restore'}catch(e){}</script>
 
   <!-- ── 스타일 ── -->
-  <link rel="stylesheet" href="css/style.css?v=131">
+  <link rel="stylesheet" href="css/style.css?v=132">
 
   <!-- (구 인라인 스타일 — --blue·#sidebar-overlay는 style.css로 이동) -->
 </head>
@@ -565,6 +565,7 @@
       </div>
     </div>
     <div class="modal-footer">
+      <button class="btn btn-danger se-del" onclick="deleteStockFromEdit()">삭제</button>   <!-- 휴대폰만(카드엔 삭제 단추가 없음) -->
       <button class="btn" onclick="closeModal('m-stock-edit')">취소</button>
       <button class="btn btn-primary" onclick="saveStockEdit()">저장</button>
     </div>
@@ -617,7 +618,7 @@
 <script src="js/members.js?v=4"></script>
 <script src="js/rooms.js?v=18"></script>
 <script src="js/bots.js?v=20"></script>
-<script src="js/stocks.js?v=15"></script>
+<script src="js/stocks.js?v=16"></script>
 <script src="js/watchlist.js?v=26"></script>
 <script src="js/company.js?v=17"></script>
 <script src="js/screener.js?v=23"></script>

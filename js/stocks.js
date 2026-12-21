@@ -344,6 +344,10 @@ async function removeFromSubIndustry(id, name, sub) {
 // requestBotReload → config.js 공통 함수 사용
 
 let _allStocks = [];
+// 휴대폰 종목 카드(12-21) — 8칸 표(740px·312줄·수정/삭제 26px 626개) 대신 한 종목 두 줄, 누르면 수정 창, 50개씩 더 보기.
+// 넓은 화면은 표 그대로(.stk-cards 숨김)
+const STK_PAGE = 50;
+let _stkShow = STK_PAGE, _stkKey = '', _stkList = [];
 
 async function loadStocks() {
   const el = document.getElementById('stock-list');
@@ -376,6 +380,9 @@ function filterStocks() {
     const matchAct = act === 'all' || String(s.active) === act;
     return matchQ && matchInd && matchAct;
   });
+  // 거르기가 바뀌면 카드는 처음 50개부터(저장·삭제 뒤 다시 그릴 땐 보던 만큼 유지)
+  const key = [q, ind, act, document.getElementById('stock-level')?.value || ''].join('|');
+  if (key !== _stkKey) { _stkKey = key; _stkShow = STK_PAGE; }
   renderStocks(filtered);
 }
 
@@ -386,7 +393,9 @@ function renderStocks(list) {
   if (cnt) cnt.textContent = `${list.length}개`;
   if (!list.length) { el.innerHTML = '<div style="padding:1.5rem;text-align:center;color:var(--text2);font-size:calc(13px*var(--m-body))">종목 없음</div>'; return; }
 
-  el.innerHTML = `<div class="table-wrap"><table>
+  _stkList = list;
+  el.innerHTML = `<div class="stk-cards" id="stk-cards">${_stkCardsHTML()}</div>
+    <div class="table-wrap stk-tbl"><table>
     <thead><tr>
       <th>종목명</th><th>코드</th><th>산업</th><th>세부분야</th><th>업종</th>
       <th class="stock-col-keyword" title="뉴스봇 검색·제목 매칭에 쓰는 약칭 (companies.keywords)">뉴스 별칭</th><th>모니터링</th><th>관리</th>
@@ -399,15 +408,7 @@ function renderStocks(list) {
       <td style="font-size:calc(11px*var(--m-label));color:var(--text1);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escAttr(s.sector||'')}">${escapeHtml(s.sector||'—')}</td>
       <td class="stock-col-keyword" style="font-size:calc(12px*var(--m-sub));color:var(--text1);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(s.keywords||'—')}</td>
       <td>
-        <span style="font-size:calc(11px*var(--m-label));font-weight:600;padding:3px 8px;border-radius:100px;background:${
-          s.monitoring_level==='full'?'rgba(237,187,0,.15)':
-          s.monitoring_level==='news'?'rgba(45,206,137,.12)':
-          'color-mix(in srgb, var(--text) 4%, transparent)'};color:${
-          s.monitoring_level==='full'?'var(--tg)':
-          s.monitoring_level==='news'?'var(--green)':
-          'var(--text3)'}">
-          ${s.monitoring_level==='full'?'채팅방':s.monitoring_level==='news'?'뉴스/공시':'데이터만'}
-        </span>
+        ${_stkLevelBadge(s)}
       </td>
       <td><div style="display:flex;gap:4px">
         <button class="btn btn-sm" onclick="openStockEdit(${s.id})">수정</button>
@@ -415,6 +416,41 @@ function renderStocks(list) {
       </div></td>
     </tr>`).join('')}
     </tbody></table></div>`;
+}
+
+// 모니터링 단계 표시 — 표·카드 공용
+function _stkLevelBadge(s) {
+  return `<span style="font-size:calc(11px*var(--m-label));font-weight:600;padding:3px 8px;border-radius:100px;white-space:nowrap;background:${
+          s.monitoring_level==='full'?'rgba(237,187,0,.15)':
+          s.monitoring_level==='news'?'rgba(45,206,137,.12)':
+          'color-mix(in srgb, var(--text) 4%, transparent)'};color:${
+          s.monitoring_level==='full'?'var(--tg)':
+          s.monitoring_level==='news'?'var(--green)':
+          'var(--text3)'}">
+          ${s.monitoring_level==='full'?'채팅방':s.monitoring_level==='news'?'뉴스/공시':'데이터만'}
+        </span>`;
+}
+function _stkCardsHTML() {
+  const list = _stkList, shown = list.slice(0, _stkShow), rest = list.length - shown.length;
+  return shown.map(s => `<div class="stk-card" onclick="openStockEdit(${s.id})" aria-label="${escAttr(s.name)} 수정">
+      <div class="stk-l1"><span class="stk-name">${escapeHtml(s.name)}<span class="stk-code">${escapeHtml(s.code || '—')}</span>${s.active === false ? '<span class="stk-off">비활성</span>' : ''}</span>${_stkLevelBadge(s)}</div>
+      <div class="stk-l2"><span class="badge badge-cat">${escapeHtml(s.industry || '—')}</span><span>${escapeHtml(s.sub_industry || '세부분야 없음')}</span>${
+        s.sector ? `<span class="stk-sec">· ${escapeHtml(s.sector)}</span>` : ''}${s.keywords ? `<span>· 별칭 ${escapeHtml(s.keywords)}</span>` : ''}</div>
+    </div>`).join('')
+    + (rest > 0 ? `<button type="button" class="stk-more" onclick="stkMore()">더 보기 (${rest}개 남음)</button>` : '');
+}
+function stkMore() {
+  _stkShow += STK_PAGE;
+  const el = document.getElementById('stk-cards');
+  if (el) el.innerHTML = _stkCardsHTML();
+}
+// 휴대폰 수정 창 안 '삭제'(카드엔 삭제 단추가 없음) — 확인·권한은 deleteStock 그대로
+function deleteStockFromEdit() {
+  const id = parseInt(document.getElementById('se-id').value);
+  const s = _allStocks.find(x => x.id === id);
+  if (!s) return;
+  closeModal('m-stock-edit');
+  deleteStock(s.id, s.name);
 }
 
 async function openStockEdit(id) {
