@@ -936,7 +936,7 @@ function pPro() {
     <div class="card-body">
       <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:.75rem;font-size:calc(12px*var(--m-sub));color:var(--text1);line-height:1.9">
         <b>텔레그램 ID 확인</b><br>
-        구독 신청자가 <a href="https://t.me/baticompanybot" target="_blank" style="color:var(--tg)">@baticompanybot</a> 에 <b>말을 걸면</b> 어드민 채팅방으로 신청자 정보(이름·ID)가 자동으로 전달됩니다.<br>
+        구독 신청자가 <a href="https://t.me/baticompanybot" target="_blank" class="tg-inline-link" style="color:var(--tg)">@baticompanybot</a> 에 <b>말을 걸면</b> 어드민 채팅방으로 신청자 정보(이름·ID)가 자동으로 전달됩니다.<br>
         <span style="color:var(--text2)">별도로 ID를 물어보거나 복사할 필요 없습니다.</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 80px;gap:10px;margin-bottom:.75rem">

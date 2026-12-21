@@ -954,6 +954,16 @@ td.ctr, th.ctr { text-align:center; }
   #content.tg-pages .chip, #content.tg-pages .btn-sm { min-height:36px; display:inline-flex; align-items:center; justify-content:center; }
   #content.tg-pages .form-select { min-height:36px; }   /* 공지 발송 '개별 채팅방'·'HTML' 고르기 상자도 */
   #content.tg-pages .mon-ico-btn { width:36px; height:36px; }
+  /* 12-21 4단계: 하단 탭 '텔레그램'의 관리 화면(종목 관리·팀원 관리·설정, .tg-tab)도 — 26px 버튼·고르기 상자·색·슬라이더.
+     display는 건드리지 않고 높이만(다른 규칙의 숨김을 깨지 않게) */
+  #content.tg-tab :is(.btn-sm, .chip, .form-select, select) { min-height:36px; }
+  #content.tg-tab .search-box { min-height:36px; }   /* 같은 줄 고르기 상자·버튼과 같은 높이(채팅방 거르기는 둘 다 40px, 아래 3단계) */
+  #content.tg-tab input[type="color"] { height:36px !important; width:48px !important; }   /* 설정 글자색(인라인 28px) */
+  #content.tg-tab input[type="range"] { height:36px; }                                      /* 설정 글자 크기 슬라이더(16px) */
+  #content.tg-tab .note-fold > summary { min-height:36px; }                                 /* 멤버 관리 '찾는 방법' 등 접는 설명(22px) */
+  #content.tg-tab #mon-apply-btn { min-height:36px; }                                       /* 모니터링 종목 '적용'(32px) */
+  #content.tg-tab .ov-ind-link { padding:8px 2px; margin:-8px 0; }                         /* 대시보드 산업 링크 32→36px, 줄 간격은 그대로 */
+  .tg-inline-link { padding:10px 0; }   /* 글 속 링크(프로 채널 @baticompanybot 16px) — 줄 높이는 그대로, 누르는 곳만 36px */
 }
 .tg-ok { display:inline-flex; vertical-align:-2px; color:var(--green); }
 .badge svg { vertical-align:-1px; margin-right:3px; }
@@ -1588,8 +1598,8 @@ textarea.nt-textarea-sm { min-height:240px; }
 @media(max-width:900px){
   /* 채팅방 거르기 200px → 두 줄: 검색 + 산업 고르기 상자 / 상태 칩 넷(산업 칩 13개는 넓은 화면만) */
   #content .rooms-filter > [data-cat], #content .rooms-filter > .rf-div { display:none !important; }
-  .rooms-filter > .search-box { flex:1 1 0; min-width:0; min-height:40px; }
-  .rooms-filter > .rf-cat-sel { display:block; flex:0 0 auto; width:auto; max-width:46%; min-height:40px; }
+  #content .rooms-filter > .search-box { flex:1 1 0; min-width:0; min-height:40px; }
+  #content .rooms-filter > .rf-cat-sel { display:block; flex:0 0 auto; width:auto; max-width:46%; min-height:40px; }
   .rooms-filter > [data-status] { flex:1 1 auto; order:2; }   /* 상태 칩은 아랫줄 한 줄로(::after가 줄을 나눔) */
   .rooms-filter::after { content:''; order:1; flex-basis:100%; height:0; }
   /* 공지 발송 소개글 카드 접기(838px) — 접으면 제목과 단추만 */
