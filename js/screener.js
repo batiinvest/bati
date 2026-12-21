@@ -10,9 +10,15 @@ const SCR = {};
 
 function pScreener() {
   return `
-  <div style="display:flex;gap:6px;align-items:center;margin-bottom:1rem;flex-wrap:wrap">
+  <div class="fin-pagesw" style="display:flex;gap:6px;align-items:center;margin-bottom:1rem;flex-wrap:wrap">
     <button class="chip" onclick="go('financials')">${_ICO.bar}기업 분석</button>
     <button class="chip active" onclick="go('screener')">${_ICO.search}필터 스크리닝</button>
+  </div>
+  <!-- 휴대폰: 위 칩 줄 대신 기업 분석과 같은 밑줄 탭(12-22 점수 — 화면 바꾸기는 탭 하나로) -->
+  <div class="tabs fin-phone-tabs" style="margin-bottom:.75rem">
+    <button class="tab" onclick="F.mode='market';go('financials')">시장 현황</button>
+    <button class="tab" onclick="F.mode='financial';FIN.pendingMode='financial';go('financials')">재무제표</button>
+    <button class="tab active" aria-current="page">필터 스크리닝</button>
   </div>
   <div class="screener-layout" style="display:grid;grid-template-columns:280px 1fr;gap:1rem;align-items:start">
     <!-- 고정(sticky) 안 함 — 필터가 화면보다 길어(데스크톱 약 1,300px) 붙여 두면 아래쪽 조건에 손이 안 닿는다 -->

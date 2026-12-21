@@ -39,13 +39,15 @@ function _pickLatestFin(rows) {
 function pFinancials() {
   const industries = ['전체', ...INDUSTRIES];
   return `
-  <div style="display:flex;gap:6px;align-items:center;margin-bottom:.75rem;flex-wrap:wrap">
+  <!-- 휴대폰은 이 줄 대신 아래 탭 줄의 '필터 스크리닝'(12-22 점수: 화면 바꾸기는 밑줄 탭 하나로, 위쪽 칸 한 줄 덜기) -->
+  <div class="fin-pagesw" style="display:flex;gap:6px;align-items:center;margin-bottom:.75rem;flex-wrap:wrap">
     <button class="chip active" onclick="go('financials')">${_ICO.bar}기업 분석</button>
     <button class="chip" onclick="go('screener')">${_ICO.search}필터 스크리닝</button>
   </div>
   <div class="tabs" style="margin-bottom:.75rem">
     <button class="tab fin-tab ${F.mode==='market'?'active':''}" data-mode="market" onclick="F.mode='market';loadFinancials()">시장 현황</button>
     <button class="tab fin-tab ${F.mode==='financial'?'active':''}" data-mode="financial" onclick="F.mode='financial';loadFinancials()">재무제표</button>
+    <button class="tab fin-tab-scr" onclick="go('screener')">필터 스크리닝</button>
     <div class="fin-src-legend" style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:calc(11px*var(--m-label));padding:0 4px">
       <span style="padding:1px 6px;border-radius:var(--radius-tag);background:rgba(45,206,137,.15);color:var(--green);font-weight:600">DART</span><span style="color:var(--text2)">금융감독원 공시</span>
       <span style="padding:1px 6px;border-radius:var(--radius-tag);background:rgba(251,99,64,.15);color:var(--yellow);font-weight:600">계산</span><span style="color:var(--text2)">DB 자동계산</span>
@@ -93,10 +95,15 @@ function pFinancials() {
         <option value="desc">큰 순</option><option value="asc">작은 순</option>
       </select>
     </div>
+    <!-- 휴대폰: 새로고침·CSV는 검색 줄 대신 이 창 안에(12-22 점수 — 검색 줄을 한 줄로) -->
+    <div class="fin-sheet-tools">
+      <button type="button" class="btn btn-sm" onclick="finFilterSheet(false);reloadFinancials()">새로고침</button>
+      <button type="button" class="btn btn-sm" onclick="exportFinancials()">CSV 다운로드</button>
+    </div>
     <button type="button" class="btn btn-primary fin-sheet-done" onclick="finFilterSheet(false)"><span id="fin-sheet-n"></span> 보기</button>
     </div>
-    <span style="font-size:calc(12px*var(--m-sub));color:var(--text2)" id="fin-count"></span>
-    <div style="margin-left:auto;display:flex;gap:6px">
+    <span class="fin-count" style="font-size:calc(12px*var(--m-sub));color:var(--text2)" id="fin-count"></span>
+    <div class="fin-tools" style="margin-left:auto;display:flex;gap:6px">
       <button class="btn btn-sm" onclick="reloadFinancials()">새로고침</button>
       <button class="btn btn-sm" onclick="exportFinancials()">CSV 다운로드</button>
     </div>
@@ -1267,7 +1274,8 @@ function _applyFinColVisibility() {
     if (!i) return;
     const q = JSON.stringify(lb + ' ');
     rules.push(`${C(i)}{display:inline-block;order:4;font-size:calc(12px*var(--m-sub)) !important}`, `${C(i)}::before{content:${q};color:var(--text3);font-weight:400}`);
-    if (lb === sortLabel) rules.push(`${C(i)}::before{color:var(--tg)}`);
+    // 정렬 중인 칸 = 굵게(12-22 점수: 노랑이면 모든 카드에 노란 '시가총액'이 줄지어 섬 — 노랑은 누르는 것·지금 위치만)
+    if (lb === sortLabel) rules.push(`${C(i)}::before{color:var(--text2);font-weight:600}`);
   });
   el.textContent = rules.join('');
 
@@ -1570,6 +1578,8 @@ function initFinancials() {
     _obs.observe(_contentEl, { childList: true });
   }
 
+  // 필터 스크리닝 화면의 '재무제표' 탭으로 들어오면 재무제표 탭으로(12-22, screener.js 휴대폰 탭 줄 — 위 초기화가 시장 현황으로 되돌리므로)
+  if (FIN.pendingMode) { F.mode = FIN.pendingMode; FIN.pendingMode = null; }
   loadFinancials();
 
   // #fin-table 높이를 viewport 잔여 공간에 맞게 설정
@@ -1925,9 +1935,9 @@ function _finRenderLeadBoard() {
       <td style="${td}">${x.newhigh_5d ?? 0}</td>
       <td style="${td};color:var(--text2)">${x.n_stocks ?? '—'}</td>
       <td style="${td};color:var(--lead);font-weight:700">${x.leading ? '★' : ''}</td></tr>`).join('');
-  box.innerHTML = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-      <span style="font-size:calc(12px*var(--m-sub));font-weight:700;color:var(--text1)">주도 업종</span>
-      <span style="font-size:calc(11px*var(--m-label));color:var(--text3)" title="6개월 수익률 ÷ 하방 표준편차 상위 10 ∩ 사모·투신·연금·외국인 매수 상위 10 (WICS 중분류 ${secs[0].n_sectors}개, FnGuide 지수)">태린이아빠 ① · ${escapeHtml(FIN.flowInfo.date)}</span>
+  box.innerHTML = `<div class="fin-lead-row" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <span class="fin-lead-t" style="font-size:calc(12px*var(--m-sub));font-weight:700;color:var(--text1)">주도 업종</span>
+      <span class="fin-lead-meta" style="font-size:calc(11px*var(--m-label));color:var(--text3)" title="6개월 수익률 ÷ 하방 표준편차 상위 10 ∩ 사모·투신·연금·외국인 매수 상위 10 (WICS 중분류 ${secs[0].n_sectors}개, FnGuide 지수)">태린이아빠 ① · ${escapeHtml(FIN.flowInfo.date)}</span>
       ${leads.length ? leads.map(chip).join('') : '<span class="t-faint">해당 없음</span>'}
       <button class="chip chip-sm" onclick="toggleFinLeadBoard()">${FIN.leadOpen ? '보드 접기 ▴' : `${secs.length}개 업종 보드 ▾`}</button>
     </div>`

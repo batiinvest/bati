@@ -74,7 +74,7 @@ function _roomStatsHTML() {
   return `
   <div class="metrics-grid room-stats">
     <div class="metric-card"><div class="metric-label">기업방</div><div class="metric-value">${total}</div><div class="metric-sub">산업방 ${industryRooms.length}곳은 따로 · 모두 ${A.rooms.length}곳</div></div>
-    <div class="metric-card"><div class="metric-label">기업방 멤버</div><div class="metric-value">${totalM.toLocaleString()}</div><div class="metric-sub" title="멤버 수는 봇이 매일 07:10에 다시 셉니다. 채팅방 관리의 동기화 버튼으로 바로 셀 수도 있습니다.">${ovSyncedAt()}</div></div>
+    <div class="metric-card"><div class="metric-label"><span class="rs-long">기업방 </span>멤버</div><div class="metric-value">${totalM.toLocaleString()}</div><div class="metric-sub" title="멤버 수는 봇이 매일 07:10에 다시 셉니다. 채팅방 관리의 동기화 버튼으로 바로 셀 수도 있습니다.">${ovSyncedAt()}</div></div>
     <div class="metric-card"><div class="metric-label">일반 입장</div><div class="metric-value" style="color:${ROOM_STATE.open.color}">${open}</div><div class="metric-sub">기업방의 ${pct(open)}%</div></div>
     <div class="metric-card"><div class="metric-label">유료 입장</div><div class="metric-value" style="color:${ROOM_STATE.paid.color}">${paid}</div><div class="metric-sub">${fullN ? `정원 마감 ${fullN}곳 따로` : '일반 정원이 차서 유료로 바꾼 방'}</div></div>
   </div>`;
@@ -150,7 +150,7 @@ const ROOM_BADGE = {
 const ROOM_NEXT_LABEL = { open: '유료로 바꾸기', paid: '마감으로 바꾸기', full: '일반으로 바꾸기' };
 function _renderRoomRow(r) {
   const fill = Math.min(100, Math.round((r.members||0) / (r.max_members||1000) * 100));
-  const barColor = fill > 90 ? 'var(--warn)' : 'var(--tg)';   // 정원에 가까움 = 주황(빨강은 '오름' 뜻이라 안 씀)
+  const barColor = fill > 90 ? 'var(--warn)' : 'var(--text2)';   // 정원에 가까움 = 주황(빨강은 '오름' 뜻이라 안 씀), 평소 회색(노랑은 누르는 것만 — 12-22)
   const st = ROOM_BADGE[r.status] || ROOM_BADGE.open;
   const noCid = !String(r.chat_id || '').trim();
   return `<tr>

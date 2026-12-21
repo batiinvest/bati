@@ -69,9 +69,10 @@ const WL_RULES = [
 function pWatchlist() {
   return `
   <div class="pb-head">
-    <div style="display:flex;gap:6px;align-items:center">
-      <button class="chip ${WL.tab === 'book' ? 'active' : ''}" data-wl-tab="book" onclick="setWlTab('book')">포트폴리오</button>
-      <button class="chip ${WL.tab === 'closed' ? 'active' : ''}" data-wl-tab="closed" onclick="setWlTab('closed')">청산 기록</button>
+    <!-- 화면 바꾸기 = 밑줄 탭(12-22 점수: 파란 칩은 '거르기'에만 — 탭 모양을 앱 전체 하나로) -->
+    <div class="tabs pb-tabs" role="tablist" aria-label="투자노트 보기">
+      <button type="button" class="tab ${WL.tab === 'book' ? 'active' : ''}" role="tab" aria-selected="${WL.tab === 'book'}" data-wl-tab="book" onclick="setWlTab('book')">포트폴리오</button>
+      <button type="button" class="tab ${WL.tab === 'closed' ? 'active' : ''}" role="tab" aria-selected="${WL.tab === 'closed'}" data-wl-tab="closed" onclick="setWlTab('closed')">청산 기록</button>
     </div>
     <div style="display:flex;gap:6px">
       <button class="btn" onclick="openFlowModal()">입출금</button>
@@ -84,7 +85,7 @@ function pWatchlist() {
 
 function setWlTab(t) {
   WL.tab = t;
-  document.querySelectorAll('[data-wl-tab]').forEach(b => b.classList.toggle('active', b.dataset.wlTab === t));
+  document.querySelectorAll('[data-wl-tab]').forEach(b => { b.classList.toggle('active', b.dataset.wlTab === t); b.setAttribute('aria-selected', b.dataset.wlTab === t); });
   _wlRender();
 }
 
@@ -689,7 +690,7 @@ async function wlReopen(code) {
     }
   } catch (e) { toast('다시 담기 실패: ' + e.message, 'error'); return; }
   WL.tab = 'book';
-  document.querySelectorAll('[data-wl-tab]').forEach(b => b.classList.toggle('active', b.dataset.wlTab === 'book'));
+  document.querySelectorAll('[data-wl-tab]').forEach(b => { b.classList.toggle('active', b.dataset.wlTab === 'book'); b.setAttribute('aria-selected', b.dataset.wlTab === 'book'); });
   loadWatchlist();
 }
 

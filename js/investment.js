@@ -137,11 +137,11 @@ function pInvestment() {
             <div id="flow-body-both">${_skelList(6, true)}</div>
           </div>
           <div data-col="frgn" style="border-left:1px solid var(--border)">
-            <div class="flow-col-h" style="padding:5px 8px;font-size:calc(11px*var(--m-label));font-weight:600;color:var(--tg);background:var(--bg2);border-bottom:1px solid var(--border)">${_ICO.globe}외국인</div>
+            <div class="flow-col-h" style="padding:5px 8px;font-size:calc(11px*var(--m-label));font-weight:600;color:var(--text1);background:var(--bg2);border-bottom:1px solid var(--border)">${_ICO.globe}외국인</div>
             <div id="flow-body-frgn">${_skelList(6, true)}</div>
           </div>
           <div data-col="orgn" style="border-left:1px solid var(--border)">
-            <div class="flow-col-h" style="padding:5px 8px;font-size:calc(11px*var(--m-label));font-weight:600;color:var(--yellow);background:var(--bg2);border-bottom:1px solid var(--border)">${_ICO.building}기관</div>
+            <div class="flow-col-h" style="padding:5px 8px;font-size:calc(11px*var(--m-label));font-weight:600;color:var(--text1);background:var(--bg2);border-bottom:1px solid var(--border)">${_ICO.building}기관</div>
             <div id="flow-body-orgn">${_skelList(6, true)}</div>
           </div>
         </div>

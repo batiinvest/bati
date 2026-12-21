@@ -600,16 +600,16 @@ function _renderFlowCol(tab, bodyId) {
     both: { cols: '1fr 44px 82px',
             hdr: `<span class="t-meta">종목</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">등락</span>
-                  <span style="font-size:calc(11px*var(--m-label));text-align:right"><span style="color:var(--tg)">외</span><span style="color:var(--text2)">/</span><span style="color:var(--yellow)">기</span>(억)</span>` },
+                  <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">외/기(억)</span>` },
     frgn: { cols: '1fr 44px 52px 44px',
             hdr: `<span class="t-meta">종목</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">등락</span>
-                  <span style="font-size:calc(11px*var(--m-label));color:${_frgnSellMode?'var(--blue)':'var(--tg)'};text-align:right">금액(억)</span>
+                  <span style="font-size:calc(11px*var(--m-label));color:${_frgnSellMode?'var(--blue)':'var(--text2)'};text-align:right">금액(억)</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">보유율</span>` },
     orgn: { cols: '1fr 44px 52px',
             hdr: `<span class="t-meta">종목</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">등락</span>
-                  <span style="font-size:calc(11px*var(--m-label));color:var(--yellow);text-align:right">금액(억)</span>` },
+                  <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">금액(억)</span>` },
   };
   const { cols, hdr } = CFG[tab];
 
@@ -637,11 +637,11 @@ function _renderFlowCol(tab, bodyId) {
       const fAmt = _flowAmtFmt(r.foreign_net_buy, r.price);
       const oAmt = _flowAmtFmt(r.institution_net_buy, r.price);
       cells = `<span style="font-size:calc(11px*var(--m-label));font-weight:600;text-align:right">` +
-        `<span style="color:var(--tg)">${fAmt}</span>` +
-        `<span style="color:var(--text2)">/</span>` +
-        `<span style="color:var(--yellow)">${oAmt}</span></span>`;
+        `<span style="color:var(--text)">${fAmt}</span>` +
+        `<span style="color:var(--text3)">/</span>` +
+        `<span style="color:var(--text1)">${oAmt}</span></span>`;
     } else if (tab === 'frgn') {
-      const amtClr = _frgnSellMode ? 'var(--blue)' : 'var(--tg)';
+      const amtClr = _frgnSellMode ? 'var(--blue)' : 'var(--text)';   // 순매수 목록은 다 +라 색 없이, 순매도 보기만 파랑(12-22 노랑 빼기)
       const amt    = _flowAmtFmt(r.foreign_net_buy, r.price);
       const holdRate = r.foreign_hold_rate != null
         ? `<span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">${r.foreign_hold_rate.toFixed(1)}%</span>`
@@ -649,7 +649,7 @@ function _renderFlowCol(tab, bodyId) {
       cells = `<span style="font-size:calc(11px*var(--m-label));font-weight:600;text-align:right;color:${amtClr}">${amt}</span>${holdRate}`;
     } else {
       const amt = _flowAmtFmt(r.institution_net_buy, r.price);
-      cells = `<span style="font-size:calc(11px*var(--m-label));font-weight:600;text-align:right;color:var(--yellow)">${amt}</span>`;
+      cells = `<span style="font-size:calc(11px*var(--m-label));font-weight:600;text-align:right;color:var(--text)">${amt}</span>`;
     }
 
     return `<div class="stock-row flow-row" data-stock-open="${r.stock_code}" data-stock-name="${escAttr(name)}"

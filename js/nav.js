@@ -88,6 +88,7 @@ function go(page) {
   if (prevMeta?.onUnload && typeof window[prevMeta.onUnload] === 'function') {
     try { window[prevMeta.onUnload](); } catch (e) { console.warn('[onUnload]', e); }
   }
+  const pageChanged = A.page !== page;
   A.page = page;
   try { sessionStorage.setItem('bati-page', page); } catch (e) {}   // 다시 불러와도 같은 화면(resumePage)
   closeSidebar();
@@ -111,6 +112,9 @@ function go(page) {
   const adminActions = document.getElementById('topbar-admin-actions');
   if (adminActions) adminActions.style.display = TG_SEC_PAGES.includes(page) ? '' : 'none';
 
+  // 다른 화면으로 가면 맨 위부터(12-22 휴대폰 점수: 수급에서 700px 내려간 채 텔레그램을 누르면 텔레그램도 700px 아래에서 열렸다).
+  // 같은 화면을 다시 그리는 go(같은 page)는 보던 자리 그대로
+  if (pageChanged) window.scrollTo(0, 0);
   draw();
 }
 
