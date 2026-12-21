@@ -35,6 +35,61 @@ const CMP_METRICS = [
 
 // Chart.js 색상 팔레트 — config.js 공용 계열 색(예전 팔레트는 #2AABEE↔#4a9eff, #2dce89↔#00d4aa가 거의 같은 색)
 const CMP_COLORS = SERIES_PAL;
+const _cmpPhone = () => window.matchMedia('(max-width:900px)').matches;
+
+// 휴대폰 '원본 표로 보기' ↔ '카드로 보기'(12-21) — 넓은 표 셋(주가 동향·주가 흐름·분기별)을 한 번에 바꿈, 고른 보기는 기억.
+// 넓은 화면은 늘 표(.cmp-mcards·.cmp-view-btn 숨김)
+const CMP_VIEW_KEY = 'bati-cmp-view';
+let _cmpView = (() => { try { return localStorage.getItem(CMP_VIEW_KEY) === 'table' ? 'table' : 'card'; } catch (e) { return 'card'; } })();
+const _cmpViewLabel = () => (_cmpView === 'table' ? '카드로 보기' : '원본 표로 보기') + _ICO.chev;
+const _cmpViewBtn = () => `<button type="button" class="cmp-view-btn" data-no-capture onclick="cmpPhoneView()">${_cmpViewLabel()}</button>`;
+function _cmpApplyView() {
+  document.getElementById('cmp-result')?.classList.toggle('cmp-show-table', _cmpView === 'table');
+}
+function cmpPhoneView() {
+  _cmpView = _cmpView === 'table' ? 'card' : 'table';
+  try { localStorage.setItem(CMP_VIEW_KEY, _cmpView); } catch (e) {}
+  _cmpApplyView();
+  document.querySelectorAll('#cmp-result .cmp-view-btn').forEach(b => { b.innerHTML = _cmpViewLabel(); });
+}
+// 주가 동향 표·카드 공용
+const _cmpNewHighTag = ma => ma?.newHigh ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 5px;border-radius:var(--radius-tag);
+                        background:${ma.newHighCode==='3'?'rgba(255,193,7,.2)':ma.newHighCode==='2'?'rgba(255,107,54,.2)':'rgba(42,171,238,.15)'};
+                        color:${ma.newHighCode==='3'?'#ffc107':ma.newHighCode==='2'?'#ff6b35':'var(--tg)'};
+                        font-weight:600;white-space:nowrap">${ma.newHigh}</span>` : '';
+const _cmpMonBtn = s => {
+  const on = A.monitoredSet?.has(s.code);
+  return `<button class="cmp-mon" onclick="cmpAddToMonitor('${escJsStr(s.code)}','${escJsStr(s.name)}')"
+                      style="font-size:calc(11px*var(--m-label));padding:3px 8px;border-radius:var(--radius-tag);border:1px solid ${on?'var(--green)':'var(--border)'};
+                        background:${on?'rgba(45,206,137,.1)':'none'};color:${on?'var(--green)':'var(--text3)'};cursor:pointer">
+                      ${on ? '✓ 모니터링 중' : '+ 모니터링'}
+                    </button>`;
+};
+// 휴대폰 주가 동향 카드 — 한 종목: 가격·등락 / 시총·PER·PBR / 이동평균 위·아래 + 모니터링 / 52주 위치 막대
+function _cmpTrendCards(maData, mktMap, weekData) {
+  return `<div class="cmp-mcards">${CMP.selectedCodes.map((s, i) => {
+    const ma = maData[s.code], mkt = mktMap[s.code], w52 = weekData[s.code];
+    const name = `<span class="cmp-mname"><span class="cmp-mdot" style="background:${CMP_COLORS[i % CMP_COLORS.length]}"></span>${escapeHtml(s.name)}${_cmpNewHighTag(ma)}</span>`;
+    if (!ma && !mkt) return `<div class="cmp-mrow"><div class="cmp-ml">${name}<span class="cmp-msub">시장 데이터 없음</span></div></div>`;
+    const price = ma?.price || mkt?.price;
+    const chg = ma?.chg ?? mkt?.price_change_rate;
+    const pos = k => ma?.[k] && price ? (price > ma[k] ? '<span class="cmp-mpos" style="color:var(--red)">위</span>' : '<span class="cmp-mpos" style="color:var(--blue)">아래</span>') : '—';
+    let bar = '';
+    if (w52 && price && w52.high > w52.low) {
+      const pct = Math.round((price - w52.low) / (w52.high - w52.low) * 100);
+      const c = pct >= 80 ? 'var(--red)' : pct <= 20 ? 'var(--blue)' : 'var(--tg)';
+      bar = `<div class="cmp-ml cmp-msub cmp-m52"${w52.real ? '' : ' title="52주 값이 없어 보관된 시세(약 120일)의 최고·최저"'}><span>52주 위치</span>
+        <span class="cmp-m52-bar"><span style="width:${Math.max(4, Math.min(100, pct))}%;background:${c}"></span></span>
+        <span class="cmp-mv">${pct}%${w52.real ? '' : '*'}</span></div>`;
+    }
+    return `<div class="cmp-mrow">
+      <div class="cmp-ml">${name}<span class="cmp-mv cmp-mbig">${fmtPrice(price)} <span style="color:${chgColor(chg)}">${chg != null ? chgStr(chg) : '—'}</span></span></div>
+      <div class="cmp-ml cmp-msub"><span>시총 ${mkt?.market_cap ? fmtCap(mkt.market_cap) : '—'} · PER ${mkt?.per ? mkt.per.toFixed(1) : '—'} · PBR ${mkt?.pbr ? mkt.pbr.toFixed(2) : '—'}</span></div>
+      <div class="cmp-ml cmp-msub"><span>5일선 ${pos('ma5')} · 20일선 ${pos('ma20')} · 60일선 ${pos('ma60')}</span>${_cmpMonBtn(s)}</div>
+      ${bar}
+    </div>`;
+  }).join('')}</div>`;
+}
 
 function pComparison() {
   return `
@@ -396,7 +451,7 @@ async function runComparison() {
   el.innerHTML = loadingHTML('데이터 로드 중...');
   // 휴대폰: 결과가 선택판(약 400px) 아래에 생겨 눌러도 반응이 없어 보였다 → 선택판을 한 줄로 접고 맨 위로(결과가 바로 아래)
   cmpCollapseSide();
-  if (window.matchMedia('(max-width:900px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (_cmpPhone()) window.scrollTo({ top: 0, behavior: 'smooth' });
 
   try {
     const codes = CMP.selectedCodes.map(s => s.code);
@@ -547,7 +602,8 @@ async function runComparison() {
           <span class="card-title">주가 동향</span>
           <span class="t-meta">기준: ${maxDate || '—'}</span>
         </div>
-        <div class="table-wrap">
+        ${_cmpTrendCards(maData, mktMap, weekData)}
+        <div class="table-wrap cmp-tbl">
           <table>
             <thead>
               <tr>
@@ -588,17 +644,12 @@ async function runComparison() {
                     <div style="position:absolute;left:0;top:0;height:100%;width:${Math.max(4,Math.min(100,pct))}%;background:${barColor};border-radius:var(--radius-tag)"></div>
                   </div>`;
                 }
-                // 모니터링 여부
-                const isMonitored = A.monitoredSet?.has(s.code);
                 return `<tr style="border-bottom:1px solid var(--border)">
                   <td>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                       <span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></span>
                       <span style="font-weight:600">${escapeHtml(s.name)}</span>
-                      ${ma?.newHigh ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 5px;border-radius:var(--radius-tag);
-                        background:${ma.newHighCode==='3'?'rgba(255,193,7,.2)':ma.newHighCode==='2'?'rgba(255,107,54,.2)':'rgba(42,171,238,.15)'};
-                        color:${ma.newHighCode==='3'?'#ffc107':ma.newHighCode==='2'?'#ff6b35':'var(--tg)'};
-                        font-weight:600;white-space:nowrap">${ma.newHigh}</span>` : ''}
+                      ${_cmpNewHighTag(ma)}
                     </div>
                   </td>
                   <td class="num" style="font-weight:400">${fmtPrice(price)}</td>
@@ -611,17 +662,14 @@ async function runComparison() {
                   <td class="num">${mkt?.pbr ? mkt.pbr.toFixed(2) : '—'}</td>
                   <td class="ctr">${w52bar || '—'}</td>
                   <td class="ctr">
-                    <button onclick="cmpAddToMonitor('${escJsStr(s.code)}','${escJsStr(s.name)}')"
-                      style="font-size:calc(11px*var(--m-label));padding:3px 8px;border-radius:var(--radius-tag);border:1px solid ${isMonitored?'var(--green)':'var(--border)'};
-                        background:${isMonitored?'rgba(45,206,137,.1)':'none'};color:${isMonitored?'var(--green)':'var(--text3)'};cursor:pointer">
-                      ${isMonitored ? '✓ 모니터링 중' : '+ 모니터링'}
-                    </button>
+                    ${_cmpMonBtn(s)}
                   </td>
                 </tr>`;
               }).join('')}
             </tbody>
           </table>
         </div>
+        ${_cmpViewBtn()}
       </div>
 
       <!-- 주가 흐름 비교 — 시작일 = 100 -->
@@ -636,7 +684,9 @@ async function runComparison() {
         </div>
         <div id="cmp-price-rank" style="padding:.5rem 1rem;border-bottom:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap"></div>
         <div style="padding:1rem"><canvas id="cmp-price-chart" style="max-height:340px;min-height:240px"></canvas></div>
-        <div id="cmp-price-table" class="table-wrap"></div>
+        <div id="cmp-price-mcards" class="cmp-mcards"></div>
+        <div id="cmp-price-table" class="table-wrap cmp-tbl"></div>
+        ${_cmpViewBtn()}
         <div style="padding:.4rem 1rem .8rem;font-size:calc(11px*var(--m-label));color:var(--text3)">
           * 1개월 = 21거래일 · 3개월 = 63거래일(1달·3달 수익률과 같은 기준) · 일별 시세는 약 120일만 보관해 '전체'는 약 3개월 반 · 52주는 KIS 기준</div>
       </div>
@@ -686,6 +736,8 @@ async function runComparison() {
           <div id="cmp-radar-btns" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center"></div>
         </div>
       </div>`;
+
+    _cmpApplyView();
 
     // stockDataMap 전역 저장
     CMP.stockDataMap = stockDataMap;
@@ -758,6 +810,21 @@ function renderCmpPriceCompare() {
           <td class="num">${pct(L.price && L.w52_low ? (L.price / L.w52_low - 1) * 100 : null)}</td></tr>`;
       }).join('')}</tbody></table>`;
   }
+  // 휴대폰 카드 — 한 종목: 이름 + 1주·1달·3달 세 칸 / 52주 고점·저점 대비('차트 기간'은 위 순위 칩에 있음)
+  const mcEl = document.getElementById('cmp-price-mcards');
+  if (mcEl) {
+    const pc = v => v == null || !isFinite(v) ? '<span style="color:var(--text3)">—</span>' : `<span style="color:${chgColor(v)}">${chgStr(v)}</span>`;
+    mcEl.innerHTML = series.map(x => {
+      const L = (CMP.priceRows[x.s.code] || [])[0] || {};
+      return `<div class="cmp-mrow">
+        <div class="cmp-ml"><span class="cmp-mname"><span class="cmp-mdot" style="background:${x.color}"></span>${escapeHtml(x.s.name)}</span>
+          <span class="cmp-m3">${[['1주', L.week_return], ['1달', L.month_return], ['3달', L.quarter_return]]
+            .map(([t, v]) => `<span><span class="cmp-msub">${t}</span><span class="cmp-mv">${pc(v)}</span></span>`).join('')}</span></div>
+        <div class="cmp-ml cmp-msub"><span>52주 고점 대비 ${pc(L.price && L.w52_high ? (L.price / L.w52_high - 1) * 100 : null)}
+          · 저점 대비 ${pc(L.price && L.w52_low ? (L.price / L.w52_low - 1) * 100 : null)}</span></div>
+      </div>`;
+    }).join('');
+  }
 
   _cmpPriceChart = new Chart(canvas, {
     type: 'line',
@@ -774,7 +841,7 @@ function renderCmpPriceCompare() {
       responsive: true, maintainAspectRatio: true,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { position: 'top', labels: { color: chartTheme().tick, font: { size: 12 }, padding: 14, usePointStyle: true,
+        legend: { display: !_cmpPhone(), position: 'top', labels: { color: chartTheme().tick, font: { size: 12 }, padding: 14, usePointStyle: true,   // 휴대폰은 범례가 차트 반을 먹었다 — 위 순위 칩에 색·이름이 있음
           filter: it => it.text !== '기준 100' } },
         tooltip: {
           backgroundColor: chartTheme().tooltipBg, borderColor: textA(0.1), borderWidth: 1, titleColor: chartTheme().title, bodyColor: chartTheme().body,
@@ -894,7 +961,7 @@ function renderCmpDetailTable(metricKey) {
               </td>`;
             }).join('')}
           <td style="padding:8px 12px;text-align:center;vertical-align:middle">
-              <canvas id="spark-${s.code}-${metricKey}"
+              <canvas id="spark-${s.code}-${metricKey}" data-spark="${s.code}-${metricKey}"
                 width="80" height="30"
                 style="display:block;margin:auto"></canvas>
             </td>
@@ -902,6 +969,24 @@ function renderCmpDetailTable(metricKey) {
         }).join('')}
       </tbody>
     </table>`;
+
+  // 휴대폰 카드 — 한 종목: 최근 분기 값 / 그 분기 YoY·QoQ + 추이 작은 선(표와 같은 계산)
+  const cards = document.getElementById(`cmp-detail-cards-${metricKey}`);
+  if (cards) cards.innerHTML = CMP.selectedCodes.map((s, i) => {
+    const rowMap = stockRowMap[s.code] || {};
+    let li = labels.length - 1;
+    while (li >= 0 && rowMap[labels[li]] == null) li--;
+    const name = `<span class="cmp-mname"><span class="cmp-mdot" style="background:${CMP_COLORS[i % CMP_COLORS.length]}"></span>${escapeHtml(s.name)}</span>`;
+    if (li < 0) return `<div class="cmp-mrow"><div class="cmp-ml">${name}<span class="cmp-msub">${metaDef.src ? '잔고 없음' : '자료 없음'}</span></div></div>`;
+    const lbl = labels[li], cur = rowMap[lbl];
+    const yoy = calcYoY(rowMap, lbl, labels), qoq = li > 0 ? calcQoQ(cur, rowMap[labels[li - 1]]) : null;
+    const ch = (t, v) => v == null ? '' : ` · ${t} <span style="color:${parseFloat(v) > 0 ? 'var(--red)' : parseFloat(v) < 0 ? 'var(--blue)' : 'var(--text3)'}">${parseFloat(v) > 0 ? '▲' : parseFloat(v) < 0 ? '▼' : ''}${Math.abs(v)}%</span>`;
+    return `<div class="cmp-mrow">
+      <div class="cmp-ml">${name}<span class="cmp-mv cmp-mbig">${fmtVal(cur)}</span></div>
+      <div class="cmp-ml cmp-msub"><span>${lbl}${ch('YoY', yoy)}${ch('QoQ', qoq)}</span>
+        <canvas data-spark="${s.code}-${metricKey}" width="80" height="30" aria-label="${escAttr(s.name)} ${escAttr(metaDef.label)} 추이"></canvas></div>
+    </div>`;
+  }).join('');
 }
 
 // ── Sparkline 렌더링 (renderCmpDetailTable 호출 후) ──
@@ -911,8 +996,8 @@ function _drawSparklines(metricKey) {
     const sparkKey = metricKey;
 
     CMP.selectedCodes.forEach((s, si) => {
-      const canvas = document.getElementById(`spark-${s.code}-${metricKey}`);
-      if (!canvas) return;
+      const canvases = document.querySelectorAll(`canvas[data-spark="${s.code}-${metricKey}"]`);   // 표 + 휴대폰 카드
+      if (!canvases.length) return;
 
       // stockDataMap 키: financials.stock_code 형태 (s.code와 동일해야 함)
       // 최신→과거 순으로 저장되어 있으므로 reverse()로 오름차순 변환
@@ -922,8 +1007,9 @@ function _drawSparklines(metricKey) {
       if (vals.length < 2) return;
 
       const min = Math.min(...vals), max = Math.max(...vals);
-      const w = canvas.width, h = canvas.height;
       const color = CMP_COLORS[si % CMP_COLORS.length];
+      canvases.forEach(canvas => {
+      const w = canvas.width, h = canvas.height;
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, w, h);
 
@@ -947,6 +1033,7 @@ function _drawSparklines(metricKey) {
       ctx.beginPath();
       ctx.arc(lx, ly, 2.5, 0, Math.PI * 2);
       ctx.fill();
+      });
     });
   });
 }
@@ -997,7 +1084,9 @@ function renderCmpMetricBlocks() {
       </div>
       <div id="cmp-rank-badges-${k}" style="padding:.5rem 1rem;border-bottom:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap"></div>
       <div style="padding:1rem"><canvas id="cmp-chart-${k}" style="max-height:360px;min-height:260px"></canvas></div>
-      <div id="cmp-detail-body-${k}" class="table-wrap" style="border-top:1px solid var(--border)"></div>
+      <div id="cmp-detail-cards-${k}" class="cmp-mcards"></div>
+      <div id="cmp-detail-body-${k}" class="table-wrap cmp-tbl" style="border-top:1px solid var(--border)"></div>
+      ${_cmpViewBtn()}
     </div>`;
   }).join('');
   CMP.metrics.forEach(k => renderCmpChart(k));
@@ -1189,6 +1278,7 @@ function drawCmpChart(canvas, datasets, labels, metaDef) {
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: {
+          display: !_cmpPhone(),   // 휴대폰은 범례가 막대 자리를 먹었다 — 위 순위 칩에 색·이름이 있음
           position: 'top',
           labels: { color: chartTheme().tick, font: { size: 12 }, padding: 16, usePointStyle: true },
         },
