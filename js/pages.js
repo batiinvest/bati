@@ -21,7 +21,7 @@ const PAGE_META = {
   company:    { title: '모니터링 종목',  fn: 'pCompany',     onLoad: 'loadCompanyPage' },
   watchlist:  { title: '투자노트',      fn: 'pWatchlist',   onLoad: '_initWatchlist' },
   screener:   { title: '종목 스크리너', fn: 'pScreener',    onLoad: null },
-  highlow:    { title: '고가/저가 근접', fn: 'pHighLow',     onLoad: 'loadHighLow' },
+  highlow:    { title: '신고가·신저가', fn: 'pHighLow',     onLoad: 'loadHighLow' },   // 화면 위 제목 = 메뉴 이름(12-21)
   flowrank:   { title: '일별 수급',     fn: 'pFlowRank',    onLoad: 'loadFlowRank' },
   sectorosc:  { title: '업종 수급',     fn: 'pSectorOsc',   onLoad: 'loadSectorOsc', onUnload: 'unloadSectorOsc' },
   activeetf:  { title: '액티브 ETF',    fn: 'pActiveEtf',   onLoad: 'loadActiveEtf' },
@@ -31,7 +31,7 @@ const PAGE_META = {
   runway:     { title: '현금 버티기',   fn: 'pCashRunway',  onLoad: 'loadCashRunway' },
   financials: { title: '기업 분석',     fn: 'pFinancials',  onLoad: 'initFinancials' },
   report:     { title: '종목 리포트',   fn: 'pReport',      onLoad: null },
-  comparison: { title: '기업 비교 분석',fn: 'pComparison',  onLoad: 'initCmpPage' },
+  comparison: { title: '기업 비교',     fn: 'pComparison',  onLoad: 'initCmpPage' },
   sectorearn: { title: '섹터 실적',     fn: 'pSectorEarn',  onLoad: 'loadSectorEarn' },
   exports:    { title: '수출 데이터',   fn: 'pExports',     onLoad: 'loadExports', onUnload: 'unloadExports' },
   twrev:      { title: '대만 월매출',   fn: 'pTwRevenue',   onLoad: 'loadTwRevenue', onUnload: 'unloadTwRevenue' },
