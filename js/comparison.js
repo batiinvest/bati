@@ -38,7 +38,8 @@ const CMP_COLORS = SERIES_PAL;
 
 function pComparison() {
   return `
-  <div style="display:grid;grid-template-columns:300px 1fr;gap:12px;align-items:start">
+  <!-- 결과 칸 minmax(0,1fr): 그냥 1fr이면 넓은 표 최소 폭(약 1,040px)만큼 늘어나 1280px 화면에서 오른쪽이 잘렸다(12-21). 표는 .table-wrap 안에서 옆으로 밀림 -->
+  <div class="cmp-layout" style="display:grid;grid-template-columns:300px minmax(0,1fr);gap:12px;align-items:start">
 
     <!-- 좌측 패널: 종목 선택 -->
     <!-- 고정(sticky) 안 함 — 패널이 화면보다 길어지면 아래쪽이 안 보이는데, 검색 펼침 목록 때문에 안쪽 스크롤도 못 준다 -->
@@ -364,6 +365,8 @@ async function runComparison() {
 
   const el = document.getElementById('cmp-result');
   el.innerHTML = loadingHTML('데이터 로드 중...');
+  // 휴대폰: 결과가 선택판 아래(약 900px)에 생겨 눌러도 반응이 없어 보였다 → 바로 결과 자리로(기업 분석 검색과 같은 방식)
+  if (window.matchMedia('(max-width:900px)').matches) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   try {
     const codes = CMP.selectedCodes.map(s => s.code);
@@ -613,7 +616,7 @@ async function runComparison() {
         <div class="card-header" style="flex-wrap:wrap;gap:8px">
           <span class="card-title">분기별 재무 비교</span>
           <span class="t-meta">여러 개 고르면 함께 표시</span>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;flex:1">
+          <div class="cmp-metric-chips" style="display:flex;gap:6px;flex-wrap:wrap;flex:1">
             ${CMP_METRICS.map(m => `
               <button class="chip chip-sm ${CMP.metrics.includes(m.key)?'active':''}"
                 data-metric="${m.key}"
@@ -647,7 +650,7 @@ async function runComparison() {
           <span class="t-meta">최신 분기 기준 — 종목 클릭 시 하이라이트</span>
         </div>
         <div style="padding:1rem;display:flex;flex-direction:column;align-items:center;gap:12px">
-          <div style="width:420px;height:420px;position:relative">
+          <div style="width:100%;max-width:420px;aspect-ratio:1/1;position:relative">   <!-- 휴대폰은 화면 폭에 맞춤(넓은 화면은 그대로 420) -->
             <canvas id="cmp-radar"></canvas>
           </div>
           <div id="cmp-radar-btns" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center"></div>

@@ -1546,6 +1546,17 @@ textarea.nt-textarea-sm { min-height:240px; }
   /* 원본 표 상자 안 세로 스크롤(75vh) 풀기 — 휴대폰은 화면이 짧아 상자 안에 갇혔음. 옆으로 밀기는 그대로 */
   .pb-wrap { max-height:none; }
 }
+/* ── 기업 비교 휴대폰(12-21) ── */
+#cmp-result { scroll-margin-top:calc(var(--topbar-h) + 12px); }
+@media(max-width:900px){
+  /* 1단계: 두 칸(선택판 300px + 결과) 고정이라 결과가 화면 오른쪽 밖으로 밀려 안 보였다 → 한 칸으로 쌓기 */
+  .cmp-layout { grid-template-columns:minmax(0,1fr) !important; }
+  /* 지표 칩 13개가 제목 옆 좁은 틈에 한 줄에 하나씩 쌓였다(머리 508px) → 제목 아래 줄로 */
+  .cmp-metric-chips { flex:1 1 100% !important; }
+  /* 제목이 옆 설명에 밀려 '레이 / 더'로 끊겼다 → 제목은 한 줄, 설명은 남는 자리 없으면 아래 줄로 */
+  #cmp-result .card-header { flex-wrap:wrap; row-gap:2px; }
+  #cmp-result .card-title { white-space:nowrap; }
+}
 .pb-mini { font-size:calc(12px*var(--m-sub)); width:100%; }
 .pb-mini td, .pb-mini th { padding:5px 10px; }
 .pb-rules { padding:8px 12px 10px; font-size:calc(12px*var(--m-sub)); color:var(--text1); line-height:1.7; white-space:pre-wrap; }
