@@ -248,6 +248,10 @@ function _wlCompute() {
 const _wlPct = (v, d = 1) => v == null || !isFinite(v) ? '' : (v * 100).toFixed(d) + '%';
 const _wlNum = (v, d = 0) => v == null || !isFinite(v) ? '' : Number(v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
 const _wlFs = 'font-size:calc(11px*var(--m-label))';
+// 원본 표 아래 설명(넓은 화면은 늘 보임, 휴대폰은 '표 계산' 접기)
+const _WL_TBL_NOTE = `편입가능 = 순자산 × 목표비중 ÷ 현재가 · 편입비 = 현보유 ÷ 편입가능 · 증감 = 편입가능 − 현보유(+ 더 살 수량, − 줄일 수량) ·
+      PER 추정 연도 = 현재가 ÷ 추정 EPS, 실적 연도 PBR = PER × ROE · 추정 목표가 = (목표PE × 2027E EPS + 목표PB × BPS) ÷ 2 ·
+      데이터가 없는 칸은 비웁니다(추정 EPS는 약 200종목, 2028E 없음). 색: 빨강 = 플러스, 파랑 = 마이너스.`;
 
 function _wlRender() {
   const body = document.getElementById('wl-body'), sum = document.getElementById('pb-summary');
@@ -313,7 +317,26 @@ function _wlSummaryHTML(k) {
     ? `<div class="pb-note">좌수가 없습니다 — ${k.nav > 0
         ? `<button class="chip chip-sm" onclick="wlStartNav()">기준가 시작</button> 지금 순자산 ${fmtWon(k.nav)}을 원본(기준가 1,000)으로 삼습니다.`
         : '현금이나 현보유를 넣은 뒤 \'기준가 시작\', 또는 \'입출금\'으로 첫 입금을 기록하세요.'}</div>` : '';
+  // 휴대폰 요약(12-21): 452px(일곱 칸 두 줄씩) → 순자산·기준가 큰 한 줄 + 작은 네 칸. 넓은 화면은 .pb-kpis 그대로
+  const retS = ret != null ? `<span style="color:${chgColor(ret)}">${ret >= 0 ? '+' : ''}${(ret * 100).toFixed(2)}%</span>` : '';
+  const mc = (label, val, extra = '') => `<div class="pb-ms-c" ${extra}><div class="pb-kpi-l">${label}</div><div class="pb-ms-v">${val}</div></div>`;
+  const phone = `<div class="pb-msum">
+    <div class="pb-ms-top">
+      <div><div class="pb-kpi-l">순자산</div><div class="pb-ms-big">${fmtWon(k.nav)}</div></div>
+      <div><div class="pb-kpi-l">기준가</div><div class="pb-ms-big">${k.bp != null ? _wlNum(k.bp, 2) : '—'}</div>
+        ${retS ? `<div class="pb-kpi-s">${retS} (1,000 대비)</div>` : ''}</div>
+    </div>
+    <div class="pb-ms-row">
+      ${mc('주식', fmtWon(k.stockValue))}
+      ${mc('현금 ✎', fmtWon(k.cash), `onclick="wlEditCash()" title="눌러서 현금 잔고 입력 — 입금·출금은 '입출금'으로"`)}
+      ${mc('편입비', k.nav > 0 ? _wlPct(k.stockValue / k.nav) : '—')}
+      ${mc('거래소·코스닥', `${+k.ks.toFixed(1)}·${+k.kq.toFixed(1)}%`, 'title="목표비중 합"')}
+    </div>
+  </div>`;
+  const formula = `순자산 = Σ(현보유 × 현재가) + 현금 · 기준가 = 순자산 ÷ 좌수 × 1000 (원본 수식, 순자산은 자동).
+      좌수는 입출금 때만 바뀝니다${d.nav ? ` · 일별 기록 ${d.nav.base_date} 기준가 ${d.nav.price != null ? _wlNum(d.nav.price, 2) : '—'}` : ''}.`;
   return `<div class="card pb-sum">
+    ${phone}
     <div class="pb-kpis">
       ${cell('원본좌수', k.units > 0 ? _wlNum(k.units) : '—')}
       ${cell('순자산', fmtWon(k.nav), `주식 ${fmtWon(k.stockValue)} + 현금`)}
@@ -326,8 +349,8 @@ function _wlSummaryHTML(k) {
       ${cell('거래소 · 코스닥', `${k.ks.toFixed(1)}% · ${k.kq.toFixed(1)}%`, '목표비중 합')}
     </div>
     ${start}
-    <div class="pb-note" style="color:var(--text3)">순자산 = Σ(현보유 × 현재가) + 현금 · 기준가 = 순자산 ÷ 좌수 × 1000 (원본 수식, 순자산은 자동).
-      좌수는 입출금 때만 바뀝니다${d.nav ? ` · 일별 기록 ${d.nav.base_date} 기준가 ${d.nav.price != null ? _wlNum(d.nav.price, 2) : '—'}` : ''}.</div>
+    <div class="pb-note pb-note-f" style="color:var(--text3)">${formula}</div>
+    <div class="pb-fold-m">${noteFold('wl-sum', '순자산·기준가 계산', formula + (k.units > 0 ? ` 지금 좌수 ${_wlNum(k.units)}.` : ''))}</div>
   </div>`;
 }
 
@@ -393,11 +416,8 @@ function _wlBookHTML(k) {
   ${_wlCardsHTML(k)}
   <div class="card pb-tblcard" style="margin-bottom:1rem"><div class="table-wrap pb-wrap"><table class="pb-tbl">
     <thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
-    <div class="pb-note" style="padding:6px 12px 8px;color:var(--text3)">
-      편입가능 = 순자산 × 목표비중 ÷ 현재가 · 편입비 = 현보유 ÷ 편입가능 · 증감 = 편입가능 − 현보유(+ 더 살 수량, − 줄일 수량) ·
-      PER 추정 연도 = 현재가 ÷ 추정 EPS, 실적 연도 PBR = PER × ROE · 추정 목표가 = (목표PE × 2027E EPS + 목표PB × BPS) ÷ 2 ·
-      데이터가 없는 칸은 비웁니다(추정 EPS는 약 200종목, 2028E 없음). 색: 빨강 = 플러스, 파랑 = 마이너스.
-    </div></div>
+    <div class="pb-note pb-note-f" style="padding:6px 12px 8px;color:var(--text3)">${_WL_TBL_NOTE}</div>
+    <div class="pb-fold-m">${noteFold('wl-tbl', '표 계산', _WL_TBL_NOTE)}</div></div>
   <div class="pb-bottom">
     <div class="card"><div class="card-header"><span class="card-title">목표 배분</span><span class="card-sub">원본 아래 칸 — 목표비중 기준</span></div>
       <table class="pb-mini"><tbody>

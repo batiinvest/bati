@@ -1492,7 +1492,7 @@ textarea.nt-textarea-sm { min-height:240px; }
 .pb-bottom { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:1rem; }
 @media(max-width:900px) { .pb-bottom { grid-template-columns:minmax(0,1fr); } }
 /* 투자노트 휴대폰 종목 카드(12-21, watchlist.js _wlCardsHTML) — 36칸 표(2,194px)는 '원본 표로 보기'로. 넓은 화면은 늘 표 */
-.pb-cards, .pb-view-bar { display:none; }
+.pb-cards, .pb-view-bar, .pb-msum, .pb-fold-m { display:none; }
 @media(max-width:900px){
   .pb-view-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 2px 6px; }
   .pb-view-bar > span { font-size:calc(12px*var(--m-sub)); color:var(--text2); }
@@ -1517,6 +1517,22 @@ textarea.nt-textarea-sm { min-height:240px; }
   .pb-crow-ed:active { background:var(--bg3); }
   .pb-c-total { border-top:2px solid var(--border); }
   .pb-c-total .pb-cl:first-child { font-size:calc(13px*var(--m-body)); font-weight:700; color:var(--text1); }
+  /* 요약(3단계, 12-21): 일곱 칸 두 줄씩(452px) → 순자산·기준가 큰 한 줄 + 작은 네 칸(.pb-msum). 수식 설명은 접기(.pb-fold-m) */
+  .pb-sum .pb-kpis, .pb-note-f { display:none; }
+  .pb-msum, .pb-fold-m { display:block; }
+  .pb-ms-top { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; padding:12px 14px 10px; }
+  .pb-ms-big { font-size:calc(19px*var(--m-title)); font-weight:700; color:var(--text1); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .pb-ms-row { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)) minmax(0,1.3fr); border-top:1px solid var(--border); }   /* 끝 칸 '거래소·코스닥' 두 숫자라 조금 넓게 */
+  .pb-ms-c { min-height:44px; padding:7px 8px 8px 14px; border-right:1px solid var(--border); }
+  .pb-ms-c + .pb-ms-c { padding-left:8px; }
+  .pb-ms-c:last-child { border-right:0; }
+  .pb-ms-c[onclick] { cursor:pointer; }
+  .pb-ms-c[onclick]:active { background:var(--bg3); }
+  .pb-ms-c .pb-kpi-l { white-space:nowrap; overflow:hidden; text-overflow:clip; }
+  .pb-ms-v { font-size:calc(13px*var(--m-body)); font-weight:700; color:var(--text1); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .pb-fold-m { padding:2px 14px 4px; border-top:1px solid var(--border); }
+  .pb-fold-m .note-fold > summary { min-height:36px; }
+  .pb-fold-m .note-fold-body { padding-bottom:8px; }
 }
 .pb-mini { font-size:calc(12px*var(--m-sub)); width:100%; }
 .pb-mini td, .pb-mini th { padding:5px 10px; }
