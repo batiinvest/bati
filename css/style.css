@@ -1613,6 +1613,10 @@ textarea.nt-textarea-sm { min-height:240px; }
   .cmp-view-btn { display:flex; align-items:center; justify-content:flex-end; gap:4px; width:100%; min-height:40px; padding:0 14px;
     background:none; border:0; border-top:1px solid var(--border); color:var(--tg); font:inherit; font-size:calc(12px*var(--m-sub)); font-weight:600; cursor:pointer; }
   .cmp-view-btn:active { background:var(--bg3); }
+  /* 4단계: 손가락 36px — 지표 칩·정규화·중위값·주가 흐름 기간 칩(24px), 지표 닫기(21px), 레이더 종목 단추(30px) */
+  #cmp-result .chip-sm { min-height:36px; }
+  .cmp-mclose { min-width:36px; min-height:36px; margin-right:-8px; }
+  #cmp-radar-btns > button { min-height:36px; }
 }
 .pb-mini { font-size:calc(12px*var(--m-sub)); width:100%; }
 .pb-mini td, .pb-mini th { padding:5px 10px; }

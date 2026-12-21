@@ -62,7 +62,7 @@ const _cmpMonBtn = s => {
   return `<button class="cmp-mon" onclick="cmpAddToMonitor('${escJsStr(s.code)}','${escJsStr(s.name)}')"
                       style="font-size:calc(11px*var(--m-label));padding:3px 8px;border-radius:var(--radius-tag);border:1px solid ${on?'var(--green)':'var(--border)'};
                         background:${on?'rgba(45,206,137,.1)':'none'};color:${on?'var(--green)':'var(--text3)'};cursor:pointer">
-                      ${on ? '✓ 모니터링 중' : '+ 모니터링'}
+                      ${on ? `${_ICO.check} 모니터링 중` : '+ 모니터링'}
                     </button>`;
 };
 // 휴대폰 주가 동향 카드 — 한 종목: 가격·등락 / 시총·PER·PBR / 이동평균 위·아래 + 모니터링 / 52주 위치 막대
@@ -182,8 +182,7 @@ function pComparison() {
     <!-- 우측: 차트/테이블 -->
     <div id="cmp-result">
       <div style="padding:3rem;text-align:center;color:var(--text2);font-size:calc(13px*var(--m-body));background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius)">
-        <div style="font-size:calc(24px*var(--m-title));margin-bottom:.5rem">📊</div>
-        <div>좌측에서 종목을 선택하고 비교 분석을 실행해주세요</div>
+        <div>종목을 고른 뒤 '비교 분석 실행'을 누르세요</div>
         <div style="font-size:calc(11px*var(--m-label));margin-top:.5rem;color:var(--text2)">산업 전체 추가 또는 개별 종목 검색으로 최대 10개까지 비교 가능합니다</div>
       </div>
     </div>
@@ -709,13 +708,13 @@ async function runComparison() {
               onclick="CMP.normalize=!CMP.normalize;this.classList.toggle('active');renderCmpMetricBlocks()"
               class="chip chip-sm ${CMP.normalize?'active':''}"
               title="100 기준 정규화 — 성장률 비교">
-              📐 정규화
+              정규화
             </button>
             <button id="cmp-median-btn"
               onclick="CMP.showMedian=!CMP.showMedian;this.classList.toggle('active');renderCmpMetricBlocks()"
               class="chip chip-sm ${CMP.showMedian?'active':''}"
               title="산업 중위값 기준선 표시">
-              ⊘ 중위값
+              중위값
             </button>
           </div>
         </div>
@@ -1079,8 +1078,8 @@ function renderCmpMetricBlocks() {
       <div class="card-header" style="gap:8px">
         <span class="card-title" id="cmp-detail-title-${k}">${m.label}</span>
         <span class="t-meta">단위 ${m.unit} · 최근 ${CMP.sortedLabels.length}분기</span>
-        ${CMP.metrics.length > 1 ? `<button data-no-capture onclick="cmpToggleMetric('${k}')" title="이 지표 닫기"
-          style="margin-left:auto;background:none;border:none;color:var(--text2);cursor:pointer;font-size:calc(14px*var(--m-body))">✕</button>` : ''}
+        ${CMP.metrics.length > 1 ? `<button class="cmp-mclose" data-no-capture onclick="cmpToggleMetric('${k}')" title="이 지표 닫기" aria-label="${escAttr(m.label)} 닫기"
+          style="margin-left:auto;padding:5px;background:none;border:none;color:var(--text2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center">${_ICO.x}</button>` : ''}
       </div>
       <div id="cmp-rank-badges-${k}" style="padding:.5rem 1rem;border-bottom:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap"></div>
       <div style="padding:1rem"><canvas id="cmp-chart-${k}" style="max-height:360px;min-height:260px"></canvas></div>
@@ -1359,7 +1358,7 @@ async function cmpAddToMonitor(code, name) {
     // 버튼 즉시 업데이트
     document.querySelectorAll(`button[onclick*="${code}"]`).forEach(btn => {
       if (btn.textContent.includes('모니터링')) {
-        btn.textContent = '✓ 모니터링 중';
+        btn.innerHTML = `${_ICO.check} 모니터링 중`;
         btn.style.color = 'var(--green)';
         btn.style.borderColor = 'var(--green)';
         btn.style.background = 'rgba(45,206,137,.1)';
