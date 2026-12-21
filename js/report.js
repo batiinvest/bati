@@ -124,7 +124,8 @@ function pReport() {
 }
 
 function _rpLanding() {
-  const examples = ['삼성전자', 'SK하이닉스', 'NAVER', 'LG에너지솔루션', '현대자동차'];
+  // 누르면 바로 그 종목 리포트(12-22 휴대폰 점수: 예전엔 검색창만 채워 목록에서 한 번 더 눌러야 했음)
+  const examples = [['삼성전자', '005930'], ['SK하이닉스', '000660'], ['NAVER', '035420'], ['LG에너지솔루션', '373220'], ['현대자동차', '005380']];
   return `
   <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;
     padding:60px 20px;gap:20px;text-align:center">
@@ -142,8 +143,8 @@ function _rpLanding() {
       </div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:400px">
-      ${examples.map(n => `
-        <button onclick="rpQuickSearch('${n}')"
+      ${examples.map(([n, code]) => `
+        <button type="button" onclick="rpSelectStock('${code}','${escJsStr(n)}')"
           style="padding:5px 12px;border:1px solid var(--border);border-radius:100px;
             background:var(--bg3);color:var(--text1);font-size:calc(12px*var(--m-sub));cursor:pointer">
           ${n}

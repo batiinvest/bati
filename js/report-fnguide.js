@@ -71,8 +71,9 @@ function _rpSnapshotBand(latest, annual, company) {
   const chgCol = chg > 0 ? 'var(--red)' : chg < 0 ? 'var(--blue)' : 'var(--text3)';
   const yearHint = a.bsns_year ? `${a.bsns_year}/12` : '';
 
+  // opt.dup: 종목 머리(report.js rp-stock-header)에 같은 값이 있음 — 휴대폰에선 숨김(12-22 휴대폰 점수: PER·PBR·현재가가 위아래 두 번)
   const cell = (label, val, opt = {}) => `
-    <div style="flex:1;min-width:88px;padding:10px 8px;text-align:center;
+    <div${opt.dup ? ' class="rp-snap-dup"' : ''} style="flex:1;min-width:88px;padding:10px 8px;text-align:center;
       border-right:1px solid var(--border)">
       <div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-bottom:3px">${label}
         ${opt.hint ? `<span style="opacity:.65">(${opt.hint})</span>` : ''}</div>
@@ -87,14 +88,14 @@ function _rpSnapshotBand(latest, annual, company) {
     a.bsns_year ? '12월 결산' : null].filter(Boolean);
 
   return `<div class="card" style="padding:0;overflow:hidden">
-    <div style="display:flex;flex-wrap:wrap;border-bottom:1px solid var(--border)">
+    <div class="rp-snap-band" style="display:flex;flex-wrap:wrap;border-bottom:1px solid var(--border)">
       ${cell('EPS', eps != null ? fmtNum(eps) : '—', { hint: yearHint })}
       ${cell('BPS', bps != null ? fmtNum(bps) : '—', { hint: yearHint })}
-      ${cell('PER', latest?.per ? latest.per.toFixed(2) : '—')}
+      ${cell('PER', latest?.per ? latest.per.toFixed(2) : '—', { dup: true })}
       ${cell('업종PER', '—', { id: 'rp-snap-indper' })}
-      ${cell('PBR', latest?.pbr ? latest.pbr.toFixed(2) : '—')}
+      ${cell('PBR', latest?.pbr ? latest.pbr.toFixed(2) : '—', { dup: true })}
       ${cell('현재가', latest?.price ? fmtNum(latest.price) : '—',
-        { color: chgCol, sub: (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%' })}
+        { color: chgCol, sub: (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%', dup: true })}
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 14px;background:var(--bg2)">
       ${tags.map(t => `<span class="chip chip-sm" style="cursor:default">${esc(t)}</span>`).join('')}
@@ -123,23 +124,25 @@ function _rpQuoteCard(latest, prices) {
   const retCell = v => {
     if (v == null) return '<span style="color:var(--text3)">—</span>';
     const c = v > 0 ? 'var(--red)' : v < 0 ? 'var(--blue)' : 'var(--text3)';
-    return `<span style="color:${c};font-weight:700">${v >= 0 ? '+' : ''}${v.toFixed(2)}%</span>`;
+    return `<span style="color:${c};font-weight:700;white-space:nowrap">${v >= 0 ? '+' : ''}${v.toFixed(2)}%</span>`;
   };
+  // 숫자+단위 한 덩어리(휴대폰 좁은 칸에서 '109,300'과 '원'이 갈라져 '원'만 다음 줄로 가던 것 — 12-22)
+  const nw = s => `<span style="white-space:nowrap">${s}</span>`;
 
   const rows = [
     ['주가 / 전일대비 / 등락률',
-      price ? `${fmtNum(price)}원 / ${pc != null ? (pc >= 0 ? '+' : '') + fmtNum(pc) + '원' : '—'} /
-        <span style="color:${chgCol};font-weight:700">${(chg >= 0 ? '+' : '') + chg.toFixed(2)}%</span>` : '—'],
+      price ? `${nw(fmtNum(price) + '원')}&nbsp;/ ${nw(pc != null ? (pc >= 0 ? '+' : '') + fmtNum(pc) + '원' : '—')}&nbsp;/
+        <span style="color:${chgCol};font-weight:700;white-space:nowrap">${(chg >= 0 ? '+' : '') + chg.toFixed(2)}%</span>` : '—'],
     ['52주 최고 / 최저',
-      high52 ? `${fmtNum(high52)}원 / ${fmtNum(low52)}원` : '—'],
+      high52 ? `${nw(fmtNum(high52) + '원')}&nbsp;/ ${nw(fmtNum(low52) + '원')}` : '—'],
     ['거래량 / 거래대금',
-      latest?.volume ? `${fmtNum(latest.volume)}주 / ${fmtCap(latest.trading_value || 0)}` : '—'],
-    ['시가총액', latest?.market_cap ? fmtCap(latest.market_cap) : '—'],
+      latest?.volume ? `${nw(fmtNum(latest.volume) + '주')}&nbsp;/ ${nw(fmtCap(latest.trading_value || 0))}` : '—'],
+    ['시가총액', latest?.market_cap ? nw(fmtCap(latest.market_cap)) : '—'],
     ['발행주식수 <span style="opacity:.6">(추정)</span>', shares ? fmtNum(shares) + '주' : '—'],
     ['외국인 지분율', latest?.foreign_hold_rate != null ? latest.foreign_hold_rate.toFixed(2) + '%' : '—'],
     ['수익률 (1W / 1M / 3M / 1Y)',
       [latest?.week_return, latest?.month_return, latest?.quarter_return, latest?.year_return]
-        .map(retCell).join(' / ')],
+        .map(retCell).join('&nbsp;/ ')],   // '/'는 앞 값에 붙여 줄 끝에(줄이 '/'로 시작하지 않게)
   ];
 
   return `<div class="card" style="padding:16px">
@@ -154,9 +157,9 @@ function _rpQuoteCard(latest, prices) {
           ${rows.map(([k, v]) => `
           <tr>
             <td style="padding:7px 10px;background:var(--bg3);color:var(--text2);
-              border-bottom:1px solid var(--border);white-space:normal;width:44%">${k}</td>
+              border-bottom:1px solid var(--border);white-space:normal;word-break:keep-all;width:44%">${k}</td>
             <td style="padding:7px 10px;text-align:right;color:var(--text1);font-weight:600;
-              font-variant-numeric:tabular-nums;border-bottom:1px solid var(--border);white-space:normal">${v}</td>
+              font-variant-numeric:tabular-nums;border-bottom:1px solid var(--border);white-space:normal;word-break:keep-all">${v}</td>
           </tr>`).join('')}
         </table>
         ${pos52 != null ? `
@@ -250,11 +253,16 @@ function _rpPriceVolChart(prices, gid = 'rp-pv-fill') {
   const maxDate = pts[maxIdx]?.base_date?.slice(2, 10) || '';
   const showCur = Math.abs(100 - pctX(maxIdx)) > 12;
 
-  // X축 눈금 (5개)
+  // X축 눈금 (5개) — 날짜는 차트 dateTick과 같은 규칙(200일 안 = MM/DD, 넘으면 YY.MM).
+  // 양 끝 눈금은 안쪽으로 붙임(12-22 휴대폰 점수: 가운데 정렬이라 '2026-08'의 앞, '2026-1…'의 뒤가 카드 밖으로 잘렸음)
+  const d0 = pts[0]?.base_date, d1 = pts[n - 1]?.base_date;
+  const longSpan = !!(d0 && d1) && (new Date(d1) - new Date(d0)) > 200 * 864e5;
+  const tickLbl = d => !d ? '' : longSpan ? d.slice(2, 7).replace('-', '.') : d.slice(5, 10).replace('-', '/');
   const tickN  = Math.min(5, n);
   const ticks  = Array.from({ length: tickN }, (_, i) => {
     const idx = Math.round(i / (tickN - 1) * (n - 1));
-    return { xPct: pctX(idx), date: (pts[idx]?.base_date || '').slice(0, 7) };
+    const pos = i === 0 ? 'left:0' : i === tickN - 1 ? 'right:0' : `left:${pctX(idx).toFixed(1)}%;transform:translateX(-50%)`;
+    return { pos, date: tickLbl(pts[idx]?.base_date || '') };
   });
 
   const periodRet = minP > 0 ? (lastP - minP) / minP * 100 : null;
@@ -301,7 +309,7 @@ function _rpPriceVolChart(prices, gid = 'rp-pv-fill') {
     </div>
     <div style="position:relative;height:15px;margin-top:2px">
       ${ticks.map(t => `
-        <div style="position:absolute;left:${t.xPct.toFixed(1)}%;transform:translateX(-50%);
+        <div style="position:absolute;${t.pos};
           font-size:calc(11px*var(--m-label));color:var(--text3);white-space:nowrap">${t.date}</div>`).join('')}
     </div>
   </div>`;

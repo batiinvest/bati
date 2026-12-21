@@ -304,7 +304,10 @@ function _wlCardsHTML(k) {
     const isStock = /^[0-9A-Z]{6}$/.test(r.stock_code);
     const name = escapeHtml(r.corp_name || c.name || r.stock_code);
     const tw = r.target_weight != null ? r.target_weight + '%' : '—';
-    const l2 = [x.qty ? `보유 ${_wlNum(x.qty)}주` : '보유 없음', `비중 ${x.weight != null ? _wlPct(x.weight, 1) : '—'} / 목표 ${tw}`].join(' · ');
+    // 시황 '내 종목 현황'·잠깐 보기 창은 group_name '보유중'도 보유로 센다 — 수량 없이 그것만 있는 종목(예전 화면에서 표시)을
+    // '보유 없음'이라 하면 두 화면이 엇갈렸다(12-22). 눌러서 현보유를 넣으면 순자산에 들어감
+    const held = x.qty ? `보유 ${_wlNum(x.qty)}주` : r.group_name === '보유중' ? '보유 · 수량 입력 전' : '보유 없음';
+    const l2 = [held, `비중 ${x.weight != null ? _wlPct(x.weight, 1) : '—'} / 목표 ${tw}`].join(' · ');
     const delta = x.delta == null ? null : Math.round(x.delta);
     const l3 = x.estTp ? `목표가 ${_wlNum(x.estTp, 0)}${x.upside != null ? ' · 기대 ' + sg(x.upside, pctS) : ''}` : '';
     const meta = [WL_MKT[c.market] || '', r.bucket ? escapeHtml(r.bucket) : ''].filter(Boolean).join(' · ');

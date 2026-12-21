@@ -434,7 +434,7 @@ async function _runScreenerInner(el) {
       </tr></thead>
       <tbody>${combined.map((r, i) => `<tr>
         <td style="color:var(--text3);font-size:calc(11px*var(--m-label));text-align:right;padding:6px 8px">${i+1}</td>
-        <td style="cursor:pointer" onclick="go('report');setTimeout(()=>rpQuickSearch&&rpQuickSearch('${escJsStr(r.corp_name)}'),200)">
+        <td style="cursor:pointer" onclick="openReportFor('${escJsStr(r.stock_code)}','${escJsStr(r.corp_name)}')">
           <div class="stock-name" style="color:var(--tg)">${escapeHtml(r.corp_name)}</div>
           <div class="stock-code">${r.stock_code} · ${r.market||''}</div>
         </td>

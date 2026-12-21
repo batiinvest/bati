@@ -118,7 +118,11 @@ async function loadMarketOverview(maxDate) {
     // 그리드는 클래스로 — 인라인이면 모바일 미디어쿼리가 못 이겨 375px에서 차트가 짜부됨
     '<div class="ind-detail-grid">' +
       '<div style="padding:12px 14px;min-width:0" id="ind-left">' +
-        '<canvas id="ind-bar-chart" role="img" aria-label="산업별 오늘 평균 등락률 막대 차트 — 막대를 누르면 세부 섹터" style="width:100%;height:' + bHeight + 'px"></canvas>' +
+        // 높이는 감싼 칸에 — 캔버스에만 주면 휴대폰 '업종' 탭처럼 숨은 칸에서 그릴 때 Chart.js가 폭÷2(178px)로 굳혀
+        // 막대 11개가 겹치고 업종 이름이 절반 빠졌다(12-22 휴대폰 점수). 칸에 높이가 있으면 보일 때 그 높이로 다시 맞춘다
+        '<div class="ind-bar-box" style="position:relative;height:' + bHeight + 'px">' +
+          '<canvas id="ind-bar-chart" role="img" aria-label="산업별 오늘 평균 등락률 막대 차트 — 막대를 누르면 세부 섹터"></canvas>' +
+        '</div>' +
       '</div>' +
       '<div id="ind-right">' +
         '<div style="display:flex;align-items:center;justify-content:center;height:100%;min-height:200px;color:var(--text2);font-size:calc(13px*var(--m-body));flex-direction:column;gap:8px">' +
@@ -200,7 +204,7 @@ async function loadMarketOverview(maxDate) {
           },
           y: {
             grid: { display: false },
-            ticks: { color: tok('--text1', '#cfd4e4'), font: { size: 12, family: FONT }, cursor: 'pointer' }
+            ticks: { color: tok('--text1', '#cfd4e4'), font: { size: 12, family: FONT }, cursor: 'pointer', autoSkip: false }   // 업종 이름은 하나도 빼지 않음
           }
         }
       },
@@ -469,7 +473,8 @@ let _frgnSellMode = false;  // 외국인 열: false=순매수, true=순매도
 function _flowAmtFmt(shares, price) {
   if (!shares || !price) return '—';
   const amt = Math.abs(shares) * price / 1e8;
-  if (amt >= 100) return Math.round(amt) + '억';
+  if (amt >= 10000) return (amt / 10000).toFixed(1) + '조';
+  if (amt >= 100) return Math.round(amt).toLocaleString() + '억';   // 1076억 → 1,076억(다른 카드 금액과 같게, 12-22)
   if (amt >= 10)  return amt.toFixed(1) + '억';
   if (amt >= 1)   return amt.toFixed(2) + '억';
   return (amt * 100).toFixed(0) + '백만';

@@ -1137,6 +1137,11 @@ td.ctr, th.ctr { text-align:center; }
   /* 4단계(12-21): 손가락 36px — #content.rp-page(nav.js). 칩·작은 단추는 <button>이라 min-height만(글자는 가운데) */
   #content.rp-page :is(button.chip, .btn-sm, .rp-dart-act) { min-height:36px; }
   #content.rp-page #rp-search { min-height:38px; }
+  /* 첫 카드(스냅샷 밴드): PER·PBR·현재가는 바로 위 종목 머리에 같은 값이 있어 휴대폰은 EPS·BPS·업종PER 세 칸(12-22 휴대폰 점수).
+     칸 구분선은 오른쪽(인라인) 대신 왼쪽으로 — 숨긴 칸 때문에 마지막 칸 오른쪽에 선이 남지 않게 */
+  #content.rp-page .rp-snap-dup { display:none; }
+  #content.rp-page .rp-snap-band > div { border-right:0 !important; }
+  #content.rp-page .rp-snap-band > div + div:not(.rp-snap-dup) { border-left:1px solid var(--border); }
   /* 공시·뉴스 제목 링크 18px → 줄 어디를 눌러도 원문(링크 ::after가 줄을 덮음 — 줄 안에 다른 누를 거리 없음) */
   #content.rp-page :is(.rp-rows tr, .rp-disc-row, .rp-dl-row) { position:relative; }
   #content.rp-page :is(.rp-rows td.rp-c-ttl, .rp-disc-row, .rp-dl-row) a::after { content:''; position:absolute; inset:0; }

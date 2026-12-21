@@ -19,6 +19,16 @@ async function loadMacroData() {
     }
   }
 
+  // 장 열기 전 행(06:30 수집) — 국내 지수가 전 거래일 종가 그대로에 등락 0이라 '코스피 0.00%'로 보였다(12-22 휴대폰 점수).
+  // 바로 전 거래일 행과 코스피·코스닥 값이 똑같고 등락이 둘 다 0이면 아직 오늘 장이 아님 → 휴장일처럼 전 거래일 값·등락 + 기준일
+  if (m.kospi != null && !m._krBaseDate && Number(m.kospi_chg) === 0 && Number(m.kosdaq_chg) === 0) {
+    const prev = (data || []).slice(1).find(r => r.kospi != null);
+    if (prev && Number(prev.kospi) === Number(m.kospi) && Number(prev.kosdaq) === Number(m.kosdaq)) {
+      ['kospi','kospi_chg','kosdaq','kosdaq_chg','kospi200','kospi200_chg'].forEach(k => { m[k] = prev[k]; });
+      m._krBaseDate = prev.base_date;
+    }
+  }
+
   INV.macroData = m;   // 탑바 스트립·흐름 비교 등 재활용
 
   // (정리됨) 매크로 카드 그리드·위험 스트립·증시동향 헤더 배너(inv-banner-content) 모두 제거 —
