@@ -567,17 +567,19 @@ async function rpSetTab(idx) {
 // taerinEval, financials.js _finFlowQ) + 거래대금 추이 + 외국인·기관·프로그램 수급(종목 상세 창 수급 탭 _sdSupply)
 
 // 판정(collect_flow_empty, 평일 18:50)이 있는 가장 최근 행 — 장중엔 오늘 행에 판정이 아직 없다(getFlowVerdicts와 같은 이유)
+// 캐시 없는 한 번 조회 → { data } (기업 분석 검색 수급이 그대로 씀)
+async function _flowVerdictQ(code) {
+  for (const cols of ['base_date,flow_gauge,flow_pctl,lead_flags', 'base_date,flow_pctl']) {   // 칸·주도 컬럼은 SQL 실행 후 생김
+    const { data, error } = await sb.from('market_data').select(cols).eq('stock_code', code)
+      .not('flow_quad', 'is', null).order('base_date', { ascending: false }).limit(1).maybeSingle();
+    if (!error) return { data: data || null };
+    if (error.code !== '42703') throw error;
+  }
+  return { data: null };
+}
 // 수급흐름 탭·DART 분석 공용 — 같은 종목은 한 번만(_rpQ)
 function _rpFlowVerdict(code) {
-  return _rpQ('flow:' + code, async () => {
-    for (const cols of ['base_date,flow_gauge,flow_pctl,lead_flags', 'base_date,flow_pctl']) {   // 칸·주도 컬럼은 SQL 실행 후 생김
-      const { data, error } = await sb.from('market_data').select(cols).eq('stock_code', code)
-        .not('flow_quad', 'is', null).order('base_date', { ascending: false }).limit(1).maybeSingle();
-      if (!error) return { data: data || null };
-      if (error.code !== '42703') throw error;
-    }
-    return { data: null };
-  }).then(r => r.data);
+  return _rpQ('flow:' + code, () => _flowVerdictQ(code)).then(r => r.data);
 }
 
 // 수급 단계 카드 — 수급 위치(원본 1400종목 퍼센타일 가로바)·수급 칸(바닥→상단 5칸·방향·단계 이름)·빈집·
@@ -588,8 +590,8 @@ function _rpFlowStageCard(v) {
   const q  = v && typeof _finFlowQ === 'function' ? _finFlowQ(v) : null;
   const te = v?.lead_flags && typeof taerinEval === 'function' ? taerinEval(v.flow_gauge, v.lead_flags, v.flow_pctl) : null;
   const row = (k, val, tip) => `<tr${tip ? ` title="${escAttr(tip)}"` : ''}>
-    <td style="padding:7px 10px;background:var(--bg3);color:var(--text2);white-space:nowrap;border-bottom:1px solid var(--border);width:130px">${k}</td>
-    <td style="padding:7px 10px;color:var(--text1);border-bottom:1px solid var(--border)">${val}</td></tr>`;
+    <td class="rp-fs-k" style="padding:7px 10px;background:var(--bg3);color:var(--text2);white-space:nowrap;border-bottom:1px solid var(--border);width:130px">${k}</td>
+    <td style="padding:7px 10px;color:var(--text1);border-bottom:1px solid var(--border);white-space:normal;word-break:keep-all">${val}</td></tr>`;   // 표 기본 nowrap이면 휴대폰에서 526px로 넘쳤음(12-21)
   const rows = [
     pos && row('수급 위치', flowPosBlock(pos), flowPosTip(pos) + ' — 현재 수급 오실레이터가 최근 60거래일 안에서 놓인 자리'),
     gg && row('수급 칸', `${flowGaugeBar(gg)} <b style="color:${gg.color}">${gg.label}</b> <span style="color:var(--text2)">· ${gg.fill}/5칸 — ${escapeHtml(gg.tip)}</span>`,
@@ -608,17 +610,23 @@ function _rpFlowStageCard(v) {
 
 async function _rpLoadAndRenderFlow(body) {
   if (!_rpStock || !body) return;
-  const v = await _rpFlowVerdict(_rpStock.code).catch(() => null);
+  await rpFlowCardsFill(body, _rpStock.code, _rpStock.name, _rpTabFlow(_rpData.price), _rpFlowVerdict);
+}
+
+// 수급 카드 묶음 = 수급 단계 + (가운데 카드) + 외국인·기관·프로그램 수급(_sdSupply).
+// 종목 리포트 수급흐름 탭·기업 분석 검색(12-21, financials.js _finFlowSearch) 공용. getVerdict = 판정 한 줄을 주는 함수
+async function rpFlowCardsFill(body, code, name, midHTML = '', getVerdict = c => _flowVerdictQ(c).then(r => r.data)) {
+  const v = await getVerdict(code).catch(() => null);
   body.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">
     ${_rpFlowStageCard(v)}
-    ${_rpTabFlow(_rpData.price)}
+    ${midHTML}
     <div data-capture style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px">
       ${_rpSecT('외국인 · 기관 · 프로그램 수급', '단위 주 · 종목 상세 창 수급 탭과 같음')}
       <div class="rp-flow-sd"></div>
     </div>
   </div>`;
   const el = body.querySelector('.rp-flow-sd');
-  if (el && typeof _sdSupply === 'function') await _sdSupply(el, _rpStock.code, _rpStock.name);
+  if (el && typeof _sdSupply === 'function') await _sdSupply(el, code, name);
 }
 
 function _rpTabFlow(prices) {

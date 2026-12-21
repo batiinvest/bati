@@ -114,7 +114,10 @@ function pFinancials() {
 
   <div id="fin-table" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:auto;scrollbar-width:thin;scrollbar-color:color-mix(in srgb, var(--text) 20%, transparent) var(--bg3)">
     <div id="fin-table-inner">${loadingHTML()}</div>
-  </div>`;
+  </div>
+
+  <!-- 검색한 종목의 수급(12-21) — 검색어가 종목 하나로 좁혀지면 표 아래에 _finFlowSearch가 채운다 -->
+  <div id="fin-flow" class="fin-flow" hidden></div>`;
 }
 
 let _finData = [];
@@ -1374,6 +1377,51 @@ function _renderFinView() {
   _applyFinColVisibility();      // 헤더 인덱스가 바뀔 수 있어 렌더 후 다시 적용
   _applyFinFont();               // 칩 줄이 새로 그려지므로 표시값도 함께 갱신
   _finSyncPhoneBar(rows.length); // 휴대폰 필터 버튼 개수·정렬 목록·카드 보기
+  _finFlowSearch(rows);          // 검색한 종목의 수급(표 아래)
+}
+
+// ══════════════════════════════════════════
+//  검색한 종목의 수급 (12-21 사용자 요청 '기업 분석에서 종목을 검색하면 수급 정보도 같이')
+//  표 아래에 종목 리포트 '수급흐름' 탭과 같은 카드(report.js rpFlowCardsFill — 수급 단계 + 외국인·기관·프로그램 30일).
+//  대상 = 이름이 검색어와 똑같은 종목, 없으면 결과가 하나일 때 그 종목. 결과가 여럿(FIN_FLOW_PICK_MAX개까지)이면 고르는 칩만.
+//  정렬·열 바꾸기로 다시 그려도 같은 종목이면 다시 받지 않는다
+// ══════════════════════════════════════════
+const FIN_FLOW_PICK_MAX = 8;
+
+function _finFlowSearch(rows) {
+  const box = document.getElementById('fin-flow');
+  if (!box) return;
+  const q = (F.q || '').trim();
+  const hit = q ? (rows.find(r => r.corp_name === q) || (rows.length === 1 ? rows[0] : null)) : null;
+  const pick = q && rows.length > 1 && rows.length <= FIN_FLOW_PICK_MAX ? rows.filter(r => r !== hit) : [];
+  if (!hit && !pick.length) { box.hidden = true; box.innerHTML = ''; FIN.flowCode = null; return; }
+  if (hit && FIN.flowCode === hit.stock_code && box.querySelector('.fin-flow-body')) return;   // 같은 종목 — 그대로
+
+  box.hidden = false;
+  FIN.flowCode = hit ? hit.stock_code : null;
+  const chips = pick.length ? `<div class="fin-flow-pick">
+      <span class="t-meta">${hit ? '다른 종목' : '수급을 볼 종목'}</span>
+      ${pick.map(r => `<button type="button" class="chip chip-sm" onclick="finFlowPick('${escJsStr(r.corp_name || '')}')">${escapeHtml(r.corp_name || '')}</button>`).join('')}
+    </div>` : '';
+  box.innerHTML = `<div class="section-header fin-flow-head">
+      <span class="section-title">${hit ? `${escapeHtml(hit.corp_name || '')} 수급` : '검색한 종목의 수급'}</span>
+      ${hit ? `<button type="button" class="btn btn-sm" onclick="openReportFor('${escJsStr(hit.stock_code)}','${escJsStr(hit.corp_name || '')}')">종목 리포트 →</button>` : ''}
+    </div>
+    ${chips}
+    ${hit ? `<div class="fin-flow-body">${loadingHTML()}</div>` : ''}`;
+  const body = box.querySelector('.fin-flow-body');
+  // 검색어가 바뀌어 box가 다시 그려지면 이 body는 떨어져 나가므로 늦게 온 응답이 새 종목 칸을 덮지 않는다
+  if (body && typeof rpFlowCardsFill === 'function') {
+    rpFlowCardsFill(body, hit.stock_code, hit.corp_name || '').catch(e => { body.innerHTML = errorHTML(e.message); });
+  }
+}
+
+/** 여러 종목이 걸렸을 때 칩으로 하나 고르기 — 검색어를 그 이름으로 바꾼다(표도 같이 좁혀짐) */
+function finFlowPick(name) {
+  F.q = name;
+  const inp = document.getElementById('fin-q');
+  if (inp) inp.value = name;
+  _renderFinView();
 }
 
 // ══════════════════════════════════════════

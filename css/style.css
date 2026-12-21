@@ -903,6 +903,16 @@ td.ctr, th.ctr { text-align:center; }
   .sched-row > :last-child > span:last-child { overflow-wrap:anywhere; }
 }
 
+/* 기업 분석 검색한 종목의 수급(12-21, financials.js _finFlowSearch) — 표 아래. 카드는 종목 리포트 수급흐름 탭과 같은 것 */
+.fin-flow { margin-top:1rem; }
+.fin-flow-head { gap:8px; margin-bottom:.6rem; }
+.fin-flow-pick { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:.75rem; }
+@media(max-width:900px){
+  .fin-flow-pick .chip, .fin-flow-head .btn-sm { min-height:36px; }
+  /* 수급 단계 카드(report.js _rpFlowStageCard, 리포트 수급흐름 탭도) 이름 칸 130px → 글자만큼, 막대 칸을 넓게 */
+  .rp-fs-k { width:auto !important; white-space:normal !important; word-break:keep-all; }
+}
+
 /* ── 기업 분석 휴대폰 (12-20 디자인 개선) — 필터는 아래에서 올라오는 창, 표는 두 줄 카드(financials.js) ── */
 .fin-filters { display:contents; }   /* 넓은 화면은 예전처럼 한 줄(감싼 칸이 없는 것처럼) */
 .fin-filter-btn, .fin-view-tg, .fin-sheet-bg, .fin-sheet-head, .fin-sheet-cap, .fin-sheet-sort, .fin-sheet-done { display:none; }
