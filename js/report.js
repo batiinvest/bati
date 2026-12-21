@@ -64,6 +64,7 @@ function pReport() {
 
     <!-- 검색 바 -->
     <div style="padding:10px 14px;border-bottom:1px solid var(--border);background:var(--bg2);display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      ${RPNAV.stack.length ? `<button type="button" class="btn btn-sm rp-back" onclick="rpGoBack()" title="이전 화면으로">← ${escapeHtml(_rpBackLabel())}</button>` : ''}
       <input type="file" id="rp-dart-file" accept=".md" style="display:none" onchange="rpUploadDart(this)">
       <div style="position:relative;flex:1;max-width:320px">
         <input id="rp-search" type="text" placeholder="종목명 또는 코드 입력 (예: 삼성전자, 005930)"
@@ -91,6 +92,8 @@ function pReport() {
         <span style="font-size:calc(12px*var(--m-sub));color:var(--text3);font-family:monospace">${_rpStock.code}</span>
         <span id="rp-industry-badge" style="font-size:calc(11px*var(--m-label));padding:2px 8px;border-radius:100px;background:var(--bg3);color:var(--text2)">—</span>
         <span id="rp-market-badge"   style="font-size:calc(11px*var(--m-label));padding:2px 8px;border-radius:100px;background:var(--bg3);color:var(--text2)">—</span>
+        <!-- 종목 경고(관리·시장경고·과열·정리매매) — 기업 분석 표 '경고' 칸과 같은 배지(finRiskBadges). 예전 상세 창 '종목 상태'(12-22) -->
+        <span id="rp-risk-badges" style="display:inline-flex;gap:4px;flex-wrap:wrap"></span>
         <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
           <span id="rp-price-badge" style="font-size:var(--fs-value);font-weight:700;font-variant-numeric:tabular-nums">—</span>
           <span id="rp-chg-badge"   style="font-size:calc(12px*var(--m-sub))">—</span>
@@ -102,10 +105,10 @@ function pReport() {
         <span class="t-faint">PBR <span id="rp-pbr-val" style="color:var(--text);font-weight:600">—</span></span>
         <span class="t-faint">ROE <span id="rp-roe-val" style="color:var(--text);font-weight:600">—</span></span>
       </div>
-      <!-- 휴대폰: [분석 리포트][재무추이][+ 추가] 한 줄 — '추가' 둘은 아래에서 올라오는 창(rpHeadAdd). 넓은 화면은 네 개 그대로 -->
+      <!-- 휴대폰: [분석 리포트][+ 추가] 한 줄 — '추가' 둘은 아래에서 올라오는 창(rpHeadAdd). 넓은 화면은 세 개 그대로.
+           (12-22 '재무추이' 단추 뺌 — 상세 창 재무제표 탭을 띄우던 것. 같은 내용이 재무분석 탭에 있음) -->
       <div class="rp-hd-acts" style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn btn-sm btn-primary" onclick="rpLoadReport()">분석 리포트</button>
-        <button class="btn btn-sm" onclick="openFinTrend&&openFinTrend('${_rpStock.code}','${escJsStr(_rpStock.name)}')">재무추이</button>
         <button class="btn btn-sm rp-hd-x" onclick="rpAddToCompare()">기업비교에 추가</button>
         <button class="btn btn-sm rp-hd-x" onclick="scAddToWatchlist&&scAddToWatchlist('${_rpStock.code}','${escJsStr(_rpStock.name)}')">투자노트에 추가</button>
         <button type="button" class="btn btn-sm rp-hd-add" onclick="rpHeadAdd(this)" aria-haspopup="dialog">${_ICO.plus}추가</button>
@@ -195,11 +198,73 @@ function rpSelectStock(code, name) {
   rpLoadReport();
 }
 
-// 외부(종목 상세 모달 등)에서 리포트로 진입 — 종목 프리셋 후 페이지 이동·로드
-function openReportFor(code, name) {
+// ── 다른 화면에서 리포트로 · '← 이전 화면' (12-22 사용자 결정 '상세 창과 리포트 합치기') ─────────────
+// 잠깐 보기 창·기업 분석 검색 등에서 들어오면 그 화면을 쌓아 둠 → 검색 줄 '← 기업 분석' 단추·휴대폰 뒤로 가기로 돌아감.
+// stack 한 칸 = history 한 칸(nav.js navBackPush). 리포트를 메뉴로 떠나면 비움(rpBackClear ← go).
+// tab = 처음 열 탭(RP_TABS 이름, rpRenderReport가 한 번 씀)
+const RPNAV = { stack: [], tab: null };
+
+// 종목 프리셋 후 페이지 이동·로드. opts.reuseBack: 잠깐 보기 창이 잡아 둔 뒤로 가기 칸을 이어 씀 ·
+// opts.noStack: 쌓지 않음(앱을 다시 연 resumePage·뒤로 가기로 돌아오는 길)
+function openReportFor(code, name, tab = null, opts = {}) {
+  const prev = A.page;
+  const stack = !opts.noStack && prev && !(prev === 'report' && _rpStock?.code === code);
+  if (stack) {
+    RPNAV.stack.push({ page: prev, y: window.scrollY,
+      stock: prev === 'report' && _rpStock ? { ..._rpStock } : null, tab: prev === 'report' ? _rpTabIdx : 0 });
+    if (!opts.reuseBack && typeof navBackPush === 'function') navBackPush();
+  } else if (opts.reuseBack && typeof navBackDrop === 'function') {
+    navBackDrop();   // 쌓지 않으면 창이 잡은 칸은 지움(같은 종목 리포트에서 연 창)
+  }
+  RPNAV.tab = tab && RP_TABS.includes(tab) ? RP_TABS.indexOf(tab) : null;
   _rpStock = { code, name };
   if (typeof go === 'function') go('report'); // 라우팅 상태·네비·타이틀 동기화 (draw()가 pReport 렌더)
   rpLoadReport();                             // #content 재렌더 + 데이터 로드
+  if (stack || prev !== 'report') window.scrollTo(0, 0);   // 다른 화면에서 내려 읽던 자리 그대로 열리지 않게
+}
+
+// '← ' 단추 이름 — 리포트였으면 그 종목, 아니면 화면 이름
+function _rpBackLabel() {
+  const f = RPNAV.stack[RPNAV.stack.length - 1];
+  if (!f) return '';
+  return f.page === 'report' ? (f.stock?.name || '이전 종목') : (PAGE_META[f.page]?.title || '이전 화면');
+}
+
+// 이전 화면으로 — 단추(fromPop 없음: history 칸도 지움) · 휴대폰 뒤로 가기(nav.js popstate, 칸은 이미 빠짐)
+function rpGoBack(fromPop) {
+  const f = RPNAV.stack.pop();
+  if (!f) return;
+  if (!fromPop && typeof navBackDrop === 'function') navBackDrop();
+  if (f.page === 'report' && f.stock) {
+    openReportFor(f.stock.code, f.stock.name, RP_TABS[f.tab] || null, { noStack: true });
+  } else {
+    if (f.page === 'financials' && typeof FIN !== 'undefined') FIN.keepF = true;   // 검색어·필터 그대로(initFinancials)
+    go(f.page);
+  }
+  _rpRestoreScroll(f.y);
+}
+
+// 리포트를 메뉴·하단 탭으로 떠날 때(nav.js go) — 쌓인 칸을 history에서도 지움(뒤로 가기가 헛돌지 않게)
+function rpBackClear() {
+  const n = RPNAV.stack.length;
+  if (!n) return;
+  RPNAV.stack = [];
+  if (typeof navBackDrop === 'function') navBackDrop(n);
+}
+
+// 돌아간 화면을 보던 자리로 — 표·카드는 받아서 그리니 높이가 찰 때까지 잠깐 기다림(최대 4초, 그새 손대면 그만)
+function _rpRestoreScroll(y) {
+  if (!(y > 0)) return;
+  let tries = 0, stop = false;
+  const off = () => { stop = true; };
+  window.addEventListener('wheel', off, { once: true, passive: true });
+  window.addEventListener('touchstart', off, { once: true, passive: true });
+  const tick = () => {
+    if (stop) return;
+    if (document.documentElement.scrollHeight - window.innerHeight >= y - 4) { window.scrollTo(0, y); return; }
+    if (++tries < 40) setTimeout(tick, 100);
+  };
+  setTimeout(tick, 60);
 }
 
 // ── 종목 리포트 요청 기억 ─────────────────────────────────────────────────────────
@@ -255,7 +320,8 @@ async function rpLoadReport() {
   // 병렬 데이터 로드
   try {
     const [priceRes, finRes, dartRes, analystRes, segRes, compRes, summaryRes] = await Promise.all([
-      sb.from('market_data').select('price,price_change,price_change_rate,market_cap,volume,trading_value,foreign_hold_rate,w52_high,w52_low,per,pbr,base_date,week_return,month_return,quarter_return,year_return')
+      sb.from('market_data').select('price,price_change,price_change_rate,market_cap,volume,trading_value,foreign_hold_rate,w52_high,w52_low,per,pbr,base_date,week_return,month_return,quarter_return,year_return,'
+        + 'vol_turnover,market_warn_code,manage_issue_code,is_short_over,is_liquidation')   // 일별 시세 회전율·머리 경고 배지(12-22, 예전 상세 창 시장 데이터 탭)
         .eq('stock_code', _rpStock.code).order('base_date', { ascending: false }).limit(500),
       loadFinPreferred(_rpStock.code, 'bsns_year,quarter,revenue,operating_profit,net_income,total_assets,total_equity,debt_ratio,roe,roa,operating_margin,net_margin,ebitda,fcf,da', { limit: 24 }),
       sb.from('dart_reports').select('report_type,receive_date,summary')
@@ -412,8 +478,10 @@ async function rpRenderReport() {
     return;
   }
 
-  // 기업현황 탭 자동 로드
-  rpSetTab(0);
+  // 처음 탭 — 잠깐 보기 창 '자세히' 칩·재무 표에서 열었으면 그 탭(RPNAV.tab, 한 번만), 아니면 기업현황
+  const t0 = RPNAV.tab ?? 0;
+  RPNAV.tab = null;
+  rpSetTab(t0);
 
   // 종목 헤더 바 업데이트
   const priceBadge = document.getElementById('rp-price-badge');
@@ -432,6 +500,8 @@ async function rpRenderReport() {
     const comp = _rpData.company;
     if (comp?.market)   _set('rp-market-badge', comp.market);
     if (comp?.industry) _set('rp-industry-badge', comp.industry);
+    const rb = document.getElementById('rp-risk-badges');
+    if (rb && typeof finRiskBadges === 'function') rb.innerHTML = finRiskBadges(latest);
   } catch(e) {}
 }
 
@@ -515,6 +585,9 @@ function _rpTabOverview() {
     ${_rpEarningsCard(_rpData.fin)}
     ${_rpSegmentCard(_rpData.segment)}
   </div>
+
+  <!-- 최근 일별 시세(회전율 포함) — 예전 상세 창 '시장 데이터' 탭 표(12-22 합치기) -->
+  ${_rpDailyCard(prices)}
 `;
 }
 

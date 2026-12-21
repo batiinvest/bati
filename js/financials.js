@@ -1526,23 +1526,28 @@ function _setFinTableHeight() {
 }
 
 function initFinancials() {
-  // 페이지 진입 시 검색어·필터 초기화
-  F.q        = '';
-  F.mode     = 'market';
-  F.scope    = 'all';        // 진입 시 전체 상장사 (모니터링 313종목은 드롭다운으로 전환)
-  F.catSel   = {};
-  F.textF    = {};
-  _finResetFilterChips();   // 조건을 비웠으니 필터 칩도 끈다(칩만 켜진 채 남지 않게)
-  // 다른 화면(시황 '주도 업종')에서 업종을 눌러 들어오면 그 업종으로 걸러 연다
-  if (FIN.pendingCat) {
-    Object.entries(FIN.pendingCat).forEach(([c, vs]) => vs.forEach(v => _finCatSel(c).add(v)));
-    FIN.pendingCat = null;
+  // 페이지 진입 시 검색어·필터 초기화 — 단, 종목 리포트 '← 기업 분석'·휴대폰 뒤로 가기로 돌아올 땐
+  // 보던 검색어·필터·정렬 그대로(FIN.keepF, report.js rpGoBack이 켬 — 12-22 상세 창·리포트 합치기)
+  if (FIN.keepF) {
+    FIN.keepF = false;
+  } else {
+    F.q        = '';
+    F.mode     = 'market';
+    F.scope    = 'all';        // 진입 시 전체 상장사 (모니터링 313종목은 드롭다운으로 전환)
+    F.catSel   = {};
+    F.textF    = {};
+    _finResetFilterChips();   // 조건을 비웠으니 필터 칩도 끈다(칩만 켜진 채 남지 않게)
+    // 다른 화면(시황 '주도 업종')에서 업종을 눌러 들어오면 그 업종으로 걸러 연다
+    if (FIN.pendingCat) {
+      Object.entries(FIN.pendingCat).forEach(([c, vs]) => vs.forEach(v => _finCatSel(c).add(v)));
+      FIN.pendingCat = null;
+    }
+    F.subIndustry = '전체';
+    F.wicsSector  = '전체';
+    F.numFilters  = [];
+    F.sortBy   = 'market_cap';
+    F.sortDir  = 'desc';
   }
-  F.subIndustry = '전체';
-  F.wicsSector  = '전체';
-  F.numFilters  = [];
-  F.sortBy   = 'market_cap';
-  F.sortDir  = 'desc';
 
   // 템플릿(pFinancials)은 이 함수보다 **먼저** 실행돼 직전 F 값으로 select를 그린다.
   // 여기서 기본값으로 되돌린 뒤 DOM을 맞춰주지 않으면 표는 전체인데 드롭다운은
@@ -1828,15 +1833,20 @@ function _riskTags(r) {
   return t;
 }
 
-function _riskCell(r) {
-  const b = (t) => {
+/** 경고 배지 묶음(없으면 '') — 표 '경고' 칸·종목 리포트 머리·잠깐 보기 창 공용(12-22) */
+function finRiskBadges(r) {
+  return _riskTags(r || {}).map(t => {
     const c = _RISK_COLOR[t] || 'var(--warn)';
-    return `<span style="font-size:calc(10px*var(--m-label));padding:1px 4px;border-radius:var(--radius-tag);`
+    const tip = _RISK_COLOR[t] ? t : '시장경고 ' + t;   // 주의·경고·위험예고는 시장경고 단계
+    return `<span title="${escAttr(tip)}" style="font-size:calc(10px*var(--m-label));padding:1px 4px;border-radius:var(--radius-tag);`
       + `background:${tint(c, 13)};color:${c};font-weight:600;white-space:nowrap">${escapeHtml(t)}</span>`;
-  };
-  const tags = _riskTags(r).map(b);
-  return tags.length
-    ? `<td style="white-space:nowrap">${tags.join(' ')}</td>`
+  }).join(' ');
+}
+
+function _riskCell(r) {
+  const tags = finRiskBadges(r);
+  return tags
+    ? `<td style="white-space:nowrap">${tags}</td>`
     : '<td style="color:var(--text3)">—</td>';
 }
 

@@ -52,12 +52,37 @@ function navRevealActive() {
   nav.scrollTop += (r.top - nr.top) - (nr.height - r.height) / 2;   // 메뉴 칸 가운데쯤
 }
 
+// ── 휴대폰 뒤로 가기(12-22) ─────────────────────────────────────────────────────
+// 화면 이동이 history에 안 남아 안드로이드 뒤로 가기·브라우저 뒤로가 앱을 바로 닫았음. 잠깐 보기 창(stock-detail.js)과
+// 종목 리포트 '← 이전 화면'(report.js RPNAV)이 열 때 한 칸씩 잡아 두고, 뒤로 가기가 오면 그걸 되돌림.
+// n = 지금 잡아 둔 칸 수, skip = 우리가 지운 칸(history.go)이라 무시할 popstate 수(history.go 한 번에 popstate 한 번)
+const NAVBACK = { n: 0, skip: 0 };
+function navBackPush() {
+  try { history.pushState({ bati: 1 }, ''); NAVBACK.n++; } catch (e) {}
+}
+// 단추·바깥 누름으로 닫았을 때 잡아 둔 칸을 지움(k칸)
+function navBackDrop(k = 1) {
+  k = Math.min(k, NAVBACK.n);
+  if (k <= 0) return;
+  NAVBACK.n -= k;
+  NAVBACK.skip++;
+  history.go(-k);
+}
+window.addEventListener('popstate', () => {
+  if (NAVBACK.skip) { NAVBACK.skip--; return; }
+  if (NAVBACK.n > 0) NAVBACK.n--;
+  if (document.getElementById('m-stock-detail') && typeof sdClose === 'function') { sdClose(true); return; }
+  if (A.page === 'report' && typeof rpGoBack === 'function') rpGoBack(true);
+});
+
 function go(page) {
   // viewer 접근 제한
   if (typeof canAccess === 'function' && !canAccess(page)) {
     toast('접근 권한이 없습니다. 관리자에게 문의하세요.', 'error');
     return;
   }
+  // 리포트를 떠나면 리포트 '이전 화면' 칸도 정리(report.js — 뒤로 가기가 지난 화면으로 헛돌지 않게)
+  if (page !== 'report' && typeof rpBackClear === 'function') rpBackClear();
   // 이전 페이지 정리 훅 — PAGE_META.onUnload (타이머·폴링 등, 유령 재로드 방지)
   const prevMeta = PAGE_META[A.page];
   if (prevMeta?.onUnload && typeof window[prevMeta.onUnload] === 'function') {
@@ -99,7 +124,7 @@ function resumePage() {
     sessionStorage.removeItem('bati-rp-stock');
   } catch (e) {}
   if (!page || !PAGE_META[page] || (typeof canAccess === 'function' && !canAccess(page))) page = 'investment';
-  if (page === 'report' && stock?.code && typeof openReportFor === 'function') { openReportFor(stock.code, stock.name); return; }
+  if (page === 'report' && stock?.code && typeof openReportFor === 'function') { openReportFor(stock.code, stock.name, null, { noStack: true }); return; }
   go(page);
 }
 

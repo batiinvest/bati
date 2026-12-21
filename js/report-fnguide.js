@@ -183,8 +183,36 @@ function _rpQuoteCard(latest, prices) {
   </div>`;
 }
 
-// ②-보조: 주가 라인 + 거래량 바 차트 (SVG)
-function _rpPriceVolChart(prices) {
+// 최근 일별 시세 — 기업현황 탭 맨 아래(12-22, 예전 종목 상세 창 '시장 데이터' 탭 표를 옮김). 해마다 나란히 보는 숫자 표라
+// 휴대폰은 옆으로 밀기 + 첫 칸 고정(mobile.js). 회전율 = 거래량 ÷ 상장주식수(KIS, % 소수 둘째 자리)
+const _RP_DAILY_N = 20;
+function _rpDailyCard(prices) {
+  const rows = (prices || []).filter(r => r.price > 0).slice(0, _RP_DAILY_N);
+  if (!rows.length) return '';
+  const td = (v, s = '') => `<td style="padding:6px 10px;text-align:right;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;${s}">${v}</td>`;
+  const heads = ['일자', '종가', '등락률', '거래량', '거래대금', '회전율', '시가총액', '외국인 보유', 'PER', 'PBR'];
+  return `<div class="card" style="padding:16px">
+    ${_rpSecT('최근 일별 시세', `최근 ${rows.length}거래일 · 수급은 수급흐름 탭`)}
+    <div class="table-wrap"><table style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">
+      <thead><tr style="background:var(--bg3)">${heads.map((h, i) => `<th style="padding:6px 10px;text-align:${i ? 'right' : 'left'};color:var(--text2);font-weight:600;border-bottom:1px solid var(--border)">${h}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(r => `<tr>
+        <td style="padding:6px 10px;color:var(--text2);border-bottom:1px solid var(--border)">${escapeHtml((r.base_date || '').slice(2).replace(/-/g, '/'))}</td>
+        ${td(fmtNum(r.price), 'font-weight:600;color:var(--text1)')}
+        ${td(chgStr(r.price_change_rate), `font-weight:600;color:${chgColor(r.price_change_rate)}`)}
+        ${td(r.volume != null ? fmtNum(r.volume) : '—')}
+        ${td(r.trading_value ? fmtCap(r.trading_value) : '—')}
+        ${td(r.vol_turnover != null ? r.vol_turnover.toFixed(2) + '%' : '—')}
+        ${td(r.market_cap ? fmtCap(r.market_cap) : '—')}
+        ${td(r.foreign_hold_rate != null ? r.foreign_hold_rate.toFixed(1) + '%' : '—')}
+        ${td(r.per ? r.per.toFixed(1) : '—')}
+        ${td(r.pbr ? r.pbr.toFixed(2) : '—')}
+      </tr>`).join('')}</tbody>
+    </table></div>
+  </div>`;
+}
+
+// ②-보조: 주가 라인 + 거래량 바 차트 (SVG) — gid: 채움 그라데이션 id(한 화면에 둘이면 달리 — 잠깐 보기 창 'sd-pv-fill')
+function _rpPriceVolChart(prices, gid = 'rp-pv-fill') {
   const pts = [...(prices || [])].reverse().filter(r => r.price > 0);
   if (pts.length < 2) return `<div style="display:flex;align-items:center;justify-content:center;
     min-height:180px;color:var(--text3);font-size:calc(12px*var(--m-sub))">주가 데이터 없음</div>`;
@@ -240,12 +268,12 @@ function _rpPriceVolChart(prices) {
     <div style="position:relative">
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:190px;display:block">
         <defs>
-          <linearGradient id="rp-pv-fill" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="${lineColor}" stop-opacity="0.28"/>
             <stop offset="100%" stop-color="${lineColor}" stop-opacity="0"/>
           </linearGradient>
         </defs>
-        <path d="${fill}" fill="url(#rp-pv-fill)"/>
+        <path d="${fill}" fill="url(#${gid})"/>
         <polyline points="${line}" fill="none" stroke="${lineColor}" stroke-width="1.8"
           stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
         <line x1="0" y1="${PH + GAP / 2}" x2="${W}" y2="${PH + GAP / 2}" stroke="var(--border)" stroke-width="0.6"/>

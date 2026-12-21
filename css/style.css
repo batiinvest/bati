@@ -443,6 +443,38 @@ a:hover { text-decoration:underline; }
   font-size:calc(11px*var(--m-label)); color:var(--text2); padding:2px 7px;
   background:var(--bg3); border-radius:var(--radius-tag); border:1px solid var(--border); font-family:monospace;
 }
+/* 종목 잠깐 보기 창(12-22 stock-detail.js — 탭 다섯 → 요약 한 장 + '종목 리포트'): 내용만큼 높이, 넘치면 본문만 스크롤 */
+.modal-lg.sd-peek { max-width:880px; height:auto; max-height:90vh; }
+.sd-head { display:flex; align-items:flex-start; gap:12px; }
+.sd-head-l { flex:1; min-width:0; }
+.sd-head-n { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:3px; }
+.sd-name { font-size:calc(20px*var(--m-title)); font-weight:700; word-break:keep-all; }
+.sd-price { text-align:right; flex-shrink:0; }
+.sd-price-v { font-size:calc(20px*var(--m-title)); font-weight:700; font-variant-numeric:tabular-nums; }
+.sd-price-c { font-size:calc(12px*var(--m-sub)); margin-top:2px; white-space:nowrap; }
+.sd-acts { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+.sd-acts .btn svg { margin-left:2px; }
+.sd-tags { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+.sd-tag { font-size:calc(10px*var(--m-label)); font-weight:600; padding:1px 4px; border-radius:var(--radius-tag); background:var(--bg3); }
+.sd-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:8px; margin-bottom:12px; }
+.sd-kpi { background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; text-align:center; }
+.sd-kpi-k { font-size:calc(11px*var(--m-label)); color:var(--text2); margin-bottom:4px; }
+.sd-kpi-v { font-size:calc(15px*var(--m-title)); font-weight:700; color:var(--text1); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sd-chart { background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; margin-bottom:12px; }
+.sd-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:12px; }
+.sd-none, .sd-empty { color:var(--text2); font-size:calc(12px*var(--m-sub)); padding:8px 0; }
+.sd-empty { padding:40px 0; text-align:center; }
+.sd-note { font-size:calc(11px*var(--m-label)); color:var(--text3); margin-top:6px; }
+.sd-more { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); }
+.sd-more-k { font-size:calc(12px*var(--m-sub)); color:var(--text2); margin-right:4px; }
+/* 종목 리포트 검색 줄 '← 기업 분석' 등(report.js rpGoBack) */
+.rp-back { white-space:nowrap; flex-shrink:0; }
+@media(max-width:600px){
+  .sd-kpis { grid-template-columns:repeat(3,1fr); gap:6px; }
+  .sd-kpi { padding:8px 6px; }
+  .sd-more .chip, .sd-acts .btn { min-height:36px; }
+}
+
 /* 모바일 바텀시트: 상단 드래그 핸들 — 시트를 아래로 내리는 어포던스 */
 @media(max-width:600px){
   .modal-lg-head { padding-top:16px; }
@@ -1406,12 +1438,13 @@ td { padding:7px 10px; font-size:var(--fs-data); }
   .market-strip .market-strip-item:nth-child(n+3) { display:none; }
 }
 
-/* ── 종목 상세 모달: 모바일 풀스크린 시트 (인라인 스타일 override라 !important 필요) ── */
+/* ── 종목 잠깐 보기 창: 모바일 아래에서 올라오는 시트 (인라인 스타일 override라 !important 필요) ──
+   12-22 요약 한 장이 된 뒤로 내용만큼 높이(예전 탭 다섯일 땐 화면 가득 96dvh) */
 @media(max-width:600px){
   #m-stock-detail { align-items:flex-end !important; padding:0 !important; }
   #m-stock-detail > div {
     max-width:100% !important;
-    height:96dvh !important; max-height:96dvh !important;
+    height:auto !important; max-height:94dvh !important;
     border-radius:16px 16px 0 0 !important;
   }
 }
