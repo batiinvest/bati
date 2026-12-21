@@ -220,6 +220,8 @@ function _filterAndRenderRooms() {
   const count = document.getElementById('room-count');
   if (tbody) tbody.innerHTML = filtered.map(_renderRoomRow).join('');
   if (count) count.textContent = `${filtered.length}개`;
+  const catSel = document.getElementById('room-cat-sel');   // 휴대폰 산업 고르기 상자(칩과 같은 A.cat)
+  if (catSel) catSel.value = A.cat;
 
   // 멤버 수 컬럼 헤더 정렬 아이콘 업데이트
   const th = document.getElementById('th-members');
@@ -243,8 +245,12 @@ function pRooms() {
   const filtered = _getFilteredRooms();
   return `
   ${roomsTabs('rooms')}
-  <div class="filter-bar">
+  <div class="filter-bar rooms-filter">
     <input class="search-box" id="room-search-input" aria-label="채팅방 이름·키워드로 찾기" placeholder="이름·키워드 검색..." value="${escAttr(A.q)}">
+    <select class="form-select rf-cat-sel" id="room-cat-sel" aria-label="산업으로 거르기" onchange="A.cat=this.value;_filterAndRenderRooms()">
+      <option value="all">전체 산업</option>
+      ${cats.map(c => `<option value="${escAttr(c)}"${A.cat===c?' selected':''}>${escapeHtml(c)}</option>`).join('')}
+    </select>
     <button class="chip ${A.status==='all'?'active':''}" data-status="all"
       onclick="A.status='all';_filterAndRenderRooms()">전체</button>
     <button class="chip ${A.status==='open'?'active':''}" data-status="open"
@@ -253,7 +259,7 @@ function pRooms() {
       onclick="A.status='paid';_filterAndRenderRooms()">유료 입장</button>
     <button class="chip ${A.status==='full'?'active':''}" data-status="full"
       onclick="A.status='full';_filterAndRenderRooms()">정원 마감</button>
-    <span style="width:1px;height:14px;background:var(--border2);margin:0 2px"></span>
+    <span class="rf-div" style="width:1px;height:14px;background:var(--border2);margin:0 2px"></span>
     <button class="chip ${A.cat==='all'?'active':''}" data-cat="all"
       onclick="A.cat='all';_filterAndRenderRooms()">전체 산업</button>
     ${cats.map(c => `<button class="chip ${A.cat===c?'active':''}" data-cat="${escAttr(c)}"
@@ -364,7 +370,7 @@ function pNotice() {
     </div>
   </div>
 
-  <div class="card">
+  <div class="card nt-desc-card${_invFoldSet().has('ntdesc') ? ' open' : ''}" data-fold-card="ntdesc">   <!-- 휴대폰은 접어 둠(838px) -->
     <div class="card-header">
       <span class="card-title">종목방 소개글 <span class="card-sub">— 그룹 설명(Description) · <code>{name}</code> 자리에 종목명 자동 치환 · 텔레그램 255자 제한</span></span>
     </div>
@@ -391,6 +397,7 @@ function pNotice() {
         <button class="btn btn-primary btn-sm" id="desc-sync-btn" onclick="syncDescriptions()">저장 + 일괄 적용</button>
       </div>
     </div>
+    ${invFoldBtn('ntdesc', `소개글 틀 고치기 (종목방 ${companyCount}개)`)}
   </div>
 
   <div class="section-header"><span class="section-title">발송 기록</span><button class="btn btn-sm" onclick="loadNotices()">새로고침</button></div>
@@ -419,7 +426,17 @@ async function loadNotices() {
       <td class="nh-c" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12px*var(--m-sub));color:var(--text1)" title="${escAttr(txt.slice(0,300))}">${escapeHtml(txt.slice(0,50))}${txt.length>50?'…':''}</td>
       <td class="nh-r" data-label="성공" style="text-align:right;font-weight:600;color:${resColor}">${ok}/${sent}</td>
     </tr>`;}).join('')}
-  </tbody></table></div>`;
+  </tbody></table></div>${nhMoreBtn(data.length)}`;
+}
+
+// 발송 기록 휴대폰 '더 보기'(12-21) — 카드가 내용 전체를 보여 길어서 처음엔 최근 5개(style.css .nh-tbl), 넓은 화면은 단추 없이 전부
+const NH_FIRST = 5;
+function nhMoreBtn(n) {
+  return n > NH_FIRST ? `<button type="button" class="nh-more" onclick="nhMore(this)">더 보기 (${n - NH_FIRST}개 남음)</button>` : '';
+}
+function nhMore(btn) {
+  btn.parentElement.querySelector('.nh-tbl')?.classList.add('nh-all');
+  btn.remove();
 }
 
 // 대시보드 '기업방 멤버' 밑 — 언제 센 숫자인지(app_config rooms_synced_at, 매일 07:10 자동·동기화 버튼이 적음)

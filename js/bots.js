@@ -197,7 +197,7 @@ async function loadBotStatus() {
         '<td class="nh-c" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12px*var(--m-sub))">' + escapeHtml((h.content||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim().slice(0,80)) + '</td>' +
         '<td class="nh-r" data-label="성공" style="color:var(--green)">' + (h.ok_count||0) + '/' + (h.sent_count||0) + '</td>' +
       '</tr>').join('') +
-    '</tbody></table></div>';
+    '</tbody></table></div>' + nhMoreBtn(data.length);
   } catch(e) {
     card.innerHTML = errorHTML('조회 실패: ' + e.message);
   }

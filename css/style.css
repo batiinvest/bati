@@ -1104,13 +1104,15 @@ td.ctr, th.ctr { text-align:center; }
   .rooms-table, .rooms-table tbody { display:block; }
   .rooms-table thead { display:none; }
   /* 12-20 점수: 카드 한 장 130px(80개 = 13화면) → 두 줄. 버튼 셋은 '관리' 하나로 묶어 아래에서 올라오는 창(pages.js roomActSheet) */
-  .rooms-table tr { display:grid; grid-template-columns:minmax(0,1fr) auto auto; grid-template-areas:"name name st" "cat mem acts"; align-items:center; gap:6px 10px; padding:10px 14px; border-bottom:1px solid var(--border); }
+  .rooms-table tr { display:grid; grid-template-columns:minmax(0,1fr) auto auto; grid-template-areas:"name st acts" "cat mem acts"; align-items:center; gap:4px 10px; padding:10px 14px; border-bottom:1px solid var(--border); }
   .rooms-table td { display:block; padding:0; border:0; white-space:normal; background:none !important; }
   .rooms-table .rm-name { grid-area:name; min-width:0; }
   .rooms-table .rm-st { grid-area:st; justify-self:end; }
   .rooms-table .rm-cat { grid-area:cat; min-width:0; }
   .rooms-table .rm-mem { grid-area:mem; justify-self:end; text-align:right; }
-  .rooms-table .rm-mem .progress { margin-left:auto; }
+  .rooms-table .rm-mem { display:flex; flex-direction:row-reverse; align-items:center; gap:6px; }   /* 12-21: 막대를 숫자 왼쪽 한 줄로(카드 87→약 70px) */
+  .rooms-table .rm-mem .progress { width:40px; margin:0 !important; }
+  .rooms-table .badge { padding-top:1px; padding-bottom:1px; line-height:1.35; }   /* 상태·산업 태그 24→18px(두 줄 카드 높이) */
   .rooms-table .rm-acts { grid-area:acts; }
   #content .rooms-table .room-acts > :not(.rm-more) { display:none; }   /* #content.tg-pages .btn-sm(36px·inline-flex)보다 세게 */
   #content .rooms-table .rm-more { display:inline-flex; min-width:56px; }
@@ -1572,10 +1574,25 @@ textarea.nt-textarea-sm { min-height:240px; }
   .pro-tbl tr { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"n st" "id exp" "act act"; }
   .pm-name { grid-area:n; } .pm-st { grid-area:st; justify-self:end; } .pm-id { grid-area:id; } .pm-exp { grid-area:exp; text-align:right; }
   .pm-act { grid-area:act; margin-top:4px; }
+  /* 발송 기록은 최근 5개만, 나머지는 '더 보기'(pages.js nhMore) */
+  .nh-tbl:not(.nh-all) tbody tr:nth-child(n+6) { display:none; }
+}
+
+/* ── 텔레그램 긴 화면 줄이기(12-21 3단계) ── */
+.rf-cat-sel { display:none; }
+@media(max-width:900px){
+  /* 채팅방 거르기 200px → 두 줄: 검색 + 산업 고르기 상자 / 상태 칩 넷(산업 칩 13개는 넓은 화면만) */
+  #content .rooms-filter > [data-cat], #content .rooms-filter > .rf-div { display:none !important; }
+  .rooms-filter > .search-box { flex:1 1 0; min-width:0; min-height:40px; }
+  .rooms-filter > .rf-cat-sel { display:block; flex:0 0 auto; width:auto; max-width:46%; min-height:40px; }
+  .rooms-filter > [data-status] { flex:1 1 auto; order:2; }   /* 상태 칩은 아랫줄 한 줄로(::after가 줄을 나눔) */
+  .rooms-filter::after { content:''; order:1; flex-basis:100%; height:0; }
+  /* 공지 발송 소개글 카드 접기(838px) — 접으면 제목과 단추만 */
+  .nt-desc-card:not(.open) > .card-body, .nt-desc-card:not(.open) .card-sub { display:none; }
 }
 
 /* ── 종목 관리 휴대폰(12-21) — 표 대신 종목 카드(stocks.js _stkCardsHTML), 누르면 수정 창 ── */
-.stk-cards, .se-del { display:none; }
+.stk-cards, .se-del, .nh-more { display:none; }
 @media(max-width:900px){
   #stock-list .stk-tbl { display:none; }
   #stock-list .stk-cards { display:block; }
@@ -1588,9 +1605,9 @@ textarea.nt-textarea-sm { min-height:240px; }
   .stk-off { margin-left:6px; font-weight:600; font-size:calc(11px*var(--m-label)); color:var(--text3); }
   .stk-l2 { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin-top:4px; font-size:calc(12px*var(--m-sub)); color:var(--text2); word-break:keep-all; }
   .stk-sec { color:var(--text3); }
-  .stk-more { display:block; width:100%; min-height:44px; border:0; border-top:1px solid var(--border); background:none;
+  .stk-more, .nh-more { display:block; width:100%; min-height:44px; border:0; border-top:1px solid var(--border); background:none;
     color:var(--tg); font:inherit; font-size:calc(13px*var(--m-body)); font-weight:600; cursor:pointer; }
-  .stk-more:active { background:var(--bg3); }
+  .stk-more:active, .nh-more:active { background:var(--bg3); }
   .se-del { display:inline-flex; margin-right:auto; }
 }
 
