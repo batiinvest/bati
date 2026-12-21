@@ -27,6 +27,9 @@
 //       emptyHTML, errorHTML, kstToday, offsetDate, getLatestMarketDate, CACHE, _ICO)
 
 const WL = { tab: 'book', prefill: null, data: null };
+// 휴대폰 보기(12-21): 'card' = 종목 카드(기본), 'table' = 원본 36칸 표 — 넓은 화면은 늘 표(style.css .pb-cards)
+const WL_VIEW_KEY = 'bati-wl-view';
+let _wlView = (() => { try { return localStorage.getItem(WL_VIEW_KEY) === 'table' ? 'table' : 'card'; } catch (e) { return 'card'; } })();
 const WL_CASH_KEY = 'portfolio_cash';
 const WL_TP_DAYS = 90;                     // 컨센 목표주가 — 증권사별 최근 목표가(이 날 수 안)의 평균
 const WL_MKT = { KOSPI: 'KS', KOSDAQ: 'KQ', KONEX: 'KN' };
@@ -257,7 +260,48 @@ function _wlRender() {
   }
   const k = _wlCompute();
   sum.innerHTML = _wlSummaryHTML(k);
+  body.classList.toggle('pb-show-table', _wlView === 'table');
   body.innerHTML = WL.tab === 'closed' ? _wlClosedHTML() : _wlBookHTML(k);
+}
+
+// 휴대폰 '원본 표로 보기' ↔ '카드로 보기' — 다시 그리지 않고 #wl-body 표시만 바꿈(고르던 값 기억)
+function wlPhoneView() {
+  _wlView = _wlView === 'table' ? 'card' : 'table';
+  try { localStorage.setItem(WL_VIEW_KEY, _wlView); } catch (e) {}
+  const body = document.getElementById('wl-body');
+  body?.classList.toggle('pb-show-table', _wlView === 'table');
+  const b = document.getElementById('pb-view-btn');
+  if (b) b.innerHTML = _wlViewLabel();
+}
+const _wlViewLabel = () => (_wlView === 'table' ? '카드로 보기' : '원본 표로 보기') + _ICO.chev;
+
+// 휴대폰 종목 카드 — 한 종목 세 줄: 이름(시장·묶음)·현재가·수익률 / 보유·비중·목표까지 수량 / 목표가·기대수익률.
+// 값은 표와 같은 _wlCompute 결과(x) — 빈 값은 줄에서 뺌
+function _wlCardsHTML(k) {
+  const sg = (v, f) => v == null || !isFinite(v) ? '' : `<span style="color:${chgColor(v)}">${f(v)}</span>`;
+  const pctS = v => (v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+  const rows = k.rows.map(x => {
+    const { r, c } = x;
+    const isStock = /^[0-9A-Z]{6}$/.test(r.stock_code);
+    const name = escapeHtml(r.corp_name || c.name || r.stock_code);
+    const tw = r.target_weight != null ? r.target_weight + '%' : '—';
+    const l2 = [x.qty ? `보유 ${_wlNum(x.qty)}주` : '보유 없음', `비중 ${x.weight != null ? _wlPct(x.weight, 1) : '—'} / 목표 ${tw}`].join(' · ');
+    const delta = x.delta == null ? null : Math.round(x.delta);
+    const l3 = x.estTp ? `목표가 ${_wlNum(x.estTp, 0)}${x.upside != null ? ' · 기대 ' + sg(x.upside, pctS) : ''}` : '';
+    const meta = [WL_MKT[c.market] || '', r.bucket ? escapeHtml(r.bucket) : ''].filter(Boolean).join(' · ');
+    return `<div class="pb-crow">
+      <div class="pb-cl">
+        <span class="pb-c-name"><span ${isStock ? `class="stock-row" data-stock-open="${escAttr(r.stock_code)}" data-stock-name="${escAttr(r.corp_name || '')}"` : ''}>${name}</span><span class="pb-c-mkt">${r.hedge ? '<span class="pb-c-tag">헤지</span>' : ''}${meta}</span></span>
+        <span class="pb-c-px">${x.price ? _wlNum(x.price, 0) : '—'}${x.ret != null ? sg(x.ret, pctS) : ''}</span>
+      </div>
+      <div class="pb-cl"><span>${l2}</span><span>${delta ? `목표까지 ${sg(delta, v => (v > 0 ? '+' : '') + _wlNum(v) + '주')}` : ''}</span></div>
+      ${l3 ? `<div class="pb-cl"><span>${l3}</span></div>` : ''}
+    </div>`;
+  }).join('');
+  return `<div class="card pb-cards">${rows}
+    <div class="pb-crow pb-c-total"><div class="pb-cl"><span>합계</span><span>평가액 ${_wlNum(k.stockValue / 1e8, 2)}억</span></div>
+      <div class="pb-cl"><span>현재포트 ${k.cp.toFixed(1)}% · 목표비중 ${k.tw.toFixed(1)}%</span><span>비중 ${_wlPct(k.wSum, 1) || '—'}</span></div></div>
+  </div>`;
 }
 
 function _wlSummaryHTML(k) {
@@ -344,7 +388,10 @@ function _wlBookHTML(k) {
       <td colspan="6"></td><td class="ae-num">${_wlNum(k.stockValue / 1e8, 2)}</td><td colspan="3"></td></tr>`;
   const bucketRows = Object.entries(k.buckets).map(([b, v]) => `<tr><td>${escapeHtml(b)}</td><td class="ae-num">${v.toFixed(1)}%</td></tr>`).join('');
   return `
-  <div class="card" style="margin-bottom:1rem"><div class="table-wrap pb-wrap"><table class="pb-tbl">
+  <div class="pb-view-bar"><span>종목 ${k.rows.length}개</span>
+    <button type="button" id="pb-view-btn" class="pb-view-btn" onclick="wlPhoneView()">${_wlViewLabel()}</button></div>
+  ${_wlCardsHTML(k)}
+  <div class="card pb-tblcard" style="margin-bottom:1rem"><div class="table-wrap pb-wrap"><table class="pb-tbl">
     <thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
     <div class="pb-note" style="padding:6px 12px 8px;color:var(--text3)">
       편입가능 = 순자산 × 목표비중 ÷ 현재가 · 편입비 = 현보유 ÷ 편입가능 · 증감 = 편입가능 − 현보유(+ 더 살 수량, − 줄일 수량) ·

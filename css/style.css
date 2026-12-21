@@ -1478,6 +1478,31 @@ textarea.nt-textarea-sm { min-height:240px; }
 .pb-del:hover { color:var(--down); }
 .pb-bottom { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:1rem; }
 @media(max-width:900px) { .pb-bottom { grid-template-columns:minmax(0,1fr); } }
+/* 투자노트 휴대폰 종목 카드(12-21, watchlist.js _wlCardsHTML) — 36칸 표(2,194px)는 '원본 표로 보기'로. 넓은 화면은 늘 표 */
+.pb-cards, .pb-view-bar { display:none; }
+@media(max-width:900px){
+  .pb-view-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 2px 6px; }
+  .pb-view-bar > span { font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+  .pb-view-btn { display:inline-flex; align-items:center; gap:4px; min-height:36px; padding:0 2px; background:none; border:0; color:var(--tg);
+    font:inherit; font-size:calc(13px*var(--m-body)); font-weight:600; cursor:pointer; }
+  #wl-body:not(.pb-show-table) .pb-tblcard { display:none; }
+  #wl-body:not(.pb-show-table) .pb-cards { display:block; }
+  .pb-cards { padding:2px 14px; margin-bottom:1rem; }
+  .pb-crow { padding:11px 0; border-bottom:1px solid var(--border); }
+  .pb-crow:last-child, .pb-crow:has(+ .pb-c-total) { border-bottom:0; }
+  .pb-cl { display:flex; justify-content:space-between; align-items:baseline; gap:4px 10px; flex-wrap:wrap; }
+  .pb-cl + .pb-cl { margin-top:4px; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+  .pb-cl > :last-child:not(:first-child) { margin-left:auto; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .pb-cl > span:first-child { min-width:0; word-break:keep-all; }
+  .pb-crow > .pb-cl:first-child { flex-wrap:nowrap; }   /* 첫 줄: 긴 이름은 안에서 줄바꿈, 가격은 오른쪽에 */
+  .pb-c-name { flex:1 1 auto; font-size:calc(14px*var(--m-body)); font-weight:700; color:var(--text1); }
+  .pb-c-mkt { margin-left:6px; font-size:calc(11px*var(--m-label)); font-weight:400; color:var(--text3); }
+  .pb-c-tag { margin-right:5px; padding:0 6px; border:1px solid var(--border2); border-radius:100px; color:var(--text2); }
+  .pb-c-px { font-size:calc(14px*var(--m-body)); font-weight:600; color:var(--text1); }
+  .pb-c-px > span { margin-left:6px; font-size:calc(12px*var(--m-sub)); }
+  .pb-c-total { border-top:2px solid var(--border); }
+  .pb-c-total .pb-cl:first-child { font-size:calc(13px*var(--m-body)); font-weight:700; color:var(--text1); }
+}
 .pb-mini { font-size:calc(12px*var(--m-sub)); width:100%; }
 .pb-mini td, .pb-mini th { padding:5px 10px; }
 .pb-rules { padding:8px 12px 10px; font-size:calc(12px*var(--m-sub)); color:var(--text1); line-height:1.7; white-space:pre-wrap; }
