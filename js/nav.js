@@ -8,21 +8,28 @@ const TG_TAB_PAGES = [...TG_PAGES, 'stocks', 'team', 'settings'];
 // 사이드바 '텔레그램' 묶음 세 메뉴(채팅방 관리·공지 발송·멤버 관리)가 맡는 화면 — 휴대폰 맨 위 세 칸·탑바 채널 단추가 켜지는 곳
 // (12-21 사용자 결정 '메뉴 나눠 옮기기': 채널 대시보드 → 채팅방 관리 '산업별 현황' 탭, 프로 채널 → 멤버 관리 '프로 멤버' 탭)
 const TG_SEC_PAGES = ['rooms', 'overview', 'logs', 'notice', 'members', 'pro'];
+// 하단 탭 하나가 사이드바 묶음 하나를 맡는 곳 — 그 화면들 맨 위에 묶음 메뉴를 한 줄 칸으로(12-21 '수급' 하단 탭 추가, 사용자 요청)
+const SEC_NAV_GRPS = {
+  telegram: { pages: TG_SEC_PAGES, label: '텔레그램 메뉴' },
+  flow:     { pages: ['sectorosc', 'flowrank', 'activeetf', 'etfshares'], label: '수급 메뉴' },
+};
 
-// 휴대폰 텔레그램 맨 위 세 칸(채팅방·공지·멤버) — 12-20 칩 두세 줄, 12-21 오전 '제목을 누르면 메뉴 창'("직관적이지 않아")을 거쳐
-// 메뉴를 텔레그램 3 + 관리자 3 + 내 설정으로 나눈 뒤 남은 세 개만 한 줄에 다 보이게. 이름은 사이드바 data-short,
-// 권한으로 숨긴 메뉴(멤버 관리 = admin만)는 빠짐. 넓은 화면은 CSS가 숨김(사이드바가 같은 일)
+// 휴대폰 맨 위 한 줄 칸 — 텔레그램(채팅방·공지·멤버)·수급(업종·일별·액티브 ETF·ETF 좌수).
+// 텔레그램: 12-20 칩 두세 줄, 12-21 오전 '제목을 누르면 메뉴 창'("직관적이지 않아")을 거쳐 메뉴를 텔레그램 3 + 관리자 3 + 내 설정으로
+// 나눈 뒤 남은 세 개만 한 줄에 다 보이게. 이름은 사이드바 data-short, 권한으로 숨긴 메뉴(멤버 관리 = admin만)는 빠짐.
+// 넓은 화면은 CSS가 숨김(사이드바가 같은 일). 이름(_tgSecNav·.tg-secnav)은 텔레그램 때 지은 그대로
 function _tgSecNav(page) {
   let nav = document.getElementById('tg-secnav');
-  if (!TG_SEC_PAGES.includes(page)) { if (nav) nav.hidden = true; return; }
+  const grp = Object.keys(SEC_NAV_GRPS).find(g => SEC_NAV_GRPS[g].pages.includes(page));
+  if (!grp) { if (nav) nav.hidden = true; return; }
   if (!nav) {
     nav = document.createElement('nav');
     nav.id = 'tg-secnav';
     nav.className = 'tg-secnav';
-    nav.setAttribute('aria-label', '텔레그램 메뉴');
     document.getElementById('content')?.before(nav);
   }
-  const items = [...document.querySelectorAll('.nav-grp[data-grp="telegram"] .nav-item[data-page]')]
+  nav.setAttribute('aria-label', SEC_NAV_GRPS[grp].label);
+  const items = [...document.querySelectorAll(`.nav-grp[data-grp="${grp}"] .nav-item[data-page]`)]
     .filter(el => !el.classList.contains('hidden') && !el.classList.contains('disabled'));
   nav.innerHTML = items.map(el => {
     const on = el.dataset.page === page || (el.dataset.pageAlt || '').split(' ').includes(page);
