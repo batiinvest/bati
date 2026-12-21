@@ -1104,18 +1104,23 @@ td.ctr, th.ctr { text-align:center; }
   .rooms-table, .rooms-table tbody { display:block; }
   .rooms-table thead { display:none; }
   /* 12-20 점수: 카드 한 장 130px(80개 = 13화면) → 두 줄. 버튼 셋은 '관리' 하나로 묶어 아래에서 올라오는 창(pages.js roomActSheet) */
-  .rooms-table tr { display:grid; grid-template-columns:minmax(0,1fr) auto auto; grid-template-areas:"name st acts" "cat mem acts"; align-items:center; gap:4px 10px; padding:10px 14px; border-bottom:1px solid var(--border); }
+  /* 12-21: 두 줄 카드(이름·상태 / 산업·멤버), '관리'는 보이지 않게 카드 전체를 덮어 어디를 눌러도 관리 창(종목 관리 카드와 같은 손놀림) */
+  .rooms-table tr { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"name st" "cat mem"; align-items:center; gap:4px 8px; padding:10px 14px; border-bottom:1px solid var(--border); }
   .rooms-table td { display:block; padding:0; border:0; white-space:normal; background:none !important; }
   .rooms-table .rm-name { grid-area:name; min-width:0; }
   .rooms-table .rm-st { grid-area:st; justify-self:end; }
   .rooms-table .rm-cat { grid-area:cat; min-width:0; }
   .rooms-table .rm-mem { grid-area:mem; justify-self:end; text-align:right; }
   .rooms-table .rm-mem { display:flex; flex-direction:row-reverse; align-items:center; gap:6px; }   /* 12-21: 막대를 숫자 왼쪽 한 줄로(카드 87→약 70px) */
-  .rooms-table .rm-mem .progress { width:40px; margin:0 !important; }
+  .rooms-table .rm-mem .progress { width:32px; margin:0 !important; }
   .rooms-table .badge { padding-top:1px; padding-bottom:1px; line-height:1.35; }   /* 상태·산업 태그 24→18px(두 줄 카드 높이) */
-  .rooms-table .rm-acts { grid-area:acts; }
+  .rooms-table .rm-acts { grid-area:name; }   /* 자리는 차지하지 않음(안의 단추가 카드 전체로 떠 있음) */
   #content .rooms-table .room-acts > :not(.rm-more) { display:none; }   /* #content.tg-pages .btn-sm(36px·inline-flex)보다 세게 */
-  #content .rooms-table .rm-more { display:inline-flex; min-width:56px; }
+  #content .rooms-table .rm-more { display:block; position:absolute; inset:0; z-index:1; width:auto; min-width:0; min-height:0; margin:0; padding:0;
+    border:0; border-radius:0; background:transparent; color:transparent; font-size:0; }
+  #content .rooms-table .rm-more:hover { background:transparent; }
+  #content .rooms-table .rm-more:active { background:color-mix(in srgb, var(--text) 6%, transparent); }
+  #content .rooms-table .rm-more:focus-visible { outline:2px solid var(--tg); outline-offset:-2px; }
   /* 모니터링 종목: 서브섹터 요약은 이름 아래 줄로 */
   .mon-fold { flex-wrap:wrap; row-gap:2px; }
   .mon-ind-sum { flex-basis:100%; white-space:normal; padding-left:22px; }
