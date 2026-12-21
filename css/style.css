@@ -1533,6 +1533,18 @@ textarea.nt-textarea-sm { min-height:240px; }
   .pb-fold-m { padding:2px 14px 4px; border-top:1px solid var(--border); }
   .pb-fold-m .note-fold > summary { min-height:36px; }
   .pb-fold-m .note-fold-body { padding-bottom:8px; }
+  /* 4단계(12-21): 운용 규칙 1,000px → 접어 두고 '펼치기'(wlRulesFold, 펼침 기억 bati-wl-rules) */
+  .pb-rules-card:not(.open) .pb-rules { display:none; }
+  /* 손가락 36px — 탭 칩·기준가 시작·청산 기록 단추, 원본 표의 빼기 ×·헤지 체크·입력 칸·종목명, 입출금 창 닫기 */
+  :is(.pb-head, #pb-summary, #wl-body) :is(button.chip, .btn-sm) { min-height:36px; }
+  .pb-tbl tbody td { height:36px; }
+  :is(.pb-tbl td.pb-name, .pb-c-name) > span[data-stock-open] { display:inline-block; padding:9px 0; margin:-9px 0; }   /* 종목 열기 — 누르는 자리만 36px, 줄 높이는 그대로 */
+  .pb-del { min-width:36px; min-height:36px; }
+  .pb-tbl input[type="checkbox"] { width:22px; height:22px; accent-color:var(--tg); }
+  .pb-input { min-height:32px; font-size:16px; }   /* 16px 밑이면 아이폰이 칸을 눌렀을 때 화면 확대 */
+  #m-flow .modal-close { min-width:36px; min-height:36px; }
+  /* 원본 표 상자 안 세로 스크롤(75vh) 풀기 — 휴대폰은 화면이 짧아 상자 안에 갇혔음. 옆으로 밀기는 그대로 */
+  .pb-wrap { max-height:none; }
 }
 .pb-mini { font-size:calc(12px*var(--m-sub)); width:100%; }
 .pb-mini td, .pb-mini th { padding:5px 10px; }

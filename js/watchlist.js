@@ -30,6 +30,7 @@ const WL = { tab: 'book', prefill: null, data: null };
 // 휴대폰 보기(12-21): 'card' = 종목 카드(기본), 'table' = 원본 36칸 표 — 넓은 화면은 늘 표(style.css .pb-cards)
 const WL_VIEW_KEY = 'bati-wl-view';
 let _wlView = (() => { try { return localStorage.getItem(WL_VIEW_KEY) === 'table' ? 'table' : 'card'; } catch (e) { return 'card'; } })();
+const WL_RULES_KEY = 'bati-wl-rules';     // 휴대폰 운용 규칙 펼침 기억('1' = 펼침)
 const WL_CASH_KEY = 'portfolio_cash';
 const WL_TP_DAYS = 90;                     // 컨센 목표주가 — 증권사별 최근 목표가(이 날 수 안)의 평균
 const WL_MKT = { KOSPI: 'KS', KOSDAQ: 'KQ', KONEX: 'KN' };
@@ -268,6 +269,19 @@ function _wlRender() {
   body.innerHTML = WL.tab === 'closed' ? _wlClosedHTML() : _wlBookHTML(k);
 }
 
+// 휴대폰 운용 규칙 접기(12-21) — 1,000px 메모라 휴대폰은 접어 두고 단추로(모양은 시황 .inv-fold-btn, 넓은 화면은 단추 없이 늘 보임)
+const _wlRulesOpen = () => { try { return localStorage.getItem(WL_RULES_KEY) === '1'; } catch (e) { return false; } };
+const _wlRulesBtn = () => {
+  const open = _wlRulesOpen();
+  return `<button type="button" class="inv-fold-btn" aria-expanded="${open}" onclick="wlRulesFold(this)"><span>${open ? '운용 규칙 접기' : `운용 규칙 펼치기 (${WL_RULES.length}묶음)`}</span>${_ICO.chev}</button>`;
+};
+function wlRulesFold(btn) {
+  const open = !_wlRulesOpen();
+  try { localStorage.setItem(WL_RULES_KEY, open ? '1' : ''); } catch (e) {}
+  btn.closest('.pb-rules-card')?.classList.toggle('open', open);
+  btn.outerHTML = _wlRulesBtn();
+}
+
 // 휴대폰 '원본 표로 보기' ↔ '카드로 보기' — 다시 그리지 않고 #wl-body 표시만 바꿈(고르던 값 기억)
 function wlPhoneView() {
   _wlView = _wlView === 'table' ? 'card' : 'table';
@@ -426,9 +440,10 @@ function _wlBookHTML(k) {
         <tr><td><b>주식비중</b></td><td class="ae-num"><b>${k.tw.toFixed(1)}%</b></td></tr>
         ${bucketRows}
       </tbody></table></div>
-    <div class="card"><div class="card-header"><span class="card-title">운용 규칙</span><span class="card-sub">원본 메모 그대로</span></div>
+    <div class="card pb-rules-card${_wlRulesOpen() ? ' open' : ''}"><div class="card-header"><span class="card-title">운용 규칙</span><span class="card-sub">원본 메모 그대로</span></div>
       <div class="pb-rules">${WL_RULES.map(([h, lines]) => `<div class="pb-rule-h">${escapeHtml(h)}</div>`
-        + lines.map(l => `<div>${escapeHtml(l)}</div>`).join('')).join('')}</div></div>
+        + lines.map(l => `<div>${escapeHtml(l)}</div>`).join('')).join('')}</div>
+      ${_wlRulesBtn()}</div>
   </div>`;
 }
 
