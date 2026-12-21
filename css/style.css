@@ -1548,6 +1548,7 @@ textarea.nt-textarea-sm { min-height:240px; }
 }
 /* ── 기업 비교 휴대폰(12-21) ── */
 #cmp-result { scroll-margin-top:calc(var(--topbar-h) + 12px); }
+.cmp-ran-bar, .cmp-fold-btn, .cmp-fold-sum { display:none; }
 @media(max-width:900px){
   /* 1단계: 두 칸(선택판 300px + 결과) 고정이라 결과가 화면 오른쪽 밖으로 밀려 안 보였다 → 한 칸으로 쌓기 */
   .cmp-layout { grid-template-columns:minmax(0,1fr) !important; }
@@ -1556,6 +1557,33 @@ textarea.nt-textarea-sm { min-height:240px; }
   /* 제목이 옆 설명에 밀려 '레이 / 더'로 끊겼다 → 제목은 한 줄, 설명은 남는 자리 없으면 아래 줄로 */
   #cmp-result .card-header { flex-wrap:wrap; row-gap:2px; }
   #cmp-result .card-title { white-space:nowrap; }
+  /* 2단계: 선택판 820px → 검색 먼저·고른 종목 칩·산업과 지표는 접기, 실행 뒤엔 한 줄(cmp-ran) */
+  .cmp-side > .cmp-ran-bar { order:0; } .cmp-side > .cmp-search-card { order:1; } .cmp-side > .cmp-sel-card { order:2; }
+  .cmp-side > .cmp-fold-ind { order:3; } .cmp-side > .cmp-fold-opt { order:4; }
+  .cmp-search-card > .card-header { display:none; }   /* 칸 안 글자 '종목명 검색...'으로 충분 */
+  .cmp-fold > .card-header { position:relative; min-height:44px; }
+  .cmp-fold:not(.open) > .card-header { border-bottom:0; }
+  .cmp-fold:not(.open) > :not(.card-header) { display:none !important; }   /* 안 칸이 인라인 display:flex */
+  .cmp-fold-sum { display:inline; margin-right:22px; }
+  .cmp-fold-btn { display:flex; position:absolute; inset:0; width:100%; align-items:center; justify-content:flex-end; padding:0 12px;
+    background:none; border:0; color:var(--text2); cursor:pointer; }
+  .cmp-fold-btn svg { transform:rotate(90deg); transition:transform .15s; }
+  .cmp-fold.open .cmp-fold-btn svg { transform:rotate(-90deg); }
+  .cmp-fold-btn:active { background:var(--bg3); }
+  .cmp-fold-btn:focus-visible { outline:2px solid var(--tg); outline-offset:-2px; }
+  .cmp-side .btn-sm { min-height:36px; }
+  /* 고른 종목: 한 줄에 하나(코드·×) → × 달린 칩 */
+  #cmp-selected-list { display:flex; flex-wrap:wrap; gap:6px; min-height:0 !important; max-height:none !important; overflow:visible !important; padding:10px 12px !important; }
+  #cmp-selected-list > div:not(.cmp-sel-item) { width:100%; }
+  .cmp-sel-item { margin:0 !important; padding:0 0 0 10px !important; border-radius:18px !important; min-height:36px; }
+  .cmp-sel-name > div { overflow:visible !important; }
+  .cmp-sel-name .t-meta, .cmp-sel-code { display:none; }
+  .cmp-sel-name { flex:0 1 auto !important; }
+  .cmp-sel-x { min-width:36px; min-height:36px; font-size:calc(16px*var(--m-body)) !important; }
+  .cmp-layout.cmp-ran .cmp-side > .card:not(.cmp-ran-bar) { display:none; }
+  .cmp-layout.cmp-ran .cmp-ran-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; padding-left:14px;
+    font-size:calc(13px*var(--m-body)); font-weight:600; color:var(--text1); }
+  .cmp-ran-chg { flex-shrink:0; min-height:44px; padding:0 14px; background:none; border:0; color:var(--tg); font:inherit; font-weight:600; cursor:pointer; }
 }
 .pb-mini { font-size:calc(12px*var(--m-sub)); width:100%; }
 .pb-mini td, .pb-mini th { padding:5px 10px; }

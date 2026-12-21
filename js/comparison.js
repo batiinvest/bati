@@ -43,11 +43,15 @@ function pComparison() {
 
     <!-- 좌측 패널: 종목 선택 -->
     <!-- 고정(sticky) 안 함 — 패널이 화면보다 길어지면 아래쪽이 안 보이는데, 검색 펼침 목록 때문에 안쪽 스크롤도 못 준다 -->
-    <div style="display:flex;flex-direction:column;gap:10px;overflow:visible">
+    <div class="cmp-side" style="display:flex;flex-direction:column;gap:10px;overflow:visible">
 
-      <!-- 산업 선택 -->
-      <div class="card">
-        <div class="card-header"><span class="card-title">산업 / 테마 선택</span></div>
+      <!-- 휴대폰: 실행 뒤 선택판 대신 한 줄(cmpCollapseSide) — 넓은 화면은 늘 숨김 -->
+      <div class="card cmp-ran-bar"><span id="cmp-ran-txt"></span>
+        <button type="button" class="cmp-ran-chg" onclick="cmpChangeStocks()">바꾸기</button></div>
+
+      <!-- 산업 선택 (휴대폰은 접어 둠) -->
+      <div class="card cmp-fold cmp-fold-ind">
+        <div class="card-header"><span class="card-title">산업 / 테마 선택</span><span class="t-meta cmp-fold-sum">한꺼번에 담기</span>${_cmpFoldBtn('산업 / 테마 선택')}</div>
         <div style="padding:.75rem;display:flex;flex-direction:column;gap:6px">
           <select class="form-select" id="cmp-industry" onchange="onCmpIndustryChange()" style="width:100%">
             <option value="">-- 산업 선택 --</option>
@@ -67,7 +71,7 @@ function pComparison() {
       </div>
 
       <!-- 종목 검색 -->
-      <div class="card" style="overflow:visible">
+      <div class="card cmp-search-card" style="overflow:visible">
         <div class="card-header"><span class="card-title">종목 검색</span></div>
         <div style="padding:.75rem;display:flex;flex-direction:column;gap:6px;overflow:visible">
           <div style="position:relative">
@@ -83,8 +87,8 @@ function pComparison() {
         </div>
       </div>
 
-      <!-- 선택된 종목 -->
-      <div class="card">
+      <!-- 선택된 종목 (휴대폰은 × 달린 칩 줄) -->
+      <div class="card cmp-sel-card">
         <div class="card-header">
           <span class="card-title">선택 종목 <span id="cmp-count" class="t-meta">0개</span></span>
           <button class="btn btn-sm" onclick="clearCmpStocks()">전체 해제</button>
@@ -97,19 +101,19 @@ function pComparison() {
         </div>
       </div>
 
-      <!-- 지표/기간 설정 -->
-      <div class="card">
-        <div class="card-header"><span class="card-title">지표 / 기간</span></div>
+      <!-- 지표/기간 설정 (휴대폰은 접어 두고 지금 값만) -->
+      <div class="card cmp-fold cmp-fold-opt">
+        <div class="card-header"><span class="card-title">지표 / 기간</span><span class="t-meta cmp-fold-sum" id="cmp-opt-sum">${_cmpOptSum()}</span>${_cmpFoldBtn('지표 / 기간')}</div>
         <div style="padding:.75rem;display:flex;flex-direction:column;gap:8px">
           <div>
             <div style="font-size:calc(11px*var(--m-label));color:var(--text1);margin-bottom:4px">재무 지표</div>
-            <select class="form-select" id="cmp-metric" onchange="CMP.metric=this.value;CMP.metrics=[this.value]" style="width:100%">
+            <select class="form-select" id="cmp-metric" onchange="CMP.metric=this.value;CMP.metrics=[this.value];cmpOptSumUpd()" style="width:100%">
               ${CMP_METRICS.map(m=>`<option value="${m.key}" ${CMP.metric===m.key?'selected':''}>${m.label}</option>`).join('')}
             </select>
           </div>
           <div>
             <div style="font-size:calc(11px*var(--m-label));color:var(--text1);margin-bottom:4px">표시 분기</div>
-            <select class="form-select" id="cmp-period" onchange="CMP.period=this.value" style="width:100%">
+            <select class="form-select" id="cmp-period" onchange="CMP.period=this.value;cmpOptSumUpd()" style="width:100%">
               <option value="4">최근 4분기</option>
               <option value="8" selected>최근 8분기</option>
               <option value="12">최근 12분기</option>
@@ -305,6 +309,31 @@ function clearCmpStocks() {
   renderCmpSelected();
 }
 
+// ── 휴대폰 선택판(12-21) — 산업·지표 카드 접기, 실행 뒤 한 줄 요약. CSS가 휴대폰(≤900px)에서만 작동 ──
+function _cmpFoldBtn(label) {
+  return `<button type="button" class="cmp-fold-btn" aria-expanded="false" aria-label="${label} 펼치기" onclick="cmpFoldCard(this)">${_ICO.chev}</button>`;
+}
+function cmpFoldCard(btn) {
+  const open = btn.closest('.cmp-fold').classList.toggle('open');
+  btn.setAttribute('aria-expanded', open);
+}
+const _cmpOptSum = () => `${CMP_METRICS.find(m => m.key === CMP.metric)?.label || ''} · 최근 ${CMP.period}분기`;
+function cmpOptSumUpd() {
+  const el = document.getElementById('cmp-opt-sum');
+  if (el) el.textContent = _cmpOptSum();
+}
+function cmpCollapseSide() {
+  const s = CMP.selectedCodes, t = document.getElementById('cmp-ran-txt');
+  if (!s.length || !t) return;
+  t.textContent = s.length > 1 ? `${s[0].name} 외 ${s.length - 1}개 비교 중` : `${s[0].name} 보는 중`;
+  document.querySelector('.cmp-layout')?.classList.add('cmp-ran');
+}
+function cmpChangeStocks() {
+  document.querySelector('.cmp-layout')?.classList.remove('cmp-ran');
+  cmpOptSumUpd();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 // ── 페이지 진입 시 상태 초기화 ──
 function initCmpPage() {
   // 선택 종목, 필터, 상태 초기화
@@ -342,14 +371,14 @@ function renderCmpSelected() {
     return;
   }
   el.innerHTML = CMP.selectedCodes.map((s, i) => `
-    <div style="display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:var(--radius-sm);background:var(--bg3);margin-bottom:4px">
+    <div class="cmp-sel-item" style="display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:var(--radius-sm);background:var(--bg3);margin-bottom:4px">
       <span style="width:10px;height:10px;border-radius:50%;background:${CMP_COLORS[i%CMP_COLORS.length]};flex-shrink:0"></span>
-      <div style="flex:1;min-width:0">
+      <div class="cmp-sel-name" style="flex:1;min-width:0">
         <div style="font-size:calc(12px*var(--m-sub));overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(s.name)}</div>
         ${s.subIndustry ? `<div class="t-meta">${escapeHtml(s.subIndustry)}</div>` : ''}
       </div>
-      <span class="t-meta">${s.code}</span>
-      <button onclick="removeCmpStock('${s.code}')"
+      <span class="t-meta cmp-sel-code">${s.code}</span>
+      <button class="cmp-sel-x" onclick="removeCmpStock('${s.code}')" aria-label="${escAttr(s.name)} 빼기"
         style="background:none;border:none;color:var(--text2);cursor:pointer;padding:0 2px;font-size:calc(14px*var(--m-body));line-height:1">×</button>
     </div>`).join('');
 }
@@ -365,8 +394,9 @@ async function runComparison() {
 
   const el = document.getElementById('cmp-result');
   el.innerHTML = loadingHTML('데이터 로드 중...');
-  // 휴대폰: 결과가 선택판 아래(약 900px)에 생겨 눌러도 반응이 없어 보였다 → 바로 결과 자리로(기업 분석 검색과 같은 방식)
-  if (window.matchMedia('(max-width:900px)').matches) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // 휴대폰: 결과가 선택판(약 400px) 아래에 생겨 눌러도 반응이 없어 보였다 → 선택판을 한 줄로 접고 맨 위로(결과가 바로 아래)
+  cmpCollapseSide();
+  if (window.matchMedia('(max-width:900px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
 
   try {
     const codes = CMP.selectedCodes.map(s => s.code);
