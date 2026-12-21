@@ -630,10 +630,36 @@ const _fmFootnotes = notes =>
 // 좌축 = 시가총액(억원·조), 우축 = 수급오실레이터(%, 빨간 선). 그 아래 원본 가로바 —
 // '현재 수급 위치 P__ (최근 N개 유효 관측치)'와 P0~10·10~25·25~75·75~90·90~100 색 구간(config.js flowPosBlock).
 // 예전 칸 기준선·칸 표는 원본이 가로바로 바꿔 뺐다 — 칸은 참고용 한 줄로만 남긴다(단계·빈집은 가로바 구간).
+// 그림(flowOscSvg)은 종목 리포트 수급흐름 탭도 같이 씀(12-22)
 function _fmOscChart(p) {
-  const ser = p.ser;
+  const svg = flowOscSvg(p.ser, { name: p.name });
+  if (!svg) return '';
+  const pos  = flowPos(p.gauge);
+  const gaugeLine = p.gg
+    ? `<div style="margin-top:6px;font-size:calc(11px*var(--m-label));color:var(--text2)" title="${escAttr(flowGaugeTip(p.gauge, p.gg))}">`
+      + `단계 <b style="color:${p.gg.color}">${p.gg.label}</b> · 수급 칸 ${flowGaugeBar(p.gg)} ${p.gg.fill}/5`
+      + ` <span>— 참고: 비교 창 안 상위10·25%·평균·하위25·10% 중 넘어선 칸</span></div>`
+    : '';
+  return `<div style="font-size:calc(11px*var(--m-label));font-weight:600;color:var(--text1);padding:8px 2px 2px;border-top:1px solid var(--border);margin-top:6px">
+      ${escapeHtml(p.name)} 추이 <span style="font-weight:400;color:var(--text2)">시가총액(좌) · 수급오실레이터(우)</span>
+    </div>
+    ${svg}
+    ${pos ? `<div style="margin-top:4px">${flowPosBlock(pos)}</div>` : ''}
+    ${gaugeLine}`;
+}
+
+/** 종목 추이 그림 — 시가총액(좌축) + 수급오실레이터(우축, 빨간 선) + 0선. ser = [{d, v, cap}]
+ *  opt.w = 그림 폭(기본 470 = 수급 지도). 종목 리포트는 카드 폭을 넘겨 글자가 화면 크기 그대로 나오게
+ *  (470폭을 휴대폰 340폭에 줄이면 8 글자가 6px 아래로 작아짐) · opt.fs = 글자 크기 · opt.maxW = 최대 표시 폭.
+ *  좁으면(420 미만) 축 글자를 짧게('1조 2,323억' → '1.23조')·범례 값 빼서 그림 칸을 넓힘.
+ *  글자·선 색은 토큰(밝은 화면에서 흰 선·흰 글자가 안 보이던 것 — 12-22) */
+function flowOscSvg(ser, opt = {}) {
   if (!ser || ser.length < 2) return '';
-  const W = 470, H = 172, ML = 44, MR = 50, MT = 26, MB = 26;
+  const fs = opt.fs || 8;
+  const W = Math.round(opt.w || 470), H = opt.h || 172;
+  const narrow = W < 420;
+  const capLbl = narrow ? (v => Math.abs(v) >= 1e12 ? (v / 1e12).toFixed(2) + '조' : Math.round(v / 1e8).toLocaleString() + '억') : fmtCap;
+  const ML = Math.round(fs * (narrow ? 4.2 : 5.5)), MR = Math.round(fs * (narrow ? 5.4 : 6.2)), MT = Math.round(fs * 3.2), MB = Math.round(fs * 3.2);
   const x0 = ML, x1 = W - MR, y0 = MT, y1 = H - MB;
   const n = ser.length;
 
@@ -656,38 +682,69 @@ function _fmOscChart(p) {
     return d;
   };
 
-  const zero = `<line x1="${x0}" y1="${YO(0).toFixed(1)}" x2="${x1}" y2="${YO(0).toFixed(1)}" stroke="#8b91a7" stroke-width="1" stroke-dasharray="4 3" opacity=".45"/>`;
-  const o3 = v => `${v >= 0 ? '+' : ''}${v.toFixed(3)}%`;
+  const ty = fs * 0.375;   // 글자 세로 가운데 맞춤
+  const zero = `<line x1="${x0}" y1="${YO(0).toFixed(1)}" x2="${x1}" y2="${YO(0).toFixed(1)}" stroke="var(--text3)" stroke-width="1" stroke-dasharray="4 3" opacity=".6"/>`;
   const tickC = [cLo + (cHi - cLo) * 0.15, cHi - (cHi - cLo) * 0.15]
-    .map(v => `<text x="${x0 - 4}" y="${(YC(v) + 3).toFixed(1)}" font-size="8" fill="#cfd4e4" text-anchor="end">${fmtCap(v)}</text>`).join('');
+    .map(v => `<text x="${x0 - 4}" y="${(YC(v) + ty).toFixed(1)}" font-size="${fs}" fill="var(--text2)" text-anchor="end">${capLbl(v)}</text>`).join('');
   const tickO = [oLo + (oHi - oLo) * 0.12, 0, oHi - (oHi - oLo) * 0.12]
-    .map(v => `<text x="${x1 + 4}" y="${(YO(v) + 3).toFixed(1)}" font-size="8" fill="${oscC}">${o3(v)}</text>`).join('');
+    .map(v => `<text x="${x1 + 4}" y="${(YO(v) + ty).toFixed(1)}" font-size="${fs}" fill="${oscC}">${flowOscFmt(v)}</text>`).join('');
 
   const md = Math.floor((n - 1) / 2);
-  const dl = i => `<text x="${X(i).toFixed(1)}" y="${y1 + 15}" font-size="8" fill="#8b91a7" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${ser[i].d.slice(5)}</text>`;
+  const dl = i => `<text x="${X(i).toFixed(1)}" y="${(y1 + fs * 1.875).toFixed(1)}" font-size="${fs}" fill="var(--text3)" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${ser[i].d.slice(5)}</text>`;
 
   const last = ser[n - 1];
-  const pos  = flowPos(p.gauge);
-  const gaugeLine = p.gg
-    ? `<div style="margin-top:6px;font-size:calc(11px*var(--m-label));color:var(--text2)" title="${escAttr(flowGaugeTip(p.gauge, p.gg))}">`
-      + `단계 <b style="color:${p.gg.color}">${p.gg.label}</b> · 수급 칸 ${flowGaugeBar(p.gg)} ${p.gg.fill}/5`
-      + ` <span>— 참고: 비교 창 안 상위10·25%·평균·하위25·10% 중 넘어선 칸</span></div>`
-    : '';
-  return `<div style="font-size:calc(11px*var(--m-label));font-weight:600;color:var(--text1);padding:8px 2px 2px;border-top:1px solid var(--border);margin-top:6px">
-      ${escapeHtml(p.name)} 추이 <span style="font-weight:400;color:var(--text2)">시가총액(좌) · 수급오실레이터(우)</span>
-    </div>
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-width:560px;display:block" xmlns="http://www.w3.org/2000/svg">
+  const aria = `${opt.name ? opt.name + ' ' : ''}시가총액과 수급오실레이터 추이 ${ser[0].d}~${last.d}, 최근 ${flowOscFmt(last.v)}`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escAttr(aria)}" style="width:100%;height:auto;max-width:${opt.maxW || 560}px;display:block" xmlns="http://www.w3.org/2000/svg">
       <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="color-mix(in srgb, var(--text) 2%, transparent)"/>
       ${zero}${tickC}${tickO}
-      <path d="${path(caps, YC)}" fill="none" stroke="#e8ebf2" stroke-width="1.6"/>
+      <path d="${path(caps, YC)}" fill="none" stroke="var(--text1)" stroke-width="1.6"/>
       <path d="${path(oscs, YO)}" fill="none" stroke="${oscC}" stroke-width="1.6"/>
       <circle cx="${X(n - 1).toFixed(1)}" cy="${YO(last.v).toFixed(1)}" r="3" fill="${oscC}"/>
       ${dl(0)}${dl(md)}${dl(n - 1)}
-      <text x="${x0}" y="${y0 - 8}" font-size="8.5" fill="#e8ebf2">— 시가총액</text>
-      <text x="${x0 + 58}" y="${y0 - 8}" font-size="8.5" fill="${oscC}">— 수급오실레이터 (최근 ${o3(last.v)})</text>
-    </svg>
-    ${pos ? `<div style="margin-top:4px">${flowPosBlock(pos)}</div>` : ''}
-    ${gaugeLine}`;
+      <text x="${x0}" y="${y0 - fs}" font-size="${fs + 0.5}" fill="var(--text1)">— 시가총액</text>
+      <text x="${x0 + Math.round(fs * 7.25)}" y="${y0 - fs}" font-size="${fs + 0.5}" fill="${oscC}">— 수급오실레이터${narrow ? '' : ` (최근 ${flowOscFmt(last.v)})`}</text>
+    </svg>`;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  종목 하나 수급오실레이터 (12-22) — 잠깐 보기 창(stock-detail.js)·종목 리포트 수급흐름·기업 분석 검색 수급 공용.
+//  빈집 모드와 같은 계산: 5일 수급 비율(_fmOscSeries, 외국인+기관) → 최근 _FM_OSC_DAYS거래일로 _fmMacdHist →
+//  앞 워밍업(_FM_MACD.warmup) 버림. 백엔드 collect_flow_empty가 적는 flow_gauge의 cur·prev·p와 같다
+//  (12-22 티엘비 +0.0523·−0.0439·P61 소수점까지 확인). 계산을 바꾸면 여기 하나만 — 세 화면이 같이 씀
+// ══════════════════════════════════════════════════════════════════════════════
+const FLOW_OSC_COLS = 'base_date,price,market_cap,foreign_net_buy,institution_net_buy';
+const flowOscFmt = v => `${v >= 0 ? '+' : ''}${v.toFixed(3)}%`;   // 수급 지도와 같은 소수 셋째 자리
+
+/** market_data 행(FLOW_OSC_COLS, 순서 무관) → { ser: [{d, v, cap}], cur, prev, d, gauge } · 이력이 모자라면 null.
+ *  upTo = 이 날짜까지만 — 판정(flow_gauge) 기준일에 맞춰 그림 끝과 가로바가 같은 날을 보게 */
+function flowOscOf(rows, upTo) {
+  const s = { days: {} }, dates = [];
+  for (const r of rows || []) {
+    // 외국인 순매수가 빈 날(장중 오늘·수집 전)은 뺀다 — 수급 지도 조회(.not foreign_net_buy is null)와 같게
+    if (!r || r.foreign_net_buy == null || (upTo && r.base_date > upTo) || s.days[r.base_date]) continue;
+    s.days[r.base_date] = { f: r.foreign_net_buy, i: r.institution_net_buy, p: r.price, cap: r.market_cap };
+    dates.push(r.base_date);
+  }
+  if (dates.length < _FM_OSC_N + _FM_MACD.warmup + 2) return null;
+  dates.sort();
+  const netOf = d => d ? (d.f || 0) + (d.i || 0) : null;   // 투자자 = 외국인+기관(수급 지도 기본·백엔드 판정과 같음)
+  const base5 = _fmOscSeries(s, dates, netOf);
+  const oscIdx = Math.max(0, dates.length - _FM_OSC_DAYS) + _FM_OSC_N - 1;
+  const oscFrom = dates[Math.min(oscIdx, dates.length - 1)];
+  const full = _fmMacdHist(base5.filter(o => o.d >= oscFrom));
+  const ser = full.slice(_FM_MACD.warmup);
+  if (ser.length < 2) return null;
+  const cur = ser[ser.length - 1].v, prev = ser[ser.length - 2].v;
+  const gauge = Object.assign({ lv: flowLevels(ser.map(o => o.v)), cur, prev }, flowPosOf(full.map(o => o.v)) || {});
+  return { ser, cur, prev, d: ser[ser.length - 1].d, gauge };
+}
+
+/** 종목 하나의 오실레이터 원자료 — 시세 보관(120일, 거래일 약 83개)이 다 들어오게 */
+async function flowOscRowsQ(code) {
+  const { data, error } = await sb.from('market_data').select(FLOW_OSC_COLS).eq('stock_code', code)
+    .not('foreign_net_buy', 'is', null).order('base_date', { ascending: false }).limit(130);
+  if (error) throw error;
+  return data || [];
 }
 
 // 추이 차트에 띄울 종목 교체 — 원자료는 그대로라 재집계만

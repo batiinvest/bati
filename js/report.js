@@ -656,9 +656,11 @@ function _rpFlowVerdict(code) {
   return _rpQ('flow:' + code, () => _flowVerdictQ(code)).then(r => r.data);
 }
 
-// 수급 단계 카드 — 수급 위치(원본 1400종목 퍼센타일 가로바)·수급 칸(바닥→상단 5칸·방향·단계 이름)·빈집·
-// 태린이아빠 후보. 이름·기준은 기업분석 표와 같음
-function _rpFlowStageCard(v) {
+// 수급 단계 카드 — 수급오실레이터 추이(원본 「1400종목 수급오실레이터 퍼센타일」 차트: 시가총액 + 오실레이터, 12-22)·
+// 수급 위치(그 아래 원본 가로바)·수급 칸(바닥→상단 5칸·방향·단계 이름)·빈집·태린이아빠 후보. 이름·기준은 기업분석 표와 같음.
+// osc = flow-map.js flowOscOf 결과(판정 기준일까지 — 그림 끝과 가로바가 같은 날). 그림은 자리(.rp-osc-fig)만 두고
+// 카드가 놓인 뒤 그 폭으로 그림(rpFlowCardsFill — 휴대폰에서 글자가 줄거나 범례가 잘리지 않게)
+function _rpFlowStageCard(v, osc = null) {
   const gg = v?.flow_gauge && typeof flowGauge === 'function' ? flowGauge(v.flow_gauge) : null;
   const pos = v?.flow_gauge && typeof flowPos === 'function' ? flowPos(v.flow_gauge) : null;
   const q  = v && typeof _finFlowQ === 'function' ? _finFlowQ(v) : null;
@@ -675,8 +677,14 @@ function _rpFlowStageCard(v) {
     v?.lead_flags?.rs != null && row('RS', `${v.lead_flags.rs}`),
     te && row('태린이아빠 후보', te.label ? `<b style="color:var(--lead)">${te.label}</b>` : '해당 없음'),
   ].filter(Boolean);
+  const chart = osc?.ser?.length > 1 && typeof flowOscSvg === 'function'
+    ? `<div style="margin-bottom:12px"><div class="rp-osc-fig" style="max-width:640px"></div>
+        <div class="t-meta" style="margin-top:4px">최근 <b style="color:${chgColor(osc.cur)}">${flowOscFmt(osc.cur)}</b> (전날 ${flowOscFmt(osc.prev)}) ·
+          수급오실레이터 = 외국인+기관 5일 순매수 금액 ÷ 시가총액의 추세(최근 ${_FM_OSC_DAYS}거래일로 계산) · 수급 지도와 같은 계산</div></div>`
+    : '';
   return `<div data-capture style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px">
-    ${_rpSecT('수급 단계', v?.base_date ? `기준 ${escapeHtml(v.base_date)} · 기업분석 표와 같은 판정` : '')}
+    ${_rpSecT('수급오실레이터 · 수급 단계', v?.base_date ? `기준 ${escapeHtml(v.base_date)} · 기업분석 표와 같은 판정` : '')}
+    ${chart}
     ${rows.length ? `<table style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">${rows.join('')}</table>`
       : `<div style="font-size:calc(12px*var(--m-sub));color:var(--text3);padding:10px 0;text-align:center">수급 판정 없음(수급 수집 대상 밖이거나 판정 전)</div>`}
   </div>`;
@@ -690,15 +698,23 @@ async function _rpLoadAndRenderFlow(body) {
 // 수급 카드 묶음 = 수급 단계 + (가운데 카드) + 외국인·기관·프로그램 수급(_sdSupply).
 // 종목 리포트 수급흐름 탭·기업 분석 검색(12-21, financials.js _finFlowSearch) 공용. getVerdict = 판정 한 줄을 주는 함수
 async function rpFlowCardsFill(body, code, name, midHTML = '', getVerdict = c => _flowVerdictQ(c).then(r => r.data)) {
-  const v = await getVerdict(code).catch(() => null);
+  // 오실레이터 그림 원자료(flow-map.js — 수급 지도·잠깐 보기 창과 같은 계산)를 판정과 함께 받음
+  const [v, oscRows] = await Promise.all([
+    getVerdict(code).catch(() => null),
+    typeof flowOscRowsQ === 'function' ? flowOscRowsQ(code).catch(() => null) : null,
+  ]);
+  const osc = oscRows && typeof flowOscOf === 'function' ? flowOscOf(oscRows, v?.base_date) : null;
   body.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">
-    ${_rpFlowStageCard(v)}
+    ${_rpFlowStageCard(v, osc)}
     ${midHTML}
     <div data-capture style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px">
       ${_rpSecT('외국인 · 기관 · 프로그램 수급', '단위 주 · 종목 상세 창 수급 탭과 같음')}
       <div class="rp-flow-sd"></div>
     </div>
   </div>`;
+  // 오실레이터 그림 — 자리 폭 그대로(글자 10px가 화면에서도 10px)
+  const fig = body.querySelector('.rp-osc-fig');
+  if (fig && osc) fig.innerHTML = flowOscSvg(osc.ser, { w: Math.max(240, Math.min(640, fig.clientWidth || 470)), h: 200, fs: 10, maxW: 640 });
   const el = body.querySelector('.rp-flow-sd');
   if (el && typeof _sdSupply === 'function') await _sdSupply(el, code, name);
 }
