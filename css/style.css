@@ -1546,6 +1546,34 @@ textarea.nt-textarea-sm { min-height:240px; }
   /* 원본 표 상자 안 세로 스크롤(75vh) 풀기 — 휴대폰은 화면이 짧아 상자 안에 갇혔음. 옆으로 밀기는 그대로 */
   .pb-wrap { max-height:none; }
 }
+/* ── 텔레그램 표 → 카드(12-21) — 휴대폰은 표 한 줄을 카드로 쌓기(.tg-stack, 마크업은 표 그대로·넓은 화면은 표).
+   발송 기록(공지 발송·봇 관리 공용 .nh-tbl)·차단 기록(.mem-log-table)·프로 채널 멤버(.pro-tbl) ── */
+@media(max-width:900px){
+  .tg-stack, .tg-stack tbody { display:block; width:100%; }
+  .tg-stack thead { display:none; }
+  .tg-stack tr { display:grid; gap:4px 10px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--border); }
+  .tg-stack tr:last-child { border-bottom:0; }
+  .tg-stack td { display:block; min-width:0; max-width:none !important; padding:0; border:0; white-space:normal !important;
+    overflow:visible !important; text-overflow:clip !important; word-break:keep-all; overflow-wrap:anywhere; }
+  .tg-stack td[colspan] { grid-column:1 / -1; padding:8px 0; }
+  .tg-stack td[data-label]::before { content:attr(data-label) ' '; font-size:calc(11px*var(--m-label)); font-weight:400; color:var(--text3); }
+  .tg-stack td:empty { display:none; }
+  /* 발송 기록: 시각·대상 … 결과 / 내용 */
+  .nh-tbl tr { grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"t g r" "c c c"; }
+  .nh-t { grid-area:t; } .nh-g { grid-area:g; justify-self:start; } .nh-r { grid-area:r; text-align:right; } .nh-c { grid-area:c; line-height:1.5; }
+  /* 차단 기록: 계정 … 해제 / 한 일 / 시각·어디서·이유 */
+  .mem-log-table tr { grid-template-columns:auto auto minmax(0,1fr) auto; grid-template-areas:"a a a b" "x x x b" "t s w w"; }
+  .ml-a { grid-area:a; } .ml-x { grid-area:x; } .ml-t { grid-area:t; } .ml-b { grid-area:b; }
+  .mem-log-table td.ml-t { color:var(--text2); font-size:calc(12px*var(--m-sub)); }   /* td:first-child 밝은 색 대신 다른 기록 시각처럼 */
+  .ml-s { grid-area:s; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+  .ml-w { grid-area:w; font-size:calc(12px*var(--m-sub)); }
+  .mem-log-table td.ml-a .t-meta { display:inline; margin-left:4px; }
+  /* 프로 채널 멤버: 이름 … 상태 / ID … 만료 / 단추 */
+  .pro-tbl tr { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"n st" "id exp" "act act"; }
+  .pm-name { grid-area:n; } .pm-st { grid-area:st; justify-self:end; } .pm-id { grid-area:id; } .pm-exp { grid-area:exp; text-align:right; }
+  .pm-act { grid-area:act; margin-top:4px; }
+}
+
 /* ── 종목 관리 휴대폰(12-21) — 표 대신 종목 카드(stocks.js _stkCardsHTML), 누르면 수정 창 ── */
 .stk-cards, .se-del { display:none; }
 @media(max-width:900px){

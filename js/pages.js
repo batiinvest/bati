@@ -406,17 +406,18 @@ async function loadNotices() {
   const el = document.getElementById('notice-list'); if (!el) return;
   const { data, error } = await DB('notice_history').select('*').order('created_at',{ascending:false}).limit(30);
   if (error) { el.innerHTML = errorHTML(error.message); return; }
-  el.innerHTML=`<div class="table-wrap"><table><thead><tr><th>시각</th><th>대상</th><th>내용</th><th style="text-align:right">결과</th></tr></thead><tbody>
+  // 휴대폰은 한 줄 = 카드(.tg-stack — 시각·대상·결과 / 내용), style.css '텔레그램 표 → 카드'
+  el.innerHTML=`<div class="table-wrap"><table class="tg-stack nh-tbl"><thead><tr><th>시각</th><th>대상</th><th>내용</th><th style="text-align:right">결과</th></tr></thead><tbody>
     ${!data.length?'<tr><td colspan="4" class="empty-row">발송 기록이 없습니다. 공지를 작성하고 발송하면 여기에 기록됩니다.</td></tr>':data.map(h=>{
       const sent = h.sent_count || 0, ok = h.ok_count || 0;
       const resColor = ok >= sent && sent > 0 ? 'var(--green)' : ok > 0 ? 'var(--warn)' : 'var(--danger)';
       const dot = CATS[h.target] ? `<span class="cat-dot" style="background:${CATS[h.target]}"></span> ` : '';
       const txt = (h.content||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
       return `<tr>
-      <td style="font-size:calc(12px*var(--m-sub));color:var(--text1);white-space:nowrap">${fmtMdHm(h.created_at)}</td>
-      <td><span class="badge badge-cat">${dot}${escapeHtml(h.target||'—')}</span></td>
-      <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12px*var(--m-sub));color:var(--text1)" title="${escAttr(txt.slice(0,300))}">${escapeHtml(txt.slice(0,50))}${txt.length>50?'…':''}</td>
-      <td style="text-align:right;font-weight:600;color:${resColor}">${ok}/${sent}</td>
+      <td class="nh-t" style="font-size:calc(12px*var(--m-sub));color:var(--text1);white-space:nowrap">${fmtMdHm(h.created_at)}</td>
+      <td class="nh-g"><span class="badge badge-cat">${dot}${escapeHtml(h.target||'—')}</span></td>
+      <td class="nh-c" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12px*var(--m-sub));color:var(--text1)" title="${escAttr(txt.slice(0,300))}">${escapeHtml(txt.slice(0,50))}${txt.length>50?'…':''}</td>
+      <td class="nh-r" data-label="성공" style="text-align:right;font-weight:600;color:${resColor}">${ok}/${sent}</td>
     </tr>`;}).join('')}
   </tbody></table></div>`;
 }

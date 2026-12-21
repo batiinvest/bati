@@ -188,13 +188,14 @@ async function loadBotStatus() {
       card.innerHTML = '<div style="padding:1.5rem;text-align:center;color:var(--text2);font-size:calc(13px*var(--m-body))">발송 기록 없음 — 봇 연동 후 자동으로 기록됩니다.</div>';
       return;
     }
-    card.innerHTML = '<div class="table-wrap"><table><thead><tr><th>시각</th><th>대상</th><th>내용</th><th>성공</th></tr></thead><tbody>' +
+    // 휴대폰은 한 줄 = 카드(.tg-stack, 공지 발송 '발송 기록'과 같은 모양)
+    card.innerHTML = '<div class="table-wrap"><table class="tg-stack nh-tbl"><thead><tr><th>시각</th><th>대상</th><th>내용</th><th>성공</th></tr></thead><tbody>' +
       data.map(h => '<tr>' +
-        '<td style="font-size:calc(12px*var(--m-sub));color:var(--text1);white-space:nowrap">' + fmtMdHm(h.created_at) + '</td>' +
-        '<td><span class="badge badge-cat">' + escapeHtml(h.target||'—') + '</span></td>' +
+        '<td class="nh-t" style="font-size:calc(12px*var(--m-sub));color:var(--text1);white-space:nowrap">' + fmtMdHm(h.created_at) + '</td>' +
+        '<td class="nh-g"><span class="badge badge-cat">' + escapeHtml(h.target||'—') + '</span></td>' +
         // 공지 본문은 HTML 발송문이라 태그를 빼고 글자로만(예전엔 그대로 넣어 표 안에서 HTML이 실행됐음)
-        '<td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12px*var(--m-sub))">' + escapeHtml((h.content||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim().slice(0,80)) + '</td>' +
-        '<td style="color:var(--green)">' + (h.ok_count||0) + '/' + (h.sent_count||0) + '</td>' +
+        '<td class="nh-c" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12px*var(--m-sub))">' + escapeHtml((h.content||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim().slice(0,80)) + '</td>' +
+        '<td class="nh-r" data-label="성공" style="color:var(--green)">' + (h.ok_count||0) + '/' + (h.sent_count||0) + '</td>' +
       '</tr>').join('') +
     '</tbody></table></div>';
   } catch(e) {
@@ -1060,11 +1061,11 @@ async function loadProMembers() {
         ? '<span class="badge" style="background:rgba(237,187,0,.15);color:var(--tg)">채널 내</span>'
         : (m.is_active ? '<span class="badge badge-cat">초대 대기</span>' : '<span class="badge" style="background:rgba(var(--red-rgb),.12);color:var(--red)">비활성</span>');
       return `<tr>
-        <td style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${m.telegram_id}</td>
-        <td><b>${escapeHtml(m.real_name||'—')}</b><br><span class="t-meta">${escapeHtml(m.telegram_name||'')}</span></td>
-        <td style="${expStyle};font-size:calc(12px*var(--m-sub));font-weight:600">${until}${isExp?' <span style="font-size:calc(12px*var(--m-sub))">(만료)</span>':isNear?' <span style="font-size:calc(12px*var(--m-sub))">(D-'+Math.ceil((new Date(until)-new Date(today))/86400000)+')</span>':''}</td>
-        <td>${status}</td>
-        <td>
+        <td class="pm-id" data-label="ID" style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${m.telegram_id}</td>
+        <td class="pm-name"><b>${escapeHtml(m.real_name||'—')}</b><br><span class="t-meta">${escapeHtml(m.telegram_name||'')}</span></td>
+        <td class="pm-exp" data-label="만료" style="${expStyle};font-size:calc(12px*var(--m-sub));font-weight:600">${until}${isExp?' <span style="font-size:calc(12px*var(--m-sub))">(만료)</span>':isNear?' <span style="font-size:calc(12px*var(--m-sub))">(D-'+Math.ceil((new Date(until)-new Date(today))/86400000)+')</span>':''}</td>
+        <td class="pm-st">${status}</td>
+        <td class="pm-act">
           <div style="display:flex;gap:4px;flex-wrap:wrap">
             <button class="btn btn-sm btn-primary" style="padding:2px 8px;font-size:calc(12px*var(--m-sub))" onclick="proSendInvite(${m.telegram_id})">초대</button>
             <button class="btn btn-sm" style="padding:2px 8px;font-size:calc(12px*var(--m-sub))" onclick="proExtend(${m.telegram_id})">+1개월</button>
@@ -1074,7 +1075,7 @@ async function loadProMembers() {
       </tr>`;
     }).join('');
 
-    listEl.innerHTML = `<div class="table-wrap"><table>
+    listEl.innerHTML = `<div class="table-wrap"><table class="tg-stack pro-tbl">   <!-- 휴대폰은 한 줄 = 카드 -->
       <thead><tr><th>텔레그램 ID</th><th>이름</th><th>만료일</th><th>상태</th><th>액션</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>`;

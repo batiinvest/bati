@@ -243,7 +243,8 @@ async function memLoadLog() {
     el.innerHTML = `<div class="card-body t-meta">아직 기록이 없습니다. 앱이나 봇에서 차단·내보내기를 하면 여기에 남습니다.</div>`;
     return;
   }
-  el.innerHTML = `<div class="table-wrap"><table class="mem-log-table"><thead><tr>
+  // 휴대폰은 한 줄 = 카드(.tg-stack — 계정·해제 / 한 일 / 시각·어디서·이유)
+  el.innerHTML = `<div class="table-wrap"><table class="mem-log-table tg-stack"><thead><tr>
       <th>시각</th><th>계정</th><th>한 일</th><th>어디서</th><th>이유</th><th aria-label="차단 해제"></th>
     </tr></thead><tbody>${MEM.log.map(r => {
       const a = MEM_ACTION[r.action] || { label: r.action, color: 'var(--text2)' };
@@ -251,13 +252,13 @@ async function memLoadLog() {
         : (r.rooms_total ? `${r.rooms_ok ?? 0}/${r.rooms_total}개 방` : '');
       const live = r.action === 'ban_all' && last.get(r.user_id) === r;
       return `<tr>
-        <td class="t-meta">${memTime(r.created_at)}</td>
-        <td><span class="mem-name">${escapeHtml(r.user_name || String(r.user_id))}</span>
+        <td class="t-meta ml-t">${memTime(r.created_at)}</td>
+        <td class="ml-a"><span class="mem-name">${escapeHtml(r.user_name || String(r.user_id))}</span>
           <span class="t-meta">${r.username ? '@' + escapeHtml(r.username) + ' · ' : ''}${Number(r.user_id)}</span></td>
-        <td><span style="color:${a.color};font-weight:600">${a.label}</span> <span class="t-meta">${where}</span></td>
-        <td>${MEM_SOURCE[r.source] || escapeHtml(r.source || '')}</td>
-        <td class="mem-reason">${escapeHtml(r.reason || '')}</td>
-        <td>${live ? `<button type="button" class="btn btn-sm" onclick="memUnban(${Number(r.user_id)},this)">해제</button>` : ''}</td>
+        <td class="ml-x"><span style="color:${a.color};font-weight:600">${a.label}</span> <span class="t-meta">${where}</span></td>
+        <td class="ml-s">${MEM_SOURCE[r.source] || escapeHtml(r.source || '')}</td>
+        <td class="mem-reason ml-w">${escapeHtml(r.reason || '')}</td>
+        <td class="ml-b">${live ? `<button type="button" class="btn btn-sm" onclick="memUnban(${Number(r.user_id)},this)">해제</button>` : ''}</td>
       </tr>`;
     }).join('')}</tbody></table></div>`;
 }
