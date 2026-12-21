@@ -506,6 +506,9 @@ async function _wlSaveFields(id, vals) {
         else upd.group_name = '관심';
         upd.opened_at = null;
       }
+      // 수량 없이 '보유중'만 있던 종목(카드 '보유 · 수량 입력 전')에 0을 넣으면 = 안 가짐 → 관심(시황 '보유'에서도 빠짐, 12-22).
+      // 위 두 갈래는 수량이 0↔양수로 바뀔 때만이라 이 경우 '보유중'을 지울 길이 없었음
+      if (prev <= 0 && now <= 0 && r.group_name === '보유중') { upd.group_name = '관심'; upd.opened_at = null; }
     }
     const { error } = await sb.from('watchlist').update(upd).eq('id', id);
     if (error) throw error;
