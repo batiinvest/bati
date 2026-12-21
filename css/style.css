@@ -141,12 +141,8 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
 .tabs.inv-tabs { display:none; }
 .inv-fold-btn { display:none; }
 .inv-seg { display:none; }   /* 휴대폰 한 칸 고르기(기관/외국인 수급) */
-.tg-subnav-i { flex:none; padding:6px 12px; min-height:32px; border:1px solid var(--border2); border-radius:100px; background:var(--bg2);
-  color:var(--text1); font:inherit; font-size:calc(12px*var(--m-sub)); font-weight:600; cursor:pointer; white-space:nowrap; }
-.tg-subnav-i.on { background:var(--tg); border-color:var(--tg); color:var(--on-tg); }
-.tg-subnav-i:focus-visible { outline:2px solid var(--tg); outline-offset:2px; }
-/* 휴대폰 텔레그램·관리 메뉴 줄(12-20, nav.js _tgSubnav) — 줄바꿈으로 전부 보이게(옆으로 밀면 끝의 '봇 관리'가 또 안 보임) */
-.tg-subnav { display:none; }
+/* 휴대폰 텔레그램·관리 화면 제목 = 메뉴 단추(12-21, nav.js _tgTitleMenu — 옛 칩 두세 줄 .tg-subnav 대신) */
+.tg-title-btn { display:none; }
 /* 내 종목 현황 한 줄(12-20) — 색은 뜻에만: 등락만 빨강·파랑, 보유/관심은 굵기·테두리, 리포트는 회색 */
 .ms-head { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; padding:8px 14px 8px 12px; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
 .ms-head-mark { width:2px; height:12px; background:var(--tg); border-radius:var(--radius-xs); flex:none; }
@@ -206,11 +202,12 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
   #content.inv-page .flow-grid .flow-row { padding-top:9px !important; padding-bottom:9px !important; }
   #content.inv-page .flow-grid .flow-row > span { font-size:calc(13px*var(--m-body)) !important; }
   #content.inv-page .flow-grid .flow-row > span:first-child { font-size:calc(14px*var(--m-body)) !important; }
-  .tg-subnav:not([hidden]) { display:flex; flex-wrap:wrap; gap:6px 5px; padding:10px .875rem; background:var(--bg); border-bottom:1px solid var(--border); }
-  .tg-subnav-i { padding:0 10px; min-height:36px; display:inline-flex; align-items:center; }   /* 두 줄에 들어가게 좌우 10px, 손가락 36px */
-  .tg-subnav-more svg { margin-left:3px; transform:rotate(90deg); transition:transform .15s; }
-  .tg-subnav-more.open svg { transform:rotate(-90deg); }
-  .tg-subnav-adm:not([hidden]) { display:flex; flex-wrap:wrap; gap:5px; flex-basis:100%; padding-top:6px; margin-top:2px; border-top:1px dashed var(--border); }
+  .topbar.tg-title-on #page-title { display:none; }
+  .tg-title-btn:not([hidden]) { display:inline-flex; align-items:center; gap:4px; min-height:40px; padding:0 8px; margin-left:-8px; border:0;
+    border-radius:var(--radius-sm); background:none; color:var(--text); font:inherit; font-size:calc(15px*var(--m-title)); font-weight:600; cursor:pointer; white-space:nowrap; }
+  .tg-title-btn svg { transform:rotate(90deg); color:var(--text2); }
+  .tg-title-btn:active { background:color-mix(in srgb, var(--text) 8%, transparent); }
+  .tg-title-btn:focus-visible { outline:2px solid var(--tg); outline-offset:-2px; }
   /* 카드 가볍게: 화면 끝까지 펴고 좌우 테두리·둥근 모서리 없이 위아래 구분선만(넓은 화면 두 색 테두리는 그대로) */
   #content.inv-page .card:not(.card .card) { margin-left:-.875rem; margin-right:-.875rem; border-radius:0; border-left-width:0; border-right-width:0;
     --edge:var(--border); box-shadow:none; }
@@ -986,6 +983,12 @@ td.ctr, th.ctr { text-align:center; }
   border-radius:var(--radius-lg) var(--radius-lg) 0 0; box-shadow:0 -12px 32px rgba(0,0,0,.45); }
 .act-sheet-t { font-size:calc(15px*var(--m-title)); font-weight:700; color:var(--text); margin-bottom:2px; }
 .act-sheet .btn { min-height:44px; font-size:calc(14px*var(--m-body)); }
+.act-sheet-h { font-size:calc(12px*var(--m-sub)); font-weight:600; color:var(--text3); margin-top:4px; }   /* 묶음 이름(openActSheet {head}) */
+.act-sheet .btn.on { border-color:var(--tg); color:var(--tg); background:color-mix(in srgb, var(--tg) 10%, transparent); }   /* 지금 화면 */
+.act-sheet .btn.on svg { margin-right:4px; }
+/* 메뉴 창(텔레그램 화면 고르기) — 두 칸, 창 이름·묶음 이름·취소는 한 줄 전체 */
+.act-sheet-menu { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.act-sheet-menu > :is(.act-sheet-t, .act-sheet-h, .btn:last-child) { grid-column:1 / -1; }
 /* 입력 창(openFormSheet) — 키보드가 올라와도 안에서 밀리게 높이 제한. 투자노트 편집 칸(.pb-f*)은 두 칸씩 */
 .form-sheet { max-height:88dvh; overflow-y:auto; overscroll-behavior:contain; }
 .pb-f-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px 10px; }

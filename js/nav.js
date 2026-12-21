@@ -6,42 +6,48 @@ const TG_PAGES = ['overview', 'rooms', 'members', 'notice', 'company', 'pro', 'b
 // 하단 탭 '텔레그램'이 맡는 화면 = 텔레그램 묶음 + 관리 묶음(종목 관리·팀원 관리·설정)
 const TG_TAB_PAGES = [...TG_PAGES, 'stocks', 'team', 'settings'];
 
-// 휴대폰 텔레그램·관리 화면 위 메뉴 줄(12-20 "휴대폰에서 텔레그램 관리 기능이 안 보여")
-// 하단 탭은 채팅방 관리로만 가서 나머지 화면은 전체 메뉴 맨 아래에 숨어 있었다.
-// 사이드바 '텔레그램'·'관리' 묶음을 그대로 옮겨 그린다(권한으로 숨김·잠금된 메뉴는 빼고) — 넓은 화면은 CSS가 숨김
-// 두 줄에 들어가게(12-20 점수: 세 줄 136px이 화면마다 첫 화면을 먹음) 관리 묶음은 '관리' 칩 하나 → 누르면 셋째 줄로 펼침
-// (종목 관리·팀원 관리·설정 화면에 있을 땐 늘 펼침). 관리 메뉴가 하나뿐이면 그 메뉴를 바로 칩으로.
-let _tgAdminOpen = false;
-function _tgSubnav(page) {
-  let nav = document.getElementById('tg-subnav');
-  if (!TG_TAB_PAGES.includes(page)) { if (nav) nav.hidden = true; return; }
-  if (!nav) {
-    nav = document.createElement('nav');
-    nav.id = 'tg-subnav';
-    nav.className = 'tg-subnav';
-    nav.setAttribute('aria-label', '텔레그램·관리 메뉴');
-    document.getElementById('content')?.before(nav);
+// 휴대폰 텔레그램·관리 화면 메뉴(12-21 "메뉴가 많은 게 디자인이 좋지 않아") — 12-20에 만든 칩 두세 줄(본문 위 100~140px,
+// "휴대폰에서 텔레그램 관리 기능이 안 보여"의 답) 대신 상단 제목이 단추: "멤버 관리 ▾"를 누르면 아래에서 올라오는 창에
+// 텔레그램·관리 묶음 메뉴(사이드바 그대로 — 권한으로 숨김·잠금된 메뉴는 빼고). 넓은 화면은 CSS가 단추를 숨기고 제목 그대로
+function _tgTitleMenu(page) {
+  const on = TG_TAB_PAGES.includes(page);
+  const title = document.getElementById('page-title');
+  let btn = document.getElementById('tg-title-btn');
+  if (on && !btn && title) {
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'tg-title-btn';
+    btn.className = 'tg-title-btn';
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.onclick = () => tgMenuSheet(btn);
+    title.after(btn);
   }
-  const items = grp => [...document.querySelectorAll(`.nav-grp[data-grp="${grp}"] .nav-item[data-page]`)]
-    .filter(el => !el.classList.contains('hidden') && !el.classList.contains('disabled'));
-  const isOn = el => el.dataset.page === page || (el.dataset.pageAlt || '').split(' ').includes(page);
-  const chip = el => {
-    const on = isOn(el);
-    const label = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();   // 아이콘·숫자 배지·☆ 빼고 이름만
-    return `<button type="button" class="tg-subnav-i${on ? ' on' : ''}"${on ? ' aria-current="page"' : ''} onclick="go('${escJsStr(el.dataset.page)}')">${escapeHtml(label)}</button>`;
-  };
-  const tg = items('telegram'), adm = items('admin');
-  const inAdmin = adm.some(isOn);
-  let html = tg.map(chip).join('');
-  if (adm.length === 1) html += chip(adm[0]);
-  else if (adm.length > 1) {
-    const open = inAdmin || _tgAdminOpen;
-    html += `<button type="button" class="tg-subnav-i tg-subnav-more${inAdmin ? ' on' : ''}${open ? ' open' : ''}" aria-expanded="${open}" aria-controls="tg-subnav-adm"`
-      + ` onclick="_tgAdminOpen=!_tgAdminOpen;_tgSubnav(A.page)">관리${_ICO.chev}</button>`
-      + `<div class="tg-subnav-adm" id="tg-subnav-adm"${open ? '' : ' hidden'}>${adm.map(chip).join('')}</div>`;
+  title?.closest('.topbar')?.classList.toggle('tg-title-on', on);
+  if (!btn) return;
+  btn.hidden = !on;
+  if (!on) return;
+  const t = PAGE_META[page]?.title || '';
+  btn.innerHTML = `<span>${escapeHtml(t)}</span>${_ICO.chev}`;
+  btn.setAttribute('aria-label', `${t} — 다른 텔레그램 화면 고르기`);
+}
+function _tgMenuItems(grp) {
+  return [...document.querySelectorAll(`.nav-grp[data-grp="${grp}"] .nav-item[data-page]`)]
+    .filter(el => !el.classList.contains('hidden') && !el.classList.contains('disabled'))
+    .map(el => ({
+      page: el.dataset.page,
+      on: el.dataset.page === A.page || (el.dataset.pageAlt || '').split(' ').includes(A.page),
+      label: [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(),   // 아이콘·숫자 배지·☆ 빼고 이름만
+    }));
+}
+function tgMenuSheet(opener) {
+  const acts = [];
+  for (const [grp, head] of [['telegram', '텔레그램'], ['admin', '관리']]) {
+    const items = _tgMenuItems(grp);
+    if (!items.length) continue;
+    acts.push({ head });
+    items.forEach(it => acts.push({ label: it.label, on: it.on, run: it.on ? () => {} : () => go(it.page) }));
   }
-  nav.innerHTML = html;
-  nav.hidden = !html;
+  openActSheet('화면 고르기', acts, opener, 'act-sheet-menu');
 }
 
 // 넓은 화면 왼쪽 메뉴: 지금 화면 메뉴가 메뉴 칸 밖이면 그 자리로 내림(12-20 점수 — 텔레그램 묶음이 2.4화면 아래라 어디인지 안 보였음)
@@ -85,7 +91,7 @@ function go(page) {
   document.getElementById('content')?.classList.toggle('tg-tab', TG_TAB_PAGES.includes(page));   // 하단 탭 '텔레그램' 화면 전체(관리 묶음 포함) — 휴대폰 손가락 36px(style.css)
   document.getElementById('content')?.classList.toggle('inv-page', page === 'investment');   // 시황 휴대폰 카드 가볍게(style.css)
   document.getElementById('content')?.classList.toggle('rp-page', page === 'report');        // 종목 리포트 휴대폰 손가락 36px 등(style.css)
-  _tgSubnav(page);
+  _tgTitleMenu(page);
 
   // ADMIN 페이지에서만 탑바 채널 운영 버튼 표시
   const adminActions = document.getElementById('topbar-admin-actions');

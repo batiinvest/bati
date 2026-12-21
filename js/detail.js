@@ -72,13 +72,14 @@ function toggleSidebar() {
 }
 // 아래에서 올라오는 동작 창(넓은 화면은 가운데 작은 창) — 휴대폰 카드의 '관리' 같은 곳에서 버튼 여러 개를 한 곳에 모을 때.
 // acts = [{ label, run }] · 바깥·Esc·취소로 닫히고, 닫히면 연 버튼으로 초점이 돌아감
-function openActSheet(title, acts, opener) {
+// acts: { label, run } — { head }는 묶음 이름 줄, on: true는 지금 것(체크·aria-current). cls는 창 모양(예: act-sheet-menu 두 칸)
+function openActSheet(title, acts, opener, cls = '') {
   closeActSheet();
   const bg = document.createElement('div');
   bg.className = 'act-sheet-bg';
   bg.onclick = closeActSheet;
   const sh = document.createElement('div');
-  sh.className = 'act-sheet';
+  sh.className = 'act-sheet' + (cls ? ' ' + cls : '');
   sh.setAttribute('role', 'dialog');
   sh.setAttribute('aria-modal', 'true');
   sh.setAttribute('aria-label', title);
@@ -87,10 +88,18 @@ function openActSheet(title, acts, opener) {
   t.textContent = title;
   sh.appendChild(t);
   acts.forEach(a => {
+    if (a.head) {
+      const h = document.createElement('div');
+      h.className = 'act-sheet-h';
+      h.textContent = a.head;
+      sh.appendChild(h);
+      return;
+    }
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'btn';
-    b.textContent = a.label;
+    b.className = 'btn' + (a.on ? ' on' : '');
+    if (a.on) { b.setAttribute('aria-current', 'page'); b.innerHTML = _ICO.check + escapeHtml(a.label); }
+    else b.textContent = a.label;
     b.onclick = () => { closeActSheet(); a.run(); };
     sh.appendChild(b);
   });
@@ -104,7 +113,7 @@ function openActSheet(title, acts, opener) {
   sh.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); closeActSheet(); } };
   closeActSheet._opener = opener || null;
   document.body.append(bg, sh);
-  sh.querySelector('.btn')?.focus();
+  (sh.querySelector('.btn.on') || sh.querySelector('.btn'))?.focus();
 }
 // 아래에서 올라오는 입력 창(12-21) — openActSheet와 같은 틀(.act-sheet, 넓은 화면은 가운데 창), 내용은 bodyHTML.
 // 닫기는 closeActSheet(바탕 누르기·Esc 포함). 만든 창 요소를 돌려줌 — 부른 쪽이 입력·단추에 일을 붙임
