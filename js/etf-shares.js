@@ -73,7 +73,7 @@ function etfsRender() {
       </div>
       ${(p.by_sector || []).length ? `<div class="etfs-chips">${ETFS.sector ? '<button class="chip chip-sm" onclick="setEtfsSector(null)">전체</button>' : ''}${p.by_sector.map(([s, n]) =>
         `<button class="chip chip-sm${ETFS.sector === s ? ' active' : ''}" onclick="setEtfsSector('${escAttr(s)}')">${escapeHtml(s)} <b>${n}</b></button>`).join('')}</div>` : ''}
-      <div class="u5-scroll"><table class="u5-tbl etfs-tbl">
+      <div class="u5-scroll etfs-box"><table class="u5-tbl etfs-tbl">
         <thead><tr><th>순위</th><th style="text-align:left">ETF</th><th class="etfs-w" style="text-align:left">업종</th>
           ${th('g1', '1일', '최신 상장좌수 ÷ 하루 전 − 1')}${th('g3', '3거래일', '최신 상장좌수 ÷ 3거래일 전 − 1')}${th('g5', '5거래일', '최신 상장좌수 ÷ 5거래일 전 − 1')}
           <th class="etfs-w" title="최신 상장좌수">상장좌수</th></tr></thead>
