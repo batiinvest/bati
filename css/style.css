@@ -2739,9 +2739,11 @@ html[data-theme="light"] .es-st-4 { color:#16449a; background:rgba(59,130,246,.2
     background:var(--bg2); border-top:1px solid var(--border2); }
   .bnav-item { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-width:0;
     background:none; border:0; padding:0 2px; color:var(--text2); font-family:inherit; font-size:calc(10px*var(--m-label)); cursor:pointer;   /* 휴대폰 기본 12px(12-20) */
-    -webkit-tap-highlight-color:transparent; }
+    -webkit-tap-highlight-color:transparent; container-type:inline-size; }
   .bnav-item svg { width:22px; height:22px; flex:none; }
-  .bnav-item span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  /* 이름은 글자 설정을 따라 커지되 칸에 다 들어가는 크기에서 멈춤 — 전엔 글자를 키우면 '기업 …'으로 잘렸음(12-22).
+     26cqi = 칸 폭의 26%(가장 긴 이름이 글자 크기의 3.7배). cqi를 모르는 옛 브라우저는 위 크기를 물려받아 전처럼 말줄임 */
+  .bnav-item span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:min(calc(10px*var(--m-label)), 26cqi); }
   .bnav-item:active { background:var(--bg3); }
   /* 지금 화면 = 노랑(누르는 것·지금 위치 규칙) + 위쪽 짧은 막대 */
   .bnav-item.active { color:var(--tg); font-weight:600; }
