@@ -409,7 +409,7 @@ function slOscChart(canvas, rows, cap, small = false) {
   const labels = rows.map(r => r.base_date);
   const datasets = [];
   if (cap) datasets.push({ type: 'line', label: '시가총액', data: labels.map(d => cap[d] ? cap[d] / 1e12 : null), yAxisID: 'y',
-    borderColor: '#cfd4e4', borderWidth: 1.5, pointRadius: 0, tension: 0.2, spanGaps: true, order: 1 });
+    borderColor: t.body, borderWidth: 1.5, pointRadius: 0, tension: 0.2, spanGaps: true, order: 1 });
   else datasets.push({ type: 'line', label: '0', data: labels.map(() => 0), yAxisID: 'y1',
     borderColor: t.tick, borderWidth: 1, borderDash: [3, 3], pointRadius: 0, order: 1 });
   datasets.push({ type: 'line', label: '오실레이터', data: rows.map(r => r.osc), yAxisID: 'y1',
@@ -429,8 +429,8 @@ function slOscChart(canvas, rows, cap, small = false) {
         },
       },
       scales: {
-        x:  { ticks: { color: t.tick, maxTicksLimit: small ? 3 : 6, maxRotation: 0, font: { size: small ? 9 : 10 } }, grid: { color: t.grid, display: !small } },
-        y:  { display: !!cap, position: 'left', ticks: { color: '#cfd4e4', maxTicksLimit: 5, font: { size: 10 }, callback: v => v + '조' },
+        x:  { ticks: { color: t.tick, callback: dateTick(labels), maxTicksLimit: small ? 3 : 6, maxRotation: 0, font: { size: small ? 9 : 10 } }, grid: { color: t.grid, display: !small } },
+        y:  { display: !!cap, position: 'left', ticks: { color: t.body, maxTicksLimit: 5, font: { size: 10 }, callback: v => v + '조' },
               grid: { drawOnChartArea: false } },
         y1: { position: 'right', ticks: { color: oscC, maxTicksLimit: small ? 3 : 5, font: { size: small ? 9 : 10 }, callback: v => v.toFixed(small ? 2 : 3) + '%' },
               grid: { color: t.grid } },
@@ -464,7 +464,7 @@ async function _slRenderOscChart() {
     const oscC = SERIES_PAL[3];   // 원본 오실레이터 = 빨간 선
     SL.chart = slOscChart(canvas, rows, cap);
     const f = v => (v >= 0 ? '+' : '') + v.toFixed(4) + '%';
-    if (info) info.innerHTML = `<span style="color:#cfd4e4">— 시가총액</span> · <span style="color:${oscC}">— 오실레이터</span>`
+    if (info) info.innerHTML = `<span style="color:var(--text1)">— 시가총액</span> · <span style="color:${oscC}">— 오실레이터</span>`
       + ` · ${last.base_date} 최근 OSC <b style="color:${oscC}">${f(last.osc)}</b>`;
     // 수급 위치 — 백엔드 값(gauge.p), 없으면 받은 이력으로 같은 계산
     const pos = flowPos(last.gauge) || flowPos(flowPosOf(rows.map(r => r.osc)));
