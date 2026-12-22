@@ -2423,6 +2423,87 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
   .ue-big > b { font-size:calc(26px*var(--m-title)); }
 }
 
+/* ── CTA 점수 (cta-score.js) — 점수표 + 고른 종목 그래프 · 그래프 모두 보기 (머리 · 표 · 범례는 위 ue-*) ── */
+.ctas-lede, .ctas-grid, .ctas-allbar, .ctas-all { word-break:keep-all; overflow-wrap:break-word; }
+.ctas-bar { display:flex; flex-wrap:wrap; gap:8px 20px; margin-bottom:.75rem; }
+.ctas-bar > div { display:flex; gap:6px; }
+.ctas-grid { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:1rem; align-items:start; }
+.ctas-list { overflow:clip; container:ctas / inline-size; font-size:calc(12px*var(--m-sub)); }   /* clip — .card의 hidden은 머리글(sticky)을 카드 안에 가둠 · 글자 크기는 아래 @container의 em 기준 */
+.ctas-grid .card, .ctas-all .card { margin-bottom:0; }        /* 간격은 grid gap 하나로 */
+.ctas-side { order:2; position:sticky; top:calc(var(--topbar-h) + 12px); min-width:0; }   /* 긴 표를 내려도 그래프가 따라옴 */
+.ctas-h { padding:12px 16px 2px; }
+.ctas-h .card-sub { margin-left:7px; }
+.ctas-now { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; }
+.ctas-now b { font-size:calc(30px*var(--m-title)); font-weight:700; line-height:1.25; }
+.ctas-now span { font-size:calc(12px*var(--m-sub)); color:var(--text1); font-variant-numeric:tabular-nums; }
+.ctas-note { font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.ctas-cv { position:relative; height:400px; padding:.4rem 1rem 0 .6rem; }
+.ctas-cv.sm { height:250px; }
+.ctas-cnt { font-size:calc(12px*var(--m-sub)); color:var(--text2); font-variant-numeric:tabular-nums; }   /* 개수는 자료라 휴대폰에서도 보이게(card-sub는 휴대폰에서 숨김) */
+.ctas-cap { padding:7px 14px 1px; font-size:calc(12px*var(--m-sub)); color:var(--text2); word-break:keep-all; }
+.ctas-tbl { table-layout:fixed; }
+.ctas-tbl th { top:var(--topbar-h); }
+.ctas-tbl th:nth-child(1) { width:38%; }
+.ctas-tbl th:nth-child(3) { width:calc(40px*var(--m-label) + 16px); }
+.ctas-tbl th:nth-child(4) { width:calc(52px*var(--m-label) + 16px); }
+.ctas-tbl th:nth-child(5) { width:calc(57px*var(--m-label) + 22px); }
+@container ctas (max-width:46em) { .ctas-tbl .ctas-w { display:none; } }   /* 좁으면 5거래일 전은 그래프 머리에서만 */
+.ctas-tbl .ctas-nm { white-space:normal; word-break:keep-all; overflow-wrap:anywhere; line-height:1.35; }
+.ctas-tbl .ctas-nm b { font-weight:600; }
+.ctas-tbl .ctas-nm small { margin-left:6px; font-size:calc(11px*var(--m-label)); color:var(--text2); }
+.ctas-track { position:relative; display:block; height:12px; border-radius:var(--radius-xs);
+  background:linear-gradient(var(--text2),var(--text2)) 50% 0/1px 100% no-repeat, var(--bg3); }
+.ctas-track::before, .ctas-track::after { content:''; position:absolute; top:0; bottom:0; left:15%; border-left:1px dashed var(--text3); }   /* −70 · +70 */
+.ctas-track::after { left:85%; }
+.ctas-tbl tr.on .ctas-track { background-color:var(--bg2); }   /* 고른 줄은 줄 색이 막대 바탕과 같아서 */
+.ctas-track i { position:absolute; top:2px; bottom:2px; border-radius:var(--radius-xs); }
+.ctas-track u { position:absolute; top:-2px; bottom:-2px; width:2px; margin-left:-1px; background:var(--text); }
+.ctas-axis span { position:relative; display:block; height:1.3em; }
+.ctas-axis i { position:absolute; left:50%; transform:translateX(-50%); font-style:normal; }
+.ctas-axis i:first-child { left:15%; }
+.ctas-axis i:last-child { left:85%; }
+.ue-legend .ctas-sw { height:8px; background:linear-gradient(var(--up) 50%, var(--down) 50%); }
+.ue-legend .ctas-box { height:9px; background:none; border:1px solid var(--down); }
+.ctas-allbar { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-bottom:.5rem; }
+.ctas-allbar .ue-legend { padding:0 .25rem; }
+.ctas-all { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,430px), 1fr)); gap:1rem; }
+.ctas-gh { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:10px 14px 0; font-size:calc(14px*var(--m-body)); }
+.ctas-all .ctas-note { padding:0 14px; }
+.ctas-gh span { min-width:0; word-break:keep-all; overflow-wrap:anywhere; }
+.ctas-gh small { margin-left:7px; font-size:calc(11px*var(--m-label)); color:var(--text2); }
+.ctas-foot { margin-top:.8rem; }
+.ctas-foot p { margin:0 0 4px; font-size:calc(12px*var(--m-sub)); color:var(--text1); }
+@media(max-width:1180px) {                                  /* 한 줄 배치 — 그래프는 누른 줄 바로 아래로(cta-score.js _ctasPick도 같은 1180px) */
+  .ctas-grid { grid-template-columns:minmax(0,1fr); }
+  .ctas-side { order:0; position:static; }
+  .ctas-side:empty { display:none; }                        /* 그래프가 옮겨 간 뒤 빈 자리를 남기지 않게 */
+  .ctas-tbl .ctas-exp > td { padding:0; white-space:normal; cursor:default; background:var(--bg2); }
+  .ctas-exp .card { margin:0; border-radius:0; }
+}
+@media(max-width:900px) {
+  .ctas-bar .chip, .ctas-allbar .chip { min-height:36px; }
+  .ctas-cv { height:320px; padding:.3rem .5rem 0 .3rem; }
+}
+@media(max-width:600px) {
+  /* 한 종목 두 줄 — 이름 · 지금 · 21거래일 전, 그 아래 막대를 카드 폭 전체로(한 줄이면 막대 칸이 54px뿐) */
+  .ctas-tbl, .ctas-tbl tbody { display:block; }
+  .ctas-tbl thead { display:block; position:sticky; top:var(--topbar-h); z-index:1; background:var(--bg2); }
+  .ctas-tbl tr { display:grid; grid-template-columns:minmax(0,1fr) calc(44px*var(--m-sub)) calc(64px*var(--m-label)); gap:6px 8px; align-items:baseline; padding:9px 14px 11px; border-bottom:1px solid var(--border); }
+  .ctas-tbl thead tr { padding-bottom:3px; }
+  .ctas-tbl tbody tr:last-child { border-bottom:0; }
+  .ue-tbl.ctas-tbl tr > *, .ue-tbl.ctas-tbl tbody tr:is(.on,:hover) td { width:auto; padding:0; border:0; background:none !important; box-shadow:none; position:static; }   /* !important — 전체 표 공통 '올리면 칠하기'가 칸마다 네모로 보임 */
+  .ctas-tbl tbody tr.on { background:var(--bg3); box-shadow:inset 2px 0 0 var(--tg); }
+  .ctas-tbl .ctas-tr, .ctas-tbl .ctas-axis { grid-column:1 / -1; grid-row:2; }
+  .ctas-tbl tr.ctas-exp { display:block; padding:0; }
+  .ctas-tbl tr.ctas-exp > td { display:block; background:var(--bg2); }
+  @container ctas (max-width:20em) {                        /* 글자를 크게 쓰면 이름을 한 줄 따로 */
+    .ctas-tbl tr > :first-child { grid-column:1 / -1; }
+    .ctas-tbl tr > :nth-child(3) { grid-area:2 / 2; }
+    .ctas-tbl tr > :nth-child(5) { grid-area:2 / 3; }
+    .ctas-tbl .ctas-tr, .ctas-tbl .ctas-axis { grid-row:3; }
+  }
+}
+
 /* ── 국내 월 리밸런싱 (kr-monthly.js) — 확정 · 예상 포지션 · Breadth 띠 (머리 · 표 · 그림 틀은 아래 u5-*를 그대로 씀) ── */
 .km-top2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1rem; align-items:stretch; }
 .km-pos { display:flex; flex-direction:column; gap:10px; padding:14px 18px; }

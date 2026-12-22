@@ -1,15 +1,14 @@
-// kr-monthly.js — STRATEGY '국내 월 리밸런싱' 페이지 (11-18, 11-23 V2.6, 12-12 V2.7 B안)
+// kr-monthly.js — STRATEGY '국내 월 리밸런싱' 페이지 (11-18, 11-23 V2.6, 12-12 V2.7 B안, 12-22 업종 ETF 26개)
 // [원본] 태린이아빠 Market Dashboard '한국 월단위 리밸런싱 투자전략' V2.7 B안(공개 소스 app.py KR_MONTHLY_REBALANCE_SRC, v11.85)
-//   매달 마지막 거래일 종가로 업종 26개의 120일선 위 비율(Breadth)을 보고 네 구간으로 나눠 다음 달 비중을 정한다.
+//   매달 마지막 거래일 종가로 업종 ETF 26개의 120일선 위 비율(Breadth)을 보고 네 구간으로 나눠 다음 달 비중을 정한다.
 //   업종 순위 = 6개월 RS + 0.10 × 최근 26주 주간 상위 30% 횟수 ÷ 26(V2.4).
 //   추세(≥60%) 순위 상위 3 · 100%(60~75%는 3개월 RS 순, V2.6) / 비추세(40~60%) 52주 고점 근접도 순(V2.7) 상위 3 평균 RS로 25~100%(약세면 −75%p) /
 //   회복(30~40%) 과거 리더 눌림 최대 3개 · 50% / 역추세(<30%) 코스피 낙폭 단계 50~100%, F&G 과매도 반등이면 한 단계 더,
 //   낙폭 ≤ −24% ∧ 60일 변동성 ≥ 3년 중앙값 × 2면 절반(V2.5).
 // [원본과 다른 점] 원본은 계산 결과를 글(콘솔 출력) · 표 · 그림 3장으로 보인다. 여기는 확정 · 예상 포지션을 카드로,
-//   Breadth 구간을 띠로 보이고, 원본 화면에 없는 '지금 업종 현황'(26개 업종의 120일선 · RS · 주간 가점 · 적격 여부)을 더했다.
-//   자료는 원본 엑셀과 같은 WICS 업종지수 26개(wiseindex) — 원본 사이트 최신판은 업종 ETF 26개라 업종 이름 · 수익률이 다르다.
-//   계산은 백엔드 collect_kr_monthly.py — 코스피로 정해지는 값(F&G · 낙폭 · 200일선 · 6개월 모멘텀 · 60일 변동성 · 확대 발동일)은
-//   원본 화면과 일치(11-23). payload.version이 없으면 11-22 이전 V2.3 자료 — 옛 모양 그대로 그린다(봇 재시작 전 과도기).
+//   Breadth 구간을 띠로 보이고, 원본 화면에 없는 '지금 업종 현황'(ETF 26개의 120일선 · RS · 주간 가점 · 적격 여부)을 더했다.
+//   자료는 원본 사이트가 쓰는 엑셀 '국장데이터(HTS)'와 같은 업종 ETF 26개 종가(12-22부터 — 그 전엔 목록을 몰라 WICS 업종지수 26개로 계산해 숫자가 달랐다).
+//   계산은 백엔드 collect_kr_monthly.py — 성과표 · 연도별 수익률 · Breadth · 순위 · 비중이 원본 화면과 같다(12-22 대조). payload.version이 없으면 11-22 이전 V2.3 자료 — 옛 모양 그대로 그린다(봇 재시작 전 과도기).
 //   payload.version 'V2.6' 자료는 V2.6 · V2.5 비교로, 'V2.7' 자료는 V2.7 B안 · V2.6 비교로 그린다.
 // 데이터: market_snapshot(kind = 'kr_monthly', payload)
 // 의존: config.js (sb, escapeHtml, escAttr, chartTheme, SERIES_PAL), Chart.js, us-52w.js의 u5-* 꾸밈(카드 · 표 · 그림 틀)
@@ -41,7 +40,7 @@ const _kmSeries = p => p?.version === 'V2.7'
 function pKrMonthly() {
   return `
   <div class="u5-head">
-    <div class="u5-lede">업종 26개 가운데 <b>120일선 위에 있는 업종 비율(Breadth)</b>로 시장을 추세 · 비추세 · 회복 · 역추세로 나누고,
+    <div class="u5-lede">업종 ETF 26개 가운데 <b>120일선 위에 있는 비율(Breadth)</b>로 시장을 추세 · 비추세 · 회복 · 역추세로 나누고,
       <b>매달 말 한 번</b> 다음 달 투자 대상과 비중을 정하는 규칙입니다. 이번 달 확정 포지션과, 오늘이 월말이라면 바뀔 다음 달 예상을 봅니다.</div>
     <div id="km-asof" class="u5-asof"></div>
   </div>
@@ -126,7 +125,7 @@ function _kmCard(s, title, sub, isPreview) {
   const contrarian = (s.mode || '').startsWith('CONTRARIAN');
   const nonTrend = (s.mode || '').startsWith('NON_TREND');
   const rows = [
-    ['Breadth', _kmPct(s.breadth), '업종 26개 가운데 120일선 위 비율'],
+    ['Breadth', _kmPct(s.breadth), '업종 ETF 26개 가운데 120일선 위 비율'],
     ['코스피 252일 고점 대비', `<span style="color:${_kmColor(s.dd)}">${_kmSignedPct(s.dd)}</span>`, '−12 · −18 · −24% 이하면 역추세 비중 50 · 75 · 100%'],
     ['F&G', `${_kmNum(s.fg, 1)} <small>히스토그램 <i style="color:${_kmColor(s.hist)}">${s.hist == null ? '—' : (s.hist > 0 ? '+' : '') + _kmNum(s.hist, 3)}</i></small>`, '코스피 가격 기반 — 30 이하 과매도'],
   ];
@@ -191,7 +190,7 @@ function kmRender() {
   if (!body || !p) return;
   unloadKrMonthly();
   const asof = document.getElementById('km-asof');
-  if (asof) asof.innerHTML = `<b>${escapeHtml(p.asof)} 종가 기준</b> · ${escapeHtml(p.version || 'V2.3')} · 업종 ${p.n} · ${escapeHtml(p.start)}부터`;
+  if (asof) asof.innerHTML = `<b>${escapeHtml(p.asof)} 종가 기준</b> · ${escapeHtml(p.version || 'V2.3')} · 업종 ETF ${p.n}개 · ${escapeHtml(p.start)}부터`;
   const c = p.confirmed, v = p.preview;
   const pf = p.perf || {}, yr = p.yearly || {};
   const nowRows = p.now || [];
@@ -261,7 +260,7 @@ function kmRender() {
           <div class="u5-note">${V27
             ? `V2.6 = V2.3(비추세 약세 보정 · F&G 과매도 확대) + 주간 순위 가점(V2.4) + 역추세 고변동성 절반 제한(V2.5) + 추세 60~75%에서 3개월 RS 순,
             V2.7 B안 = V2.6 + 비추세 40~60%에서 52주 고점 근접도 순(최종).
-            원본처럼 두 전략 중 늦게 운용을 시작한 날(${escapeHtml(p.cmp_start || '')})부터, 그 전날을 기준으로 비교합니다. 표본 안의 결과이고, 원본은 업종 ETF 종가라 숫자가 다릅니다.`
+            원본처럼 두 전략 중 늦게 운용을 시작한 날(${escapeHtml(p.cmp_start || '')})부터, 그 전날을 기준으로 비교합니다. 표본 안의 결과입니다.`
             : NEW
             ? `V2.5 = V2.3(비추세 약세 보정 · F&G 과매도 확대) + 주간 순위 가점(V2.4) + 역추세 고변동성 절반 제한, V2.6 = V2.5 + 추세 60~75%에서 3개월 RS 순(최종).
             원본처럼 두 전략 중 늦게 운용을 시작한 날(${escapeHtml(p.cmp_start || '')})부터 비교합니다. 표본 안의 결과입니다.`
@@ -326,9 +325,10 @@ function kmRender() {
       ${NEW ? '<b>순위</b> — 6개월 RS + 0.10 × (최근 26주 중 주간 수익률이 업종 상위 30%에 든 주 수 ÷ 26). 26주 자료가 모자란 업종은 가점 0.<br>' : ''}
       <b>F&G</b> — RSI14 25% + 125일 수익률 25% + 20일선 이격 20% + 252일 고점 대비 15% + 20일 변동성(거꾸로) 15%, 각각 직전 252거래일 안 백분위. 오실레이터 = 5일 EMA − 20일 EMA, 히스토그램 = 오실레이터 − 그 5일 EMA.
       ※ 시황 '피어앤그리드'(VKOSPI · 금리 · 풋콜 등)와는 다른 지표입니다.<br>
-      <b>자료</b> — WICS 업종지수 26개(wiseindex) · 코스피 종가, ${escapeHtml(p.start)}부터. 원본 엑셀(DataGuide 업종지수)과 같은 지수이고, 코스피로 정해지는 값(F&G · 낙폭 · 200일선 · 6개월 · 확대 발동일)은 원본 화면과 같습니다.
-      원본 사이트의 최신판은 업종지수 대신 업종 ETF 26개 종가를 써서 업종 이름 · Breadth · 수익률이 이 화면과 다릅니다${NEW ? '(11-23 대조: 코스피 · 60일 변동성 · 확정 · 예상 비중은 같고, 08-31 절반 제한은 원본 Breadth 26.9% · 여기 30% 이상이라 원본에만 있음)' : ''}.
-      태린이아빠 '한국 월단위 리밸런싱 투자전략' ${escapeHtml(p.version || 'V2.3')}과 같은 계산.
+      <b>자료</b> — 원본 사이트와 같은 업종 ETF 26개의 종가(분배금 반영 전)와 코스피 종가, ${escapeHtml(p.start)}부터. 시세가 빠진 날은 거래소(KRX) 종가로 채웁니다.
+      상장이 늦은 ETF는 상장 뒤부터, KODEX K콘텐츠 · KODEX 신재생에너지액티브는 원본처럼 2025-07-23부터 넣습니다.
+      2026-12-22에 원본 화면과 맞춰 본 결과 성과표 · 연도별 수익률 · Breadth · 순위 · 비중이 모두 같습니다. F&G 오실레이터와 60일 변동성은 소수점이 조금 다른데,
+      원본 자료의 코스피 가운데 사흘이 거래소 공식 종가와 다르기 때문입니다(여기는 공식 종가). 태린이아빠 '한국 월단위 리밸런싱 투자전략' ${escapeHtml(p.version || 'V2.3')}과 같은 계산.
     </div>`;
   kmDrawCharts();
 }

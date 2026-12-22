@@ -98,9 +98,10 @@ function _capLightColor(v) {
   if (a < 0.6) return `rgba(15,23,42,${Math.min(0.22, a * 1.6 + 0.03).toFixed(2)})`;   // 격자·옅은 선
   return lum > 215 ? '#1e293b' : '#475569';                                           // 제목 / 눈금·범례 글자
 }
-// 평범한 객체·배열만 깊이 복사(함수·그라디언트 등은 그대로), 값마다 fix 적용
+// 평범한 객체·배열만 깊이 복사(함수·그라디언트 등은 그대로), 값마다 fix 적용.
+// 원형이 null인 객체도 평범한 것으로 — Chart.js가 options.scales를 그렇게 만들어, 빼면 흰 배경에서 눈금 글자가 흐리게 남는다
 const _capDeep = (v, fix) => Array.isArray(v) ? v.map(x => _capDeep(x, fix))
-  : v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype
+  : v && typeof v === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(v))
     ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, _capDeep(x, fix)]))
     : fix(v);
 

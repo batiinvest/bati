@@ -39,6 +39,7 @@ const PAGE_META = {
   aihw:       { title: 'AI 하드웨어',   fn: 'pAiHw',        onLoad: 'loadAiHw', onUnload: 'unloadAiHw' },
   krbacklog:  { title: '주요 수주잔고', fn: 'pKrBacklog',   onLoad: 'loadKrBacklog', onUnload: 'unloadKrBacklog' },
   strathome:  { title: '월간 비중 요약', fn: 'pStratHome',  onLoad: 'loadStratHome' },
+  ctascore:   { title: 'CTA 점수',      fn: 'pCtaScore',    onLoad: 'loadCtaScore', onUnload: 'unloadCtaScore' },
   usetf:      { title: '미국 ETF',      fn: 'pUsEtf',       onLoad: 'loadUsEtf', onUnload: 'unloadUsEtf' },
   us52w:      { title: '미국 52주 전략', fn: 'pUs52w',       onLoad: 'loadUs52w', onUnload: 'unloadUs52w' },
   usinverse:  { title: '미국 인버스 혼용', fn: 'pUsInverse', onLoad: 'loadUsInverse', onUnload: 'unloadUsInverse' },
