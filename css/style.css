@@ -206,7 +206,8 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
   .tg-secnav:not([hidden]) { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px; margin:10px .875rem 0; padding:3px;
     border:1px solid var(--border); border-radius:var(--radius); background:var(--bg2); }
   .tg-secnav-i { min-height:38px; border:0; border-radius:var(--radius-sm); background:none; color:var(--text2); font:inherit;
-    font-size:calc(14px*var(--m-body)); font-weight:600; cursor:pointer; }
+    font-size:calc(14px*var(--m-body)); font-weight:600; cursor:pointer;
+    word-break:keep-all; overflow-wrap:anywhere; }   /* 글자를 크게 쓰면 '업종 수/급'으로 끊기던 것 → '업종/수급'(12-22). 낱말 하나가 칸보다 넓을 때만 글자 단위 */
   .tg-secnav-i.on { background:var(--tg); color:var(--on-tg); }
   .tg-secnav-i:focus-visible { outline:2px solid var(--tg); outline-offset:2px; }
   #btn-notice { display:none; }   /* 탑바 '공지' = 세 칸의 '공지'와 같은 곳 */
