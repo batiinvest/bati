@@ -46,13 +46,16 @@ async function toggleStatus(id) {
   const r = A.rooms.find(x => x.id === id); if (!r) return;
   // open → paid → full → open 순환
   const next = { open: 'paid', paid: 'full', full: 'open' };
-  const label = { open: '일반 입장', paid: '유료 입장 대상', full: '정원 마감' };
   const s = next[r.status] || 'open';
+  const label = st => (ROOM_BADGE[st] || ROOM_BADGE.open).label;
+  if (!confirm(`${r.name} 방을 '${label(s)}'(으)로 바꿀까요?\n지금은 '${label(r.status)}'입니다.`)) return;
   const { error } = await DB('rooms').update({ status: s }).eq('id', id);
   if (error) { toast(`저장 실패: ${error.message}`, 'error'); return; }
   r.status = s;
   if (typeof _filterAndRenderRooms === 'function') _filterAndRenderRooms(); else draw();
-  toast(`${r.name} → ${label[s]}`, 'info');
+  // 상세 창에서 바꿨으면 창의 상태·단추 이름도 새로(12-23 — 예전엔 옛 상태가 그대로 남았음)
+  if (A.room?.id === id && document.getElementById('m-detail')?.classList.contains('open')) dtab('info');
+  toast(`${r.name} → ${label(s)}`, 'info');
 }
 
 async function deleteRoom(id) {
@@ -117,10 +120,11 @@ function splitMessage(text, maxLen = 4000) {
 async function doNotice(content, target, btnId, progId) {
   if (!canEdit()) { toast('권한이 없습니다.', 'error'); return; }
   if (!content) { toast('내용 입력 필요', 'error'); return; }
+  if (!target) { toast('발송 대상을 먼저 고르세요.', 'error'); return; }
 
   const parseMode = document.getElementById('i-parse-mode')?.value || 'HTML';
 
-  // 확인 다이얼로그용 대상 개수 (실제 대상 해석은 백엔드가 동일 규칙으로 재수행)
+  // 진행 시간 계산용 대상 개수 (실제 대상 해석은 백엔드가 동일 규칙으로 재수행)
   let count = A.rooms.length;
   if (target.startsWith('room:')) {
     const id = parseInt(target.replace('room:', ''));
@@ -141,7 +145,7 @@ async function doNotice(content, target, btnId, progId) {
   const manualParts = content.split(/\r?\n---\r?\n/).map(s => s.trim()).filter(Boolean);
   const parts = manualParts.length > 1 ? manualParts : splitMessage(content);
   const splitInfo = parts.length > 1 ? ` (${parts.length}개 메시지로 발송)` : '';
-  if (!confirm(`${count}개 채팅방에 발송?${splitInfo}\n형식: ${parseMode}\n\n봇이 1분 내 발송을 시작합니다.`)) return;
+  if (!confirm(_ntConfirmText(`${_ntTargetText(target)} 방`, content, `메시지 ${parts.length}개 · ${parseMode}`))) return;
 
   const btn = document.getElementById(btnId), prog = document.getElementById(progId);
   if (btn) btn.disabled = true;
@@ -174,6 +178,13 @@ async function doNotice(content, target, btnId, progId) {
     const b = document.getElementById(btnId);
     if (b) b.disabled = false;
   }
+}
+
+// 보내기 전 확인 글 — 어느 방에 무엇을 보내는지(12-23, 예전엔 한 방을 골라도 "1개 채팅방에 발송?"이라고만 물었음). 공지·방 하나 발송 공용
+function _ntConfirmText(where, content, how) {
+  const first = content.replace(/<[^>]+>/g, '').split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
+  return `보낼 곳: ${where}\n내용: ${first.slice(0, 40)}${first.length > 40 ? '…' : ''}\n${how}\n\n`
+    + '봇이 1분 안에 보내기 시작합니다. 보낸 뒤에는 되돌릴 수 없습니다.\n보낼까요?';
 }
 
 // ── 대상 라벨 텍스트 ("전체 79개" 등) — 칩·요약바 공용 ─────────────────────
@@ -222,6 +233,7 @@ function ntPreview(text) {
   const t = (text || '').trim();
   const manual = t.split(/\r?\n---\r?\n/).map(s => s.trim()).filter(Boolean);
   const parts = manual.length > 1 ? manual : (t ? splitMessage(t) : []);
+  box?.closest('.nt-tg')?.classList.toggle('is-empty', !parts.length);   // 쓴 글이 없으면 휴대폰은 미리보기를 숨김(style.css) — '발송'이 위로
   if (box) {
     box.innerHTML = !parts.length
       ? '<div class="nt-tg-empty">내용을 입력하면 실제 발송 모양으로<br>여기에 표시됩니다</div>'
@@ -235,7 +247,7 @@ function ntPreview(text) {
 function ntUpdateSummary() {
   const el = document.getElementById('nt-summary');
   if (!el) return;
-  const label = _ntTargetText(document.getElementById('i-target')?.value || 'all');
+  const label = _ntTargetText(document.getElementById('i-target')?.value) || '대상을 고르세요';
   const t = (document.getElementById('i-content')?.value || '').trim();
   const manual = t.split(/\r?\n---\r?\n/).map(s => s.trim()).filter(Boolean);
   const nParts = manual.length > 1 ? manual.length : (t ? splitMessage(t).length : 0);
@@ -412,6 +424,7 @@ async function sendSingleNotice(id) {
   const r = A.rooms.find(x => x.id === id); if (!r) return;
   const content = document.getElementById('s-content').value.trim();
   if (!content) { toast('내용 입력 필요', 'error'); return; }
+  if (!confirm(_ntConfirmText(`${r.name} 방 (멤버 ${(r.members || 0).toLocaleString()}명)`, content, '이 방 하나에만 보냄'))) return;
   try {
     toast(`${r.name} 발송 요청 — 봇이 1분 내 처리합니다`, 'info');
     const reqId = await enqueueBotRequest('notice_single', { room_id: id, content });

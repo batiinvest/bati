@@ -9,19 +9,20 @@ function openDetail(id) {
 }
 
 function dtab(tab, el) {
-  document.querySelectorAll('#m-detail .tab').forEach(t => t.classList.remove('active'));
-  if (el) el.classList.add('active');
+  const tabs = [...document.querySelectorAll('#m-detail .tab')];
+  tabs.forEach(t => t.classList.remove('active'));
+  (el || tabs.find(t => t.getAttribute('onclick')?.includes(`'${tab}'`)))?.classList.add('active');   // 코드에서 바꿀 때도 탭 표시가 남게
   const r = A.room; if (!r) return;
   const body = document.getElementById('d-body');
   if (tab === 'info') {
     body.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:2px;margin-bottom:1rem">
-        ${[['이름',escapeHtml(r.name)],['종목코드',escapeHtml(r.code||'-')],['산업',escapeHtml(r.cat)],['세부 분야',escapeHtml(r.sub_cat||'-')],['멤버',`${(r.members||0).toLocaleString()} / ${r.max_members||1000}`],['상태',`<span class="badge ${(ROOM_BADGE[r.status]||ROOM_BADGE.open).cls}">${r.status==='paid'?_ICO.lock:''}${(ROOM_BADGE[r.status]||ROOM_BADGE.open).label}</span>`],['Chat ID',`<code style="font-size:calc(12px*var(--m-sub));background:var(--bg3);padding:2px 6px;border-radius:var(--radius-tag)">${escapeHtml(r.chat_id)}</code>`],['링크',safeUrl(r.link)?`<a href="${escAttr(safeUrl(r.link))}" target="_blank" rel="noopener">${escapeHtml(r.link.slice(0,45))}</a>`:'-'],['키워드',r.keywords?`<span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${escapeHtml(r.keywords)}</span>`:'-']].map(([k,v])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:calc(13px*var(--m-body))"><span style="color:var(--text1)">${k}</span><span>${v}</span></div>`).join('')}
+        ${[['이름',escapeHtml(r.name)],['종목코드',escapeHtml(r.code||'-')],['산업',escapeHtml(r.cat)],['세부 분야',escapeHtml(r.sub_cat||'-')],['멤버',`${(r.members||0).toLocaleString()} / ${r.max_members||1000}`],['상태',`<span class="badge ${(ROOM_BADGE[r.status]||ROOM_BADGE.open).cls}">${r.status==='paid'?_ICO.lock:''}${(ROOM_BADGE[r.status]||ROOM_BADGE.open).label}</span>`],['Chat ID',`<code style="font-size:calc(12px*var(--m-sub));background:var(--bg3);padding:2px 6px;border-radius:var(--radius-tag)">${escapeHtml(r.chat_id)}</code>`],['링크',safeUrl(r.link)?`<a href="${escAttr(safeUrl(r.link))}" target="_blank" rel="noopener">${escapeHtml(r.link.slice(0,45))}</a>`:'-'],['키워드',r.keywords?`<span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${escapeHtml(r.keywords)}</span>`:'-']].map(([k,v])=>`<div class="d-row"><span class="d-k">${k}</span><span class="d-v">${v}</span></div>`).join('')}
       </div>
-      ${canEdit()?`<div style="display:flex;gap:8px">
-        <button class="btn btn-sm" onclick="syncOne(${r.id})">멤버 수 동기화</button>
-        <button class="btn btn-sm ${r.status==='full'?'btn-success':'btn-danger'}" onclick="toggleStatus(${r.id})">${r.status==='full'?'개방':'마감'}</button>
-        ${canDel()?`<button class="btn btn-sm btn-danger" onclick="deleteRoom(${r.id})">삭제</button>`:''}
+      ${canEdit()?`<div class="d-acts">
+        <button class="btn btn-sm" onclick="syncOne(${r.id})">멤버 수 세기</button>
+        <button class="btn btn-sm" onclick="toggleStatus(${r.id})">${ROOM_NEXT_LABEL[r.status] || ROOM_NEXT_LABEL.open}</button>
+        ${canDel()?`<button class="btn btn-sm btn-danger d-del" onclick="deleteRoom(${r.id})">삭제</button>`:''}
       </div>`:''}`;
   } else if (tab === 'edit') {
     if (!canEdit()) { body.innerHTML='<div style="padding:1rem;color:var(--text2);font-size:calc(13px*var(--m-body));text-align:center">수정 권한이 없습니다.</div>'; return; }

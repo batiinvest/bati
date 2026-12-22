@@ -112,6 +112,12 @@ function go(page) {
   // 텔레그램 세 메뉴 화면에서만 탑바 채널 운영 버튼(공지·+ 추가·멤버 수 동기화) — 관리자·내 설정 화면엔 안 맞아서 뺌(12-21)
   const adminActions = document.getElementById('topbar-admin-actions');
   if (adminActions) adminActions.style.display = TG_SEC_PAGES.includes(page) ? '' : 'none';
+  // 채팅방 추가·멤버 수 동기화는 채팅방 화면에서만(12-23) — 멤버 화면의 노란 '+'가 멤버 추가로 보였음
+  const onRooms = ['rooms', 'overview', 'logs'].includes(page);
+  for (const id of ['btn-add', 'sync-btn']) {
+    const b = document.getElementById(id);
+    if (b) b.style.display = onRooms ? '' : 'none';
+  }
 
   // 다른 화면으로 가면 맨 위부터(12-22 휴대폰 점수: 수급에서 700px 내려간 채 텔레그램을 누르면 텔레그램도 700px 아래에서 열렸다).
   // 같은 화면을 다시 그리는 go(같은 page)는 보던 자리 그대로

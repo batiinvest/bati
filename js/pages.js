@@ -62,7 +62,9 @@ const ROOM_STATE = {
   paid: { short: '유료', color: 'var(--accent)' },
   full: { short: '마감', color: 'var(--warn)' },
 };
-// 채팅방 관리 목록 위 숫자 네 칸(12-21 — 예전 '채널 대시보드' 맨 위. 메뉴를 합치며 이리로, 휴대폰은 한 줄 네 칸 style.css .room-stats)
+// 채팅방 관리 목록 위 숫자 네 칸(12-21 — 예전 '채널 대시보드' 맨 위. 메뉴를 합치며 이리로).
+// 휴대폰은 숨김(12-23, style.css .room-stats): 기업방만 센 '일반 입장 64'와 칩을 눌러 나오는 76개(산업방 포함)가 달라 보여서 —
+// 개수는 상태 칩 안에, 기업방·산업방 합계는 '산업별 현황' 맨 위에
 function _roomStatsHTML() {
   const companyRooms  = A.rooms.filter(r => r.room_type !== 'industry');
   const industryRooms = A.rooms.filter(r => r.room_type === 'industry');
@@ -102,10 +104,14 @@ function pOverview() {
     catMap[r.cat].m += r.members || 0;
   });
 
+  const sum = list => list.reduce((s, r) => s + (r.members || 0), 0).toLocaleString();
+  const all = v => v.m + v.industryM;   // 산업방 + 기업방(12-23 — 예전엔 기업방만 세서 기업방 없는 엔터·우주·조선이 '0명'이었음)
   return `
   ${roomsTabs('overview')}
   <div class="card"><div class="card-header"><span class="card-title">산업별 현황</span></div><div class="card-body" style="padding:.75rem 1rem">
-    ${Object.entries(catMap).sort((a,b)=>b[1].m-a[1].m).map(([cat,v])=>{
+    <div class="ov-total"><b>기업방 ${companyRooms.length}곳</b> ${sum(companyRooms)}명 · <b>산업방 ${industryRooms.length}곳</b> ${sum(industryRooms)}명
+      <span class="t-meta">${ovSyncedAt()}</span></div>
+    ${Object.entries(catMap).sort((a,b)=>all(b[1])-all(a[1])).map(([cat,v])=>{
       const compList = companyRooms.filter(r=>r.cat===cat).sort((a,b)=>b.members-a.members);
       const catId = 'cat-' + cat.replace(/[^a-zA-Z0-9가-힣]/g,'');
       const indLink = safeUrl(v.industryLink);  // javascript: 등 비정상 스킴 차단
@@ -123,11 +129,12 @@ function pOverview() {
             <span style="color:var(--text1);margin-left:3px">${v.industryM.toLocaleString()}명</span>
           </span>` : '<span></span>'}
           <span class="ov-c-sp" style="flex:1"></span>
-          <span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">기업방 <b>${v.n}</b>개</span></span>
-          <span class="ov-c-m" style="font-size:calc(13px*var(--m-body));font-weight:600;min-width:70px;text-align:right">${v.m.toLocaleString()}명</span>
+          <span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${v.n ? `기업방 <b>${v.n}</b>개 ${v.m.toLocaleString()}명` : '기업방 없음'}</span></span>
+          <span class="ov-c-m" style="font-size:calc(13px*var(--m-body));font-weight:600;min-width:70px;text-align:right"><span class="t-meta" style="font-weight:400">모두</span> ${all(v).toLocaleString()}명</span>
           <span class="ov-c-ic" aria-hidden="true">${_ICO.chev}</span>
         </div>
         <div id="${catId}" style="display:none;padding:2px 0 10px 18px">
+          ${compList.length ? '' : '<div class="t-meta">이 산업에는 기업방이 없습니다.</div>'}
           ${compList.map(r=>`
             <div style="display:flex;align-items:center;gap:6px;padding:3px 0">
               <span style="font-size:calc(12px*var(--m-sub));flex:1;color:var(--text1)">${escapeHtml(r.name)}</span>
@@ -196,15 +203,26 @@ function roomActSheet(id, opener) {
   openActSheet(r.name, acts, opener);
 }
 
+// 상태 칩 — [값, 이름]. 휴대폰은 .rs-long을 숨겨 '일반 76 · 유료 4 · 마감 0'(네 칸이 한 줄에)
+const ROOM_STATUS_CHIPS = [
+  ['all', '전체'],
+  ['open', '일반<span class="rs-long"> 입장</span>'],
+  ['paid', '유료<span class="rs-long"> 입장</span>'],
+  ['full', '<span class="rs-long">정원 </span>마감'],
+];
+
+/** 산업·검색만 거른 방(상태는 안 거름) — 상태 칩 안 개수와 목록이 같은 기준을 쓰게 */
+function _roomsByCatQ() {
+  const q = A.q.trim().toLowerCase();
+  return A.rooms.filter(r =>
+    (A.cat === 'all' || r.cat === A.cat) &&
+    (!q || r.name.toLowerCase().includes(q) || (r.keywords||'').toLowerCase().includes(q)));
+}
+const _roomStatusN = (list, st) => st === 'all' ? list.length : list.filter(r => r.status === st).length;
+
 /** 현재 A 상태 기준으로 채팅방 필터+정렬 결과 반환 */
 function _getFilteredRooms() {
-  const q = A.q.trim().toLowerCase();
-  let filtered = A.rooms.filter(r => {
-    const cOk = A.cat === 'all' || r.cat === A.cat;
-    const sOk = A.status === 'all' || r.status === A.status;
-    const qOk = !q || r.name.toLowerCase().includes(q) || (r.keywords||'').toLowerCase().includes(q);
-    return cOk && sOk && qOk;
-  });
+  let filtered = _roomsByCatQ().filter(r => A.status === 'all' || r.status === A.status);
   if (A.sortBy === 'members') {
     filtered = [...filtered].sort((a, b) =>
       A.sortDir === 'asc' ? (a.members||0) - (b.members||0) : (b.members||0) - (a.members||0)
@@ -213,13 +231,28 @@ function _getFilteredRooms() {
   return filtered;
 }
 
+/** 목록 줄들 — 맞는 방이 없으면 까닭과 '전체 보기'(12-23, 예전엔 빈 화면) */
+function _roomRowsHTML(list) {
+  if (list.length) return list.map(_renderRoomRow).join('');
+  const st = A.status === 'all' ? '' : `'${(ROOM_BADGE[A.status] || ROOM_BADGE.open).label}' `;
+  const where = A.cat === 'all' ? '지금' : `${escapeHtml(A.cat)}에는`;
+  const why = A.q.trim() ? `'${escapeHtml(A.q.trim())}'(으)로 찾은 ${st}방이 없습니다.` : `${where} ${st}방이 없습니다.`;
+  return `<tr class="rm-none"><td colspan="5"><p>${why}</p><button type="button" class="btn btn-sm" onclick="roomFilterReset()">전체 보기</button></td></tr>`;
+}
+function roomFilterReset() {
+  A.q = ''; A.cat = 'all'; A.status = 'all';
+  const inp = document.getElementById('room-search-input');
+  if (inp) inp.value = '';
+  _filterAndRenderRooms();
+}
+
 // ── 필터 적용 후 목록만 업데이트 (draw() 전체 재렌더링 없음 → IME 버그 해결) ──
 function _filterAndRenderRooms() {
   const filtered = _getFilteredRooms();
 
   const tbody = document.getElementById('room-tbody');
   const count = document.getElementById('room-count');
-  if (tbody) tbody.innerHTML = filtered.map(_renderRoomRow).join('');
+  if (tbody) tbody.innerHTML = _roomRowsHTML(filtered);
   if (count) count.textContent = `${filtered.length}개`;
   const catSel = document.getElementById('room-cat-sel');   // 휴대폰 산업 고르기 상자(칩과 같은 A.cat)
   if (catSel) catSel.value = A.cat;
@@ -229,8 +262,12 @@ function _filterAndRenderRooms() {
   if (th) th.textContent = '멤버 수 ' + (A.sortBy === 'members' ? (A.sortDir === 'asc' ? '▲' : '▼') : '↕');
 
   // 칩 active 상태 업데이트
-  document.querySelectorAll('[data-status]').forEach(b =>
-    b.classList.toggle('active', b.dataset.status === A.status));
+  const pool = _roomsByCatQ();
+  document.querySelectorAll('[data-status]').forEach(b => {
+    b.classList.toggle('active', b.dataset.status === A.status);
+    const n = b.querySelector('b');
+    if (n) n.textContent = _roomStatusN(pool, b.dataset.status);
+  });
   document.querySelectorAll('[data-cat]').forEach(b =>
     b.classList.toggle('active', b.dataset.cat === A.cat));
 }
@@ -243,7 +280,7 @@ function roomsTabs(cur) {
 
 function pRooms() {
   const cats = [...new Set(A.rooms.map(r => r.cat))].sort();
-  const filtered = _getFilteredRooms();
+  const filtered = _getFilteredRooms(), pool = _roomsByCatQ();
   return `
   ${roomsTabs('rooms')}
   ${_roomStatsHTML()}
@@ -253,14 +290,8 @@ function pRooms() {
       <option value="all">전체 산업</option>
       ${cats.map(c => `<option value="${escAttr(c)}"${A.cat===c?' selected':''}>${escapeHtml(c)}</option>`).join('')}
     </select>
-    <button class="chip ${A.status==='all'?'active':''}" data-status="all"
-      onclick="A.status='all';_filterAndRenderRooms()">전체</button>
-    <button class="chip ${A.status==='open'?'active':''}" data-status="open"
-      onclick="A.status='open';_filterAndRenderRooms()">일반 입장</button>
-    <button class="chip ${A.status==='paid'?'active':''}" data-status="paid"
-      onclick="A.status='paid';_filterAndRenderRooms()">유료 입장</button>
-    <button class="chip ${A.status==='full'?'active':''}" data-status="full"
-      onclick="A.status='full';_filterAndRenderRooms()">정원 마감</button>
+    ${ROOM_STATUS_CHIPS.map(([st, label]) => `<button class="chip ${A.status===st?'active':''}" data-status="${st}"
+      onclick="A.status='${st}';_filterAndRenderRooms()"><span>${label}</span> <b>${_roomStatusN(pool, st)}</b></button>`).join('')}
     <span class="rf-div" style="width:1px;height:14px;background:var(--border2);margin:0 2px"></span>
     <button class="chip ${A.cat==='all'?'active':''}" data-cat="all"
       onclick="A.cat='all';_filterAndRenderRooms()">전체 산업</button>
@@ -270,7 +301,7 @@ function pRooms() {
   <div style="font-size:calc(12px*var(--m-sub));color:var(--text2);margin-bottom:.75rem" id="room-count">${filtered.length}개</div>
   <div class="card"><div class="table-wrap"><table class="rooms-table">
     <thead><tr><th>채팅방</th><th>산업</th><th id="th-members" onclick="A.sortBy='members';A.sortDir=(A.sortDir==='desc'?'asc':'desc');_filterAndRenderRooms()" style="cursor:pointer;user-select:none">멤버 수 ↕</th><th>상태</th><th>관리</th></tr></thead>
-    <tbody id="room-tbody">${filtered.map(_renderRoomRow).join('')}</tbody>
+    <tbody id="room-tbody">${_roomRowsHTML(filtered)}</tbody>
   </table></div></div>`;
 }
 
@@ -309,21 +340,21 @@ function pNotice() {
   <div class="card">
     <div class="card-header">
       <span class="card-title">새 공지 작성</span>
-      <span class="card-sub" id="i-target-info">→ 전체 ${rooms.length}개</span>
+      <span class="card-sub" id="i-target-info"></span>
     </div>
     <div class="card-body">
-      <input type="hidden" id="i-target" value="all">
+      <input type="hidden" id="i-target" value="">   <!-- 처음엔 아무 데도 고르지 않음(12-23) — '전체'가 골라져 있으면 한 방에 보내려다 모두에게 갈 수 있음 -->
 
       <div class="nt-step">
         <div class="nt-step-label"><span class="nt-step-num">1</span>발송 대상</div>
         <div class="nt-chips" id="nt-chips">
-          <button class="chip active" data-nt onclick="ntPickTarget('all',this)">전체 <b>${rooms.length}</b></button>
+          <button class="chip" data-nt onclick="ntPickTarget('all',this)">전체 <b>${rooms.length}</b></button>
           <button class="chip" data-nt onclick="ntPickTarget('open',this)"><span class="cat-dot" style="background:var(--green)"></span> 일반 입장 <b>${openCount}</b></button>
           <button class="chip" data-nt onclick="ntPickTarget('${batiTarget}',this)">바티인베스트</button>
           ${adminTarget ? `<button class="chip" data-nt onclick="ntPickTarget('${adminTarget}',this)">어드민</button>` : ''}
           <span class="nt-chip-div"></span>
           ${indChips}
-          <select class="form-select nt-room-select" id="nt-room-select" aria-label="개별 채팅방 고르기" onchange="ntPickTarget(this.value||'all',null)">
+          <select class="form-select nt-room-select" id="nt-room-select" aria-label="개별 채팅방 고르기" onchange="ntPickTarget(this.value,null)">
             <option value="">개별 채팅방…</option>
             ${roomOptions}
           </select>
@@ -402,7 +433,8 @@ function pNotice() {
     ${invFoldBtn('ntdesc', `소개글 틀 고치기 (종목방 ${companyCount}개)`)}
   </div>
 
-  <div class="section-header"><span class="section-title">발송 기록</span><button class="btn btn-sm" onclick="loadNotices()">새로고침</button></div>
+  <div class="section-header"><span class="section-title">보낸 공지</span><button class="btn btn-sm" onclick="loadNotices()">새로고침</button></div>
+  <div class="t-meta nh-note">이 앱에서 직접 보낸 공지만 보입니다. 뉴스·공시처럼 자동으로 보낸 글은 ${isAdmin() ? `<a href="#" onclick="event.preventDefault();go('botconfig')">봇 설정</a>` : '관리자의 봇 설정'}에 있습니다.</div>
   <div class="card" id="notice-list">${loadingHTML()}</div>`;
 }
 
@@ -413,22 +445,35 @@ async function loadNotices() {
   if (typeof loadDescTemplate === 'function') loadDescTemplate();
 
   const el = document.getElementById('notice-list'); if (!el) return;
-  const { data, error } = await DB('notice_history').select('*').order('created_at',{ascending:false}).limit(30);
+  // 직접 보낸 공지 = 발송 요청 표(12-23). notice_history는 자동 뉴스·공시가 7시간에 30줄씩 쌓여 직접 보낸 공지가 바로 밀려났음.
+  // 요청 표에는 도중에 끊긴 발송의 까닭(result.error)도 남아 있음
+  const { data, error } = await DB('bot_requests').select('id,req_type,payload,status,result,created_at')
+    .in('req_type', ['notice', 'notice_single']).order('created_at',{ascending:false}).limit(30);
   if (error) { el.innerHTML = errorHTML(error.message); return; }
   // 휴대폰은 한 줄 = 카드(.tg-stack — 시각·대상·결과 / 내용), style.css '텔레그램 표 → 카드'
   el.innerHTML=`<div class="table-wrap"><table class="tg-stack nh-tbl"><thead><tr><th>시각</th><th>대상</th><th>내용</th><th style="text-align:right">결과</th></tr></thead><tbody>
-    ${!data.length?'<tr><td colspan="4" class="empty-row">발송 기록이 없습니다. 공지를 작성하고 발송하면 여기에 기록됩니다.</td></tr>':data.map(h=>{
-      const sent = h.sent_count || 0, ok = h.ok_count || 0;
-      const resColor = ok >= sent && sent > 0 ? 'var(--green)' : ok > 0 ? 'var(--warn)' : 'var(--danger)';
-      const dot = CATS[h.target] ? `<span class="cat-dot" style="background:${CATS[h.target]}"></span> ` : '';
-      const txt = (h.content||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+    ${!data.length?'<tr><td colspan="4" class="empty-row">아직 보낸 공지가 없습니다. 공지를 쓰고 발송하면 여기에 남습니다.</td></tr>':data.map(h=>{
+      const res = h.result || {}, sent = res.sent_count || 0, ok = res.ok_count || 0;
+      const fail = h.status === 'error', wait = h.status === 'pending' || h.status === 'processing';
+      const resColor = wait ? 'var(--text2)' : fail ? 'var(--danger)' : ok >= sent && sent > 0 ? 'var(--green)' : ok > 0 ? 'var(--warn)' : 'var(--danger)';
+      const resText = wait ? '보내는 중' : fail ? '중단' : `${ok}/${sent}`;
+      const p = h.payload || {}, target = _noticeTargetName(h.req_type === 'notice_single' ? `room:${p.room_id}` : p.target);
+      const dot = CATS[p.target] ? `<span class="cat-dot" style="background:${CATS[p.target]}"></span> ` : '';
+      const txt = (p.content||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
       return `<tr>
       <td class="nh-t" style="font-size:calc(12px*var(--m-sub));color:var(--text1);white-space:nowrap">${fmtMdHm(h.created_at)}</td>
-      <td class="nh-g"><span class="badge badge-cat">${dot}${escapeHtml(h.target||'—')}</span></td>
-      <td class="nh-c" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12px*var(--m-sub));color:var(--text1)" title="${escAttr(txt.slice(0,300))}">${escapeHtml(txt.slice(0,50))}${txt.length>50?'…':''}</td>
-      <td class="nh-r" data-label="성공" style="text-align:right;font-weight:600;color:${resColor}">${ok}/${sent}</td>
+      <td class="nh-g"><span class="badge badge-cat">${dot}${escapeHtml(target)}</span></td>
+      <td class="nh-c" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12px*var(--m-sub));color:var(--text1)" title="${escAttr(txt.slice(0,300))}">${escapeHtml(txt.slice(0,50))}${txt.length>50?'…':''}${fail && res.error ? `<div class="nh-err">${escapeHtml(res.error)}</div>` : ''}</td>
+      <td class="nh-r"${wait || fail ? '' : ' data-label="성공"'} style="text-align:right;font-weight:600;color:${resColor}">${resText}</td>
     </tr>`;}).join('')}
   </tbody></table></div>${nhMoreBtn(data.length)}`;
+}
+
+// 보낸 공지의 대상 이름 — 지금 개수를 붙이지 않음(그때 보낸 수는 '성공' 칸). 작성 화면 이름은 rooms.js _ntTargetText
+function _noticeTargetName(t) {
+  t = String(t || '');
+  if (t.startsWith('room:')) return A.rooms.find(r => r.id === parseInt(t.slice(5)))?.name || '지운 방';
+  return { all: '전체', open: '일반 입장', admin_direct: '어드민', bati_direct: '바티인베스트' }[t] || t || '—';
 }
 
 // 발송 기록 휴대폰 '더 보기'(12-21) — 카드가 내용 전체를 보여 길어서 처음엔 최근 5개(style.css .nh-tbl), 넓은 화면은 단추 없이 전부
