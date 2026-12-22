@@ -6,9 +6,9 @@
 //   28개를 한 번에 받으려고 시가총액 선은 빼고 오실레이터 선 · 0선만. 업종을 누르면 시황 주도 업종 카드처럼 크게 볼 수 있게
 //   시가총액 선까지 그린 그림을 펼친다.
 //   수급 위치(가로바) · 단계 이름은 종목 수급과 같은 공용 함수(config.js flowPos · flowGauge).
-// [세부 업종 33개](12-22, 사용자 결정) 원본 화면의 34개 업종 이름이 업종 ETF와 짝이 맞아, 그 ETF 구성종목을 한 업종으로 더한다
-//   (collect_sector_theme.py — 9월 원본 엑셀과 시가총액 · 오실레이터 대조). 원본처럼 작은 그림에도 시가총액 선을 그린다.
-//   '보안'만 짝이 되는 국내 ETF가 없어 빠진다. WICS 28개는 주도 업종과 같은 자료라 그대로 두고 단추로 바꿔 본다.
+// [세부 업종 34개](12-22~23, 사용자 결정) 원본과 같은 업종 묶음 — 30개는 업종 ETF의 구성종목, 4개(로봇 · 화장품 · 의료AI · 보안)는
+//   원본이 손댄 고정 목록(t.fixed). 계산은 collect_sector_theme.py(12-22 원본 파일과 시가총액 대조).
+//   원본처럼 작은 그림에도 시가총액 선을 그린다. WICS 28개는 주도 업종과 같은 자료라 그대로 두고 단추로 바꿔 본다.
 // 데이터: market_snapshot(kind='sector_theme') 한 줄(세부 업종) ·
 //   sector_flow_osc(날짜 × 중분류 × 시장 ALL · KOSPI · KOSDAQ), sector_flow_daily(펼친 업종 시가총액)
 // 의존: config.js (sb, fetchAllPages, escapeHtml, escAttr, chartTheme, SERIES_PAL, flowPos · flowPosBar · flowGauge · flowGaugeBar), sector-lead.js(slOscChart), Chart.js
@@ -17,9 +17,8 @@ const SO = {
   set: 'theme',      // theme(세부 업종 = ETF 구성종목) | wics(중분류 28개)
   mkt: 'ALL',        // wics에서만
   rows: null,        // {mid_code | ETF 코드: [행 …]} 오름차순
-  theme: null,       // {ETF 코드: {name, etf_name, n, stocks, cap:{날짜: 원}}}
+  theme: null,       // {ETF 코드(보안은 이름): {name, from, fixed, n, stocks, cap:{날짜: 원}}}
   order: [],         // 원본 화면에 놓인 순서(ETF 코드)
-  noEtf: [],
   compDay: null,     // 구성종목 기준일
   asof: null,
   sort: 'osc',       // osc | pos | name | base(원본 순서 — 세부 업종만)
@@ -35,8 +34,8 @@ const SO_SORTS = [['osc', '오실레이터'], ['pos', '수급 위치'], ['name',
 
 // 휴대폰은 다섯 줄 설명이 첫 카드를 346px까지 밀어서 접어 둠(.m-fold, 12-22 재평가) — 넓은 화면은 문단 그대로
 const _soLede = () => (SO.set === 'theme'
-  ? `<b>세부 업종 33개의 외국인 + 기관 수급 오실레이터</b>입니다. 태린이아빠 '업종 수급 오실레이터'와 같은 업종이며, 업종마다 짝이 되는 ETF의 구성종목을 더해 계산합니다.
-      원본의 '보안'은 짝이 되는 국내 ETF가 없어 뺐습니다. 빨간 선이 오르면 5일 순매수 흐름이 좋아지는 중이고, 다른 선은 업종 시가총액입니다.`
+  ? `<b>세부 업종 34개의 외국인 + 기관 수급 오실레이터</b>입니다. 태린이아빠 '업종 수급 오실레이터'와 같은 업종이며, 업종마다 업종 ETF의 구성종목을 더해 계산합니다.
+      로봇 · 화장품 · 의료AI · 보안은 원본이 고른 종목 목록을 그대로 씁니다. 빨간 선이 오르면 5일 순매수 흐름이 좋아지는 중이고, 다른 선은 업종 시가총액입니다.`
   : `<b>업종(WICS 중분류 28개)별 외국인 + 기관 수급 오실레이터</b>를 한 화면에 늘어놓아, 어느 업종으로 돈이 들어오고 빠지는지 봅니다.
       빨간 선이 0 위로 올라서면 5일 순매수 흐름이 좋아지는 중입니다.`) + ' 아래 가로바는 최근 60거래일 안에서 지금 수급이 어디쯤인지입니다.';
 
@@ -89,11 +88,12 @@ async function _soLoadTheme() {
     });
     if (!list.length) return;
     Object.assign(list[list.length - 1], { name: t.name, x: t.x, pct: t.pct, gauge: t.gauge, stage: t.stage });
-    rows[t.etf] = list;
-    theme[t.etf] = { name: t.name, etf_name: t.etf_name, n: t.n, stocks: t.stocks || [], cap,
+    const key = t.etf || t.name;
+    rows[key] = list;
+    theme[key] = { name: t.name, from: t.fixed ? t.etf_name : `${t.etf_name || ''} 구성종목`, fixed: t.fixed, n: t.n, stocks: t.stocks || [], cap,
       changed: (t.hist || []).slice(1).map(h => h[0]).filter(d => d >= since).pop() || '' };   // 그림 안에서 구성이 바뀐 마지막 날
   });
-  return { asof: p.asof, compDay: p.comp_day, noEtf: p.no_etf || [], order: p.themes.map(t => t.etf), rows, theme };
+  return { asof: p.asof, compDay: p.comp_day, order: p.themes.map(t => t.etf || t.name), rows, theme };
 }
 
 async function loadSectorOsc() {
@@ -201,7 +201,7 @@ async function soRenderBig() {
   const r = rows[rows.length - 1] || {};
   const th = SO.set === 'theme' ? SO.theme[m] : null;
   box.innerHTML = `<div class="card u5-perf-card" style="margin-bottom:12px">
-    <div class="card-header card-header--wrap"><span class="card-title">${escapeHtml(r.name || m)} <small style="color:var(--text2)">${escapeHtml(th ? `${th.etf_name || ''} 구성종목` : m)}</small></span>
+    <div class="card-header card-header--wrap"><span class="card-title">${escapeHtml(r.name || m)} <small style="color:var(--text2)">${escapeHtml(th ? th.from : m)}</small></span>
       <span class="card-sub">흰 선 = 업종 시가총액 · 빨간 선 = 수급 오실레이터 · 최근 OSC ${_soPct(r.osc)}</span>
       <button class="chip chip-sm" style="margin-left:auto" onclick="toggleSoBig('${escAttr(m)}')">닫기</button></div>
     <div style="position:relative;height:260px;padding:0 12px"><canvas id="so-big-c" role="img" aria-label="${escAttr((r.name || m) + ' 시가총액과 수급 오실레이터')}"></canvas></div>
@@ -228,7 +228,7 @@ async function soRenderBig() {
 
 // 구성종목 — 시가총액 큰 순. 누르면 종목 잠깐 보기
 function _soStocks(th) {
-  return `<div class="so-stk"><div class="so-lbl">구성종목 ${th.n}개 · 시가총액 큰 순${SO.compDay ? ` · ${escapeHtml(SO.compDay)} 기준` : ''}
+  return `<div class="so-stk"><div class="so-lbl">구성종목 ${th.n}개 · 시가총액 큰 순${th.fixed ? ' · 원본과 같은 목록' : SO.compDay ? ` · ${escapeHtml(SO.compDay)} 기준` : ''}
     ${th.changed ? `<br>구성종목이 ${escapeHtml(th.changed)}에 바뀌어, 그날 시가총액 선이 한 번에 움직일 수 있습니다.` : ''}</div>
     <div class="so-chips">${th.stocks.map(([c, n]) => `<button class="chip chip-sm" data-stock-open="${escAttr(c)}" data-stock-name="${escAttr(n)}">${escapeHtml(n)}</button>`).join('')}</div></div>`;
 }
