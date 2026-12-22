@@ -647,6 +647,9 @@ html[data-theme="light"] { --hg-sm:url("data:image/svg+xml,<svg xmlns='http://ww
 
   /* ── 툴바 버튼 ── */
   .topbar-actions button span { display:none; }
+  /* 글자 숨긴 아이콘 단추도 손가락 36px(12-22 재평가: '+ 추가' 22×10·동기화 39×26). 아이콘 옆 여백(인라인 margin-right)은 빼고 가운데 */
+  .topbar-actions .btn { min-width:36px; min-height:36px; display:inline-flex; align-items:center; justify-content:center; padding:0 10px; }
+  .topbar-actions .btn svg { margin:0 !important; }
 
   /* ── 재무조회 컨트롤 ── */
 
@@ -664,7 +667,7 @@ html[data-theme="light"] { --hg-sm:url("data:image/svg+xml,<svg xmlns='http://ww
 @media(max-width:600px){
   .metrics-grid { grid-template-columns:1fr 1fr; gap:6px; }
   .metric-value { font-size:calc(20px*var(--m-title)); }
-  .content { padding:.625rem; }
+  .content { padding:.625rem; --cpad:.625rem; }   /* --cpad = 좌우 여백 — 화면 끝까지 미는 줄(.ae-tabs 등)이 씀, 없으면 .875rem */
   .card-header { padding:.75rem .875rem; }
   .modal { padding:1rem; }
   /* 종목 관리 테이블 — 덜 중요한 컬럼 숨김 */
@@ -1032,6 +1035,9 @@ td.ctr, th.ctr { text-align:center; }
   #fin-table.fin-cards tbody td:first-child { display:block; order:1; flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis;
     font-size:calc(14px*var(--m-body)); color:var(--text) !important; }
   #fin-table.fin-cards tbody td:first-child::after { content:''; position:absolute; inset:0; }   /* 카드 어디를 눌러도 종목 상세 */
+  /* 업종 배지는 카드를 덮는 누름 층(위 ::after) 위로 — 덮여서 '눌러서 이 업종만 보기'가 휴대폰에선 늘 종목 창을 열었음(12-20~12-22).
+     누름 영역은 위아래 8px 넓힌 40px(맨 아래 '터치 영역' 규칙) */
+  #fin-table.fin-cards tbody .fin-cell-pick { position:relative; z-index:2; }
   #fin-table.fin-cards tbody td * { font-size:inherit !important; }
 }
 
@@ -1111,15 +1117,17 @@ td.ctr, th.ctr { text-align:center; }
 .pb-f-acts { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; margin-top:4px; }
 .pb-f-del { color:var(--danger); }
 @media(min-width:901px){ .act-sheet { left:50%; right:auto; bottom:auto; top:50%; transform:translate(-50%,-50%); width:360px; border:1px solid var(--border2); border-radius:var(--radius-lg); } }
-/* 종목 리포트 휴대폰 머리·탭(12-21) — 넓은 화면은 단추 넷·탭 열하나 그대로. 휴대폰: [분석 리포트][재무추이][+ 추가] 한 줄,
+/* 종목 리포트 휴대폰 머리·탭(12-21) — 넓은 화면은 단추·탭 열하나 그대로. 휴대폰: [기업비교에 추가][투자노트에 추가] 한 줄(12-22 재평가),
    탭은 자주 쓰는 넷(짧은 이름) + '더보기'(나머지 일곱은 openActSheet, report.js rpTabMore) — 옆으로 밀던 1,012px 줄을 없앰 */
-.rp-ts, .rp-tabmore, .rp-hd-add, .rp-qlab .y-short { display:none; }
+.rp-ts, .rp-tabmore, .rp-qlab .y-short { display:none; }
 .rp-empty-line { display:none; }   /* 빈 카드 휴대폰 한 줄(_rpEmptyLine) — 넓은 화면은 카드 본문 그대로 */
+/* 휴대폰에서만 접는 설명(12-22 재평가) — 넓은 화면은 .m-fold-src 문단, 휴대폰은 같은 글을 .m-fold(noteFold) 한 줄로.
+   휴대폰 규칙(바로 아래 900px 묶음)보다 앞에 둬야 휴대폰에서 display:block이 이김 */
+.m-fold { display:none; }
+
 @media(max-width:900px){
-  .rp-hd-acts { display:grid!important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; }
-  .rp-hd-acts > .rp-hd-x { display:none; }
+  .rp-hd-acts { display:grid!important; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }   /* [기업비교에 추가][투자노트에 추가] */
   .rp-hd-acts > .btn { min-height:36px; }
-  .rp-hd-acts > .rp-hd-add { display:inline-flex; align-items:center; justify-content:center; gap:4px; padding:0 14px; }
   .rp-tabs { overflow:visible!important; }
   .rp-tabs > .rp-tab-sub, .rp-tabs .rp-tl { display:none; }
   .rp-tabs .rp-ts { display:inline; }
@@ -1177,6 +1185,19 @@ td.ctr, th.ctr { text-align:center; }
   #content.rp-page .rp-snap-dup { display:none; }
   #content.rp-page .rp-snap-band > div { border-right:0 !important; }
   #content.rp-page .rp-snap-band > div + div:not(.rp-snap-dup) { border-left:1px solid var(--border); }
+  /* 휴대폰에서만 접는 설명(.m-fold, 12-22 재평가): 문단(.m-fold-src)은 숨기고 접힌 한 줄 */
+  .m-fold-src { display:none; }
+  .m-fold { display:block; }
+  .m-fold .note-fold > summary { min-height:36px; }
+  .u5-head > .m-fold { flex:1 1 100%; }
+  .u5-asof { word-break:keep-all; }   /* '5거래일'이 '5'와 '거래일'로 갈리던 것 */
+  /* 수급 네 화면(#content.flow-page, nav.js): 칩·작은 단추·날짜 고르기 36px — 12-21 다른 화면 손질과 같게(터치 기기는 원래 위아래 8px 넓힌 누름 영역도 있음).
+     묶음 칩(액티브 ETF 10개·ETF 좌수 업종)은 네 줄로 쌓여 첫 카드를 밀어서 한 줄 옆 밀기 */
+  #content.flow-page :is(button.chip, .btn-sm, select) { min-height:36px; }
+  #content.flow-page .ae-tabs { flex:1 1 100%; min-width:0; margin:0 calc(-1*var(--cpad, .875rem)); padding:0 var(--cpad, .875rem); }   /* 화면 끝까지 밀리게 */
+  #content.flow-page :is(.ae-tabs, .etfs-chips) { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  #content.flow-page :is(.ae-tabs, .etfs-chips)::-webkit-scrollbar { display:none; }
+  #content.flow-page :is(.ae-tabs, .etfs-chips) > * { flex:none; }
   /* 공시·뉴스 제목 링크 18px → 줄 어디를 눌러도 원문(링크 ::after가 줄을 덮음 — 줄 안에 다른 누를 거리 없음) */
   #content.rp-page :is(.rp-rows tr, .rp-disc-row, .rp-dl-row) { position:relative; }
   #content.rp-page :is(.rp-rows td.rp-c-ttl, .rp-disc-row, .rp-dl-row) a::after { content:''; position:absolute; inset:0; }
@@ -1452,6 +1473,12 @@ td.ctr, th.ctr { text-align:center; }
   .sl-lad-head, .sl-lad-body { grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr); }
   .sl-lad-head small { display:none; }   /* 폰에선 '주도 N'과 붙어 읽혀 뺀다 — 기준은 표 아래 출처 글에 */
   .sl-lad-row { gap:4px; }
+  /* 가운데 칸이 40px라 '주도 4'(15px 굵게 ~43px)가 칸을 꽉 채워 "모멘텀 상위 10주도 4매수 상위 10" 한 덩어리로 읽혔다(12-22 재평가).
+     '주도 N'은 위 줄 가운데로 올리고, 양쪽 이름표는 아랫줄에서 빈 가운데 칸(40px)을 사이에 둠 */
+  .sl-lad-head { row-gap:2px; }
+  .sl-lad-head .mid { grid-column:1 / -1; grid-row:1; }
+  .sl-lad-head > div:first-child { grid-column:1; grid-row:2; }
+  .sl-lad-head > div:last-child { grid-column:3; grid-row:2; }
 }
 
 /* ── Task 3: 정보 밀도 테이블 ── */
@@ -1932,7 +1959,7 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .sth-foot { grid-column:1 / -1; }
 @media(max-width:760px) { .sth-grid { grid-template-columns:minmax(0,1fr); } }
 /* DISCOVER 'ETF 좌수증가'(etf-shares.js) */
-.etfs-chips { display:flex; flex-wrap:wrap; gap:4px; padding:0 16px 10px; }
+.etfs-chips { display:flex; flex-wrap:wrap; gap:4px; padding:10px 16px; }
 .etfs-chips b { margin-left:3px; }
 .etfs-tbl th.etfs-key, .etfs-tbl td.etfs-key { background:color-mix(in srgb, var(--accent) 8%, transparent); font-weight:700; }
 /* MARKET '주요일정'(kr-schedule.js) — 원본 표처럼 줄바꿈 유지 · 열 너비 9/19/29/43% · 좁으면 가로 스크롤 */

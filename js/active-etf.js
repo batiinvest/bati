@@ -36,6 +36,15 @@ const AE_DATE_PROBE = '438740'; // 가장 오래 상장된 ETF — 저장된 날
 const AE_SCALE = ['#63BE7B', '#FFEB84', '#F8696B'];   // 원본 3색 단계: 최소 · 중앙값(50%) · 최대
 const AE_MKT = { STK: 'KS', KSQ: 'KQ', KNX: 'KN' };   // 원본 시장 표기
 
+// 휴대폰은 다섯 줄 설명이 첫 카드를 420px까지 밀어서 접어 둠(.m-fold, 12-22 재평가) — 넓은 화면은 문단 그대로
+function _aeDesc() {
+  return `태린이아빠 「액티브ETF를 관찰하자」 — 액티브 ETF 30개의 CU당 구성비중(금액 기준)을 두 날짜로 비교합니다.
+    비중차이 = 현재 − 비교(%p) · 증가율 = 현재 ÷ 비교 − 1 (비교 날짜에 없으면 신규편입) ·
+    색 = ETF마다 그 열 안에서 낮음 <span class="ae-sw" style="background:${AE_SCALE[0]}"></span>
+    중간 <span class="ae-sw" style="background:${AE_SCALE[1]}"></span>
+    높음 <span class="ae-sw" style="background:${AE_SCALE[2]}"></span> (원본 조건부 서식). 출처: KRX ETF PDF.`;
+}
+
 function pActiveEtf() {
   return `
   <div class="ae-head">
@@ -45,13 +54,8 @@ function pActiveEtf() {
       <label>비교 <select id="ae-past" onchange="setAeDate('past', this.value)"></select></label>
     </div>
   </div>
-  <div class="ae-desc">
-    태린이아빠 「액티브ETF를 관찰하자」 — 액티브 ETF 30개의 CU당 구성비중(금액 기준)을 두 날짜로 비교합니다.
-    비중차이 = 현재 − 비교(%p) · 증가율 = 현재 ÷ 비교 − 1 (비교 날짜에 없으면 신규편입) ·
-    색 = ETF마다 그 열 안에서 낮음 <span class="ae-sw" style="background:${AE_SCALE[0]}"></span>
-    중간 <span class="ae-sw" style="background:${AE_SCALE[1]}"></span>
-    높음 <span class="ae-sw" style="background:${AE_SCALE[2]}"></span> (원본 조건부 서식). 출처: KRX ETF PDF.
-  </div>
+  <div class="ae-desc m-fold-src">${_aeDesc()}</div>
+  <div class="ae-desc m-fold">${noteFold('ae-desc', '비교 방법·색 보는 법', _aeDesc())}</div>
   <div id="ae-new"></div>
   <div id="ae-body">${loadingHTML('불러오는 중...')}</div>`;
 }

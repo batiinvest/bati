@@ -11,11 +11,15 @@
 
 const ETFS = { p: null, sector: null };
 
+// 휴대폰은 접어 둠(.m-fold, 12-22 재평가) — 넓은 화면은 문단 그대로
+const ETFS_LEDE = `<b>상장좌수가 늘어난 국내 업종 ETF Top30</b> — ETF 좌수는 투자자가 새로 사려고 설정하면 늘고 환매하면 줄어,
+      어느 업종으로 돈이 들어오는지 가격보다 먼저 보이기도 합니다. 시장대표지수 · 레버리지 · 해외 · 채권형은 빼고 업종 ETF만 봅니다.`;
+
 function pEtfShares() {
   return `
   <div class="u5-head">
-    <div class="u5-lede"><b>상장좌수가 늘어난 국내 업종 ETF Top30</b> — ETF 좌수는 투자자가 새로 사려고 설정하면 늘고 환매하면 줄어,
-      어느 업종으로 돈이 들어오는지 가격보다 먼저 보이기도 합니다. 시장대표지수 · 레버리지 · 해외 · 채권형은 빼고 업종 ETF만 봅니다.</div>
+    <div class="u5-lede m-fold-src">${ETFS_LEDE}</div>
+    <div class="m-fold">${noteFold('etfs-lede', '이 화면 보는 법', ETFS_LEDE)}</div>
     <div id="etfs-asof" class="u5-asof"></div>
   </div>
   <div id="etfs-body"><div class="u5-msg">불러오는 중...</div></div>`;
@@ -63,9 +67,8 @@ function etfsRender() {
         <span class="card-title">좌수증가 Top${(p.table || []).length}</span>
         <span class="card-sub">ETF ${p.n_etf?.toLocaleString() || '—'}개 중 업종 대상 ${p.n_target ?? '—'}개 · ${escapeHtml(p.sort_basis || '')} 0 초과 ${p.n_positive ?? '—'}개 → 큰 순 30개를 1일 증감률 순으로</span>
       </div>
-      ${(p.by_sector || []).length ? `<div class="etfs-chips">${p.by_sector.map(([s, n]) =>
-        `<button class="chip chip-sm${ETFS.sector === s ? ' active' : ''}" onclick="setEtfsSector('${escAttr(s)}')">${escapeHtml(s)} <b>${n}</b></button>`).join('')}
-        ${ETFS.sector ? '<button class="chip chip-sm" onclick="setEtfsSector(null)">전체</button>' : ''}</div>` : ''}
+      ${(p.by_sector || []).length ? `<div class="etfs-chips">${ETFS.sector ? '<button class="chip chip-sm" onclick="setEtfsSector(null)">전체</button>' : ''}${p.by_sector.map(([s, n]) =>
+        `<button class="chip chip-sm${ETFS.sector === s ? ' active' : ''}" onclick="setEtfsSector('${escAttr(s)}')">${escapeHtml(s)} <b>${n}</b></button>`).join('')}</div>` : ''}
       <div class="u5-scroll"><table class="u5-tbl etfs-tbl">
         <thead><tr><th>순위</th><th style="text-align:left">ETF</th><th style="text-align:left">업종</th>
           ${th('g1', '1일', '최신 상장좌수 ÷ 하루 전 − 1')}${th('g3', '3거래일', '최신 상장좌수 ÷ 3거래일 전 − 1')}${th('g5', '5거래일', '최신 상장좌수 ÷ 5거래일 전 − 1')}

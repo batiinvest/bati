@@ -35,7 +35,7 @@
   <script>try{var k='bati-auth-v2',s=JSON.parse(localStorage.getItem(k)||sessionStorage.getItem(k)||'null');if(s&&s.refresh_token)document.documentElement.dataset.auth='restore'}catch(e){}</script>
 
   <!-- ── 스타일 ── -->
-  <link rel="stylesheet" href="css/style.css?v=143">
+  <link rel="stylesheet" href="css/style.css?v=144">
 
   <!-- (구 인라인 스타일 — --blue·#sidebar-overlay는 style.css로 이동) -->
 </head>
@@ -367,10 +367,12 @@
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true" style="vertical-align:-2px"><path d="M2.5 6.2v3.6h2.2l5.3 3.2V3L4.7 6.2H2.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12.2 6a2.6 2.6 0 010 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           <span class="btn-label">공지</span>
         </button>
-        <button class="btn btn-sm btn-primary" id="btn-add" onclick="openAddModal()">
-          <span class="btn-label">+ 추가</span>
+        <!-- 휴대폰은 .btn-label을 숨겨 아이콘만 — 아이콘 없던 '+ 추가'는 22×10 빈 노란 칸이었음(12-22 재평가). 이름은 aria-label -->
+        <button class="btn btn-sm btn-primary" id="btn-add" onclick="openAddModal()" aria-label="채팅방 추가">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true" style="vertical-align:-2px"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="btn-label">추가</span>
         </button>
-        <button class="btn btn-sm" id="sync-btn" onclick="syncAll()">
+        <button class="btn btn-sm" id="sync-btn" onclick="syncAll()" aria-label="멤버 수 동기화">
           <svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 16 16" fill="none">
             <path d="M13.5 8A5.5 5.5 0 112.5 5M2.5 2v3h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
@@ -613,7 +615,7 @@
 <script src="js/config.js?v=66"></script>
 <script src="js/auth.js?v=11"></script>
 <script src="js/pages.js?v=58"></script>
-<script src="js/nav.js?v=22"></script>
+<script src="js/nav.js?v=23"></script>
 <script src="js/detail.js?v=12"></script>
 <script src="js/telegram.js?v=8"></script>
 <script src="js/members.js?v=6"></script>
@@ -624,14 +626,14 @@
 <script src="js/company.js?v=18"></script>
 <script src="js/screener.js?v=25"></script>
 <script src="js/report-cards.js?v=42"></script>
-<script src="js/report-fnguide.js?v=50"></script>
+<script src="js/report-fnguide.js?v=51"></script>
 <script src="js/report-tabs.js?v=25"></script>
 <script src="js/report-biz.js?v=16"></script>
 <script src="js/report-peers.js?v=15"></script>
 <script src="js/report-consensus.js?v=4"></script>
 <script src="js/report-md.js?v=5"></script>
 <script src="js/report-dart.js?v=65"></script>
-<script src="js/report.js?v=65"></script>
+<script src="js/report.js?v=66"></script>
 <script src="js/comparison.js?v=32"></script>
 <script src="js/financials.js?v=113"></script>
 <script src="js/stock-detail.js?v=28"></script>
@@ -641,8 +643,8 @@
 <script src="js/market-overview.js?v=29"></script>
 <script src="js/highlow.js?v=10"></script>
 <script src="js/flow-rank.js?v=2"></script>
-<script src="js/active-etf.js?v=7"></script>
-<script src="js/etf-shares.js?v=3"></script>
+<script src="js/active-etf.js?v=8"></script>
+<script src="js/etf-shares.js?v=4"></script>
 <script src="js/warn-release.js?v=4"></script>
 <script src="js/earnings-stage.js?v=5"></script>
 <script src="js/disclosure.js?v=14"></script>
@@ -668,7 +670,7 @@
 <script src="js/strat-home.js?v=2"></script>
 <script src="js/us-inverse.js?v=5"></script>
 <script src="js/sector-lead.js?v=24"></script>
-<script src="js/sector-osc.js?v=3"></script>
+<script src="js/sector-osc.js?v=4"></script>
 <script src="js/taerin-picks.js?v=13"></script>
 <script src="js/investment.js?v=76"></script>
 <script src="js/card-capture.js?v=14"></script>

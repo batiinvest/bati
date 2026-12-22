@@ -106,6 +106,7 @@ function go(page) {
   document.getElementById('content')?.classList.toggle('tg-tab', TG_TAB_PAGES.includes(page));   // 하단 탭 '텔레그램' 화면 전체(관리 묶음 포함) — 휴대폰 손가락 36px(style.css)
   document.getElementById('content')?.classList.toggle('inv-page', page === 'investment');   // 시황 휴대폰 카드 가볍게(style.css)
   document.getElementById('content')?.classList.toggle('rp-page', page === 'report');        // 종목 리포트 휴대폰 손가락 36px 등(style.css)
+  document.getElementById('content')?.classList.toggle('flow-page', SEC_NAV_GRPS.flow.pages.includes(page));   // 수급 네 화면 휴대폰 칩 36px·묶음 칩 한 줄(style.css)
   _tgSecNav(page);
 
   // 텔레그램 세 메뉴 화면에서만 탑바 채널 운영 버튼(공지·+ 추가·멤버 수 동기화) — 관리자·내 설정 화면엔 안 맞아서 뺌(12-21)

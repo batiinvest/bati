@@ -82,10 +82,11 @@ function _rpSnapshotBand(latest, annual, company) {
       ${opt.sub ? `<div style="font-size:calc(11px*var(--m-label));font-weight:600;color:${opt.color || 'var(--text2)'}">${opt.sub}</div>` : ''}
     </div>`;
 
-  // 시장·업종 태그 라인
+  // 시장·업종 태그 라인 — [글, 휴대폰 숨김]. 시장·업종은 종목 머리 배지(rp-market-badge·rp-industry-badge)와 같은 값이라
+  // 휴대폰은 숨김(12-22 재평가: 'KOSPI·반도체'가 위아래 두 번). 넓은 화면은 그대로
   const esc  = escapeHtml;
-  const tags = [company?.market, company?.industry, company?.sub_industry,
-    a.bsns_year ? '12월 결산' : null].filter(Boolean);
+  const tags = [[company?.market, 1], [company?.industry, 1], [company?.sub_industry, 0],
+    [a.bsns_year ? '12월 결산' : null, 0]].filter(([t]) => t);
 
   return `<div class="card" style="padding:0;overflow:hidden">
     <div class="rp-snap-band" style="display:flex;flex-wrap:wrap;border-bottom:1px solid var(--border)">
@@ -98,7 +99,7 @@ function _rpSnapshotBand(latest, annual, company) {
         { color: chgCol, sub: (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%', dup: true })}
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 14px;background:var(--bg2)">
-      ${tags.map(t => `<span class="chip chip-sm" style="cursor:default">${esc(t)}</span>`).join('')}
+      ${tags.map(([t, dup]) => `<span class="chip chip-sm${dup ? ' rp-snap-dup' : ''}" style="cursor:default">${esc(t)}</span>`).join('')}
       ${company?.product ? `<span style="font-size:calc(11px*var(--m-label));color:var(--text2);min-width:0;
         overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(company.product)}</span>` : ''}
       ${latest?.base_date ? `<span style="margin-left:auto;font-size:calc(11px*var(--m-label));color:var(--text3)">[기준: ${latest.base_date}]</span>` : ''}
@@ -146,7 +147,7 @@ function _rpQuoteCard(latest, prices) {
   ];
 
   return `<div class="card" style="padding:16px">
-    ${_rpSecT('시세 및 주주현황', latest?.base_date ? `[기준: ${latest.base_date}]` : '')}
+    ${_rpSecT('시세 및 주주현황', latest?.base_date ? `<span class="rp-snap-dup">[기준: ${latest.base_date}]</span>` : '')}   <!-- 휴대폰은 숨김: 탭 줄 위 첫 카드에 같은 기준일(12-22 재평가) -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;align-items:start">
       <!-- 380px: 시세 표(값 칸 줄바꿈 없음)가 들어가는 폭 — 320px이면 카드 폭 700px대에서 표가 차트 칸을 덮었음.
            min(100%,…): 휴대폰(카드 폭 300px대)에선 한 열로 — 380px 고정이면 카드 밖으로 잘렸음. 좁을 때만 칸 안 줄바꿈 -->

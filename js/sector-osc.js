@@ -21,11 +21,15 @@ const SO = {
 const SO_DAYS = 190;                 // 그림 기간(달력일) — 약 6개월 = 거래일 약 125일
 const SO_MKT = [['ALL', '합산'], ['KOSPI', '코스피'], ['KOSDAQ', '코스닥']];
 
+// 휴대폰은 다섯 줄 설명이 첫 카드를 346px까지 밀어서 접어 둠(.m-fold, 12-22 재평가) — 넓은 화면은 문단 그대로
+const SO_LEDE = `<b>업종(WICS 중분류 28개)별 외국인 + 기관 수급 오실레이터</b>를 한 화면에 늘어놓아, 어느 업종으로 돈이 들어오고 빠지는지 봅니다.
+      빨간 선이 0 위로 올라서면 5일 순매수 흐름이 좋아지는 중이고, 아래 가로바는 최근 60거래일 안에서 지금 수급이 어디쯤인지입니다.`;
+
 function pSectorOsc() {
   return `
   <div class="u5-head">
-    <div class="u5-lede"><b>업종(WICS 중분류 28개)별 외국인 + 기관 수급 오실레이터</b>를 한 화면에 늘어놓아, 어느 업종으로 돈이 들어오고 빠지는지 봅니다.
-      빨간 선이 0 위로 올라서면 5일 순매수 흐름이 좋아지는 중이고, 아래 가로바는 최근 60거래일 안에서 지금 수급이 어디쯤인지입니다.</div>
+    <div class="u5-lede m-fold-src">${SO_LEDE}</div>
+    <div class="m-fold">${noteFold('so-lede', '이 화면 보는 법', SO_LEDE)}</div>
     <div id="so-asof" class="u5-asof"></div>
   </div>
   <div class="so-bar">

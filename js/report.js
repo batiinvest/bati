@@ -23,16 +23,6 @@ function rpTabMore(opener) {
   openActSheet('리포트 탭 더 보기', acts, opener);
 }
 
-/** 휴대폰 머리 '+ 추가' — 기업비교·투자노트에 담기 */
-function rpHeadAdd(opener) {
-  if (!_rpStock) return;
-  const { code, name } = _rpStock;
-  openActSheet(`${name} 추가`, [
-    { label: '기업비교에 추가', run: () => rpAddToCompare() },
-    { label: '투자노트에 추가', run: () => typeof scAddToWatchlist === 'function' && scAddToWatchlist(code, name) },
-  ], opener);
-}
-
 /** 기업비교에 추가 — 예전엔 비교 화면으로 넘어가기만 하고 종목은 안 넣었음(들어가면 initCmpPage가 비움) → 넘어간 뒤 넣기 */
 function rpAddToCompare() {
   if (!_rpStock) return;
@@ -67,8 +57,8 @@ function pReport() {
       ${RPNAV.stack.length ? `<button type="button" class="btn btn-sm rp-back" onclick="rpGoBack()" title="이전 화면으로">← ${escapeHtml(_rpBackLabel())}</button>` : ''}
       <input type="file" id="rp-dart-file" accept=".md" style="display:none" onchange="rpUploadDart(this)">
       <div style="position:relative;flex:1;max-width:320px">
-        <input id="rp-search" type="text" placeholder="종목명 또는 코드 입력 (예: 삼성전자, 005930)"
-          oninput="rpSearchInput(this.value)"
+        <input id="rp-search" type="text" placeholder="종목명 또는 코드 입력 (예: 삼성전자, 005930)" enterkeyhint="search"
+          oninput="rpSearchInput(this.value)" onkeydown="if(event.key==='Enter')rpSearchGo()"
           style="width:100%;padding:6px 30px 6px 10px;border:1px solid var(--border);
             border-radius:var(--radius-sm);background:var(--bg3);color:var(--text);font-size:calc(13px*var(--m-body))">
         <svg style="position:absolute;right:8px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:var(--text3);pointer-events:none"
@@ -80,7 +70,7 @@ function pReport() {
           background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);
           z-index:100;max-height:240px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.3)"></div>
       </div>
-      <button onclick="rpLoadReport()" class="btn btn-primary btn-sm">분석 리포트</button>
+      <button type="button" onclick="rpSearchGo()" class="btn btn-primary btn-sm">분석 리포트</button>
       <!-- MD 업로드는 DART 분석 탭 머리의 버튼 하나로(편집 권한자만) — 같은 일을 하는 버튼이 검색 줄에도 있었음 -->
     </div>
 
@@ -105,13 +95,11 @@ function pReport() {
         <span class="t-faint">PBR <span id="rp-pbr-val" style="color:var(--text);font-weight:600">—</span></span>
         <span class="t-faint">ROE <span id="rp-roe-val" style="color:var(--text);font-weight:600">—</span></span>
       </div>
-      <!-- 휴대폰: [분석 리포트][+ 추가] 한 줄 — '추가' 둘은 아래에서 올라오는 창(rpHeadAdd). 넓은 화면은 세 개 그대로.
-           (12-22 '재무추이' 단추 뺌 — 상세 창 재무제표 탭을 띄우던 것. 같은 내용이 재무분석 탭에 있음) -->
+      <!-- 담기 단추 둘 — 휴대폰은 두 칸 한 줄. 12-22 재평가: '분석 리포트'(검색 줄과 같은 일 = 지금 종목 다시 불러오기)가 두 개라 머리 것을 빼고,
+           그 자리에 '+ 추가' 창(rpHeadAdd)에 숨어 있던 둘을 바로 보임. (12-22 '재무추이' 단추 뺌 — 같은 내용이 재무분석 탭에 있음) -->
       <div class="rp-hd-acts" style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn btn-sm btn-primary" onclick="rpLoadReport()">분석 리포트</button>
-        <button class="btn btn-sm rp-hd-x" onclick="rpAddToCompare()">기업비교에 추가</button>
-        <button class="btn btn-sm rp-hd-x" onclick="scAddToWatchlist&&scAddToWatchlist('${_rpStock.code}','${escJsStr(_rpStock.name)}')">투자노트에 추가</button>
-        <button type="button" class="btn btn-sm rp-hd-add" onclick="rpHeadAdd(this)" aria-haspopup="dialog">${_ICO.plus}추가</button>
+        <button class="btn btn-sm" onclick="rpAddToCompare()">기업비교에 추가</button>
+        <button class="btn btn-sm" onclick="scAddToWatchlist&&scAddToWatchlist('${_rpStock.code}','${escJsStr(_rpStock.name)}')">투자노트에 추가</button>
       </div>
     </div>` : ''}
 
@@ -160,9 +148,22 @@ function _rpSkeleton() {
 // ── 검색 ──────────────────────────────────────────────────────────────────────
 let _rpSearchTimer = null;
 
-function rpQuickSearch(name) {
-  const inp = document.getElementById('rp-search');
-  if (inp) { inp.value = name; rpSearchInput(name); }
+// 검색 줄 '분석 리포트'·Enter — 입력한 종목을 엶(12-22 재평가: 종목이 열려 있으면 입력을 무시하고 지금 종목만 다시 불러왔음).
+// 비었거나 지금 종목이면 다시 불러오기. 여러 개 걸리면 이름·코드가 똑같은 것 → 그 글자로 시작하는 것 → 드롭다운 맨 위
+let _rpSearchBusy = false;
+async function rpSearchGo() {
+  if (_rpSearchBusy) return;   // 한글 조합 중에 누른 Enter는 기기에 따라 두 번 들어와 리포트를 두 번 불러옴
+  clearTimeout(_rpSearchTimer);
+  const q = document.getElementById('rp-search')?.value?.trim();
+  if (!q || q === _rpStock?.name || q === _rpStock?.code) { rpLoadReport(); return; }
+  _rpSearchBusy = true;
+  const { data, error } = await searchCompanies(q, { cols: 'code,name', limit: 30 });
+  _rpSearchBusy = false;
+  if (error) { toast('종목을 검색하지 못했습니다. 잠시 뒤 다시 눌러 주세요.', 'error'); return; }
+  const lq = q.toLowerCase(), nm = r => (r.name || '').toLowerCase();
+  const hit = data?.find(r => nm(r) === lq || r.code === q) || data?.find(r => nm(r).startsWith(lq)) || data?.[0];
+  if (!hit) { toast(`'${q}' 종목을 찾지 못했습니다.`, 'warn'); return; }
+  rpSelectStock(hit.code, hit.name);
 }
 
 async function rpSearchInput(q) {
@@ -302,12 +303,6 @@ const _rpDiscOwn = cc => _rpQ('discOwn:' + cc, () => sb.from('daily_disclosures'
 
 // ── 리포트 로드 ───────────────────────────────────────────────────────────────
 async function rpLoadReport() {
-  const inp = document.getElementById('rp-search');
-  if (!_rpStock && inp?.value?.trim()) {
-    const q = inp.value.trim();
-    const { data } = await searchCompanies(q, { cols: 'code,name', limit: 1, orderBy: null });
-    if (data?.[0]) _rpStock = { code: data[0].code, name: data[0].name };
-  }
   if (!_rpStock) { toast('종목을 선택해주세요.', 'warn'); return; }
   _rpQReset();   // 리포트를 새로 열면 기억한 요청을 비우고 새로 받음
 
