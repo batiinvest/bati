@@ -1962,6 +1962,7 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .etfs-chips { display:flex; flex-wrap:wrap; gap:4px; padding:10px 16px; }
 .etfs-chips b { margin-left:3px; }
 .etfs-tbl th.etfs-key, .etfs-tbl td.etfs-key { background:color-mix(in srgb, var(--accent) 8%, transparent); font-weight:700; }
+.etfs-m { display:none; }   /* 휴대폰에서만 이름 칸 안에 보이는 업종·좌수 — 두 줄로 쌓는 규칙은 아래 u5 휴대폰 묶음 뒤 */
 /* MARKET '주요일정'(kr-schedule.js) — 원본 표처럼 줄바꿈 유지 · 열 너비 9/19/29/43% · 좁으면 가로 스크롤 */
 .ksch-wrap { overflow-x:auto; }
 .ksch-tbl { min-width:720px; table-layout:fixed; }
@@ -2586,6 +2587,28 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
   .u5-chart { height:150px; padding:.4rem .5rem 0; }
   .u5-chart.u5-chart-lg { height:240px; }
   .u5-perf .u5-tbl { display:block; overflow-x:auto; }
+}
+/* ETF 좌수 표 휴대폰(12-22) — 일곱 칸 633px이라 증감률 셋이 화면 밖이었음. 같은 표 행을 두 줄로:
+   1줄 이름·업종 / 2줄 코드·좌수 … 1일·3거래일·5거래일(머리글과 같은 칸). 숫자 칸 폭은 글자 배율을 따라감 */
+@media(max-width:600px) {
+  .etfs-tbl, .etfs-tbl tbody { display:block; }
+  .etfs-tbl thead { display:block; position:sticky; top:0; z-index:1; background:var(--bg2); }
+  .etfs-tbl tr { display:grid; grid-template-columns:calc(15px*var(--m-label)) minmax(0,1fr) calc(47px*var(--m-sub)) calc(51px*var(--m-sub)) calc(56px*var(--m-sub));
+    column-gap:4px; align-items:baseline; padding:8px; border-bottom:1px solid var(--border); line-height:1.5; }   /* 360px 폭에서도 코드·좌수가 한 줄 */
+  .etfs-tbl thead tr { padding-top:6px; padding-bottom:6px; }
+  .etfs-tbl tbody tr:last-child { border-bottom:0; }
+  .u5-tbl.etfs-tbl tr > * { padding:0; border:0; background:none; position:static; }
+  .u5-tbl.etfs-tbl td[colspan] { grid-column:1 / -1; }
+  .etfs-tbl .etfs-w { display:none; }
+  .etfs-tbl th:first-child { visibility:hidden; }   /* '순위' 글자가 숫자 칸보다 넓어 휴대폰은 숫자만 */
+  .u5-tbl.etfs-tbl .u5-rk { width:auto; grid-column:1; grid-row:1 / span 2; }   /* 두 줄 차지 — 안 그러면 둘째 줄 숫자가 첫 칸부터 채워짐 */
+  .u5-tbl.etfs-tbl .u5-name { display:contents; }
+  .u5-tbl.etfs-tbl :is(.etfs-l1, .etfs-l2) { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:5px; max-width:none; overflow:visible; white-space:normal; word-break:keep-all; }
+  .etfs-tbl .etfs-l1 { grid-column:2 / -1; }
+  .etfs-tbl .etfs-l2 { grid-column:2; grid-row:2; }
+  .u5-tbl.etfs-tbl .u5-name .etfs-m { display:inline; max-width:none; white-space:nowrap; }
+  .etfs-tbl .etfs-g { justify-self:end; }
+  .etfs-tbl td.etfs-g { grid-row:2; }
 }
 
 /* ── 실적 국면 (earnings-stage.js) ── */

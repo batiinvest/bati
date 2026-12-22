@@ -1423,6 +1423,16 @@ function noteFold(key, label, html, cls = '') {
 }
 function noteFoldToggle(el) { if (el.open) NOTE_OPEN.add(el.dataset.note); else NOTE_OPEN.delete(el.dataset.note); }
 
+/** 옆으로 미는 칩 줄(휴대폰)에서 고른 칩이 보이게 — 줄을 다시 그리면 처음으로 돌아가 고른 칩이 화면 밖에 남음(12-22).
+ *  keep = 다시 그리기 전 scrollLeft(보던 자리). 이미 보이면 더 안 옮김. scrollIntoView는 화면까지 세로로 움직일 수 있어 안 씀 */
+function chipRowToActive(row, keep = 0) {
+  if (row && keep) row.scrollLeft = keep;
+  const a = row?.querySelector('.chip.active');
+  if (!a) return;
+  const r = row.getBoundingClientRect(), c = a.getBoundingClientRect();
+  if (c.left < r.left || c.right > r.right) row.scrollLeft += c.left - r.left - (r.width - c.width) / 2;
+}
+
 // ── 산업 select 옵션 채우기 — index.html 모달 3곳 하드코딩 제거 (INDUSTRIES 단일 소스) ──
 // config.js는 body 끝에서 로드되므로 DOM 파싱 완료 상태 — 즉시 실행 안전
 document.querySelectorAll('[data-industry-options]').forEach(sel => {

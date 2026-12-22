@@ -50,6 +50,7 @@ function setEtfsSector(s) {
 
 const _etfsPct = v => v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v * 100).toFixed(2)}%`;
 const _etfsColor = v => v > 0 ? 'var(--up)' : v < 0 ? 'var(--down)' : 'var(--text2)';
+const _etfsMan = v => v == null ? '' : v >= 1e8 ? `${(v / 1e8).toFixed(1)}억좌` : `${Math.round(v / 1e4).toLocaleString()}만좌`;   // 휴대폰 둘째 줄(넓은 화면은 끝 칸에 전체 숫자)
 const _etfsMD = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '—';
 
 function etfsRender() {
@@ -60,7 +61,10 @@ function etfsRender() {
   if (asof) asof.innerHTML = `<b>${escapeHtml(p.asof)} 상장좌수 기준</b> · ${_etfsMD(ds[0])} ~ ${_etfsMD(ds[ds.length - 1])} ${p.observations}거래일 · 정렬 ${escapeHtml(p.sort_basis || '')}`;
   const key = p.sort_key || 'g5';
   const rows = (p.table || []).filter(r => !ETFS.sector || r.sector === ETFS.sector);
-  const th = (k, n, tip) => `<th${k === key ? ' class="etfs-key"' : ''} title="${escAttr(tip)}">${n}</th>`;
+  // 휴대폰은 일곱 칸(633px)이 안 들어가 정작 볼 증감률 셋이 화면 밖이었음(12-22) → style.css가 한 ETF를 두 줄로 쌓음:
+  // 이름·업종 / 코드·좌수 … 1일·3거래일·5거래일. .etfs-w = 넓은 화면 칸(업종·상장좌수), .etfs-m = 같은 값을 휴대폰에서 이름 칸 안에
+  const th = (k, n, tip) => `<th class="etfs-g${k === key ? ' etfs-key' : ''}" title="${escAttr(tip)}">${n}</th>`;
+  const chipX = body.querySelector('.etfs-chips')?.scrollLeft;
   body.innerHTML = `
     <div class="card u5-perf-card">
       <div class="card-header card-header--wrap">
@@ -70,15 +74,15 @@ function etfsRender() {
       ${(p.by_sector || []).length ? `<div class="etfs-chips">${ETFS.sector ? '<button class="chip chip-sm" onclick="setEtfsSector(null)">전체</button>' : ''}${p.by_sector.map(([s, n]) =>
         `<button class="chip chip-sm${ETFS.sector === s ? ' active' : ''}" onclick="setEtfsSector('${escAttr(s)}')">${escapeHtml(s)} <b>${n}</b></button>`).join('')}</div>` : ''}
       <div class="u5-scroll"><table class="u5-tbl etfs-tbl">
-        <thead><tr><th>순위</th><th style="text-align:left">ETF</th><th style="text-align:left">업종</th>
+        <thead><tr><th>순위</th><th style="text-align:left">ETF</th><th class="etfs-w" style="text-align:left">업종</th>
           ${th('g1', '1일', '최신 상장좌수 ÷ 하루 전 − 1')}${th('g3', '3거래일', '최신 상장좌수 ÷ 3거래일 전 − 1')}${th('g5', '5거래일', '최신 상장좌수 ÷ 5거래일 전 − 1')}
-          <th title="최신 상장좌수">상장좌수</th></tr></thead>
+          <th class="etfs-w" title="최신 상장좌수">상장좌수</th></tr></thead>
         <tbody>${rows.length ? rows.map(r => `<tr>
           <td class="u5-n u5-rk">${(p.table || []).indexOf(r) + 1}</td>
-          <td class="u5-name"><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.code)}</small></td>
-          <td class="u5-why">${escapeHtml(r.sector)}</td>
-          ${['g1', 'g3', 'g5'].map(k => `<td class="u5-n${k === key ? ' etfs-key' : ''}" style="color:${_etfsColor(r[k])}">${_etfsPct(r[k])}</td>`).join('')}
-          <td class="u5-n">${r.shares == null ? '—' : Math.round(r.shares).toLocaleString()}</td></tr>`).join('')
+          <td class="u5-name"><span class="etfs-l1"><b>${escapeHtml(r.name)}</b><small class="etfs-m">${escapeHtml(r.sector)}</small></span><small class="etfs-l2">${escapeHtml(r.code)}<span class="etfs-m">${_etfsMan(r.shares)}</span></small></td>
+          <td class="u5-why etfs-w">${escapeHtml(r.sector)}</td>
+          ${['g1', 'g3', 'g5'].map(k => `<td class="u5-n etfs-g${k === key ? ' etfs-key' : ''}" style="color:${_etfsColor(r[k])}">${_etfsPct(r[k])}</td>`).join('')}
+          <td class="u5-n etfs-w">${r.shares == null ? '—' : Math.round(r.shares).toLocaleString()}</td></tr>`).join('')
           : '<tr><td colspan="7" class="u5-msg">조건에 맞는 ETF가 없습니다.</td></tr>'}</tbody>
       </table></div>
     </div>
@@ -88,4 +92,5 @@ function etfsRender() {
       <b>순위</b> — 날짜가 6개면 5거래일 좌수증감률(4개 이상이면 3거래일)이 0보다 큰 ETF를 큰 순으로 30개 고른 뒤, 1일 증감률 큰 순으로 다시 놓습니다. 그 사이 날짜에 빠진 ETF는 그 칸이 —.<br>
       <b>자료</b> — KRX 정보데이터시스템 'ETF 전종목 시세'의 날짜별 상장좌수. 태린이아빠 '한국 ETF 좌수증가'와 같은 계산(원본은 관리자가 올린 엑셀로 계산).
     </div>`;
+  chipRowToActive(body.querySelector('.etfs-chips'), chipX);
 }

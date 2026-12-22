@@ -97,6 +97,7 @@ function _aeRenderControls() {
   const tabs = document.getElementById('ae-tabs');
   if (tabs) tabs.innerHTML = AE.groups.map((g, i) =>
     `<button class="chip chip-sm ${i === AE.tab ? 'active' : ''}" onclick="setAeTab(${i})">${escapeHtml(g.name)}</button>`).join('');
+  chipRowToActive(tabs);
   const opt = (d, sel) => `<option value="${d}" ${d === sel ? 'selected' : ''}>${d}</option>`;
   const cur = document.getElementById('ae-cur'), past = document.getElementById('ae-past');
   if (cur) cur.innerHTML = AE.dates.map(d => opt(d, AE.cur)).join('');

@@ -1935,6 +1935,7 @@ function _finRenderLeadBoard() {
       <td style="${td}">${x.newhigh_5d ?? 0}</td>
       <td style="${td};color:var(--text2)">${x.n_stocks ?? '—'}</td>
       <td style="${td};color:var(--lead);font-weight:700">${x.leading ? '★' : ''}</td></tr>`).join('');
+  const rowX = box.querySelector('.fin-lead-row')?.scrollLeft;   // 휴대폰은 옆으로 미는 줄 — 다시 그려도 보던 자리 그대로(12-22)
   box.innerHTML = `<div class="fin-lead-row" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
       <span class="fin-lead-t" style="font-size:calc(12px*var(--m-sub));font-weight:700;color:var(--text1)">주도 업종</span>
       <span class="fin-lead-meta" style="font-size:calc(11px*var(--m-label));color:var(--text3)" title="6개월 수익률 ÷ 하방 표준편차 상위 10 ∩ 사모·투신·연금·외국인 매수 상위 10 (WICS 중분류 ${secs[0].n_sectors}개, FnGuide 지수)">태린이아빠 ① · ${escapeHtml(FIN.flowInfo.date)}</span>
@@ -1946,6 +1947,7 @@ function _finRenderLeadBoard() {
         <div style="padding:6px 8px;font-size:calc(11px*var(--m-label));color:var(--text3)">
           주도 = 모멘텀(6개월 수익률 ÷ 하방 표준편차) 상위 10 ∩ 사모·투신·연금·외국인 매수 상위 10. 11·20·50일선(10주선) 위 여부·기관+외국인 순매수(+) 일수·신고가 군집은 참고.
         </div></div>` : '');
+  if (rowX) box.querySelector('.fin-lead-row').scrollLeft = rowX;
 }
 
 function toggleFinLeadSector(name) {
