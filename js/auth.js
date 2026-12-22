@@ -117,7 +117,9 @@ async function doLogout() {
     AUTH.loggingOut = false;
     console.warn('[logout] 실패:', error.message);
     toast('로그아웃하지 못했습니다 — 인터넷 연결을 확인해 주세요.', 'error');
+    return;
   }
+  closeSidebar();   // 휴대폰은 전체 메뉴를 연 채로 누름 — 메뉴가 잡아 둔 뒤로 가기 칸도 정리
 }
 
 function showLogin()  { document.getElementById('login-form').classList.remove('hidden'); document.getElementById('signup-form').classList.add('hidden'); }

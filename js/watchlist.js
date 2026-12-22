@@ -604,7 +604,7 @@ async function wlStartNav() {
 
 function openFlowModal() {
   if (!WL.data?.schemaOk) { alert('sql/portfolio_book.sql을 먼저 실행해야 합니다'); return; }
-  document.getElementById('m-flow')?.remove();
+  closeModal('m-flow');
   const k = _wlCompute();
   const flows = WL.data.flows.slice().reverse();
   const ov = document.createElement('div');
@@ -613,7 +613,7 @@ function openFlowModal() {
   ov.innerHTML = `
     <div class="modal" style="width:520px;max-width:95vw;max-height:90vh;overflow-y:auto">
       <div class="modal-header"><span class="modal-title">입출금</span>
-        <button class="modal-close" onclick="document.getElementById('m-flow').remove()">×</button></div>
+        <button class="modal-close" onclick="closeModal('m-flow')">×</button></div>
       <div style="padding:1.1rem;display:flex;flex-direction:column;gap:10px">
         <div style="${_wlFs};color:var(--text2);line-height:1.6">지금 기준가 <b style="color:var(--text1)">${k.bp != null ? _wlNum(k.bp, 2) : '1,000 (시작)'}</b> ·
           좌수 ${_wlNum(k.units)} · 순자산 ${fmtWon(k.nav)}<br>입금하면 지금 기준가로 좌수가 늘고 현금잔고에 더해집니다(출금은 반대).</div>
@@ -624,7 +624,7 @@ function openFlowModal() {
         </div>
         <input type="text" id="fl-memo" class="form-input" placeholder="메모(선택)">
         <div style="display:flex;justify-content:flex-end;gap:6px">
-          <button class="btn" onclick="document.getElementById('m-flow').remove()">취소</button>
+          <button class="btn" onclick="closeModal('m-flow')">취소</button>
           <button class="btn btn-primary" onclick="wlSaveFlow()">기록</button></div>
         ${flows.length ? `<div class="table-wrap"><table class="pb-mini" style="width:100%">
           <thead><tr><th>날짜</th><th class="ae-num">금액</th><th class="ae-num">기준가</th><th class="ae-num">좌수 변화</th><th>메모</th></tr></thead>
@@ -632,8 +632,7 @@ function openFlowModal() {
             <td class="ae-num">${_wlNum(f.price, 2)}</td><td class="ae-num">${_wlNum(f.units)}</td><td>${escapeHtml(f.memo || '')}</td></tr>`).join('')}</tbody>
         </table></div>` : ''}
       </div></div>`;
-  document.body.appendChild(ov);
-  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+  openModalEl(ov);
 }
 
 async function wlSaveFlow() {
@@ -650,7 +649,7 @@ async function wlSaveFlow() {
     if (error) throw error;
     await _wlSetCash((WL.data.cash || 0) + amt);
   } catch (e) { alert('저장 실패: ' + (e.message || e)); return; }
-  document.getElementById('m-flow')?.remove();
+  closeModal('m-flow');
   loadWatchlist();
 }
 
@@ -703,7 +702,7 @@ async function wlReopen(code) {
 function openJournalModal(id) {
   const j = WL.data?.journals?.find(x => x.id === id);
   if (!j) return;
-  document.getElementById('m-journal')?.remove();
+  closeModal('m-journal');
   const reasons = ['목표 달성', '손절 룰', '펀더멘털 훼손', '더 좋은 기회', '패닉·감정', '자금 필요', '기타'];
   const auto = (label, val, color = 'var(--text1)') =>
     `<div style="flex:1;min-width:90px;background:var(--bg2);border-radius:var(--radius-sm);padding:8px 10px">
@@ -715,7 +714,7 @@ function openJournalModal(id) {
   ov.innerHTML = `
     <div class="modal" style="width:520px;max-width:95vw;max-height:90vh;overflow-y:auto">
       <div class="modal-header"><span class="modal-title">${escapeHtml(j.corp_name || j.stock_code)} · ${_ICO.pen}매매 복기</span>
-        <button class="modal-close" onclick="document.getElementById('m-journal').remove()">×</button></div>
+        <button class="modal-close" onclick="closeModal('m-journal')">×</button></div>
       <div style="padding:1.25rem;display:flex;flex-direction:column;gap:14px">
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           ${auto('실현손익', j.realized != null ? fmtWon(j.realized, true) : '—', chgColor(j.realized))}
@@ -738,11 +737,10 @@ function openJournalModal(id) {
           <span id="j-stars">${[1, 2, 3, 4, 5].map(n => `<span onclick="_setJournalScore(${n})" data-star="${n}" style="cursor:pointer;font-size:calc(22px*var(--m-title));color:${(j.process_score || 0) >= n ? 'var(--accent)' : 'var(--text3)'}">★</span>`).join('')}</span>
           <input type="hidden" id="j-process" value="${j.process_score || ''}"></div>
         <div style="display:flex;gap:8px;justify-content:flex-end">
-          <button class="btn" onclick="document.getElementById('m-journal').remove()">취소</button>
+          <button class="btn" onclick="closeModal('m-journal')">취소</button>
           <button class="btn btn-primary" onclick="saveJournalFromForm(${j.id})">복기 저장</button></div>
       </div></div>`;
-  document.body.appendChild(ov);
-  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+  openModalEl(ov);
 }
 
 function _setJournalScore(n) {
@@ -759,14 +757,14 @@ async function saveJournalFromForm(id) {
     process_score: parseInt(document.getElementById('j-process')?.value) || null, updated_at: new Date().toISOString(),
   }).eq('id', id);
   if (error) { alert('복기 저장 실패: ' + error.message); return; }
-  document.getElementById('m-journal')?.remove();
+  closeModal('m-journal');
   loadWatchlist();
 }
 
 // ── 종목 추가 (스크리너 '+WL'도 이 창 — WL.prefill) ─────────────────────────
 
 function openWatchlistModal() {
-  document.getElementById('m-watchlist')?.remove();
+  closeModal('m-watchlist');
   const pre = WL.prefill;
   WL.prefill = null;
   const ov = document.createElement('div');
@@ -775,7 +773,7 @@ function openWatchlistModal() {
   ov.innerHTML = `
     <div class="modal" style="width:480px;max-width:95vw;max-height:90vh;overflow-y:auto">
       <div class="modal-header"><span class="modal-title">종목 추가</span>
-        <button class="modal-close" onclick="document.getElementById('m-watchlist').remove()">×</button></div>
+        <button class="modal-close" onclick="closeModal('m-watchlist')">×</button></div>
       <div style="padding:1.1rem;display:flex;flex-direction:column;gap:10px">
         <input type="text" id="wl-q" class="form-input" placeholder="종목명 또는 코드" value="${escAttr(pre?.corp_name || '')}" oninput="wlSearch(this.value)">
         <div id="wl-results"></div>
@@ -787,8 +785,7 @@ function openWatchlistModal() {
           <button class="btn" onclick="wlAddManual()">추가</button>
         </div>
       </div></div>`;
-  document.body.appendChild(ov);
-  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+  openModalEl(ov);
   if (pre?.corp_name) wlSearch(pre.corp_name);
   document.getElementById('wl-q')?.focus();
 }
@@ -829,7 +826,7 @@ async function wlAdd(code, name, hedge) {
       const { error } = await sb.from('watchlist').insert({ stock_code: code, corp_name: name, group_name: '관심', hedge });
       if (error) throw error;
     }
-    document.getElementById('m-watchlist')?.remove();
+    closeModal('m-watchlist');
     toast?.(`${name} 추가`, 'success');
     if (document.getElementById('wl-body')) loadWatchlist();
   } catch (e) { alert('추가 실패: ' + (e.message || e)); }

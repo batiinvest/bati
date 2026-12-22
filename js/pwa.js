@@ -37,15 +37,14 @@ async function pwaInstall() {
 }
 
 function pwaIosGuide() {
-  document.getElementById('m-pwa-ios')?.remove();
+  closeModal('m-pwa-ios');
   const ov = document.createElement('div');
   ov.id = 'm-pwa-ios';
   ov.className = 'modal-overlay open';
-  ov.onclick = ev => { if (ev.target === ov) ov.remove(); };
   ov.innerHTML = `
     <div class="modal" style="width:360px">
       <div class="modal-header"><span class="modal-title">홈 화면에 추가</span>
-        <button class="modal-close" onclick="document.getElementById('m-pwa-ios').remove()">×</button></div>
+        <button class="modal-close" onclick="closeModal('m-pwa-ios')">×</button></div>
       <ol class="pwa-steps">
         <li>Safari 아래(아이패드는 위)의 <b>공유</b> 버튼
           <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8v8.4M5.2 4.4L8 1.6l2.8 2.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 6.5H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1h-1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
@@ -55,7 +54,7 @@ function pwaIosGuide() {
       </ol>
       <div class="pwa-note">앱에서는 처음 한 번 다시 로그인해야 합니다(사파리와 로그인이 따로 저장됨).</div>
     </div>`;
-  document.body.appendChild(ov);
+  openModalEl(ov);
 }
 
 window.addEventListener('beforeinstallprompt', e => { PWA.prompt = e; pwaRefreshButtons(); });

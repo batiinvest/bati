@@ -1473,7 +1473,8 @@ function finFilterSheet(open) {
   document.getElementById('fin-filters')?.classList.toggle('open', open);
   document.querySelector('.fin-sheet-bg')?.classList.toggle('open', open);
   document.getElementById('fin-filter-btn')?.setAttribute('aria-expanded', String(open));
-  if (open) document.getElementById('fin-sort-col')?.focus({ preventScroll: true });
+  if (open) { winOpened('fin-filters', () => finFilterSheet(false)); document.getElementById('fin-sort-col')?.focus({ preventScroll: true }); }
+  else winClosed('fin-filters');
 }
 
 function _finSyncPhoneBar(n) {

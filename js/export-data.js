@@ -432,9 +432,14 @@ function openExPaste() {
     </div>
   </div>`;
   ['ex-p-ym', 'ex-p-per', 'ex-p-flow', 'ex-p-unit', 'ex-p-hs', 'ex-p-cn'].forEach(i => document.getElementById(i)?.addEventListener('change', previewExPaste));
+  winOpened('ex-paste', closeExPaste);
 }
 
-function closeExPaste() { const m = document.getElementById('ex-modal'); if (m) m.innerHTML = ''; }
+function closeExPaste() {
+  const m = document.getElementById('ex-modal');
+  if (m) m.innerHTML = '';
+  winClosed('ex-paste');
+}
 
 function _exParsePaste() {
   const v = id => document.getElementById(id)?.value || '';

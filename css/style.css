@@ -1681,7 +1681,11 @@ textarea.nt-textarea { min-height:340px; height:100%; resize:vertical; font-fami
 .nt-tg-sm { min-height:0; }
 textarea.nt-textarea-sm { min-height:240px; }
 /* 16px 밑이면 아이폰이 칸을 눌렀을 때 화면을 확대함(12-23) — 위 .nt-textarea 글자 크기가 맨 위 .form-input 규칙을 덮고 있었음 */
-@media (pointer: coarse) { textarea.nt-textarea { font-size:calc(16px*var(--m-title)); } }
+@media (pointer: coarse) {
+  textarea.nt-textarea { font-size:calc(16px*var(--m-title)); }
+  /* 공지 고르기 상자 둘·종목 관리의 산업/서브섹터 고르기와 새 산업 이름 — 옆 칩·단추와 어울리게 16px까지만(인라인 크기라 !important) */
+  #content.tg-tab :is(#nt-room-select, #i-parse-mode, #mon-sel-industry, #mon-sel-sub, #mon-new-industry) { font-size:max(16px, calc(13px*var(--m-body))) !important; }
+}
 
 /* ── 액티브 ETF 페이지 (active-etf.js) — 원본 「액티브ETF를 관찰하자」 요약 시트처럼 ETF 3개 나란히 ── */
 .ae-head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap; margin-bottom:.5rem; }

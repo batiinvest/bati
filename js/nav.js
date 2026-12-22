@@ -55,7 +55,7 @@ function navRevealActive() {
 // ── 휴대폰 뒤로 가기(12-22) ─────────────────────────────────────────────────────
 // 화면 이동이 history에 안 남아 안드로이드 뒤로 가기·브라우저 뒤로가 앱을 바로 닫았음. 잠깐 보기 창(stock-detail.js)과
 // 종목 리포트 '← 이전 화면'(report.js RPNAV)이 열 때 한 칸씩 잡아 두고, 뒤로 가기가 오면 그걸 되돌림.
-// 12-23 공용 창(detail.js openModal·openActSheet)도 같은 방식.
+// 12-23 나머지 창은 모두 아래 '열린 창 목록'(winOpened)으로.
 // n = 지금 잡아 둔 칸 수, skip = 우리가 지운 칸(history.go)이라 무시할 popstate 수(history.go 한 번에 popstate 한 번)
 // drop = 지우기로 하고 아직 안 지운 칸 — 창을 닫고 바로 다른 창을 열면('관리 → 상세 보기') 그 칸을 이어 씀.
 // 지우기(history.go)는 늦게 일어나서, 바로 이어 쌓으면(pushState) 순서가 엇갈려 다음 뒤로 가기가 헛돌 수 있음
@@ -81,10 +81,41 @@ function navBackDrop(k = 1) {
 window.addEventListener('popstate', () => {
   if (NAVBACK.skip) { NAVBACK.skip--; return; }
   if (NAVBACK.n > 0) NAVBACK.n--;
-  if (typeof closeTopWindow === 'function' && closeTopWindow()) return;   // 동작 창·공용 창(detail.js)이 맨 위
+  if (closeTopWindow()) return;
   if (document.getElementById('m-stock-detail') && typeof sdClose === 'function') { sdClose(true); return; }
   if (A.page === 'report' && typeof rpGoBack === 'function') rpGoBack(true);
 });
+
+// ── 열린 창 목록(12-23) — 마지막이 맨 위. 뒤로 가기·Esc는 맨 위 하나만, 다른 화면으로 가면(go) 모두 닫음 ──
+// 창을 여는 곳은 winOpened(이름, 닫는 함수), 닫는 함수 안에서 winClosed(이름)을 부름(목록에 없으면 아무 일도 안 함).
+// 쓰는 곳: 공용 창 openModal·openModalEl·closeModal, 동작 창, 전체 메뉴(detail.js) · 기업 분석 필터 창 · 수출 잠정치 붙여넣기.
+// 잠깐 보기 창(stock-detail.js)은 리포트가 칸을 이어 써서 따로
+const _wins = [];
+function winOpened(id, close) {
+  if (_wins.some(w => w.id === id)) return;
+  _wins.push({ id, close });
+  navBackPush();
+}
+function winClosed(id) {
+  const i = _wins.findIndex(w => w.id === id);
+  if (i < 0) return;
+  _wins.splice(i, 1);
+  navBackDrop();
+}
+// 뒤로 가기로 — 칸은 이미 빠졌으니 목록에서 먼저 뺀 뒤 닫음. 닫은 게 있으면 true
+function closeTopWindow() {
+  const w = _wins.pop();
+  if (!w) return false;
+  w.close();
+  return true;
+}
+function closeAllWindows() {
+  while (_wins.length) {
+    const w = _wins[_wins.length - 1];
+    w.close();
+    winClosed(w.id);
+  }
+}
 
 function go(page) {
   // viewer 접근 제한
@@ -102,6 +133,7 @@ function go(page) {
   const pageChanged = A.page !== page;
   A.page = page;
   try { sessionStorage.setItem('bati-page', page); } catch (e) {}   // 다시 불러와도 같은 화면(resumePage)
+  if (pageChanged) closeAllWindows();
   closeSidebar();
   // 한 메뉴가 탭으로 묶인 여러 페이지를 대표할 수 있다(data-page-alt, 공백 구분).
   // 예: '기업 분석' 메뉴는 financials·screener 두 페이지에서 모두 활성 유지.

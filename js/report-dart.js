@@ -848,7 +848,7 @@ function rpProfileOpen(site) {
   const c = RPP.sites[site];
   if (!c) return;
   RPP.open = site;
-  document.getElementById('m-rp-profile')?.remove();
+  closeModal('m-rp-profile');
   const esc = escapeHtml;
   const rows = RP_PROFILE_FIELDS.map(({ k, label, multi, ph }) => {
     const orig = c.dp.orig?.[k] || '', edited = (c.dp.edited || []).includes(k);
@@ -869,21 +869,20 @@ function rpProfileOpen(site) {
   const ov = document.createElement('div');
   ov.id = 'm-rp-profile';
   ov.className = 'modal-overlay open';
-  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
   ov.innerHTML = `
     <div class="modal" style="width:560px">
       <div class="modal-header"><span class="modal-title">기본정보 수정 · ${esc(c.dp.stockName || c.code)}</span>
-        <button class="modal-close" onclick="document.getElementById('m-rp-profile').remove()" aria-label="닫기">×</button></div>
+        <button class="modal-close" onclick="closeModal('m-rp-profile')" aria-label="닫기">×</button></div>
       <div style="font-size:calc(12px*var(--m-sub));color:var(--text2);line-height:1.6;margin-bottom:12px">
         업로드한 MD의 기본정보 대신 보여줄 값입니다. 비우면 그 항목을 숨기고, 새 MD를 올려도 고친 값은 유지됩니다.</div>
       ${rows}
       <div class="modal-footer">
         <button class="btn" style="margin-right:auto" onclick="document.querySelectorAll('#m-rp-profile [data-orig]').forEach(b => b.click())">전체 원래 값</button>
-        <button class="btn" onclick="document.getElementById('m-rp-profile').remove()">취소</button>
+        <button class="btn" onclick="closeModal('m-rp-profile')">취소</button>
         <button class="btn btn-primary" id="rpp-save" onclick="rpProfileSave()">저장</button>
       </div>
     </div>`;
-  document.body.appendChild(ov);
+  openModalEl(ov);
 }
 
 async function rpProfileSave() {
@@ -907,7 +906,7 @@ async function rpProfileSave() {
     toast('저장 실패: ' + (error?.message || '권한이 없거나 리포트를 찾지 못했습니다'), 'error');
     return;
   }
-  document.getElementById('m-rp-profile')?.remove();
+  closeModal('m-rp-profile');
   const n = Object.keys(edits).length;
   _rpDartRowReset();
   toast(n ? `기본정보 ${n}개 항목을 저장했습니다` : '기본정보를 MD 원래 값으로 되돌렸습니다', 'success');
@@ -1311,7 +1310,7 @@ async function _rpSaveDartMd(text, parsed, opts = {}) {
 // ── 업로드 검사 결과 창 ─────────────────────────────────────────────────────────────
 // 오류·확인 필요·참고 목록 + [ChatGPT 수정 요청 복사] [취소] [그래도 저장]
 function _rpMdLintOpen(lint, parsed, text) {
-  document.getElementById('m-rp-lint')?.remove();
+  closeModal('m-rp-lint');
   RPD.lint = { lint, parsed, text };
   const esc = escapeHtml;
   const today = typeof kstToday === 'function' ? kstToday() : new Date().toISOString().slice(0, 10);
@@ -1323,11 +1322,10 @@ function _rpMdLintOpen(lint, parsed, text) {
   const ov = document.createElement('div');
   ov.id = 'm-rp-lint';
   ov.className = 'modal-overlay open';
-  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
   ov.innerHTML = `
     <div class="modal" style="width:620px">
       <div class="modal-header"><span class="modal-title">MD 양식 검사 · ${esc(parsed.stock_name || parsed.stock_code)} ${esc(parsed.report_type || '')}</span>
-        <button class="modal-close" onclick="document.getElementById('m-rp-lint').remove()" aria-label="닫기">×</button></div>
+        <button class="modal-close" onclick="closeModal('m-rp-lint')" aria-label="닫기">×</button></div>
       <div style="font-size:calc(12px*var(--m-sub));color:var(--text2);line-height:1.6;margin-bottom:12px">
         ${lint.errors.length ? '저장하면 일부 화면이 비거나 틀릴 수 있습니다.' : '저장은 되지만 고치면 좋은 점이 있습니다.'}
         [ChatGPT 수정 요청 복사]로 아래 내용을 붙여 넣으면 MD를 고쳐 받을 수 있습니다.</div>
@@ -1336,12 +1334,12 @@ function _rpMdLintOpen(lint, parsed, text) {
       </div>
       <div class="modal-footer">
         ${prompt ? `<button class="btn" style="margin-right:auto" onclick="rpMdLintCopy()">ChatGPT 수정 요청 복사</button>` : ''}
-        <button class="btn" onclick="document.getElementById('m-rp-lint').remove()">취소</button>
+        <button class="btn" onclick="closeModal('m-rp-lint')">취소</button>
         <button class="btn btn-primary" onclick="rpMdLintSave()">${lint.errors.length ? '그래도 저장' : '저장'}</button>
       </div>
     </div>`;
   RPD.lint.prompt = prompt;
-  document.body.appendChild(ov);
+  openModalEl(ov);
 }
 async function rpMdLintCopy() {
   const p = RPD.lint?.prompt;
@@ -1351,7 +1349,7 @@ async function rpMdLintCopy() {
 }
 async function rpMdLintSave() {
   const c = RPD.lint;
-  document.getElementById('m-rp-lint')?.remove();
+  closeModal('m-rp-lint');
   if (c) await _rpSaveDartMd(c.text, c.parsed);
 }
 
