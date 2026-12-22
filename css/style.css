@@ -1016,7 +1016,7 @@ td.ctr, th.ctr { text-align:center; }
   .fin-bar #fin-q { min-width:0; }
   .fin-sheet-tools { display:flex; gap:8px; }
   .fin-sheet-tools .btn { flex:1 1 0; min-height:44px; }
-  .fin-lead-row { flex-wrap:nowrap !important; overflow-x:auto; scrollbar-width:none; margin:0 -.875rem; padding:0 .875rem; }
+  .fin-lead-row { flex-wrap:nowrap !important; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; margin:0 -.875rem; padding:0 .875rem; }
   .fin-lead-row::-webkit-scrollbar { display:none; }
   .fin-lead-row > * { flex:none; white-space:nowrap; }
   .fin-lead-row .chip { min-height:36px; }
@@ -1133,6 +1133,8 @@ td.ctr, th.ctr { text-align:center; }
   #content.tg-tab .note-fold > summary { min-height:36px; }                                 /* 멤버 관리 '찾는 방법' 등 접는 설명(22px) */
   #content.tg-tab #mon-apply-btn { min-height:36px; }                                       /* 모니터링 종목 '적용'(32px) */
   #content.tg-tab .ov-ind-link { padding:8px 2px; margin:-8px 0; }                         /* 대시보드 산업 링크 32→36px, 줄 간격은 그대로 */
+  #content.tg-tab .ov-room-link { width:36px; height:36px; margin:-3px 0; }                /* 산업별 현황 방 열기 화살표 24→36px, 줄은 30→36px */
+  #content.tg-tab .mem-kick { min-height:36px; padding:3px 12px; }                         /* 멤버 찾기 '내보내기' 26→36px */
   .tg-inline-link { padding:10px 0; }   /* 글 속 링크(프로 채널 @baticompanybot 16px) — 줄 높이는 그대로, 누르는 곳만 36px */
 }
 .tg-ok { display:inline-flex; vertical-align:-2px; color:var(--green); }
@@ -1678,6 +1680,8 @@ textarea.nt-textarea { min-height:340px; height:100%; resize:vertical; font-fami
 }
 .nt-tg-sm { min-height:0; }
 textarea.nt-textarea-sm { min-height:240px; }
+/* 16px 밑이면 아이폰이 칸을 눌렀을 때 화면을 확대함(12-23) — 위 .nt-textarea 글자 크기가 맨 위 .form-input 규칙을 덮고 있었음 */
+@media (pointer: coarse) { textarea.nt-textarea { font-size:calc(16px*var(--m-title)); } }
 
 /* ── 액티브 ETF 페이지 (active-etf.js) — 원본 「액티브ETF를 관찰하자」 요약 시트처럼 ETF 3개 나란히 ── */
 .ae-head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap; margin-bottom:.5rem; }

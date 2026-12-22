@@ -55,9 +55,13 @@ function navRevealActive() {
 // ── 휴대폰 뒤로 가기(12-22) ─────────────────────────────────────────────────────
 // 화면 이동이 history에 안 남아 안드로이드 뒤로 가기·브라우저 뒤로가 앱을 바로 닫았음. 잠깐 보기 창(stock-detail.js)과
 // 종목 리포트 '← 이전 화면'(report.js RPNAV)이 열 때 한 칸씩 잡아 두고, 뒤로 가기가 오면 그걸 되돌림.
+// 12-23 공용 창(detail.js openModal·openActSheet)도 같은 방식.
 // n = 지금 잡아 둔 칸 수, skip = 우리가 지운 칸(history.go)이라 무시할 popstate 수(history.go 한 번에 popstate 한 번)
-const NAVBACK = { n: 0, skip: 0 };
+// drop = 지우기로 하고 아직 안 지운 칸 — 창을 닫고 바로 다른 창을 열면('관리 → 상세 보기') 그 칸을 이어 씀.
+// 지우기(history.go)는 늦게 일어나서, 바로 이어 쌓으면(pushState) 순서가 엇갈려 다음 뒤로 가기가 헛돌 수 있음
+const NAVBACK = { n: 0, skip: 0, drop: 0 };
 function navBackPush() {
+  if (NAVBACK.drop > 0) { NAVBACK.drop--; NAVBACK.n++; return; }
   try { history.pushState({ bati: 1 }, ''); NAVBACK.n++; } catch (e) {}
 }
 // 단추·바깥 누름으로 닫았을 때 잡아 둔 칸을 지움(k칸)
@@ -65,12 +69,19 @@ function navBackDrop(k = 1) {
   k = Math.min(k, NAVBACK.n);
   if (k <= 0) return;
   NAVBACK.n -= k;
-  NAVBACK.skip++;
-  history.go(-k);
+  NAVBACK.drop += k;
+  queueMicrotask(() => {   // 이번 누름이 끝난 뒤 한꺼번에
+    const d = NAVBACK.drop;
+    if (!d) return;
+    NAVBACK.drop = 0;
+    NAVBACK.skip++;
+    history.go(-d);
+  });
 }
 window.addEventListener('popstate', () => {
   if (NAVBACK.skip) { NAVBACK.skip--; return; }
   if (NAVBACK.n > 0) NAVBACK.n--;
+  if (typeof closeTopWindow === 'function' && closeTopWindow()) return;   // 동작 창·공용 창(detail.js)이 맨 위
   if (document.getElementById('m-stock-detail') && typeof sdClose === 'function') { sdClose(true); return; }
   if (A.page === 'report' && typeof rpGoBack === 'function') rpGoBack(true);
 });

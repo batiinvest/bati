@@ -54,14 +54,36 @@ function dtab(tab, el) {
 //  HELPERS
 // ══════════════════════════════════════════
 const prev = (v, id) => { const el = document.getElementById(id); if (el) el.innerHTML = v || '<span style="color:var(--text2)">미리보기</span>'; };
-const openModal  = id => document.getElementById(id).classList.add('open');
-const closeModal = id => document.getElementById(id).classList.remove('open');
-document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); }));
+// 공용 창(index.html .modal-overlay) — 열 때 뒤로 가기 한 칸을 잡아 두어 휴대폰 뒤로 가기가 앱 대신 창을 닫음(12-23, nav.js navBackPush).
+// 창을 닫을 땐 꼭 closeModal로(클래스만 빼면 잡아 둔 칸이 남아 다음 뒤로 가기가 헛돎). 뒤로 가기로 닫힐 땐(fromBack) 칸이 이미 지워짐
+const _openModals = [];
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (el.classList.contains('open')) return;
+  el.classList.add('open');
+  _openModals.push(id);
+  navBackPush();
+}
+function closeModal(id, fromBack) {
+  document.getElementById(id).classList.remove('open');
+  const i = _openModals.indexOf(id);
+  if (i < 0) return;
+  _openModals.splice(i, 1);
+  if (fromBack !== true) navBackDrop();
+}
+// 뒤로 가기(nav.js popstate) — 맨 위 창 하나를 닫음. 닫은 게 있으면 true
+function closeTopWindow() {
+  if (document.querySelector('.act-sheet')) { closeActSheet(true); return true; }
+  if (_openModals.length) { closeModal(_openModals[_openModals.length - 1], true); return true; }
+  return false;
+}
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) closeModal(o.id); }));
 // ESC — 열려 있는 공용 모달 닫기 (종목 상세 모달은 financials.js에서 자체 처리)
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const open = document.querySelector('.modal-overlay.open');
-  if (open) open.classList.remove('open');
+  if (_openModals.includes(open?.id)) closeModal(open.id);
+  else if (open) open.classList.remove('open');
 });
 function toggleSidebar() {
   const sb = document.getElementById('sidebar');
@@ -114,6 +136,7 @@ function openActSheet(title, acts, opener, cls = '') {
   sh.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); closeActSheet(); } };
   closeActSheet._opener = opener || null;
   document.body.append(bg, sh);
+  navBackPush();   // 뒤로 가기 = 창 닫기
   (sh.querySelector('.btn.on') || sh.querySelector('.btn'))?.focus();
 }
 // 아래에서 올라오는 입력 창(12-21) — openActSheet와 같은 틀(.act-sheet, 넓은 화면은 가운데 창), 내용은 bodyHTML.
@@ -133,10 +156,14 @@ function openFormSheet(title, bodyHTML, opener) {
   sh.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); closeActSheet(); } };
   closeActSheet._opener = opener || null;
   document.body.append(bg, sh);
+  navBackPush();   // 뒤로 가기 = 창 닫기
   return sh;
 }
-function closeActSheet() {
+// onclick에 그대로 붙여 쓰므로 첫 값은 눌림 정보일 수 있음 — fromBack은 true일 때만
+function closeActSheet(fromBack) {
+  const had = !!document.querySelector('.act-sheet');
   document.querySelectorAll('.act-sheet, .act-sheet-bg').forEach(el => el.remove());
+  if (had && fromBack !== true) navBackDrop();
   const o = closeActSheet._opener;
   closeActSheet._opener = null;
   if (o && document.contains(o)) o.focus({ preventScroll: true });
