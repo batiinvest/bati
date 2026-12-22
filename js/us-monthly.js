@@ -169,7 +169,8 @@ function kmuRender() {
       </div>
       <div class="card">
         <div class="card-header card-header--wrap"><span class="card-title">나스닥 · 금속</span><span class="card-sub">${_kmMD(p.asof)} · 나스닥 독주와 금속 보조의 재료</span></div>
-        <table class="u5-tbl">
+        <div class="u5-scroll">
+        <table class="u5-tbl u5-fit">
           <tbody>
             <tr><td class="u5-name"><b>QQQ/SPY 6개월 RS</b></td><td class="u5-n" style="color:${_kmColor(ix.ndx_rs)}">${_kmSignedPct(ix.ndx_rs, 2)}</td><td class="u5-why">${_kmPct(p.param?.nasdaq_rs ?? 0.05, 0)} 넘어야 독주</td></tr>
             <tr><td class="u5-name"><b>QQQ 200일선 대비</b></td><td class="u5-n" style="color:${_kmColor(ix.ndx_gap)}">${_kmSignedPct(ix.ndx_gap)}</td><td class="u5-why">0 넘어야 독주</td></tr>
@@ -177,14 +178,15 @@ function kmuRender() {
             <tr><td class="u5-name"><b>1·3·6개월 평균 SPY · QQQ</b></td><td class="u5-n"><span style="color:${_kmColor(ix.sp_mom)}">${_kmSignedPct(ix.sp_mom)}</span> · <span style="color:${_kmColor(ix.ndx_mom)}">${_kmSignedPct(ix.ndx_mom)}</span></td><td class="u5-why">초광범위 강세에서 고르는 기준</td></tr>
           </tbody>
         </table>
-        <table class="u5-tbl" style="border-top:1px solid var(--border)">
+        <table class="u5-tbl u5-fit" style="border-top:1px solid var(--border)">
           <thead><tr><th>나스닥 세부</th><th title="(ETF ÷ QQQ)가 126거래일 전보다 몇 % 올랐나">QQQ 대비 6개월 RS</th></tr></thead>
           <tbody>${[...(p.nasdaq_now || [])].sort((a, b) => (b.rs6 ?? -9) - (a.rs6 ?? -9)).map((r, i) => `<tr${i === 0 ? ' class="u5-hl"' : ''}><td class="u5-name">${_kmuT(r.t)}</td><td class="u5-n" style="color:${_kmColor(r.rs6)}">${_kmSignedPct(r.rs6)}</td></tr>`).join('')}</tbody>
         </table>
-        <table class="u5-tbl" style="border-top:1px solid var(--border)">
+        <table class="u5-tbl u5-fit" style="border-top:1px solid var(--border)">
           <thead><tr><th>금속</th><th>120일선</th><th>6개월 RS</th></tr></thead>
           <tbody>${(p.metals_now || []).map(r => `<tr><td class="u5-name">${_kmuT(r.t)}</td><td class="u5-n" style="color:${_kmColor(r.ma_gap)}">${_kmSignedPct(r.ma_gap)}</td><td class="u5-n" style="color:${_kmColor(r.rs6)}">${_kmSignedPct(r.rs6)}</td></tr>`).join('')}</tbody>
         </table>
+        </div>
       </div>
     </div>
 

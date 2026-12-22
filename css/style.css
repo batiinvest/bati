@@ -117,6 +117,9 @@ html[data-theme="light"] {
 }
 @media(max-width:900px){ :root { --d-title:1.135; --d-body:1.155; --d-sub:1.125; --d-label:1.2; } }
 body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple SD Gothic Neo',-apple-system,sans-serif; font-size:calc(14px*var(--m-body)); line-height:1.5; min-height:100vh; }
+/* 휴대폰은 한글을 낱말 중간에서 꺾지 않기 — 글자를 키우면 '새로고/침'·'2027/년'·'리밸런/싱'처럼 끊기던 것(12-22). 낱말 하나가 칸보다 넓을 때만 꺾는다 */
+@media(max-width:900px){ body { word-break:keep-all; overflow-wrap:break-word; } }
+@media(min-width:901px){ wbr.sw { display:none; } }   /* 업종 이름 줄바꿈 자리(secNameHTML)는 휴대폰에서만 */
 
 /* ── 시황 '오늘 한 줄' (12-18, investment.js invSum) — 아래 카드 결론만, 누르면 그 카드로 ── */
 .inv-head { display:flex; align-items:center; gap:8px 16px; margin-bottom:.75rem; flex-wrap:wrap; }
@@ -194,14 +197,16 @@ body { background:var(--bg); color:var(--text); font-family:'Pretendard','Apple 
   #content.inv-page .flow-grid[data-col="frgn"] > [data-col="frgn"],
   #content.inv-page .flow-grid[data-col="orgn"] > [data-col="orgn"] { display:block; }
   #content.inv-page .flow-col-h { display:none; }
+  #inv-date > span { white-space:nowrap; }   /* '2026-'와 '12-22'가 갈리지 않게 — 두 기준 사이에서만 줄바꿈 */
   /* 한 칸이 화면 폭을 다 쓰니 칸을 넓히고 글자도 키움(세 칸일 때의 82px 금액 칸에선 '93.0억/68.4억'이 두 줄로 꺾였다) */
-  #content.inv-page .flow-grid [data-col="both"] :is(.flow-hd, .flow-row) { grid-template-columns:minmax(0,1fr) 68px 150px !important; }
-  #content.inv-page .flow-grid [data-col="frgn"] :is(.flow-hd, .flow-row) { grid-template-columns:minmax(0,1fr) 68px 84px 64px !important; }
-  #content.inv-page .flow-grid [data-col="orgn"] :is(.flow-hd, .flow-row) { grid-template-columns:minmax(0,1fr) 68px 96px !important; }
+  /* 숫자 칸은 글자 크기 설정을 따라 넓어짐 — 고정 68px이면 글자를 키웠을 때 '+14.16'과 '%'가 두 줄로 갈렸음(12-22) */
+  #content.inv-page .flow-grid [data-col="both"] :is(.flow-hd, .flow-row) { grid-template-columns:minmax(0,1fr) calc(68px*var(--u-body,1)) max(150px, calc(122px*var(--u-body,1))) !important; }
+  #content.inv-page .flow-grid [data-col="frgn"] :is(.flow-hd, .flow-row) { grid-template-columns:minmax(0,1fr) calc(68px*var(--u-body,1)) max(84px, calc(74px*var(--u-body,1))) max(64px, calc(56px*var(--u-body,1))) !important; }
+  #content.inv-page .flow-grid [data-col="orgn"] :is(.flow-hd, .flow-row) { grid-template-columns:minmax(0,1fr) calc(68px*var(--u-body,1)) max(96px, calc(80px*var(--u-body,1))) !important; }
   #content.inv-page .flow-grid :is(.flow-hd, .flow-row) { padding-left:14px !important; padding-right:14px !important; }
   #content.inv-page .flow-grid .flow-row { padding-top:9px !important; padding-bottom:9px !important; }
   #content.inv-page .flow-grid .flow-row > span { font-size:calc(13px*var(--m-body)) !important; }
-  #content.inv-page .flow-grid .flow-row > span:first-child { font-size:calc(14px*var(--m-body)) !important; }
+  #content.inv-page .flow-grid .flow-row > span:first-child { font-size:calc(14px*var(--m-body)) !important; white-space:normal !important; overflow:visible !important; line-height:1.3; padding-right:6px; }   /* 이름은 '…' 대신 줄바꿈 */
   /* 한 줄 세 칸 고르기 — 화면 안 탭(.tabs 밑줄: 채팅방 목록·산업별 현황 등)과 겹쳐 보이지 않게 칸 모양, 지금 것은 노랑(주 버튼과 같은 '활성') */
   .tg-secnav:not([hidden]) { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px; margin:10px .875rem 0; padding:3px;
     border:1px solid var(--border); border-radius:var(--radius); background:var(--bg2); }
@@ -446,11 +451,13 @@ a:hover { text-decoration:underline; }
 }
 /* 종목 잠깐 보기 창(12-22 stock-detail.js — 탭 다섯 → 요약 한 장 + '종목 리포트'): 내용만큼 높이, 넘치면 본문만 스크롤 */
 .modal-lg.sd-peek { max-width:880px; height:auto; max-height:90vh; }
-.sd-head { display:flex; align-items:flex-start; gap:12px; }
-.sd-head-l { flex:1; min-width:0; }
+/* 이름의 가장 긴 낱말(min-content)이 시세 옆에 안 들어가면 시세가 아랫줄로 — 글자를 키우면 이름과 현재가가 겹치던 것(12-22). ×는 늘 오른쪽 위 */
+.sd-head { position:relative; display:flex; flex-wrap:wrap; align-items:flex-start; gap:6px 12px; padding-right:calc(18px*var(--m-title) + 8px); }
+.sd-head > .modal-close { position:absolute; top:0; right:0; }
+.sd-head-l { flex:1 1 0; min-width:min-content; }
 .sd-head-n { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:3px; }
 .sd-name { font-size:calc(20px*var(--m-title)); font-weight:700; word-break:keep-all; }
-.sd-price { text-align:right; flex-shrink:0; }
+.sd-price { text-align:right; flex-shrink:0; margin-left:auto; }
 .sd-price-v { font-size:calc(20px*var(--m-title)); font-weight:700; font-variant-numeric:tabular-nums; }
 .sd-price-c { font-size:calc(12px*var(--m-sub)); margin-top:2px; white-space:nowrap; }
 .sd-acts { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
@@ -503,7 +510,8 @@ a:hover { text-decoration:underline; }
 @media(max-width:600px){
   .sd-kpis { gap:6px; }
   .sd-kpi { padding:8px 4px; }
-  .sd-kpi-v { font-size:calc(14px*var(--m-title)); }
+  .sd-kpis { container-type:inline-size; }   /* 네 칸이 한 줄에 들어가는 크기에서 숫자 글자만 멈춤 — 글자를 키우면 ROE 칸이 창 밖으로 나가 창이 옆으로 밀렸음(12-22) */
+  .sd-kpi-v { font-size:min(calc(14px*var(--m-title)), calc((100cqw - 58px)/14.4)); }
   .sd-flow { padding:10px 12px; }
   /* 휴대폰은 그림 둘을 조금 낮게(주가 190→150·수급 막대 56→44) — 주가 그림 높이는 report-fnguide.js 안 글자 속성이라 !important */
   .sd-chart svg { height:150px !important; }
@@ -852,9 +860,17 @@ td.ctr, th.ctr { text-align:center; }
 @media(max-width:760px) {
   .tp-row { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) auto; gap:2px 8px; padding:8px 12px;
             grid-template-areas:"name sec chg" "gauge tags tv"; align-items:start; }
-  .tp-row .tp-sec, .tp-row .tp-tags { white-space:normal !important; overflow:visible !important; word-break:keep-all; }   /* 휴대폰은 말줄임 대신 낱말 단위 줄바꿈(12-20) */
+  .tp-row .tp-sec, .tp-row .tp-tags, .tp-row .tp-gauge { white-space:normal !important; overflow:visible !important; word-break:keep-all; }   /* 휴대폰은 말줄임 대신 낱말 단위 줄바꿈(12-20) */
+  /* 수급 위치 칸이 120px라 '이제 …'로 잘리던 것 — 막대를 줄여 한 줄에, 글자를 키워 모자라면 단계 이름만 아랫줄로(12-22) */
+  .tp-row .tp-gauge > * { white-space:nowrap; }
+  .tp-row .tp-gauge > .fp-bar { width:2.8em !important; }
   .tp-head { display:none; }
 }
+/* 수급 위치 가로바 아래 눈금(config.js flowPosBlock) — 막대가 짧으면 P75와 P100이 겹쳐 P0·P50·P100만(12-22). em = 눈금 글자 크기라 글자 설정을 따라감 */
+.fp-ticks { position:relative; height:1.3em; margin-top:2px; font-size:calc(11px*var(--m-label)); color:var(--text2); container-type:inline-size; }
+.fp-ticks > span { position:absolute; white-space:nowrap; }
+@container (max-width:15em) { .fp-ticks > .q { display:none; } }
+@container (max-width:8em) { .fp-ticks > :nth-child(3) { display:none; } }   /* 더 좁으면 P50도 — 양 끝만 */
 
 /* ── 산업 동향 상세 그리드 (market-overview) — 구 인라인 그리드 클래스화 ──
    인라인 grid-template-columns는 미디어쿼리로 못 이겨 모바일에서 차트/표가 짜부됐음.
@@ -1006,6 +1022,7 @@ td.ctr, th.ctr { text-align:center; }
   .fin-lead-row .chip { min-height:36px; }
   .fin-lead-meta { display:none; }
   .fin-bar #fin-q { flex:1 1 120px; max-width:none !important; min-height:36px; }
+  .fin-filter-btn, .fin-view-tg { flex:none; }   /* 모자라면 검색 칸이 줄어듦 — '표' 단추가 잘리던 것(12-22) */
   .fin-filter-btn { display:inline-flex; align-items:center; gap:5px; min-height:36px; }
   .fin-filter-btn b { color:var(--tg); }
   .fin-view-tg { display:inline-flex; border:1px solid var(--border2); border-radius:var(--radius-sm); overflow:hidden; }
@@ -1122,6 +1139,10 @@ td.ctr, th.ctr { text-align:center; }
    탭은 자주 쓰는 넷(짧은 이름) + '더보기'(나머지 일곱은 openActSheet, report.js rpTabMore) — 옆으로 밀던 1,012px 줄을 없앰 */
 .rp-ts, .rp-tabmore, .rp-qlab .y-short { display:none; }
 .rp-empty-line { display:none; }   /* 빈 카드 휴대폰 한 줄(_rpEmptyLine) — 넓은 화면은 카드 본문 그대로 */
+/* 리포트 SVG 차트 아래 날짜 다섯 개(시세 카드·지분현황) — 글자에 견줘 좁으면 처음·가운데·끝만 */
+.rp-xt { position:relative; height:1.4em; margin-top:2px; font-size:calc(11px*var(--m-label)); color:var(--text3); container-type:inline-size; }
+.rp-xt > div { position:absolute; white-space:nowrap; }
+@container (max-width:17em) { .rp-xt > :nth-child(even):not(:last-child) { display:none; } }
 /* 휴대폰에서만 접는 설명(12-22 재평가) — 넓은 화면은 .m-fold-src 문단, 휴대폰은 같은 글을 .m-fold(noteFold) 한 줄로.
    휴대폰 규칙(바로 아래 900px 묶음)보다 앞에 둬야 휴대폰에서 display:block이 이김 */
 .m-fold { display:none; }
@@ -1132,10 +1153,14 @@ td.ctr, th.ctr { text-align:center; }
   .rp-tabs { overflow:visible!important; }
   .rp-tabs > .rp-tab-sub, .rp-tabs .rp-tl { display:none; }
   .rp-tabs .rp-ts { display:inline; }
-  .rp-tabs > button { flex:1 1 0!important; min-width:0; min-height:44px; padding:0 4px!important; }
+  /* 칸은 똑같이 나누되 이름보다 좁아지지 않게(min-width) — 글자를 키우면 'DART'가 '더보기'를 덮던 것(12-22). 다섯 칸이 다 들어가는 크기(칸 폭의 6.1%)에서 글자만 멈춤.
+     font-family: 단추는 글꼴을 물려받지 않아 네 탭만 Arial이었음 */
+  #rp-tabnav { container-type:inline-size; }
+  .rp-tabs > button { flex:1 1 0!important; min-width:max-content; min-height:44px; padding:0 2px!important; font-family:inherit;
+    font-size:min(calc(14px*var(--m-body)), 6.1cqw)!important; }
   .rp-tabs > .rp-tabmore { display:flex; align-items:center; justify-content:center; gap:2px; flex:1.6 1 0!important;
     background:none; border:none; border-bottom:2px solid transparent; color:var(--text3); font-family:inherit;
-    font-size:calc(14px*var(--m-body)); font-weight:600; white-space:nowrap; cursor:pointer; }
+    font-weight:600; white-space:nowrap; cursor:pointer; }
   .rp-tabs > .rp-tabmore.on { color:var(--tg); border-bottom-color:var(--tg); }
   .rp-tabmore svg { flex:none; transform:rotate(90deg); }
   /* 2단계(12-21): 넓은 화면 두 칸 배치(밸류에이션|재무 건전성, 분기 실적|제품별 매출, 컨센서스 요약|증권사 표)를
@@ -1151,6 +1176,21 @@ td.ctr, th.ctr { text-align:center; }
   .rp-fh-row { flex-wrap:wrap; row-gap:2px; }
   .rp-fh-row > :first-child { flex:1 1 auto; }
   .rp-fh-row > .rp-fh-hint { order:3; flex:1 1 100%!important; }   /* 인라인 flex:1(기준 0)을 이겨야 아랫줄로 감 */
+  .rp-qlab { container-type:inline-size; font-size:calc(11px*var(--m-label)); }
+  .rp-qlab > div { display:flex; flex-direction:column; align-items:center; white-space:nowrap; }   /* 칸(19px)이 글자보다 좁아도 '23이 꺾이지 않고 가운데로 */
+  /* '항목 | 값' 표(시세·기본정보·DART 카드) — 좁으면 항목 칸을 줄이고, 더 좁으면 값을 항목 아래로(글자를 키우면 값 끝 '원·억·주'가 잘리거나 숫자가 꺾이던 것, 12-22) */
+  .rp-kvw { container-type:inline-size; font-size:calc(12px*var(--m-sub)); }
+  @container (max-width:20em) {
+    .rp-kvt td { padding:7px 8px!important; }
+    .rp-kvt td:first-child { width:34%!important; white-space:normal!important; }
+  }
+  @container (max-width:14.5em) {
+    .rp-kvt, .rp-kvt tbody, .rp-kvt tr, .rp-kvt td { display:block; width:auto!important; }
+    .rp-kvt td { text-align:left!important; }
+    .rp-kvt td:first-child { width:auto!important; padding:4px 8px!important; border-bottom:0!important; }
+  }
+  .rp-dl-row > a { min-width:0; overflow-wrap:anywhere; }
+  @container (max-width:20em) { .rp-qlab > :nth-last-child(even) { visibility:hidden; } }   /* 열두 칸 이름이 서로 붙으면 한 칸 걸러(마지막 분기는 늘 보임) */
   .rp-qlab .y-full { display:none; }
   .rp-qlab .y-short { display:inline; }
   /* 3단계(12-21): 사건·항목을 한 줄씩 적는 표 → 두 줄 행(.rp-rows, report-*.js) — 공시 목록(금감원공시·지분 변동내역)·증권사 의견 이력·
@@ -1426,7 +1466,7 @@ td.ctr, th.ctr { text-align:center; }
   font-size:calc(12px*var(--m-sub)); color:var(--text2); }
 .sl-lad-col.L .sl-lad-row { justify-content:flex-end; }
 .sl-lad-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.sl-lad-rk { flex:none; width:18px; text-align:center; font-size:calc(11px*var(--m-label)); color:var(--text3); font-variant-numeric:tabular-nums; }
+.sl-lad-rk { flex:none; width:calc(18px*var(--u-label,1)); text-align:center; font-size:calc(11px*var(--m-label)); color:var(--text3); font-variant-numeric:tabular-nums; }
 .sl-lad-row.lead { color:var(--text); font-weight:700; }
 .sl-lad-row.lead .sl-lad-rk { color:var(--lead); font-weight:700; }
 .sl-lad-row.lead::after { content:''; position:absolute; top:50%; width:7px; height:7px; margin-top:-3.5px; border-radius:50%; background:var(--lead); }
@@ -1459,7 +1499,10 @@ td.ctr, th.ctr { text-align:center; }
   /* 업종명(→ 기업 분석)·업종 수급(→ 차트) 누르는 자리 16px → 36px — 위아래 여백을 넣고 같은 만큼 당겨 줄 높이는 그대로 */
   #content.inv-page .sl-tbl :is(td.sl-c-name, td.sl-c-flow) > span[onclick] { display:inline-block; padding:10px 0; margin:-10px 0; }
   /* 사다리 줄 27px → 36px, 줄 어디를 눌러도 그 업종(이름 단추의 ::after가 줄을 덮음 — 이름 칸 overflow에 안 잘리게 줄이 기준) */
-  #content.inv-page .sl-lad-row { height:36px; }
+  #content.inv-page .sl-lad-row { height:max(36px, calc(28px*var(--m-sub))); }   /* 글자를 키우면 두 줄 이름이 들어가게 */
+  /* 업종 이름은 '…' 대신 두 줄까지('소프트웨어와/서비스' — 꺾는 자리는 secNameHTML) */
+  #content.inv-page .sl-lad-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; line-height:1.2; }
+  #content.inv-page .sl-lad-col.L .sl-lad-name { text-align:right; }
   #content.inv-page .sl-lad-name > span[onclick]::after { content:''; position:absolute; inset:0; }
   #content.inv-page .sl-tbl tr.sl-osc-tr { display:block; padding:0; }
   #content.inv-page .sl-tbl tr.sl-osc-tr::after { display:none; }
@@ -1493,6 +1536,7 @@ td { padding:7px 10px; font-size:var(--fs-data); }
 
 /* 메트릭 카드 컴팩트 */
 .metric-value { font-size:var(--fs-big); font-weight:700; font-variant-numeric:tabular-nums; line-height:1; }
+@media(max-width:600px) { #sec-head .metric-card { container-type:inline-size; } #sec-head .metric-value { font-size:min(var(--fs-big), 20cqw); white-space:nowrap; } }   /* 섹터 실적 — '+146.1'과 '%'가 갈리지 않게 카드 폭에서 글자만 멈춤(12-22) */
 .metric-label { font-size:var(--fs-label); letter-spacing:0; color:var(--text2); }   /* 한글은 자간을 벌리면 더 안 읽힘(12-20) */
 .metric-sub   { font-size:calc(11px*var(--m-label)); }
 .metrics-grid { grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; }
@@ -1615,7 +1659,7 @@ textarea.nt-textarea-sm { min-height:240px; }
 .ae-tbl .ae-mkt { color:var(--text3); font-size:calc(11px*var(--m-label)); width:22px; padding-right:2px; }
 .ae-tbl .ae-name { max-width:150px; overflow:hidden; text-overflow:ellipsis; color:var(--text1); }
 .ae-tbl .ae-new { color:var(--up); font-weight:600; }
-@media(max-width:500px) { .ae-tbl td, .ae-tbl th { padding:4px 5px; } .ae-tbl .ae-name { max-width:96px; } }
+@media(max-width:500px) { .ae-tbl td, .ae-tbl th { padding:4px 5px; } .ae-tbl .ae-name { max-width:96px; white-space:normal; overflow:visible; line-height:1.35; } }   /* 휴대폰은 이름을 '…' 대신 줄바꿈(12-22) */
 /* 신규편입 모아보기 — 담은 ETF 칩은 줄바꿈 */
 .ae-new-card { margin-bottom:1rem; }
 .ae-new-tbl td.ae-etfs { white-space:normal; }
@@ -1777,6 +1821,10 @@ textarea.nt-textarea-sm { min-height:240px; }
 /* ── 기업 비교 휴대폰(12-21) ── */
 #cmp-result { scroll-margin-top:calc(var(--topbar-h) + 12px); }
 .cmp-ran-bar, .cmp-fold-btn, .cmp-fold-sum, .cmp-mcards, .cmp-view-btn { display:none; }
+/* 비교 차트 높이는 감싼 칸에(캔버스엔 주지 않음 — 비율이 깨져 늘어남, 12-22) */
+.cmp-cv { position:relative; height:340px; }
+.cmp-cv-m { height:360px; }
+@media(max-width:600px){ .cmp-cv { height:240px; } .cmp-cv-m { height:260px; } }
 @media(max-width:900px){
   /* 1단계: 두 칸(선택판 300px + 결과) 고정이라 결과가 화면 오른쪽 밖으로 밀려 안 보였다 → 한 칸으로 쌓기 */
   .cmp-layout { grid-template-columns:minmax(0,1fr) !important; }
@@ -1881,7 +1929,7 @@ textarea.nt-textarea-sm { min-height:240px; }
 .fr-chips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
 .fr-sep { width:1px; height:14px; background:var(--border2); margin:0 6px; }
 .fr-foot { font-size:calc(11px*var(--m-label)); color:var(--text2); line-height:1.7; }
-@media(max-width:600px) { .fr-tbl .fr-ind { display:none; } .fr-tbl .ae-name { max-width:118px; } }
+@media(max-width:600px) { .fr-tbl .fr-ind { display:none; } .fr-tbl .ae-name { max-width:118px; white-space:normal; overflow:visible; line-height:1.35; } }
 
 /* ── 과매도·과매수 SIO (sio.js) — 오늘 세 칸 + 날짜가 가로인 띠. 색은 원본 표(과매도 파랑·과매수 빨강·강한 과매수 진빨강) ── */
 #sio-card { --sio-os:color-mix(in srgb, var(--down) 62%, var(--bg2)); --sio-ob:color-mix(in srgb, var(--up) 55%, var(--bg2)); --sio-sob:color-mix(in srgb, var(--up) 86%, #000); }
@@ -1917,7 +1965,7 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .sio-sw { display:inline-block; width:10px; height:10px; border-radius:var(--radius-xs); margin-right:5px; vertical-align:-1px; }
 .sio-sw.sio-os { background:var(--sio-os); } .sio-sw.sio-ob { background:var(--sio-ob); } .sio-sw.sio-sob { background:var(--sio-sob); }
 .sio-note { flex-basis:100%; color:var(--text2); line-height:1.65; }
-@media(max-width:600px) { .sio-tile { padding:8px 10px 9px; } .sio-tile-v { font-size:calc(18px*var(--m-title)); } }
+@media(max-width:600px) { .sio-tile { padding:8px 10px 9px; container-type:inline-size; } .sio-tile-v { font-size:min(calc(18px*var(--m-title)), 23cqw); white-space:nowrap; } }
 
 /* ── 미국 지표 (us-market.js) — 위험신호 · 미국 피어앤그리드(fg-* 재사용) · 유동성 체크 ── */
 .usm-head { margin-bottom:.75rem; }
@@ -1966,7 +2014,7 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .etfs-m { display:none; }   /* 휴대폰에서만 이름 칸 안에 보이는 업종·좌수 — 두 줄로 쌓는 규칙은 아래 u5 휴대폰 묶음 뒤 */
 /* MARKET '주요일정'(kr-schedule.js) — 원본 표처럼 줄바꿈 유지 · 열 너비 9/19/29/43% · 좁으면 가로 스크롤 */
 .ksch-wrap { overflow-x:auto; }
-.ksch-tbl { min-width:720px; table-layout:fixed; }
+.ksch-tbl { min-width:calc(720px*var(--u-sub,1)); table-layout:fixed; }
 .u5-tbl.ksch-tbl th { position:static; text-align:left; }
 .u5-tbl.ksch-tbl td { white-space:pre-wrap; overflow-wrap:anywhere; vertical-align:top; text-align:left; line-height:1.55; }
 /* RESEARCH '주요 수주잔고'(kr-backlog.js) — 원저자 그림처럼 3열 · 130곳 표는 안에서 스크롤(머리글 · 종목명 고정) */
@@ -2078,7 +2126,8 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
   .usm-tiles, .usm-tiles.usm-tiles4 { grid-template-columns:repeat(2, minmax(0,1fr)); }
   .usm-tile.usm-mode { grid-column:1 / -1; border-bottom:1px solid var(--border); }
   .usm-tile.usm-mode + .usm-tile { border-left:none; }
-  .usm-tile { padding:10px 12px 11px; }
+  .usm-tile { padding:10px 12px 11px; container-type:inline-size; }
+  .usm-tile-v { font-size:min(calc(24px*var(--m-title)), 25cqw); }
   .usm-bar-row { grid-template-columns:38px minmax(0,1fr) 50px; gap:6px; }
   .usm-sum { grid-template-columns:repeat(3, minmax(0,1fr)); }
   .usm-sum > .usm-sum-main { grid-column:1 / -1; border-bottom:1px solid var(--border); }
@@ -2114,6 +2163,10 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .twr-cat-bar { position:relative; height:8px; background:linear-gradient(var(--border2), var(--border2)) center / 1px 100% no-repeat; }
 .twr-cat-bar i { position:absolute; top:1px; bottom:1px; border-radius:var(--radius-xs); min-width:1px; }
 .twr-cat-v { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+@media(max-width:600px) {   /* 밸류체인 이름이 글자를 키우면 '소재·케…'로 잘리던 것 → 줄바꿈, 막대만 조금 줄임(12-22) */
+  .twr-cat { grid-template-columns:minmax(0,1fr) calc(28px*var(--u-label,1)) 56px calc(62px*var(--u-sub,1)); }
+  .twr-cat-n { white-space:normal; overflow:visible; line-height:1.35; }
+}
 .twr-foot { padding:8px 14px 11px; border-top:1px solid var(--border); font-size:calc(11px*var(--m-label)); color:var(--text2); line-height:1.6; }
 .twr-dhead { display:flex; align-items:baseline; gap:6px 16px; flex-wrap:wrap; margin-bottom:.6rem; font-size:calc(12px*var(--m-sub)); color:var(--text1); font-variant-numeric:tabular-nums; }
 .twr-dhead h3 { font-size:calc(16px*var(--m-title)); font-weight:700; color:var(--text); }
@@ -2206,7 +2259,8 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 @media(max-width:600px) {
   .jt-tbl th, .jt-tbl td { padding:6px 6px; }
   .jt-tbl th:first-child, .jt-tbl td:first-child { padding-left:10px; }
-  .jt-tbl .jt-sec, .jt-barcell { display:none; }
+  .jt-tbl :is(.jt-sec, .jt-sec-h), .jt-barcell { display:none; }   /* 제목 칸(.jt-sec-h)도 같이 — 줄만 숨겨 제목이 한 칸씩 밀렸음(12-22) */
+  .jt-tbl .jt-name { white-space:normal; overflow:visible; line-height:1.35; }
   .jt-themes th[colspan="2"] { text-align:right; }
   .jt-kpis { grid-template-columns:repeat(3, minmax(0,1fr)); }
   .jt-kpis > div:nth-child(4) { border-left:none; padding-left:14px; }
@@ -2232,7 +2286,7 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .ah-rule { font-size:calc(12px*var(--m-sub)); color:var(--text1); line-height:1.5; }
 .ah-band-wrap { position:relative; margin-top:30px; }
 .ah-read { position:absolute; top:-24px; width:48px; text-align:center; }
-.ah-read b { font-size:calc(15px*var(--m-title)); font-weight:700; color:var(--text); font-variant-numeric:tabular-nums; }
+.ah-read b { white-space:nowrap; font-size:calc(15px*var(--m-title)); font-weight:700; color:var(--text); font-variant-numeric:tabular-nums; }
 .ah-band { display:flex; gap:2px; height:8px; }
 .ah-seg { border-radius:var(--radius-xs); opacity:.4; }
 .ah-seg.on { opacity:1; }
@@ -2242,6 +2296,7 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .ah-zones { display:flex; gap:2px; margin-top:5px; font-size:calc(11px*var(--m-label)); color:var(--text2); }
 .ah-zones > div { min-width:0; text-align:center; white-space:nowrap; overflow:hidden; }
 .ah-zones small { display:block; font-size:calc(10px*var(--m-label)); color:var(--text3); }
+@media(max-width:600px) { .ah-zones small { letter-spacing:-.4px; } }   /* 32px 칸에서 '50–60' 끝이 잘리지 않게 */
 .ah-facts { display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:10px; font-size:calc(12px*var(--m-sub)); color:var(--text1); font-variant-numeric:tabular-nums; }
 .ah-facts b { color:var(--text); }
 .ah-kpis { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); border-left:1px solid var(--border); }
@@ -2449,8 +2504,8 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .ctas-tbl th:nth-child(5) { width:calc(57px*var(--m-label) + 22px); }
 @container ctas (max-width:46em) { .ctas-tbl .ctas-w { display:none; } }   /* 좁으면 5거래일 전은 그래프 머리에서만 */
 .ctas-tbl .ctas-nm { white-space:normal; word-break:keep-all; overflow-wrap:anywhere; line-height:1.35; }
-.ctas-tbl .ctas-nm b { font-weight:600; }
-.ctas-tbl .ctas-nm small { margin-left:6px; font-size:calc(11px*var(--m-label)); color:var(--text2); }
+.ctas-tbl .ctas-nm b { margin-right:6px; font-weight:600; }
+.ctas-tbl .ctas-nm small { display:inline-block; font-size:calc(11px*var(--m-label)); color:var(--text2); }
 .ctas-track { position:relative; display:block; height:12px; border-radius:var(--radius-xs);
   background:linear-gradient(var(--text2),var(--text2)) 50% 0/1px 100% no-repeat, var(--bg3); }
 .ctas-track::before, .ctas-track::after { content:''; position:absolute; top:0; bottom:0; left:15%; border-left:1px dashed var(--text3); }   /* −70 · +70 */
@@ -2549,6 +2604,11 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .km-mark.prev em { top:auto; bottom:0; color:var(--warn); }
 .km-mark.l em { transform:none; }
 .km-mark.r em { transform:translateX(-100%); }
+@media(max-width:600px) {   /* '비추세 40~60'이 양쪽에서 잘리던 것 → 두 줄까지 */
+  .km-band { container-type:inline-size; }
+  .km-band-bar { height:auto; min-height:22px; font-size:min(calc(11px*var(--m-label)), 3.7cqw); }   /* 가장 좁은 칸(10%)에 '60~70'이 들어가는 크기까지만 */
+  .km-band-bar span { white-space:normal; text-align:center; line-height:1.25; padding:2px 0; letter-spacing:-.3px; }
+}
 .km-cmt { margin:0; padding:2px 18px 14px 36px; font-size:calc(12px*var(--m-sub)); color:var(--text1); line-height:1.75; }
 .km-cmt b { color:var(--text); }
 .km-mode { display:inline-block; padding:1px 8px; border-radius:100px; background:var(--bg3); font-size:calc(11px*var(--m-label)); font-weight:700; color:var(--text1); white-space:nowrap; }
@@ -2585,7 +2645,7 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .u5-ex-h { font-size:calc(12px*var(--m-sub)); color:var(--text); font-weight:600; margin-bottom:6px; }
 .u5-ex-h span { margin-left:6px; font-weight:400; font-size:calc(11px*var(--m-label)); color:var(--text2); }
 .u5-ex-row { display:grid; grid-template-columns:56px minmax(0,1fr) 72px; align-items:center; gap:10px; padding:4px 0; font-size:calc(12px*var(--m-sub)); color:var(--text1); }
-.u5-ex-row b { text-align:right; font-variant-numeric:tabular-nums; }
+.u5-ex-row b { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .u5-ex-row.u5-cond { grid-template-columns:minmax(0,1fr) 76px 48px; }   /* 개선 52W — 조건 이름 · 값 · 충족 */
 .u5-ex-row.u5-cond em { font-style:normal; text-align:center; font-size:calc(11px*var(--m-label)); }
 .u5-exbar { position:relative; display:block; height:10px; border-radius:var(--radius-tag); background:var(--bg3); }
@@ -2669,6 +2729,11 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
   .u5-chart { height:150px; padding:.4rem .5rem 0; }
   .u5-chart.u5-chart-lg { height:240px; }
   .u5-perf .u5-tbl { display:block; overflow-x:auto; }
+  /* 오른쪽 칸이 잘리고 밀 수도 없던 표(12-22) — 제목·이름·설명은 줄바꿈해 폭을 줄이고, 그래도 넘치면 감싼 .u5-scroll이 옆으로 밀림 */
+  .u5-fit th { white-space:normal; line-height:1.3; vertical-align:bottom; }
+  .u5-fit .u5-name { white-space:normal; overflow:visible; min-width:84px; }
+  .u5-tbl.u5-fit .u5-name small { max-width:none; overflow:visible; line-height:1.3; }
+  .u5-fit .u5-why { white-space:normal; min-width:92px; }
 }
 /* ETF 좌수 표 휴대폰(12-22) — 일곱 칸 633px이라 증감률 셋이 화면 밖이었음. 같은 표 행을 두 줄로:
    1줄 이름·업종 / 2줄 코드·좌수 … 1일·3거래일·5거래일(머리글과 같은 칸). 숫자 칸 폭은 글자 배율을 따라감 */
@@ -2792,7 +2857,7 @@ html[data-theme="light"] .es-st-4 { color:#16449a; background:rgba(59,130,246,.2
 .ex-text { width:100%; min-height:140px; background:var(--bg3); color:var(--text1); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px; font-family:ui-monospace,monospace; font-size:calc(12px*var(--m-sub)); }
 @media (max-width: 900px) {
   .ex-asof { margin-left:0; }
-  .ex-tbl .ex-name { max-width:130px; }
+  .ex-tbl .ex-name { max-width:130px; white-space:normal; overflow:visible; line-height:1.35; }   /* '…'에 품목 끝과 '수입' 표시가 잘리던 것 → 줄바꿈(12-22) */
 }
 
 /* ── 앱 설치(PWA) — js/pwa.js · 버튼은 data-pwa-install, 설치할 수 있을 때만 보임 ── */

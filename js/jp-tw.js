@@ -255,7 +255,7 @@ function jtRenderStocks() {
     .sort((a, b) => ((a[key] ?? (dir < 0 ? -Infinity : Infinity)) - (b[key] ?? (dir < 0 ? -Infinity : Infinity))) * dir);
   const th = (k, name) => `<th class="jt-sort${key === k ? ' on' : ''}" data-jt-sort="${k}" tabindex="0" role="button" aria-label="${name} 정렬">${name}${key === k ? (dir < 0 ? ' ↓' : ' ↑') : ''}</th>`;
   box.innerHTML = `<table class="jt-tbl">
-    <thead><tr><th>종목 ${rows.length}</th><th>업종</th><th>종가</th>${th('d', '일간')}${th('f', '5일')}${th('m', '20일')}</tr></thead>
+    <thead><tr><th>종목 ${rows.length}</th><th class="jt-sec-h">업종</th><th>종가</th>${th('d', '일간')}${th('f', '5일')}${th('m', '20일')}</tr></thead>
     <tbody>${rows.map(s => _jtStockRow(s, true)).join('')}</tbody></table>`;
   box.querySelectorAll('[data-jt-sort]').forEach(h => {
     const go = () => { const k = h.dataset.jtSort; JPTW.sort = [k, JPTW.sort[0] === k ? -JPTW.sort[1] : -1]; jtRenderStocks(); };

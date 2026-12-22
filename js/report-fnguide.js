@@ -153,8 +153,8 @@ function _rpQuoteCard(latest, prices) {
            min(100%,…): 휴대폰(카드 폭 300px대)에선 한 열로 — 380px 고정이면 카드 밖으로 잘렸음. 좁을 때만 칸 안 줄바꿈 -->
 
       <!-- 좌: 시세 표 -->
-      <div>
-        <table style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">
+      <div class="rp-kvw">
+        <table class="rp-kvt" style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">
           ${rows.map(([k, v]) => `
           <tr>
             <td style="padding:7px 10px;background:var(--bg3);color:var(--text2);
@@ -256,14 +256,12 @@ function _rpPriceVolChart(prices, gid = 'rp-pv-fill') {
 
   // X축 눈금 (5개) — 날짜는 차트 dateTick과 같은 규칙(200일 안 = MM/DD, 넘으면 YY.MM).
   // 양 끝 눈금은 안쪽으로 붙임(12-22 휴대폰 점수: 가운데 정렬이라 '2026-08'의 앞, '2026-1…'의 뒤가 카드 밖으로 잘렸음)
-  const d0 = pts[0]?.base_date, d1 = pts[n - 1]?.base_date;
-  const longSpan = !!(d0 && d1) && (new Date(d1) - new Date(d0)) > 200 * 864e5;
-  const tickLbl = d => !d ? '' : longSpan ? d.slice(2, 7).replace('-', '.') : d.slice(5, 10).replace('-', '/');
+  const tickLbl = dateTickFmt(pts.map(r => r.base_date));
   const tickN  = Math.min(5, n);
   const ticks  = Array.from({ length: tickN }, (_, i) => {
     const idx = Math.round(i / (tickN - 1) * (n - 1));
     const pos = i === 0 ? 'left:0' : i === tickN - 1 ? 'right:0' : `left:${pctX(idx).toFixed(1)}%;transform:translateX(-50%)`;
-    return { pos, date: tickLbl(pts[idx]?.base_date || '') };
+    return { pos, date: tickLbl(pts[idx]?.base_date) };
   });
 
   const periodRet = minP > 0 ? (lastP - minP) / minP * 100 : null;
@@ -308,11 +306,7 @@ function _rpPriceVolChart(prices, gid = 'rp-pv-fill') {
           padding:1px 5px;border-radius:var(--radius-tag);border:1px solid ${tint(lineColor, 31)};white-space:nowrap">${fmtNum(lastP)}</div>
       </div>` : ''}
     </div>
-    <div style="position:relative;height:15px;margin-top:2px">
-      ${ticks.map(t => `
-        <div style="position:absolute;${t.pos};
-          font-size:calc(11px*var(--m-label));color:var(--text3);white-space:nowrap">${t.date}</div>`).join('')}
-    </div>
+    <div class="rp-xt">${ticks.map(t => `<div style="${t.pos}">${t.date}</div>`).join('')}</div>
   </div>`;
 }
 
@@ -542,9 +536,9 @@ function _rpProfileInfoCard({ comp = {}, dart, dp = {}, latest = {} }, site = 'p
   return box(`
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">${secT('기업 기본정보')}${editBtn}</div>
     <div style="display:flex;flex-wrap:wrap-reverse;gap:14px;align-items:stretch">
-    <div style="flex:100 1 300px;min-width:0">
+    <div class="rp-kvw" style="flex:100 1 300px;min-width:0">
     ${infoRows.length ? `
-    <table style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">
+    <table class="rp-kvt" style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">
       ${infoRows.map(([k, v]) => `<tr>
         <td style="padding:7px 10px;background:var(--bg3);color:var(--text2);white-space:nowrap;
           border-bottom:1px solid var(--border);width:130px">${k}</td>
@@ -607,7 +601,7 @@ function _rpProfileTab({ comp, dart, dp, discs, latest }) {
       <button class="chip chip-sm" onclick="rpSetTab(RP_TABS.indexOf('사업분석'))">사업분석 탭 열기 ↗</button></div>`;
 
   return `<div style="display:flex;flex-direction:column;gap:12px">
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px">
       ${infoHTML}
       ${discHTML}
     </div>

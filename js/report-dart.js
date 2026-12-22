@@ -440,12 +440,12 @@ const _rpDartCard = (title, inner, right) => `<div data-capture style="${_RPD_CA
 
 // '항목 | 내용' 표(블로그 '기본' 표 모양). 값은 호출하는 쪽에서 이스케이프한 HTML
 const _rpKv = rows => !rows.length ? '' : `
-  <table style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">
+  <div class="rp-kvw"><table class="rp-kvt" style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">
     ${rows.map(([k, v]) => `<tr>
       <td style="padding:7px 10px;background:var(--bg3);color:var(--text2);white-space:nowrap;border-bottom:1px solid var(--border);width:130px;vertical-align:top">${escapeHtml(k)}</td>
       <td style="padding:7px 10px;color:var(--text1);border-bottom:1px solid var(--border);line-height:1.6;overflow-wrap:anywhere">${v}</td>
     </tr>`).join('')}
-  </table>`;
+  </table></div>`;
 
 const _rpMdUnitLine = u => u ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3);margin:10px 0 4px">단위: ${escapeHtml(u)}</div>` : '';
 const _rpFirstSentence = t => (String(t || '').match(/^.+?[.。](?=\s|$)/) || [t])[0];

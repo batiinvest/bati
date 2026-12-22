@@ -254,13 +254,14 @@ function textA(a) {
 // 차트 가로축 날짜 줄이기(12-18) — 'YYYY-MM-DD' 라벨을 'MM/DD'로, 약 7달보다 길면 'YY.MM'으로.
 // 휴대폰에서 2026-06-22 같은 긴 날짜가 서로 붙던 것. 쓰기: ticks: { …, callback: dateTick(labels) } (툴팁은 원래 날짜 그대로)
 function dateTick(labels) {
+  const f = dateTickFmt(labels);
+  return function (v) { return f(String(this.getLabelForValue(v) ?? '')); };
+}
+// 같은 규칙의 글자만 — SVG로 직접 그린 차트(리포트 시세·지분)의 날짜 눈금용
+function dateTickFmt(labels) {
   const a = labels?.[0], b = labels?.[labels.length - 1];
   const long = !!(a && b) && (new Date(b) - new Date(a)) > 200 * 864e5;
-  return function (v) {
-    const s = String(this.getLabelForValue(v) ?? '');
-    if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return s;
-    return long ? s.slice(2, 7).replace('-', '.') : s.slice(5, 10).replace('-', '/');
-  };
+  return s => !/^\d{4}-\d{2}-\d{2}/.test(s ?? '') ? (s ?? '') : long ? s.slice(2, 7).replace('-', '.') : s.slice(5, 10).replace('-', '/');
 }
 
 // 색에 투명도 입히기 — '#hex'든 'var(--x)'든 된다(12-17).
@@ -280,6 +281,9 @@ const LITTLY_DONATE_URL = 'https://litt.ly/batiinvest';
 // ══════════════════════════════════════════
 // HTML 이스케이프 — 템플릿 문자열에 DB/사용자 텍스트 삽입 시 (각 파일 인라인 정의 통합)
 const escapeHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// 업종 이름 + 줄바꿈 자리. '소프트웨어와서비스'처럼 붙여 쓴 이름은 낱말 단위 줄바꿈(keep-all)에서 꺾일 곳이 없어 좁은 칸에서 '…'로 잘리거나
+// 글자 중간에서 끊긴다 → '와 · 과 · 및' 뒤에서만 꺾이게(12-22). 휴대폰에서만(wbr.sw, style.css — wbr는 nowrap도 무시하고 꺾여 PC 표가 두 줄이 됨)
+const secNameHTML = s => escapeHtml(s).replace(/([가-힣]{2,}(?:와|과(?!학)|및))(?=[가-힣]{2})/g, '$1<wbr class="sw">');
 
 // HTML 속성값 이스케이프 — title="..." value="..." 등 따옴표 속성 삽입용
 const escAttr = s => String(s ?? '')
@@ -348,6 +352,26 @@ function setFontScale(pct) {
 
 // 로드 즉시 적용 — config.js는 bootAuth()보다 먼저 실행되므로 깜빡임 최소화
 applyFontScale(getFontScale());
+
+// Chart.js는 처음 그릴 때 칸 크기를 getBoundingClientRect(눈에 보이는 px)로 잰다. 위 zoom이 걸려 있으면 이미 커진 값이라 캔버스가
+// 배율만큼 한 번 더 커져 아래 글·표를 덮었다(12-22). 크기를 안 넘겨받아 직접 잴 때만 배율을 뺀 칸 크기를 넘긴다 —
+// 칸이 바뀔 때 오는 ResizeObserver 값(배율 전)과 같은 기준. zoom이 없으면 원래대로.
+(() => {
+  const P = window.Chart?.platforms?.DomPlatform?.prototype, org = P?.getMaximumSize;
+  if (!org) return;
+  P.getMaximumSize = function (canvas, w, h, ratio) {
+    const box = canvas?.parentNode;
+    if (w === undefined && h === undefined && box?.offsetWidth && Math.abs(box.getBoundingClientRect().width / box.offsetWidth - 1) > .02) {
+      const s = getComputedStyle(box), n = k => parseFloat(s[k]) || 0;
+      w = box.offsetWidth - n('paddingLeft') - n('paddingRight') - n('borderLeftWidth') - n('borderRightWidth');
+      // 비율 유지 차트는 높이를 안 씀 — 0이면 Chart.js가 칸 높이로 폭을 줄이지 않는다
+      h = ratio ? 0 : box.offsetHeight - n('paddingTop') - n('paddingBottom') - n('borderTopWidth') - n('borderBottomWidth');
+    }
+    return org.call(this, canvas, w, h, ratio);
+  };
+})();
+// 가로축 날짜 사이 최소 간격(기본 3px이면 글자를 키웠을 때 '19.0920.08'처럼 붙어 보임) — 모자라면 날짜를 덜 찍는다
+if (window.Chart?.defaults?.scales?.category) Chart.defaults.scales.category.ticks.autoSkipPadding = 8;
 
 // ══════════════════════════════════════════
 //  역할별 글자 크기 배율 — 기기별 저장(localStorage), 로그인 전부터 적용
@@ -1166,7 +1190,7 @@ function flowPosBar(pos, w = 4.6) {
     seg += `<span style="position:absolute;top:0;bottom:0;left:${from}%;width:${z.to - from}%;background:${z.color}"></span>`;
     from = z.to;
   }
-  return `<span style="position:relative;display:inline-block;width:${w}em;height:.6em;vertical-align:0;border-radius:var(--radius-xs)">${seg}`
+  return `<span class="fp-bar" style="position:relative;display:inline-block;width:${w}em;height:.6em;vertical-align:0;border-radius:var(--radius-xs)">${seg}`
     + `<span style="position:absolute;top:-.22em;bottom:-.22em;left:calc(${pos.p}% - 1.5px);width:3px;border-radius:var(--radius-xs);`
     + `background:var(--text);box-shadow:0 0 0 1px var(--bg)"></span></span>`;
 }
@@ -1187,7 +1211,7 @@ function flowPosBlock(pos) {
     from = z.to;
   }
   const ticks = [0, 25, 50, 75, 100].map(t =>
-    `<span style="position:absolute;left:${t}%;transform:translateX(${t === 0 ? '0' : t === 100 ? '-100%' : '-50%'})">P${t}</span>`).join('');
+    `<span${t % 50 ? ' class="q"' : ''} style="left:${t}%;transform:translateX(${t === 0 ? '0' : t === 100 ? '-100%' : '-50%'})">P${t}</span>`).join('');   // .q = 막대가 짧으면 숨는 눈금(P25·P75)
   return `<div style="max-width:420px">
     <div style="font-size:calc(12px*var(--m-sub));color:var(--text1);margin-bottom:3px">현재 수급 위치 <b>${_flowPosP(pos)}</b>
       <span style="color:var(--text2)">(최근 ${pos.n ?? '—'}개 유효 관측치)</span>
@@ -1196,7 +1220,7 @@ function flowPosBlock(pos) {
       <span style="position:absolute;bottom:100%;left:${pos.p}%;transform:translateX(-50%);line-height:1;font-size:calc(13px*var(--m-body));color:var(--text)">▼</span>
       <span style="position:absolute;inset:0;overflow:hidden;border-radius:var(--radius-xs)">${seg}</span>
     </div>
-    <div style="position:relative;height:1.3em;margin-top:2px;font-size:calc(11px*var(--m-label));color:var(--text2)">${ticks}</div>
+    <div class="fp-ticks">${ticks}</div>
   </div>`;
 }
 

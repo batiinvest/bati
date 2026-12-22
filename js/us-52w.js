@@ -121,11 +121,11 @@ function u5RenderEnh(p, body) {
           <span class="card-title">현재 보유 · 다음 거래일 목표</span><span class="card-sub">현재 = 마지막 종가까지 체결된 가상 포트 · 실행 예정 = 오늘 종가 신호로 다음 거래일 종가 주문</span>
           <span class="u5-cash">지금 현금 <b>${_u5Num(cashNow, 1)}%</b> · 다음 <b>${_u5Num(cashNext, 1)}%</b></span>
         </div>
-        ${(e.positions || []).length ? `<table class="u5-tbl">
+        ${(e.positions || []).length ? `<div class="u5-scroll"><table class="u5-tbl u5-fit">
           <thead><tr><th>ETF</th><th>성격</th><th>현재</th><th title="규칙대로라면 목표 비중">신호 목표</th><th title="목표와 차이가 1.5%p 미만이면 매매하지 않음">실행 예정</th></tr></thead>
           <tbody>${e.positions.map(x => `<tr>
             <td class="u5-name">${_u5eEtf(x.t)}</td><td>${_u5eTag(x.o)}</td>
-            <td class="u5-n"><b>${_u5Num(x.cur, 2)}%</b></td><td class="u5-n">${_u5Num(x.sig, 2)}%</td><td class="u5-n">${_u5Num(x.exec, 2)}%</td></tr>`).join('')}</tbody></table>`
+            <td class="u5-n"><b>${_u5Num(x.cur, 2)}%</b></td><td class="u5-n">${_u5Num(x.sig, 2)}%</td><td class="u5-n">${_u5Num(x.exec, 2)}%</td></tr>`).join('')}</tbody></table></div>`
           : '<div class="u5-msg">보유 ETF가 없습니다 — 현금 100%.</div>'}
         <div class="u5-acts"><span>다음 거래일 매매</span>${(e.orders || []).length ? e.orders.map(o => `<b class="u5-act ${o.a === 'BUY' ? 'buy' : 'sell'}" title="${escAttr(o.reason || '')}">${o.a === 'BUY' ? '매수' : '매도'} ${escapeHtml(o.t)} ${_u5Signed(o.w, 2, '%p')}</b>`).join('') : '<em>교체 주문 없음 — 현 포지션 유지 또는 리밸런싱 밴드(1.5%p) 안</em>'}</div>
       </div>
@@ -167,14 +167,14 @@ function u5RenderEnh(p, body) {
     <div class="u5-grid">
       <div class="card">
         <div class="card-header card-header--wrap"><span class="card-title">성장 ETF 후보</span><span class="card-sub">성장 모드에서 60일 수익이 QQQ보다 5%p 넘게 높고 60일선 위인 것 1위 — 없으면 QQQ</span></div>
-        <table class="u5-tbl">
+        <div class="u5-scroll"><table class="u5-tbl u5-fit">
           <thead><tr><th>ETF</th><th>60일 수익</th><th title="이 ETF 60일 수익 − QQQ 60일 수익">QQQ 대비</th><th>60일선</th><th title="고른 ETF가 40일선 아래 종가 2일 연속이면 바꿈">40일선</th><th title="20일 변동성 ÷ 과거 3년 평상시 중앙값 — 4개 중 2개 이상이 2배면 50%만">변동성 배수</th></tr></thead>
           <tbody>${(() => { const g = e.growth_now || [], q = g.find(x => x.t === 'QQQ')?.ret60; return g.map(x => { const ex = x.t === 'QQQ' || x.ret60 == null || q == null ? null : x.ret60 - q; return `<tr class="${x.held ? 'u5-held' : ''}">
             <td class="u5-name">${_u5eEtf(x.t)}</td><td class="u5-n" style="color:${_u5Color(x.ret60)}">${_u5Signed(x.ret60, 2, '%')}</td>
             <td class="u5-n" style="color:${ex == null ? 'var(--text3)' : ex > 5 ? 'var(--up)' : 'var(--text2)'}">${ex == null ? '—' : _u5Signed(ex, 2, '%p')}</td>
             <td class="u5-n" style="color:${_u5Color(x.ma60)}">${_u5Signed(x.ma60, 2, '%')}</td><td class="u5-n" style="color:${_u5Color(x.ma40)}">${_u5Signed(x.ma40, 2, '%')}</td>
             <td class="u5-n" style="color:${(x.shock ?? 0) >= 2 ? 'var(--down)' : 'var(--text1)'}">${_u5Num(x.shock, 2)}배</td></tr>`; }).join(''); })()}</tbody>
-        </table>
+        </table></div>
         <div class="card-header" style="flex-wrap:wrap;gap:6px;border-top:1px solid var(--border)"><span class="card-title">52W 부분 — 오늘 판정 근거</span><span class="card-sub">6개월 SPY 대비 RS 상위 20 중 52주 고점을 뚫은 것이 52W 매수 후보 · 그림자 포트 ${(e.shadow || []).length ? e.shadow.map(x => `${escapeHtml(x.t)} ${_u5Num(x.w, 0)}%`).join(', ') : '비어 있음(남는 비중은 QQQ)'}</span></div>
         <div class="u5-scroll"><table class="u5-tbl">
           <thead><tr><th>순위</th><th>ETF</th><th title="(ETF÷SPY)가 126거래일 전보다 몇 % 올랐나">RS 6개월</th><th title="종가 ÷ 직전 252거래일 최고 − 1">52주 고점 대비</th><th>돌파</th><th></th></tr></thead>
@@ -311,13 +311,13 @@ function u5Render() {
           <span class="card-title">현재 포트</span><span class="card-sub">최대 4종목 · 종목당 25%</span>
           <span class="u5-cash">투자 <b>${_u5Num(p.invested, 1)}%</b> · 현금 <b>${_u5Num(p.cash, 1)}%</b></span>
         </div>
-        ${p.portfolio?.length ? `<table class="u5-tbl">
+        ${p.portfolio?.length ? `<div class="u5-scroll"><table class="u5-tbl u5-fit">
           <thead><tr><th>ETF</th><th>들어온 이유</th><th>비중</th><th title="종가가 20일선보다 몇 % 위 — 0 아래로 내려가면 판다">20일선 위</th><th title="6개월 SPY 대비 RS 순위">RS 순위</th></tr></thead>
           <tbody>${p.portfolio.map(x => `<tr>
             <td class="u5-name">${_u5Etf(x.t)}</td><td>${_u5Origin(x.o)}</td>
             <td class="u5-n"><b>${_u5Num(x.w, 1)}%</b></td>
             <td class="u5-n" style="color:${_u5Color(x.ma_gap)}">${_u5Signed(x.ma_gap, 2, '%')}</td>
-            <td class="u5-n">${x.rs_rank ?? '—'}위</td></tr>`).join('')}</tbody></table>`
+            <td class="u5-n">${x.rs_rank ?? '—'}위</td></tr>`).join('')}</tbody></table></div>`
           : '<div class="u5-msg">보유 종목이 없습니다 — 현금 100%.</div>'}
         <div class="u5-acts"><span>오늘 매매</span>${p.actions?.length ? p.actions.map(a => `<b class="u5-act ${a.a === 'BUY' ? 'buy' : 'sell'}">${a.a === 'BUY' ? '매수' : '매도'} ${escapeHtml(a.t)}</b>`).join('') : '<em>없음</em>'}</div>
       </div>

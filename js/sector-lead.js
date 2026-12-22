@@ -254,14 +254,14 @@ function _renderSectorLead() {
   if (typeof invSum === 'function') {
     const leads = rows.filter(r => r.leading).sort((a, b) => (a.mom_rank ?? 99) - (b.mom_rank ?? 99));
     invSum('lead', { label: '주도 업종', to: 'sl-card',
-      html: leads.length ? `<span style="color:var(--lead)">${escapeHtml(leads[0].name)}</span>`
+      html: leads.length ? `<span style="color:var(--lead)">${secNameHTML(leads[0].name)}</span>`
         + (leads.length > 1 ? ` <small>외 ${leads.length - 1}</small>` : '') : '<span class="inv-sum-none">없음</span>' });
   }
 
   const topM  = rows.filter(r => r.mom_rank != null && r.mom_rank <= _SL_TOP).sort((a, b) => a.mom_rank - b.mom_rank);
   const topB  = rows.filter(r => r.buy_rank != null && r.buy_rank <= _SL_TOP).sort((a, b) => a.buy_rank - b.buy_rank);
   const nameBtn = r => `<span style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" `
-    + `onclick="goSectorStocks('${escJsStr(r.name)}')" title="기업분석 표에서 이 업종 종목 보기">${escapeHtml(r.name)}</span>`;
+    + `onclick="goSectorStocks('${escJsStr(r.name)}')" title="기업분석 표에서 이 업종 종목 보기">${secNameHTML(r.name)}</span>`;
   const nameOf = Object.fromEntries(rows.map(r => [r.mid_code, r.name]));
   rows.forEach(r => {
     r._tv5  = r.tv_now != null && r.tv_avg5 ? r.tv_now / r.tv_avg5 - 1 : null;

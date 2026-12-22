@@ -602,16 +602,16 @@ function _renderFlowCol(tab, bodyId) {
   // frgn: 종목 | 등락 | 금액 | 보유율
   // orgn: 종목 | 등락 | 금액
   const CFG = {
-    both: { cols: '1fr 44px 82px',
+    both: { cols: '1fr 54px 82px',
             hdr: `<span class="t-meta">종목</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">등락</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">외/기(억)</span>` },
-    frgn: { cols: '1fr 44px 52px 44px',
+    frgn: { cols: '1fr 54px 52px 44px',
             hdr: `<span class="t-meta">종목</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">등락</span>
                   <span style="font-size:calc(11px*var(--m-label));color:${_frgnSellMode?'var(--blue)':'var(--text2)'};text-align:right">금액(억)</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">보유율</span>` },
-    orgn: { cols: '1fr 44px 52px',
+    orgn: { cols: '1fr 54px 52px',
             hdr: `<span class="t-meta">종목</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">등락</span>
                   <span style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">금액(억)</span>` },
@@ -635,7 +635,6 @@ function _renderFlowCol(tab, bodyId) {
   const TOP_N = 5;
   const mkRow = r => {
     const name     = r.corp_name || r.stock_code;
-    const dispName = escapeHtml(name.length > 7 ? name.slice(0, 7) + '…' : name);
 
     let cells;
     if (tab === 'both') {
@@ -659,7 +658,7 @@ function _renderFlowCol(tab, bodyId) {
 
     return `<div class="stock-row flow-row" data-stock-open="${r.stock_code}" data-stock-name="${escAttr(name)}"
       style="display:grid;grid-template-columns:${cols};align-items:center;padding:5px 8px;border-bottom:1px solid color-mix(in srgb, var(--text) 4%, transparent)">
-      <span style="font-size:calc(12px*var(--m-sub));overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escAttr(name)}">${dispName}</span>
+      <span style="font-size:calc(12px*var(--m-sub));overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escAttr(name)}">${escapeHtml(name)}</span>
       <span style="font-size:calc(11px*var(--m-label));font-weight:700;color:${chgColor(r.price_change_rate)};text-align:right">${chgStr(r.price_change_rate)}</span>
       ${cells}
     </div>`;

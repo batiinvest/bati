@@ -77,7 +77,7 @@ function _tpSecTag(s) {
     : (s.buy_rank != null && s.buy_rank <= _TP_LEAD_TOP) ? ['매수', '#2dce89'] : null;
   return `<span title="${escAttr(`중분류 ${s.name} — 모멘텀 ${s.mom_rank ?? '—'}위 · 매수 ${s.buy_rank ?? '—'}위 / ${s.n_sectors}`)}" `
     + `class="tp-sec" style="font-size:calc(11px*var(--m-label));color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">`
-    + `${escapeHtml(s.name)}${k ? ` <b style="color:${k[1]}">${k[0]}</b>` : ''}</span>`;
+    + `${secNameHTML(s.name)}${k ? ` <b style="color:${k[1]}">${k[0]}</b>` : ''}</span>`;
 }
 
 function renderTaerinPicks() {

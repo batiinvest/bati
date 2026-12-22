@@ -682,7 +682,7 @@ async function runComparison() {
           </div>
         </div>
         <div id="cmp-price-rank" style="padding:.5rem 1rem;border-bottom:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap"></div>
-        <div style="padding:1rem"><canvas id="cmp-price-chart" style="max-height:340px;min-height:240px"></canvas></div>
+        <div style="padding:1rem"><div class="cmp-cv"><canvas id="cmp-price-chart"></canvas></div></div>
         <div id="cmp-price-mcards" class="cmp-mcards"></div>
         <div id="cmp-price-table" class="table-wrap cmp-tbl"></div>
         ${_cmpViewBtn()}
@@ -837,7 +837,7 @@ function renderCmpPriceCompare() {
       ],
     },
     options: {
-      responsive: true, maintainAspectRatio: true,
+      responsive: true, maintainAspectRatio: false,   // 높이는 감싼 칸(.cmp-cv) — 캔버스 min-height와 비율 유지가 겹쳐 휴대폰에서 세로로 1.5배 늘어났음(12-22)
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: !_cmpPhone(), position: 'top', labels: { color: chartTheme().tick, font: { size: 12 }, padding: 14, usePointStyle: true,   // 휴대폰은 범례가 차트 반을 먹었다 — 위 순위 칩에 색·이름이 있음
@@ -1082,7 +1082,7 @@ function renderCmpMetricBlocks() {
           style="margin-left:auto;padding:5px;background:none;border:none;color:var(--text2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center">${_ICO.x}</button>` : ''}
       </div>
       <div id="cmp-rank-badges-${k}" style="padding:.5rem 1rem;border-bottom:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap"></div>
-      <div style="padding:1rem"><canvas id="cmp-chart-${k}" style="max-height:360px;min-height:260px"></canvas></div>
+      <div style="padding:1rem"><div class="cmp-cv cmp-cv-m"><canvas id="cmp-chart-${k}"></canvas></div></div>
       <div id="cmp-detail-cards-${k}" class="cmp-mcards"></div>
       <div id="cmp-detail-body-${k}" class="table-wrap cmp-tbl" style="border-top:1px solid var(--border)"></div>
       ${_cmpViewBtn()}
@@ -1273,7 +1273,7 @@ function drawCmpChart(canvas, datasets, labels, metaDef) {
     data: { labels, datasets: styledDatasets },
     options: {
       responsive: true,
-      maintainAspectRatio: true,
+      maintainAspectRatio: false,   // 높이는 감싼 칸(.cmp-cv)
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: {

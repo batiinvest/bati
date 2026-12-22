@@ -497,7 +497,7 @@ async function _sdSupply(body, code, name) {
     const netCell = v => `<td style="text-align:right;color:${chgColor(v||0)}">${v!=null?v.toLocaleString():'—'}</td>`;
 
     body.innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:16px">
         ${_sdSec('외국인 수급', `
           ${_sdRow2('보유율', r.foreign_hold_rate!=null?r.foreign_hold_rate.toFixed(2)+'%':'—')}
           ${_sdRow2('보유수량', r.foreign_hold_qty!=null?_sdNum(r.foreign_hold_qty)+'주':'—')}

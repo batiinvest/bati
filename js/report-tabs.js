@@ -237,10 +237,12 @@ function _rpOwnershipParts({ discs, dp, s, dart, prices, latest, trades, majors 
           width="4" height="${bh.toFixed(1)}" rx="1" fill="${col}" opacity=".75"><title>${tip}</title></rect>` : '');
     }).join('');
 
-    const tickN = Math.min(5, n);
+    // 날짜 규칙·양 끝 붙임은 시세 카드 차트와 같음(예전엔 '2026-08' 다섯 개가 글자를 키우면 서로 겹치고 양 끝이 잘렸음 — 12-22)
+    const tickN = Math.min(5, n), tickLbl = dateTickFmt(pts.map(r => r.base_date));
     const ticks = Array.from({ length: tickN }, (_, i) => {
       const idx = Math.round(i / (tickN - 1) * (n - 1));
-      return { xPct: n > 1 ? idx / (n - 1) * 100 : 50, date: (pts[idx]?.base_date || '').slice(0, 7) };
+      const pos = i === 0 ? 'left:0' : i === tickN - 1 ? 'right:0' : `left:${(idx / (n - 1) * 100).toFixed(1)}%;transform:translateX(-50%)`;
+      return { pos, date: tickLbl(pts[idx]?.base_date) };
     });
 
     chartHTML = `
@@ -261,10 +263,7 @@ function _rpOwnershipParts({ discs, dp, s, dart, prices, latest, trades, majors 
         <line x1="0" y1="${PH + GAP / 2}" x2="${W}" y2="${PH + GAP / 2}" stroke="var(--border)" stroke-width="0.6"/>
         ${markers}
       </svg>
-      <div style="position:relative;height:15px;margin-top:2px">
-        ${ticks.map(t => `<div style="position:absolute;left:${t.xPct.toFixed(1)}%;transform:translateX(-50%);
-          font-size:calc(11px*var(--m-label));color:var(--text3);white-space:nowrap">${t.date}</div>`).join('')}
-      </div>
+      <div class="rp-xt">${ticks.map(t => `<div style="${t.pos}">${t.date}</div>`).join('')}</div>
       ${events.length ? '' : `<div style="font-size:calc(11px*var(--m-label));color:var(--text3);text-align:center;margin-top:4px">기간 내 지분 관련 공시 없음</div>`}`;
   }
 
@@ -408,7 +407,7 @@ async function _rpLoadAndRenderReports(body) {
       : /매도|SELL/i.test(o.opinion || '') ? 'var(--sell)' : 'var(--warn)';
 
     body.innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:14px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(140px*var(--u-title,1))),1fr));gap:8px;margin-bottom:14px">
         ${kv(`평균 목표주가 <span style="opacity:.65">(3개월 · ${items.length}개사)</span>`, avgTp ? fmtNum(avgTp) + '원' : '—',
           upside != null ? `현재가 대비 ${upside >= 0 ? '+' : ''}${upside.toFixed(1)}%` : '',
           chgColor(upside))}
