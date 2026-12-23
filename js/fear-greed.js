@@ -225,54 +225,45 @@ function _fgRulesHTML(res, rows) {
   </div>`;
 }
 
-// ── 오늘 위치 띠 — 네 구간 위에 오늘 값을 꽂고, 지난 자리(1달 전·1주 전·전일)와 EMA20을 같은 눈금에 ──
-//  지난 자리는 거래일 기준(21일 = 1달, 5일 = 1주), 자료가 모자라면 그 점은 뺀다.
+// ── 오늘 위치 — 큰 숫자 하나 + 한 문장 + 위치 자(config.js posRuler) (12-24) ──
+//  동그라미 = 지난 자리(거래일 기준 21일 = 한 달, 5일 = 일주일), 자료가 모자라면 그 점은 뺀다. 눈금 = 구간 경계 20·50·80.
+//  EMA20(20일 지수이동평균)은 문장으로만 — 선은 아래 차트에. 미국 카드(us-market.js)도 같이 쓴다
 function _fgScaleHTML(res) {
-  const last = res[res.length - 1];
+  const last = res[res.length - 1], prev = res[res.length - 2];
   const zone = fgZone(last.fg);
-  const pct = v => Math.max(0, Math.min(100, v)).toFixed(2) + '%';
-  const past = [[21, '1달 전'], [5, '1주 전'], [1, '전일']]
+  const past = [[21, '한 달 전'], [5, '일주일 전'], [1, '전일']]
     .filter(([n]) => res.length - 1 - n >= 0)
-    .map(([n, label], i, arr) => ({ label, v: res[res.length - 1 - n].fg, op: (0.35 + 0.5 * i / Math.max(1, arr.length - 1)).toFixed(2) }));
-  const prev = res[res.length - 2];
-  const below = last.fg < last.ema20;
-  const aria = `피어앤그리드 ${last.fg.toFixed(1)}, ${zone.label} 구간. `
-    + past.map(p => `${p.label} ${p.v.toFixed(1)}`).join(', ') + `, EMA20 ${last.ema20.toFixed(1)}`;
+    .map(([n, label]) => ({ label, v: res[res.length - 1 - n].fg }));
+  const f1 = v => v.toFixed(1);
+  const d = +f1(last.fg) - +f1(prev.fg), e = +f1(last.fg) - +f1(last.ema20);
+  const say = (Math.abs(d) < 0.05 ? '전일과 같고' : `전일보다 ${f1(Math.abs(d))} ${d > 0 ? '올랐고' : '내렸고'}`)
+    + `, <span title="EMA20 — 20일 지수이동평균(아래 차트의 주황 선)">20일 평균</span> ${f1(last.ema20)}`
+    + (Math.abs(e) < 0.05 ? '와 같습니다.' : `보다 ${e > 0 ? '높습니다' : '낮습니다'}.`);
+  const aria = `0에서 100 사이 ${f1(last.fg)}, ${zone.label} 구간. ` + past.map(p => `${p.label} ${f1(p.v)}`).join(', ');
   return `
-    <div class="fg-track" role="img" aria-label="${escAttr(aria)}">
-      <div class="fg-read" data-x="${last.fg.toFixed(2)}" data-from="${prev.fg.toFixed(2)}">
-        <b style="color:${zone.color}">${last.fg.toFixed(1)}</b><span style="color:${zone.color}">${zone.label}</span>
-      </div>
-      <div class="fg-band">${FG_ZONES.map(([lo, hi], i) =>
-        `<span class="fg-seg fg-seg-${i}${i === zone.i ? ' on' : ''}" style="flex:${hi - lo}"></span>`).join('')}</div>
-      ${past.map(p => `<span class="fg-past" style="left:${pct(p.v)};opacity:${p.op}" title="${p.label} ${p.v.toFixed(1)}"></span>`).join('')}
-      <span class="fg-ema" style="left:${pct(last.ema20)}" title="EMA20 ${last.ema20.toFixed(1)}"></span>
-      <span class="fg-pin" style="--c:${zone.color}"></span>
+    <div class="fg-now">
+      <div class="fg-read"><b>${f1(last.fg)}</b><span style="color:${zone.color}">${zone.label}</span></div>
+      <div class="fg-say">${say}</div>
     </div>
-    <div class="fg-zones">${FG_ZONES.map(([lo, hi, name], i) =>
-      `<div class="${i === zone.i ? 'on' : ''}" style="flex:${hi - lo}${i === zone.i ? `;color:${zone.color}` : ''}"><span>${name}</span><small>${lo}–${hi}</small></div>`).join('')}</div>
-    <div class="fg-trail">
-      <span class="fg-trail-seq">${past.map((p, i) =>
-        `<span>${i ? '<span class="fg-arrow">→</span>' : ''}<i class="fg-dot" style="opacity:${p.op}"></i>${p.label} <b>${p.v.toFixed(1)}</b></span>`).join('')}<span><span class="fg-arrow">→</span><i class="fg-dot now" style="background:${zone.color};border-color:${zone.color}"></i>오늘 <b style="color:${zone.color}">${last.fg.toFixed(1)}</b></span></span>
-      <span class="fg-trail-ema"><i class="fg-ema-key"></i>오늘 값이 EMA20(<b>${last.ema20.toFixed(1)}</b>)보다 ${below ? '낮음' : '높음'}</span>
+    <div class="fg-rule" data-x="${last.fg.toFixed(2)}" data-from="${prev.fg.toFixed(2)}">
+      ${posRuler(last.fg, { cls: 'pr-l', aria, ticks: FG_ZONES.slice(1).map(z => z[0]), past: past.map(p => [p.v, `${p.label} ${f1(p.v)}`]) })}
+      <div class="fg-zones">${FG_ZONES.map(([lo, hi, name], i) =>
+        `<span class="${i === zone.i ? 'on' : ''}" style="flex:${hi - lo}" title="${lo}~${hi}">${name}</span>`).join('')}</div>
+      ${past.length ? `<div class="fg-past">동그라미는 ${past.map(p => `<span>${p.label} ${f1(p.v)}</span>`).join(', ')}</div>` : ''}
     </div>`;
 }
 
-// 핀·숫자를 전일 자리에서 오늘 자리로 옮긴다. 숫자는 띠 밖으로 나가지 않게 양끝에서 멈춘다.
+// 바늘을 전일 자리에서 오늘 자리로 한 번 옮긴다(움직임은 이것 하나 — style.css .fg-rule .pr-n)
 function _fgPlaceScale(el) {
-  const read = el.querySelector('.fg-read'), pin = el.querySelector('.fg-pin');
-  if (!read || !pin) return;
-  const rw = read.offsetWidth;
-  const at = x => {
-    read.style.left = `clamp(0px, calc(${x}% - ${rw / 2}px), calc(100% - ${rw}px))`;
-    pin.style.left = `${Math.max(0, Math.min(100, x))}%`;
-  };
-  el.classList.add('fg-still');
-  at(+read.dataset.from);
-  void el.offsetWidth;   // 시작 자리를 먼저 확정해야 옮겨 가는 모습이 보인다
-  el.classList.remove('fg-still');
-  void el.offsetWidth;   // (rAF는 숨은 탭에서 멈춰 핀이 전일 자리에 남을 수 있어 쓰지 않는다)
-  at(+read.dataset.x);
+  const rule = el.querySelector('.fg-rule'), pin = rule?.querySelector('.pr-n');
+  if (!pin) return;
+  const at = x => { pin.style.left = `${Math.max(0, Math.min(100, x))}%`; };
+  rule.classList.add('fg-still');
+  at(+rule.dataset.from);
+  void rule.offsetWidth;   // 시작 자리를 먼저 확정해야 옮겨 가는 모습이 보인다
+  rule.classList.remove('fg-still');
+  void rule.offsetWidth;   // (rAF는 숨은 탭에서 멈춰 바늘이 전일 자리에 남을 수 있어 쓰지 않는다)
+  at(+rule.dataset.x);
 }
 
 // 차트 범례 — 차트 바로 아래 (선 색은 FG_COLORS와 같게)
@@ -365,7 +356,6 @@ function renderFearGreed() {
     if (compEl) compEl.innerHTML = '';
     if (rulesEl) rulesEl.innerHTML = '';
     setAsOf('fg-date', null);
-    if (typeof invSum === 'function') invSum('fg', null);
     return;
   }
   document.getElementById('fg-charts').style.display = '';
@@ -375,15 +365,7 @@ function renderFearGreed() {
   setAsOf('fg-date', last.date);
   const mktName = FG.market === 'kospi' ? '코스피' : '코스닥';
 
-  // 오늘 한 줄 (investment.js) — 오늘 값·구간·전일 대비
-  if (typeof invSum === 'function') {
-    const z = fgZone(last.fg), d = last.fg - res[res.length - 2].fg;
-    invSum('fg', { label: `피어앤그리드 ${mktName}`, to: 'fg-card',
-      html: `<b style="color:${z.color}">${last.fg.toFixed(1)}</b> ${z.label} `
-        + `<small title="전일 대비">${d >= 0 ? '+' : ''}${d.toFixed(1)}</small>` });
-  }
-
-  // ── 오늘 위치 띠 (오실레이터 값·방향은 아래 원저자 규칙의 사실 줄이 보여 준다) ──
+  // ── 오늘 위치 (오실레이터 값·방향은 아래 원저자 규칙의 사실 줄이 보여 준다) ──
   if (scaleEl) {
     scaleEl.innerHTML = _fgScaleHTML(res);
     _fgPlaceScale(scaleEl);

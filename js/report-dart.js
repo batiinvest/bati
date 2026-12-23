@@ -291,13 +291,13 @@ function _rpDartOverview(x) {
   // 밸류에이션 — PER·PBR 신호등 + 업종 중앙값(기업현황) + 종합 판단 신호(_rpSynthesis — 짧은 이름만, 문장은 아래 밸류에이션 카드)
   {
     const L = x.latest, ps = _rpData?.peerStats, parts = [];
-    const peer = (v, d) => v ? ` <span style="color:var(--text2)">업종 ${v.toFixed(d)}x</span>` : '';
+    const peer = (v, d) => v ? ` <span style="color:var(--text2)">업종 ${v.toFixed(d)}배</span>` : '';
     // PER·PBR(시세)은 직전 결산 기준 — 최근 4분기 이익 기준 PER·현재 자본 PBR을 옆에(기업현황 밸류에이션 카드와 같은 값)
     const vb = typeof _rpValBasis === 'function' ? _rpValBasis(L, fin) : {};
-    if (L.per != null) parts.push((L.per > 0 ? light('PER(직전 결산)', `${L.per.toFixed(1)}x`, sigOf('per', L.per)) : `PER(직전 결산) <b>적자</b>${none(`(${L.per.toFixed(1)}x)`)}`) + peer(ps?.per, 1)
-      + (vb.perTtm != null ? ` <span style="color:var(--text2)">· 최근 4분기 ${vb.perTtm > 0 ? `<b style="color:var(--text1)">${vb.perTtm.toFixed(1)}x</b>${ps?.perTtm ? ` (업종 ${ps.perTtm.toFixed(1)}x)` : ''}` : '적자'}</span>` : ''));
-    if (L.pbr != null) parts.push((L.pbr > 0 ? light('PBR(직전 결산)', `${L.pbr.toFixed(2)}x`, sigOf('pbr', L.pbr)) : `PBR <b>${L.pbr.toFixed(2)}x</b>`) + peer(ps?.pbr, 2)
-      + (vb.pbrNow ? ` <span style="color:var(--text2)">· 현재 자본 <b style="color:var(--text1)">${vb.pbrNow.toFixed(2)}x</b></span>` : ''));
+    if (L.per != null) parts.push((L.per > 0 ? light('PER(직전 결산)', `${L.per.toFixed(1)}배`, sigOf('per', L.per)) : `PER(직전 결산) <b>적자</b>${none(`(${L.per.toFixed(1)}배)`)}`) + peer(ps?.per, 1)
+      + (vb.perTtm != null ? ` <span style="color:var(--text2)">· 최근 4분기 ${vb.perTtm > 0 ? `<b style="color:var(--text1)">${vb.perTtm.toFixed(1)}배</b>${ps?.perTtm ? ` (업종 ${ps.perTtm.toFixed(1)}배)` : ''}` : '적자'}</span>` : ''));
+    if (L.pbr != null) parts.push((L.pbr > 0 ? light('PBR(직전 결산)', `${L.pbr.toFixed(2)}배`, sigOf('pbr', L.pbr)) : `PBR <b>${L.pbr.toFixed(2)}배</b>`) + peer(ps?.pbr, 2)
+      + (vb.pbrNow ? ` <span style="color:var(--text2)">· 현재 자본 <b style="color:var(--text1)">${vb.pbrNow.toFixed(2)}배</b></span>` : ''));
     const syn = typeof _rpSynthesis === 'function' && f0 ? _rpSynthesis(x.latestF, L, fin).filter(g => g.type !== 'neutral') : [];
     syn.forEach(g => (g.type === 'good' ? pos : neg).push(g.tag || g.msg));
     const synHtml = syn.length ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:calc(12px*var(--m-sub))">
@@ -561,7 +561,7 @@ const _RPD_CARD = RP_CARD_STYLE;                       // report-fnguide.js — 
 const _rpdT = (t, right) => _rpSecT(t, right || '');   // 탭 카드와 같은 제목
 
 // 억원 → '2,165억' / '1.49조'
-const _rpEok = v => v == null ? '—' : Math.abs(v) >= 10000 ? `${(v / 10000).toFixed(2)}조` : `${Math.round(v).toLocaleString()}억`;
+const _rpEok = v => v == null ? '—' : Math.abs(v) >= 10000 ? fmtJo(v * 1e8, 2) : `${Math.round(v).toLocaleString()}억`;
 
 // ── DART 탭 카드 ─────────────────────────────────────────────────────────────
 
@@ -922,7 +922,7 @@ function _rpSubsContent(subs, summary) {
   const fmtKW = v => {  // v: 천원 → 억/만/원
     if (v == null) return '—';
     const won = v * 1000, abs = Math.abs(won), sg = won < 0 ? '-' : '';
-    if (abs >= 1e12) return sg + (abs / 1e12).toFixed(1) + '조';
+    if (abs >= 1e12) return sg + fmtJo(abs);
     if (abs >= 1e8)  return sg + (abs / 1e8).toFixed(abs < 1e10 ? 2 : 1) + '억';   // 100억 미만은 MD처럼 소수 둘째 자리(4.97억)
     if (abs >= 1e4)  return sg + Math.round(abs / 1e4).toLocaleString() + '만';
     if (abs === 0)   return '0';

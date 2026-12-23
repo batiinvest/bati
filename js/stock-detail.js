@@ -46,7 +46,7 @@ async function openStockDetail(code, name, initTab = 'overview') {
         ${canRp || canEd ? `<div class="sd-acts">
           ${canRp ? `<button type="button" class="btn btn-sm btn-primary" onclick="sdToReport('${jsCode}','${jsName}','${escJsStr(rpTab)}')">종목 리포트${_ICO.chev}</button>` : ''}
           ${canEd ? `<button type="button" id="sd-watch-btn" class="btn btn-sm" style="white-space:nowrap"
-            onclick="window.sdToggleWatch('${jsCode}','${jsName}')" title="관심종목 추가/해제">⭐ 관심</button>` : ''}
+            onclick="window.sdToggleWatch('${jsCode}','${jsName}')" title="관심종목 추가/해제">관심 담기</button>` : ''}
         </div>` : ''}
       </div>
       <div id="sd-body" class="modal-lg-body">${loadingHTML()}</div>
@@ -81,7 +81,7 @@ function sdToReport(code, name, tab) {
 }
 
 // ── 상세 모달 → 관심종목(워치리스트) 토글 ────────────────────────────────────
-// 버튼 상태 반영: 'in'(등록됨, ✓) / 'out'(미등록, ⭐)
+// 버튼 상태 반영: 'in'(등록됨, ✓) / 'out'(미등록, 관심 담기)
 function _sdSetWatchBtn(state) {
   const btn = document.getElementById('sd-watch-btn');
   if (!btn) return;
@@ -94,7 +94,7 @@ function _sdSetWatchBtn(state) {
     btn.onmouseout  = function(){ this.style.borderColor = 'var(--tg)';  };
     btn.title = '관심 해제';
   } else {
-    btn.textContent      = '⭐ 관심';
+    btn.textContent      = '관심 담기';
     btn.style.color      = 'var(--text1)';
     btn.style.borderColor = 'var(--border)';
     btn.onmouseover = function(){ this.style.borderColor = 'var(--tg)';    };
@@ -114,7 +114,7 @@ async function _sdCheckWatch(code) {
     const row = data?.[0] || null;
     _sdSetWatchBtn(row && row.group_name !== '청산' ? 'in' : 'out');   // 청산 기록만 남은 행은 표에 없음
     return row;
-  } catch(e) { return null; /* 조회 실패 시 기본(⭐) 유지 */ }
+  } catch(e) { return null; /* 조회 실패 시 기본(관심 담기) 유지 */ }
 }
 
 // 토글: 미등록→추가('관심'), 등록→해제(단, 보유/노트 보호)
@@ -197,8 +197,6 @@ const _sdSec = (title, content, accent='var(--tg)') =>
 
 const _sdNum = v => v != null ? v.toLocaleString() : '—';
 const _sdCap = v => v != null ? fmtCap(v) : '—';
-// 핵심 지표 칸용 짧은 시가총액 — 휴대폰 네 칸에 '1조 1,341억'이 안 들어감
-const _sdCapS = v => v == null ? '—' : v >= 1e12 ? (v / 1e12).toFixed(2) + '조' : Math.round(v / 1e8).toLocaleString() + '억';
 // 순매수 주식 수 — 만·억 단위로 줄임(부호 붙임)
 const _sdQty = v => {
   const a = Math.abs(v), sg = v > 0 ? '+' : v < 0 ? '-' : '';
@@ -258,7 +256,7 @@ async function _sdPeek(body, code, name, opt = {}) {
     const pb = document.getElementById('sd-price-badge');
     if (pb && r.price) {
       const cc = chgColor(r.price_change_rate);
-      pb.innerHTML = `<div class="sd-price-v">${r.price.toLocaleString()}원</div>`
+      pb.innerHTML = `<div class="sd-price-v">${numU(r.price.toLocaleString() + '원')}</div>`
         + `<div class="sd-price-c"><span style="color:${cc};font-weight:700">${chgStr(r.price_change_rate)}</span>`
         + (r.price_change != null ? ` <span style="color:${cc}">${r.price_change > 0 ? '+' : ''}${r.price_change.toLocaleString()}원</span>` : '')
         + ` <span class="t-meta">${escapeHtml((r.base_date || '').slice(5))}</span></div>`;
@@ -283,11 +281,11 @@ async function _sdPeek(body, code, name, opt = {}) {
       ${chipHTML ? `<div class="sd-tags">${chipHTML}</div>` : ''}
       <div class="sd-kpis">
         ${[
-          ['시가총액', _sdCapS(r.market_cap), _sdCap(r.market_cap)],
+          ['시가총액', fmtCapS(r.market_cap), _sdCap(r.market_cap)],
           ['PER', r.per ? r.per.toFixed(1) + '배' : '—'],
           ['PBR', r.pbr ? r.pbr.toFixed(2) + '배' : '—'],
           ['ROE', ttm?.roe != null ? ttm.roe.toFixed(1) + '%' : '—', '최근 4분기'],
-        ].map(([k, v, tip]) => `<div class="sd-kpi"${tip ? ` title="${escAttr(tip)}"` : ''}><div class="sd-kpi-k">${k}</div><div class="sd-kpi-v">${v}</div></div>`).join('')}
+        ].map(([k, v, tip]) => `<div class="sd-kpi"${tip ? ` title="${escAttr(tip)}"` : ''}><div class="sd-kpi-k">${k}</div><div class="sd-kpi-v">${numU(v)}</div></div>`).join('')}
       </div>
       <div class="sd-chart">
         ${typeof _rpPriceVolChart === 'function' ? _rpPriceVolChart(hist || [], 'sd-pv-fill') : ''}
@@ -348,7 +346,7 @@ function _sdFlow(fv, osc, hist, r) {
   const fq  = fv && typeof _finFlowQ === 'function' ? _finFlowQ(fv) : null;
   const te  = fv?.lead_flags && typeof taerinEval === 'function' ? taerinEval(fv.flow_gauge, fv.lead_flags, fv.flow_pctl) : null;
   const tags = [
-    fq && fq.label !== '차있음' ? `<span class="sd-tag sd-tag-b" title="수급 위치 P25 미만(가로바 파란 칸)">${escapeHtml(fq.label)}</span>` : '',
+    fq && fq.label !== '차있음' ? `<span class="sd-tag sd-tag-b" title="수급 위치 P25 미만">${escapeHtml(fq.label)}</span>` : '',
     fv?.lead_flags?.lead ? '<span class="sd-tag" style="color:var(--lead)" title="소속 업종(WICS 중분류)이 주도 업종">주도 업종</span>' : '',
     te?.label ? `<span class="sd-tag" style="color:var(--lead)" title="태린이아빠 매수 후보 조건(기업 분석 표와 같은 판정)">태린 후보 ${escapeHtml(te.label)}</span>` : '',
   ].filter(Boolean).join('');

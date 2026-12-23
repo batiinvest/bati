@@ -22,6 +22,7 @@ const _CAP_LIGHT = {
   '--border': 'rgba(15,23,42,0.10)', '--border2': 'rgba(15,23,42,0.18)',
   '--text': '#0f172a', '--text1': '#1e293b', '--text2': '#475569', '--text3': '#64748b',
   '--tg': '#004D98', '--tg2': '#003a73', '--on-tg': '#ffffff', '--red': '#e11d48', '--up': '#e11d48', '--blue': '#2563eb', '--down': '#2563eb', '--sell': '#2563eb',
+  '--pr-line': 'linear-gradient(90deg,#1f6fc0,#93a2cf 42%,#c996b4 60%,#b8154f)',   // 위치 자(style.css .pr, 밝은 화면과 같은 값)
   '--edge': 'linear-gradient(rgba(15,23,42,0.10), rgba(15,23,42,0.10))',   // 카드 두 색 테두리(12-20) → 흰 배경 이미지엔 옅은 회색 한 줄
   '--green': '#16a34a', '--buy': '#059669', '--warn': '#b7791f', '--accent': '#b7791f', '--lead': '#b7791f', '--mom': '#0284c7', '--danger': '#dc2626', '--yellow': '#ea580c',
 };

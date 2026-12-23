@@ -1,6 +1,6 @@
 // stock-search.js — 어느 화면에서나 종목 찾기(상단바 돋보기) + 최근 본 종목 (12-24 사용자 결정)
 // 예전엔 종목을 찾으려면 리포트 같은 메뉴로 먼저 가야 했음.
-//  · 줄을 누르면 잠깐 보기 창, 오른쪽 '리포트'는 종목 리포트로 바로. 찾기 창은 닫히고 창이 잡은 뒤로 가기 칸은
+//  · 줄을 누르면 잠깐 보기 창, 오른쪽 '리포트'는 종목 리포트로 바로(리포트 화면에서 열면 줄이 곧 리포트 — 옛 리포트 검색 줄을 대신함). 찾기 창은 닫히고 창이 잡은 뒤로 가기 칸은
 //    다음 화면이 이어 씀(nav.js navBackDrop→navBackPush) → 뒤로 가기 한 번이면 찾기 전 화면
 //  · 최근 본 종목 = 잠깐 보기 창(openStockDetail)이나 종목 리포트(rpLoadReport)로 연 것. 리포트 첫 화면(_rpLanding)도 같은 목록을 씀
 //  · 단추는 리포트를 볼 수 있는 사람에게만(auth.js updateUserUI) — 보는 사람은 지금도 종목 찾기 화면이 없음
@@ -69,14 +69,15 @@ function openStockSearch() {
   inp.focus();   // 누른 그 순간에 — 늦으면 아이폰이 키보드를 안 띄움
 }
 
+// 리포트 화면에서 열었으면 줄을 누르는 것이 곧 리포트(오른쪽 '리포트' 단추는 같은 일이라 뺌)
 const _ssrRows = list => list.map(s => `
   <div class="ssr-row">
     <button type="button" class="ssr-open" data-ssr="peek" data-code="${escAttr(s.code)}" data-name="${escAttr(s.name)}">
       <span class="ssr-n">${escapeHtml(s.name)}</span>
       <span class="ssr-c">${escapeHtml(s.code)}${s.industry ? ' · ' + escapeHtml(s.industry) : ''}</span>
     </button>
-    <button type="button" class="btn btn-sm ssr-rp" data-ssr="report" data-code="${escAttr(s.code)}" data-name="${escAttr(s.name)}"
-      aria-label="${escAttr(s.name)} 종목 리포트">리포트</button>
+    ${A.page === 'report' ? '' : `<button type="button" class="btn btn-sm ssr-rp" data-ssr="report" data-code="${escAttr(s.code)}" data-name="${escAttr(s.name)}"
+      aria-label="${escAttr(s.name)} 종목 리포트">리포트</button>`}
   </div>`).join('');
 
 function _ssrRecent() {
@@ -140,7 +141,8 @@ document.addEventListener('click', e => {
   if (!b) return;
   const { code, name, ssr } = b.dataset;
   closeModal(SSR.id);
-  if (ssr === 'report') openReportFor(code, name);
+  if (A.page === 'report') rpSelectStock(code, name);
+  else if (ssr === 'report') openReportFor(code, name);
   else openStockDetail(code, name);
 });
 

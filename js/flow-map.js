@@ -658,7 +658,7 @@ function flowOscSvg(ser, opt = {}) {
   const fs = opt.fs || 8;
   const W = Math.round(opt.w || 470), H = opt.h || 172;
   const narrow = W < 420;
-  const capLbl = narrow ? (v => Math.abs(v) >= 1e12 ? (v / 1e12).toFixed(2) + '조' : Math.round(v / 1e8).toLocaleString() + '억') : fmtCap;
+  const capLbl = narrow ? (v => Math.abs(v) >= 1e12 ? fmtJo(v, 2) : Math.round(v / 1e8).toLocaleString() + '억') : fmtCap;
   const ML = Math.round(fs * (narrow ? 4.2 : 5.5)), MR = Math.round(fs * (narrow ? 5.4 : 6.2)), MT = Math.round(fs * 3.2), MB = Math.round(fs * 3.2);
   const x0 = ML, x1 = W - MR, y0 = MT, y1 = H - MB;
   const n = ser.length;
@@ -931,7 +931,7 @@ function _fmRenderEmpty(el, raw, availDays, spanN, netOf) {
         } },
       { key: 'stage', label: '수급 단계', align: 'center', w: 'minmax(92px,1.05fr)',
         val: p => { const ps = flowPos(p.gauge); return ps ? ps.p : p.gg ? p.gg.fill * 20 : -1; },
-        tip: '막대·P = 현재 오실레이터의 최근 60거래일 안 위치(10-28 원본 1400종목 퍼센타일 가로바, 정렬도 P). 단계 이름도 이 구간으로 — P90 이상=다 찼다, P75 이상에서 ↓=꺾임, P25 미만(빈집)에서 ↑=이제 시작. 칸(상위10·25%·평균·하위25·10%)은 툴팁에 참고로',
+        tip: '막대·P = 현재 오실레이터의 최근 60거래일 안 위치(10-28 원본 1400종목 퍼센타일, 정렬도 P). 단계 이름도 이 구간으로 — P90 이상=다 찼다, P75 이상에서 ↓=꺾임, P25 미만(빈집)에서 ↑=이제 시작. 칸(상위10·25%·평균·하위25·10%)은 툴팁에 참고로',
         cell: p => {
           if (!p.gg) return `<div style="text-align:center;color:var(--text3)">—</div>`;
           const ps = flowPos(p.gauge);

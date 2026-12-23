@@ -59,9 +59,6 @@ function pFinancials() {
     <input class="search-box" id="fin-q" placeholder="종목명 검색..." aria-label="종목명 검색" oninput="_finSearchDebounce()" style="max-width:160px">
     <!-- 휴대폰: 고르기 상자 6개가 첫 화면 절반을 차지하던 것 → '필터' 버튼 하나 + 아래에서 올라오는 창(12-20) -->
     <button type="button" class="btn btn-sm fin-filter-btn" id="fin-filter-btn" onclick="finFilterSheet(true)" aria-expanded="false" aria-controls="fin-filters">${_ICO.flow}필터</button>
-    <div class="fin-view-tg" role="group" aria-label="보기 방식">
-      <button type="button" data-view="card" onclick="setFinView('card')">카드</button><button type="button" data-view="table" onclick="setFinView('table')">표</button>
-    </div>
     <div class="fin-sheet-bg" onclick="finFilterSheet(false)"></div>
     <div class="fin-filters" id="fin-filters" role="dialog" aria-label="필터">
     <div class="fin-sheet-head"><b>필터</b><button type="button" class="mon-ico-btn" onclick="finFilterSheet(false)" aria-label="필터 닫기">${_ICO.x}</button></div>
@@ -118,6 +115,11 @@ function pFinancials() {
   <!-- 걸린 조건 — 입력은 각 열 헤더 ▾ 에서 한다(양식이 컬럼마다 다르다).
        범주·문자·숫자를 한 줄에 모은다. 조건이 없으면 자리를 차지하지 않는다. -->
   <div id="fin-filter-chips" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"></div>
+  <!-- 휴대폰 목록 바로 위 한 줄 — 왼쪽 지금 정렬(누르면 필터 창의 정렬), 오른쪽 카드·표 바꾸기(12-24, 옛 [카드|표] 단추 대신) -->
+  <div class="fin-sortline">
+    <button type="button" id="fin-sort-now" onclick="finFilterSheet(true)"></button>
+    <button type="button" id="fin-view-link" onclick="setFinView(_finCardMode() ? 'table' : 'card')"></button>
+  </div>
 
   <div id="fin-table" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:auto;scrollbar-width:thin;scrollbar-color:color-mix(in srgb, var(--text) 20%, transparent) var(--bg3)">
     <div id="fin-table-inner">${loadingHTML()}</div>
@@ -916,7 +918,7 @@ const FIN_COLS_LS = 'bati-fin-cols';
 // 대개 '지금 그런 종목이 뭐냐'라서, 켜면 해당 종목만 남긴다(끄면 필터도 함께 풀린다).
 const FIN_CHIP_FILTER = {
   w52:   { col: 'hgpr_cls', val: '신고가', tip: '52주 컬럼을 열고 신고가 종목만 남깁니다' },
-  flow:  { col: '_flowQ',   val: '빈집',   tip: '수급 컬럼을 열고 주도 업종의 빈집(수급 위치 P25 미만 — 가로바 파란 칸) 종목만 남깁니다' },
+  flow:  { col: '_flowQ',   val: '빈집',   tip: '수급 컬럼을 열고 주도 업종의 빈집(수급 위치 P25 미만) 종목만 남깁니다' },
   taerin:{ col: '_taerin',  val: ['A·B', 'A', 'B'],
            tip: '태린이아빠 후보만 남깁니다 — A: 주도 업종 빈집 + 거래대금·컨센·신고가 중 하나 · B: RS70 + 거래대금/순매수 상위 + 수급 빈' },
 };
@@ -1267,13 +1269,15 @@ function _applyFinColVisibility() {
   const metas = [...spec.meta];
   if (sortLabel && sortLabel !== spec.r1 && sortLabel !== spec.r2 && !metas.includes(sortLabel) && ths.indexOf(sortTh) > 0) metas.push(sortLabel);
   const r1 = label2idx.get(spec.r1), r2 = label2idx.get(spec.r2);
-  if (r1) rules.push(`${C(r1)}{display:block;order:2;margin-left:auto;text-align:right;font-weight:600;color:var(--text);font-size:calc(14px*var(--m-body)) !important}`);
+  if (r1) rules.push(`${C(r1)}{display:block;order:2;margin-left:auto;text-align:right;font-weight:600;color:var(--text);font-size:calc(15px*var(--m-title)) !important}`);
   if (r2) rules.push(`${C(r2)}{display:block;order:6;margin-left:auto;text-align:right;font-weight:600;font-size:calc(13px*var(--m-body)) !important}`);
   metas.forEach(lb => {
     const i = label2idx.get(lb);
     if (!i) return;
     const q = JSON.stringify(lb + ' ');
-    rules.push(`${C(i)}{display:inline-block;order:4;font-size:calc(12px*var(--m-sub)) !important}`, `${C(i)}::before{content:${q};color:var(--text3);font-weight:400}`);
+    rules.push(`${C(i)}{display:inline-block;order:4;font-size:calc(12px*var(--m-sub)) !important}`);
+    if (spec.bare && spec.meta.includes(lb)) return;
+    rules.push(`${C(i)}::before{content:${q};color:var(--text3);font-weight:400}`);
     // 정렬 중인 칸 = 굵게(12-22 점수: 노랑이면 모든 카드에 노란 '시가총액'이 줄지어 섬 — 노랑은 누르는 것·지금 위치만)
     if (lb === sortLabel) rules.push(`${C(i)}::before{color:var(--text2);font-weight:600}`);
   });
@@ -1441,7 +1445,7 @@ function finFlowPick(name) {
 // ══════════════════════════════════════════
 const FIN_VIEW_LS = 'bati-fin-view';
 const FIN_CARD_COLS = {
-  market:    { r1: '현재가', r2: '등락률', meta: ['업종', '시가총액'] },      // 정렬 중인 칸은 따로 붙음
+  market:    { r1: '현재가', r2: '등락률', meta: ['업종', '시가총액'], bare: true },   // 정렬 중인 칸은 따로 붙음. bare = 보면 아는 값이라 이름을 안 붙임
   financial: { r1: '매출액', r2: '영업이익', meta: ['OPM', 'ROE'] },
 };
 const _FIN_PHONE = matchMedia('(max-width: 900px)');
@@ -1461,11 +1465,8 @@ function _finApplyView() {
   const on = _finCardMode();
   document.getElementById('fin-table')?.classList.toggle('fin-cards', on);
   document.getElementById('content')?.classList.toggle('fin-card-mode', on);
-  document.querySelectorAll('.fin-view-tg [data-view]').forEach(b => {
-    const act = (b.dataset.view === 'card') === on;
-    b.classList.toggle('active', act);
-    b.setAttribute('aria-pressed', String(act));
-  });
+  const link = document.getElementById('fin-view-link');
+  if (link) link.textContent = on ? '표로 보기' : '카드로 보기';
   _setFinTableHeight();
 }
 _FIN_PHONE.addEventListener?.('change', () => { if (document.getElementById('fin-table')) _finApplyView(); });
@@ -1497,6 +1498,11 @@ function _finSyncPhoneBar(n) {
   }
   const dir = document.getElementById('fin-sort-dir');
   if (dir) dir.value = F.sortDir === 'asc' ? 'asc' : 'desc';
+  const now = document.getElementById('fin-sort-now');
+  if (now) {
+    const lb = sel?.selectedOptions?.[0]?.value === F.sortBy ? sel.selectedOptions[0].textContent : '';
+    now.innerHTML = lb ? `${escapeHtml(lb)}${F.sortDir === 'asc' ? ' 작은 순' : '순'}${_ICO.chev}` : '정렬';
+  }
   _finApplyView();
 }
 
@@ -1768,24 +1774,21 @@ async function loadMarketData(el) {
       const w52pct = (r.w52_high && r.w52_low && r.price && r.w52_high > r.w52_low)
         ? Math.round((r.price - r.w52_low) / (r.w52_high - r.w52_low) * 100) : null;
       const w52bar = w52pct != null
-        ? `<div style="display:flex;align-items:center;gap:3px;font-size:calc(11px*var(--m-label))">
-            <span style="width:40px;height:3px;background:var(--bg3);border-radius:var(--radius-xs);display:inline-block;position:relative">
-              <span style="position:absolute;left:0;top:0;height:100%;width:${Math.max(2,w52pct)}%;
-                background:${w52pct>=80?'var(--red)':w52pct<=20?'var(--blue)':'var(--tg)'};border-radius:var(--radius-xs)"></span>
-            </span><span style="color:var(--text2)">${w52pct}%</span></div>` : '';
+        ? `<div style="display:flex;align-items:center;gap:5px;font-size:calc(11px*var(--m-label))">
+            ${posRuler(w52pct, { cls: 'pr-s', style: 'width:44px' })}<span style="color:var(--text2)">${w52pct}%</span></div>` : '';
       return `<tr>
         <td class="stock-row" style="font-weight:600;color:var(--text);white-space:nowrap"
           data-stock-open="${r.stock_code}" data-stock-name="${escAttr(r.corp_name||'')}" data-stock-tab="market">${escapeHtml(r.corp_name||'')}</td>
         ${_finLeadCell(r)}
         ${_finStageCell(r)}
-        <td style="font-size:calc(11px*var(--m-label));color:var(--text2);font-family:monospace">${r.stock_code}</td>
+        <td style="font-size:calc(11px*var(--m-label));color:var(--text2);font-variant-numeric:tabular-nums">${r.stock_code}</td>
         <td class="t-meta">${r.market||'—'}</td>
         ${_wicsLevelCell(r._wsec, '_wsec')}
         ${_wicsLevelCell(r._wmid, '_wmid')}
         ${_wicsCell(r._meta)}
         ${_themeCell(r._meta, r.stock_code)}
-        <td>${fmtCap(r.market_cap)}</td>
-        <td style="font-weight:400">${fmtPrice(r.price)}</td>
+        <td><span class="fin-l">${fmtCap(r.market_cap)}</span><span class="fin-s">${fmtCapS(r.market_cap)}</span></td>
+        <td style="font-weight:400">${r.price != null ? r.price.toLocaleString() + '<span class="fin-l">원</span>' : '—'}</td>
         <td style="color:${chgC}">${chgV != null ? (chgV>0?'+':'')+chgV.toLocaleString()+'원' : '—'}</td>
         <td style="color:var(--red)">${fmtPrice(r.high_price)}</td>
         <td style="color:var(--blue)">${fmtPrice(r.low_price)}</td>
@@ -1950,19 +1953,17 @@ function _finRenderLeadBoard() {
       <td style="${td}">${x.newhigh_5d ?? 0}</td>
       <td style="${td};color:var(--text2)">${x.n_stocks ?? '—'}</td>
       <td style="${td};color:var(--lead);font-weight:700">${x.leading ? '★' : ''}</td></tr>`).join('');
-  const rowX = box.querySelector('.fin-lead-row')?.scrollLeft;   // 휴대폰은 옆으로 미는 줄 — 다시 그려도 보던 자리 그대로(12-22)
   box.innerHTML = `<div class="fin-lead-row" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
       <span class="fin-lead-t" style="font-size:calc(12px*var(--m-sub));font-weight:700;color:var(--text1)">주도 업종</span>
       <span class="fin-lead-meta" style="font-size:calc(11px*var(--m-label));color:var(--text3)" title="6개월 수익률 ÷ 하방 표준편차 상위 10 ∩ 사모·투신·연금·외국인 매수 상위 10 (WICS 중분류 ${secs[0].n_sectors}개, FnGuide 지수)">태린이아빠 ① · ${escapeHtml(FIN.flowInfo.date)}</span>
       ${leads.length ? leads.map(chip).join('') : '<span class="t-faint">해당 없음</span>'}
-      <button class="chip chip-sm" onclick="toggleFinLeadBoard()">${FIN.leadOpen ? '보드 접기 ▴' : `${secs.length}개 업종 보드 ▾`}</button>
+      <button class="chip chip-sm fin-lead-all" onclick="toggleFinLeadBoard()" aria-expanded="${!!FIN.leadOpen}"><span class="fin-l">${FIN.leadOpen ? '보드 접기 ▴' : `${secs.length}개 업종 보드 ▾`}</span><span class="fin-s">${FIN.leadOpen ? '접기' : `${secs.length}개`}</span></button>
     </div>`
     + (FIN.leadOpen ? `<div style="overflow:auto;margin-top:6px;border:1px solid var(--border);border-radius:var(--radius)">
         <table style="border-collapse:collapse;width:100%;font-size:calc(12px*var(--m-sub))"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
         <div style="padding:6px 8px;font-size:calc(11px*var(--m-label));color:var(--text3)">
           주도 = 모멘텀(6개월 수익률 ÷ 하방 표준편차) 상위 10 ∩ 사모·투신·연금·외국인 매수 상위 10. 11·20·50일선(10주선) 위 여부·기관+외국인 순매수(+) 일수·신고가 군집은 참고.
         </div></div>` : '');
-  if (rowX) box.querySelector('.fin-lead-row').scrollLeft = rowX;
 }
 
 function toggleFinLeadSector(name) {
@@ -2202,7 +2203,7 @@ async function loadFinancialData(el) {
       return `<tr>
         <td class="stock-row" style="font-weight:600;color:var(--text);white-space:nowrap"
           data-stock-open="${r.stock_code}" data-stock-name="${escAttr(r.corp_name||'')}" data-stock-tab="financial">${escapeHtml(r.corp_name||'')}</td>
-        <td style="font-size:calc(11px*var(--m-label));color:var(--text2);font-family:monospace">${r.stock_code}</td>
+        <td style="font-size:calc(11px*var(--m-label));color:var(--text2);font-variant-numeric:tabular-nums">${r.stock_code}</td>
         <td class="t-meta">${r.bsns_year||'—'}</td>
         <td class="t-meta">${r.quarter||'—'}</td>
         <td style="font-size:calc(11px*var(--m-label))">${r.fs_div==='CFS'?'연결':'별도'}</td>

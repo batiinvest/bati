@@ -110,7 +110,7 @@ function renderCreditBalance() {
   if (CB.chart) { CB.chart.destroy(); CB.chart = null; }
   const axisTicks = color => ({
     color,
-    callback: v => (v / 1e6).toFixed(1) + '조',
+    callback: v => fmtJo(v * 1e6),
     maxTicksLimit: 5,
     font: { size: 10 },
   });
@@ -125,7 +125,7 @@ function renderCreditBalance() {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            label: ctx => `${ctx.dataset.label}: ${(ctx.parsed.y / 1e6).toFixed(2)}조`,
+            label: ctx => `${ctx.dataset.label}: ${fmtJo(ctx.parsed.y * 1e6, 2)}`,
           }
         }
       },

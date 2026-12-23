@@ -372,6 +372,12 @@ applyFontScale(getFontScale());
 })();
 // 가로축 날짜 사이 최소 간격(기본 3px이면 글자를 키웠을 때 '19.0920.08'처럼 붙어 보임) — 모자라면 날짜를 덜 찍는다
 if (window.Chart?.defaults?.scales?.category) Chart.defaults.scales.category.ticks.autoSkipPadding = 8;
+// 차트 글꼴도 화면과 같게(12-24) — Chart.js 기본값이 Helvetica·Arial이라 차트 숫자만 다른 글꼴이었음.
+// 캔버스는 글꼴이 늦게 도착해도 저절로 다시 그리지 않으니, 다 받은 뒤 떠 있는 차트를 한 번 다시 그린다
+if (window.Chart?.defaults) {
+  Chart.defaults.font.family = "'Pretendard','Apple SD Gothic Neo',-apple-system,sans-serif";
+  document.fonts?.addEventListener?.('loadingdone', () => Object.values(Chart.instances || {}).forEach(ch => { try { ch.update('none'); } catch (e) {} }));
+}
 
 // ══════════════════════════════════════════
 //  역할별 글자 크기 배율 — 기기별 저장(localStorage), 로그인 전부터 적용
@@ -783,7 +789,7 @@ function fmtCap(won) {
   if (abs >= JO) {
     const jo     = Math.floor(abs / JO);
     const eokRem = Math.floor((abs % JO) / EOK);
-    return sign + (eokRem > 0 ? jo + '조 ' + eokRem.toLocaleString() + '억' : jo + '조');
+    return sign + jo.toLocaleString() + '조' + (eokRem > 0 ? ' ' + eokRem.toLocaleString() + '억' : '');
   }
   if (abs >= EOK) {
     return sign + Math.round(abs / EOK).toLocaleString() + '억';
@@ -794,6 +800,17 @@ function fmtCap(won) {
   return sign + eokVal.toFixed(1) + '억';
 }
 
+// 짧은 금액 — 단위 하나만(목록·지표 칸): '1,057조' · '831.9조' · '3,241억'. 자세한 값이 필요하면 fmtCap
+const fmtJo = (won, d = 1) => (won / 1e12).toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d }) + '조';
+function fmtCapS(won) {
+  if (won == null) return '—';
+  const abs = Math.abs(won);
+  return abs >= 1e15 ? fmtJo(won, 0) : abs >= 1e12 ? fmtJo(won) : fmtCap(won);
+}
+
+// 큰 숫자 뒤 단위(원·조·억·배·%)를 작고 흐리게 — numU('180,800원'). 이스케이프가 끝난 글에만 쓸 것
+const numU = s => String(s).replace(/(조|억|만|원|배|%)/g, '<small class="u">$1</small>');
+
 // 억 단위 입력값 표시 (예: 15000 → "1조 5,000억") — fmtCap의 억 단위 버전
 function fmtEok(eok) {
   if (eok == null || isNaN(eok)) return '—';
@@ -801,8 +818,8 @@ function fmtEok(eok) {
   if (rounded >= 10000) {
     const jo  = Math.floor(rounded / 10000);
     const rem = rounded % 10000;
-    if (rem > 0 && rem < 100) return `${jo}조`; // 100억 미만 잔여 생략
-    return rem > 0 ? `${jo}조 ${rem.toLocaleString()}억` : `${jo}조`;
+    if (rem > 0 && rem < 100) return `${jo.toLocaleString()}조`; // 100억 미만 잔여 생략
+    return `${jo.toLocaleString()}조` + (rem > 0 ? ` ${rem.toLocaleString()}억` : '');
   }
   return `${rounded.toLocaleString()}억`;
 }
@@ -826,7 +843,7 @@ const fmtPrice = v => v != null ? v.toLocaleString() + '원' : '—';
 // investment/market-overview 인라인 삼항 3곳 통합 — 표기 규칙 단일화
 function fmtTV(won) {
   if (won == null || !won) return '';
-  if (won >= 1e12) return (won / 1e12).toFixed(1) + '조';
+  if (won >= 1e12) return fmtJo(won);
   if (won >= 1e11) return (won / 1e11).toFixed(1) + '천억';
   return Math.round(won / 1e8).toLocaleString() + '억';
 }
@@ -887,7 +904,7 @@ function fmtNet(val) {
   if (val == null) return '—';
   const abs  = Math.abs(val);
   const sign = val >= 0 ? '+' : '-';
-  if (abs >= 1_000_000) return sign + (abs / 1_000_000).toFixed(1) + '조';
+  if (abs >= 1_000_000) return sign + fmtJo(abs * 1e6);
   if (abs >= 100)       return sign + Math.round(abs / 100).toLocaleString() + '억';
   if (abs >= 1)         return sign + (abs / 100).toFixed(1) + '억';
   return sign + abs + '백만';
@@ -901,7 +918,7 @@ function fmtWon(won, signed = false) {
   if (won == null || isNaN(won)) return '—';
   const abs  = Math.abs(won);
   const sign = won < 0 ? '-' : (signed && won > 0 ? '+' : '');
-  if (abs >= 1e12) return sign + (abs / 1e12).toFixed(2) + '조';
+  if (abs >= 1e12) return sign + fmtJo(abs, 2);
   if (abs >= 1e8)  { const e = abs / 1e8; return sign + (e >= 100 ? Math.round(e).toLocaleString() : e.toFixed(1)) + '억'; }
   if (abs >= 1e4)  return sign + Math.round(abs / 1e4).toLocaleString() + '만';
   return sign + Math.round(abs).toLocaleString() + '원';
@@ -918,6 +935,9 @@ function fmtMdHm(v) {
   const k = new Date(d.getTime() + 9 * 3600e3).toISOString();
   return `${k.slice(5, 10)} ${k.slice(11, 16)}`;
 }
+
+// '2026-12-23' → '12월 23일' — 기준일을 글로 적을 때
+const fmtMdKo = d => /^\d{4}-\d{2}-\d{2}/.test(d || '') ? `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일` : '—';
 
 /** @deprecated kstToday 별칭 — 기존 호출부 호환용 (과거 UTC 기준이던 것을 KST로 통일) */
 const todayStr = kstToday;
@@ -1096,10 +1116,10 @@ function resetFlowVerdicts() { CACHE.flowVerdicts = null; }
 // ══════════════════════════════════════════
 const FLOW_EMPTY_P = 25, FLOW_TURN_P = 75, FLOW_TOP_P = 90;   // 백엔드 collect_flow_empty POS_EMPTY·TURN·TOP과 같게
 const FLOW_STAGE = {
-  start: { label: '이제 시작', color: '#2dce89', prio: 4, tip: `빈집(수급 위치 P${FLOW_EMPTY_P} 미만 — 가로바 파란 칸)에서 오르기 시작 — 바닥에서 채워지기 시작` },
+  start: { label: '이제 시작', color: '#2dce89', prio: 4, tip: `빈집(수급 위치 P${FLOW_EMPTY_P} 미만)에서 오르기 시작 — 바닥에서 채워지기 시작` },
   fill:  { label: '채우는 중', color: '#7fb8a0', prio: 3, tip: `P${FLOW_EMPTY_P} 이상에서 오르는 중` },
   drain: { label: '비우는 중', color: '#8898aa', prio: 2, tip: `P${FLOW_TURN_P} 아래에서 내려가는 중` },
-  top:   { label: '다 찼다',   color: '#fba323', prio: 1, tip: `P${FLOW_TOP_P} 이상(가로바 빨간 칸) — 과열권` },
+  top:   { label: '다 찼다',   color: '#fba323', prio: 1, tip: `P${FLOW_TOP_P} 이상 — 과열권` },
   turn:  { label: '꺾임',      color: '#fb6340', prio: 0, tip: `P${FLOW_TURN_P} 이상(주황·빨간 칸)에서 내려오기 시작 — 비중 축소·한 턴 기다림` },
 };
 // 빨강은 '오름·0 위'에만 — '다 찼다'(과열)는 호박색(12-24, 수급 화면에서 빨강이 다섯 뜻이던 것)
@@ -1200,12 +1220,13 @@ function flowGaugeTip(g, gg) {
 //  수급 지도·업종 차트처럼 이력을 가진 화면은 flowPosOf로 직접 계산한다(같은 계산 — 바꾸면 둘 다).
 // ══════════════════════════════════════════
 const FLOW_POS = { win: 60, min: 20, d: 5 };
+// 원본 색(#3779AB·#87B8D7·#D4DAE0·#E4B17A·#CF705B)은 12-24에 뺌 — 구간은 위치 자의 눈금으로(posRuler)
 const FLOW_ZONES = [
-  { to: 10,  label: 'P0~10',   color: '#3779AB' },
-  { to: 25,  label: 'P10~25',  color: '#87B8D7' },
-  { to: 75,  label: 'P25~75',  color: '#D4DAE0' },
-  { to: 90,  label: 'P75~90',  color: '#E4B17A' },
-  { to: 100, label: 'P90~100', color: '#CF705B' },
+  { to: 10,  label: 'P0~10' },
+  { to: 25,  label: 'P10~25' },
+  { to: 75,  label: 'P25~75' },
+  { to: 90,  label: 'P75~90' },
+  { to: 100, label: 'P90~100' },
 ];
 
 /** flow_gauge(또는 flowPosOf 결과) → { p, n, d5, zone } 또는 null(위치 없는 옛 판정 행) */
@@ -1235,17 +1256,23 @@ function flowPosOf(vals) {
 const _flowPosP  = pos => `P${pos.p.toFixed(1)}`;
 const _flowPosD5 = pos => pos.d5 == null ? '' : `${pos.d5 > 0 ? '+' : ''}${pos.d5.toFixed(1)}%p`;
 
-/** 위치 막대(작게) — 원본 가로바의 5색 구간 + 현재 위치 눈금. 글자 크기를 따라 커지게 em 단위 */
+// ══════════════════════════════════════════
+//  위치 자 (12-24 사용자 결정) — '지금 어디쯤인가'는 앱 어디서나 이 모양 하나.
+//  블라우(낮음)→그라나(높음) 줄 + 노란 바늘(지금) + 동그라미(지난 자리) + 세로 눈금(구간 경계). 모양은 style.css .pr
+//  예전엔 피어앤그리드 띠·52주 막대·수급 위치 5색 막대가 저마다 달랐다. 구간은 색 대신 눈금과 옆 글자로 읽는다
+//  p 0~100 · ticks [경계…] · past [[값, 이름]…] · aria 읽어 줄 글 · cls 'pr-s'(표 안)·'pr-l'(시황) · style 폭
+// ══════════════════════════════════════════
+function posRuler(p, { ticks = [], past = [], aria = '', cls = '', style = '' } = {}) {
+  const at = v => `left:${Math.max(0, Math.min(100, v)).toFixed(2)}%`;
+  return `<span class="pr${cls ? ' ' + cls : ''}"${aria ? ` role="img" aria-label="${escAttr(aria)}"` : ' aria-hidden="true"'}${style ? ` style="${style}"` : ''}>`
+    + ticks.map(t => `<span class="pr-t" style="${at(t)}"></span>`).join('')
+    + past.map(([v, t]) => `<span class="pr-o" style="${at(v)}"${t ? ` title="${escAttr(t)}"` : ''}></span>`).join('')
+    + `<span class="pr-n" style="${at(p)}"></span></span>`;
+}
+
+/** 수급 위치(작게) — 표·목록 줄 안. 글자 크기를 따라 커지게 em 단위 */
 function flowPosBar(pos, w = 4.6) {
-  if (!pos) return '';
-  let from = 0, seg = '';
-  for (const z of FLOW_ZONES) {
-    seg += `<span style="position:absolute;top:0;bottom:0;left:${from}%;width:${z.to - from}%;background:${z.color}"></span>`;
-    from = z.to;
-  }
-  return `<span class="fp-bar" style="position:relative;display:inline-block;width:${w}em;height:.6em;vertical-align:0;border-radius:var(--radius-xs)">${seg}`
-    + `<span style="position:absolute;top:-.22em;bottom:-.22em;left:calc(${pos.p}% - 1.5px);width:3px;border-radius:var(--radius-xs);`
-    + `background:var(--text);box-shadow:0 0 0 1px var(--bg)"></span></span>`;
+  return pos ? posRuler(pos.p, { cls: 'pr-s fp-bar', style: `width:${w}em` }) : '';
 }
 
 /** 위치 한 줄 설명 — 툴팁용 */
@@ -1255,25 +1282,17 @@ function flowPosTip(pos) {
     + (pos.d5 != null ? ` · 5거래일 변화 ${_flowPosD5(pos)}` : '');
 }
 
-/** 위치 블록(크게) — 원본 차트 아래 가로바 그대로: 제목 줄 + 5색 막대 + ▼ + P0·P25·P50·P75·P100 눈금 */
+/** 수급 위치(크게) — 제목 줄 + 위치 자. 눈금 = 원본 가로바의 구간 경계 P10·P25·P75·P90, 동그라미 = 5거래일 전 자리 */
 function flowPosBlock(pos) {
   if (!pos) return '';
-  let from = 0, seg = '';
-  for (const z of FLOW_ZONES) {
-    seg += `<span title="${z.label}" style="position:absolute;top:0;bottom:0;left:${from}%;width:${z.to - from}%;background:${z.color}"></span>`;
-    from = z.to;
-  }
-  const ticks = [0, 25, 50, 75, 100].map(t =>
-    `<span${t % 50 ? ' class="q"' : ''} style="left:${t}%;transform:translateX(${t === 0 ? '0' : t === 100 ? '-100%' : '-50%'})">P${t}</span>`).join('');   // .q = 막대가 짧으면 숨는 눈금(P25·P75)
-  return `<div style="max-width:420px">
-    <div style="font-size:calc(12px*var(--m-sub));color:var(--text1);margin-bottom:3px">현재 수급 위치 <b>${_flowPosP(pos)}</b>
-      <span style="color:var(--text2)">(최근 ${pos.n ?? '—'}개 유효 관측치)</span>
-      ${pos.d5 != null ? `<span style="margin-left:6px;color:var(--text1)">5거래일 변화 <b>${_flowPosD5(pos)}</b></span>` : ''}</div>
-    <div style="position:relative;height:16px;margin-top:12px">
-      <span style="position:absolute;bottom:100%;left:${pos.p}%;transform:translateX(-50%);line-height:1;font-size:calc(13px*var(--m-body));color:var(--text)">▼</span>
-      <span style="position:absolute;inset:0;overflow:hidden;border-radius:var(--radius-xs)">${seg}</span>
-    </div>
-    <div class="fp-ticks">${ticks}</div>
+  const ends = FLOW_ZONES.slice(0, -1).map(z => z.to);
+  const p5 = pos.d5 != null ? pos.p - pos.d5 : null;
+  return `<div class="fp-blk">
+    <div class="fp-cap">현재 수급 위치 <b>${_flowPosP(pos)}</b>
+      <span class="fp-n">(최근 ${pos.n ?? '—'}개 유효 관측치)</span>
+      ${pos.d5 != null ? `<span class="fp-d5">5거래일 변화 <b>${_flowPosD5(pos)}</b></span>` : ''}</div>
+    ${posRuler(pos.p, { ticks: ends, past: p5 != null ? [[p5, `5거래일 전 P${p5.toFixed(1)}`]] : [], aria: flowPosTip(pos) })}
+    <div class="fp-ticks">${ends.map((t, i) => `<span${i === 0 || i === ends.length - 1 ? ' class="q"' : ''} style="left:${t}%">P${t}</span>`).join('')}</div>
   </div>`;
 }
 

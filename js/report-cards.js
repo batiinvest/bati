@@ -310,17 +310,17 @@ function _rpSynthesis(latestF, latest, fin) {
   // 퀄리티 프리미엄 — 고PER + 고ROE (비싸지만 근거 있는 프리미엄)
   if (per != null && per > 20 && roe != null && roe > 15 && opm != null && opm > 10)
     signals.push({ type:'good', icon:'💎', tag: '퀄리티 프리미엄',
-      msg: `PER ${per?.toFixed(1)}x + ROE ${roe?.toFixed(1)}% — 퀄리티 프리미엄. 높은 수익성이 고평가를 정당화 (PEG 관점 추가 확인 권장)` });
+      msg: `PER ${per?.toFixed(1)}배 + ROE ${roe?.toFixed(1)}% — 퀄리티 프리미엄. 높은 수익성이 고평가를 정당화 (PEG 관점 추가 확인 권장)` });
 
   // Value Trap 경고 — 수익성 대비 고평가
   if (per > 15 && roe != null && roe < 5)
     signals.push({ type:'warn', icon:'⚠️', tag: '수익성 대비 고평가',
-      msg: `PER ${per?.toFixed(1)}x 대비 ROE ${roe?.toFixed(1)}% — 수익성 대비 고평가, 가치함정(Value Trap) 주의` });
+      msg: `PER ${per?.toFixed(1)}배 대비 ROE ${roe?.toFixed(1)}% — 수익성 대비 고평가, 가치함정(Value Trap) 주의` });
 
   // 저평가 가치주
   if (per > 0 && per < 10 && pbr > 0 && pbr < 1)   // PER 음수 = 적자 — 저평가 아님
     signals.push({ type:'good', icon:'✅', tag: '저평가 가치주 구간',
-      msg: `PER ${per?.toFixed(1)}x · PBR ${pbr?.toFixed(2)}x — 저평가 가치주 구간` });
+      msg: `PER ${per?.toFixed(1)}배 · PBR ${pbr?.toFixed(2)}배 — 저평가 가치주 구간` });
 
   // 고수익 우량주
   if (roe != null && roe > 20 && opm != null && opm > 15)
@@ -678,13 +678,13 @@ function _rpValuationCard(latestF, latest) {
   const t0 = _rpTtmRatios(fin), t1 = _rpTtmRatios(fin, 1);
   const vb = _rpValBasis(latest, fin);
   const metrics = [
-    { key:'per', label:'PER', basis:'직전 결산 이익 기준', val: latest?.per, peer: ps?.per, unit:'x', fmt: v=>v.toFixed(1), lowerBetter:true,
+    { key:'per', label:'PER', basis:'직전 결산 이익 기준', val: latest?.per, peer: ps?.per, unit:'배', fmt: v=>v.toFixed(1), lowerBetter:true,
       prevVal: prevMkt?.per, prevBasis:'전일', upIsGood:null,
       alt: vb.perTtm == null ? '' : vb.perTtm < 0 ? '최근 4분기 이익 기준 적자'
-        : `최근 4분기 이익 기준 <b>${vb.perTtm.toFixed(1)}x</b>${ps?.perTtm ? ` (업종 중앙 ${ps.perTtm.toFixed(1)}x)` : ''}` },
-    { key:'pbr', label:'PBR', basis:'직전 결산 자본 기준', val: latest?.pbr, peer: ps?.pbr, unit:'x', fmt: v=>v.toFixed(2), lowerBetter:true,
+        : `최근 4분기 이익 기준 <b>${vb.perTtm.toFixed(1)}배</b>${ps?.perTtm ? ` (업종 중앙 ${ps.perTtm.toFixed(1)}배)` : ''}` },
+    { key:'pbr', label:'PBR', basis:'직전 결산 자본 기준', val: latest?.pbr, peer: ps?.pbr, unit:'배', fmt: v=>v.toFixed(2), lowerBetter:true,
       prevVal: prevMkt?.pbr, prevBasis:'전일', upIsGood:null,
-      alt: vb.pbrNow ? `현재 자본(${vb.period}) 기준 <b>${vb.pbrNow.toFixed(2)}x</b>` : '' },
+      alt: vb.pbrNow ? `현재 자본(${vb.period}) 기준 <b>${vb.pbrNow.toFixed(2)}배</b>` : '' },
     { key:'roe', label:'ROE', basis:'최근 4분기 순이익 기준', val: t0.roe, peer: ps?.roe, unit:'%', fmt: v=>v.toFixed(1), lowerBetter:false,
       prevVal: t1.roe, prevBasis:'직전 분기', upIsGood:true },
     { key:'roa', label:'ROA', basis:'최근 4분기 순이익 기준', val: t0.roa, peer: ps?.roa, unit:'%', fmt: v=>v.toFixed(1), lowerBetter:false,
@@ -721,9 +721,9 @@ function _rpValuationCard(latestF, latest) {
         <div class="rp-band-hd" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
           <span style="font-size:calc(11px*var(--m-label));font-weight:700;color:var(--text1)">최근 PER 범위 (${pts.length}거래일 · 약 ${Math.max(1, Math.round(pts.length / 21))}개월)</span>
           <div style="display:flex;gap:10px;font-size:calc(11px*var(--m-label));color:var(--text1)">
-            <span>최저 <b style="color:${RP_JUDGE_COLOR.good}">${mn.toFixed(1)}x</b></span>
-            <span>평균 <b>${avg.toFixed(1)}x</b></span>
-            <span>최고 <b style="color:${RP_JUDGE_COLOR.caution}">${mx.toFixed(1)}x</b></span>
+            <span>최저 <b style="color:${RP_JUDGE_COLOR.good}">${mn.toFixed(1)}배</b></span>
+            <span>평균 <b>${avg.toFixed(1)}배</b></span>
+            <span>최고 <b style="color:${RP_JUDGE_COLOR.caution}">${mx.toFixed(1)}배</b></span>
           </div>
         </div>
         <svg width="100%" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="display:block;height:32px">
@@ -733,7 +733,7 @@ function _rpValuationCard(latestF, latest) {
         </svg>
         <div class="rp-band-ft" style="display:flex;justify-content:space-between;font-size:calc(11px*var(--m-label));color:var(--text1);margin-top:3px">
           <span>← ${pts.length}거래일 전</span>
-          <span style="color:${bandColor};font-weight:700">현재 ${curPer.toFixed(1)}x · 최저~최고 사이 ${pctPos}% 지점</span>
+          <span style="color:${bandColor};font-weight:700">현재 ${curPer.toFixed(1)}배 · 최저~최고 사이 ${pctPos}% 지점</span>
           <span>현재 →</span>
         </div>
       </div>`;
@@ -787,9 +787,9 @@ function _rpValuationCard(latestF, latest) {
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:4px">
           <span style="font-size:calc(11px*var(--m-label));font-weight:700;color:var(--text1)">${label} 분기별 밴드 (${n}분기)</span>
           <div style="display:flex;gap:10px;font-size:calc(11px*var(--m-label));color:var(--text1)">
-            <span>최저 <b style="color:var(--green)">${mn.toFixed(unit==='x'?1:2)}${unit}</b></span>
-            <span>평균 <b style="color:var(--warn)">${avg.toFixed(unit==='x'?1:2)}${unit}</b></span>
-            <span>최고 <b style="color:var(--danger)">${mx.toFixed(unit==='x'?1:2)}${unit}</b></span>
+            <span>최저 <b style="color:var(--green)">${mn.toFixed(unit==='배'?1:2)}${unit}</b></span>
+            <span>평균 <b style="color:var(--warn)">${avg.toFixed(unit==='배'?1:2)}${unit}</b></span>
+            <span>최고 <b style="color:var(--danger)">${mx.toFixed(unit==='배'?1:2)}${unit}</b></span>
           </div>
         </div>
         <svg width="100%" viewBox="0 0 ${W} ${H+14}" style="display:block;overflow:visible">
@@ -814,7 +814,7 @@ function _rpValuationCard(latestF, latest) {
         <div class="rp-band-ft" style="display:flex;justify-content:space-between;font-size:calc(11px*var(--m-label));color:var(--text1);margin-top:2px">
           <span>← ${n}분기 이전</span>
           <span style="color:${curColor};font-weight:700">
-            현재 ${curVal.toFixed(unit==='x'?1:2)}${unit}
+            현재 ${curVal.toFixed(unit==='배'?1:2)}${unit}
             ${pct != null ? `· 최저~최고 사이 ${pct}% 지점` : ''}
           </span>
           <span>최근 →</span>
@@ -823,8 +823,8 @@ function _rpValuationCard(latestF, latest) {
     };
 
     return `
-      ${makeBandChart(perQ, curPer, 'PER', 'x', 200)}
-      ${makeBandChart(pbrQ, curPbr, 'PBR', 'x', 50)}
+      ${makeBandChart(perQ, curPer, 'PER', '배', 200)}
+      ${makeBandChart(pbrQ, curPbr, 'PBR', '배', 50)}
     `;
   };
 

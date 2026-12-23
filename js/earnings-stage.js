@@ -199,7 +199,7 @@ function _esRender() {
 
 const _esPct = (v, plain) => v == null ? '<span class="es-dim">—</span>'
   : `<span style="color:${plain ? 'var(--text1)' : v > 0 ? 'var(--up)' : v < 0 ? 'var(--down)' : 'var(--text1)'}">${v > 0 && !plain ? '+' : ''}${Math.abs(v) >= 1000 ? Math.round(v).toLocaleString() : v.toFixed(1)}%</span>`;
-const _esEok = v => v == null ? '—' : Math.abs(v) >= 10000 ? `${(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
+const _esEok = v => v == null ? '—' : Math.abs(v) >= 10000 ? fmtJo(v * 1e8) : `${Math.round(v).toLocaleString()}억`;
 const _esChip = (s, p, big) => `<span class="es-st es-st-${s ? s.replace('.', '-') : 'none'}${big ? ' es-st-big' : ''}" title="${escAttr(p || '')}${s ? ' · 국면 ' + s : ' · 입력 없음'}">${s || '·'}</span>`;
 
 // ── 종목 상세 (원본 '실적확인'·'확정실적그래프') ─────────────

@@ -61,49 +61,112 @@ function _rpAggAnnual(rows, opts = {}) {
   return out.sort((a, b) => String(a.bsns_year).localeCompare(String(b.bsns_year))); // 오래된 → 최신
 }
 
-// ① 스냅샷 밴드 — EPS·BPS·PER·업종PER·PBR·현재가 (FnGuide 상단 지표 밴드)
-function _rpSnapshotBand(latest, annual, company) {
-  const shares = _rpShares(latest);
-  const a   = annual?.[0] || {};
-  const eps = shares && a.net_income   != null ? a.net_income   / shares : null;
-  const bps = shares && a.total_equity != null ? a.total_equity / shares : null;
-  const chg = latest?.price_change_rate ?? 0;
-  const chgCol = chg > 0 ? 'var(--red)' : chg < 0 ? 'var(--blue)' : 'var(--text3)';
-  const yearHint = a.bsns_year ? `${a.bsns_year}/12` : '';
-
-  // opt.dup: 종목 머리(report.js rp-stock-header)에 같은 값이 있음 — 휴대폰에선 숨김(12-22 휴대폰 점수: PER·PBR·현재가가 위아래 두 번)
-  const cell = (label, val, opt = {}) => `
-    <div${opt.dup ? ' class="rp-snap-dup"' : ''} style="flex:1;min-width:88px;padding:10px 8px;text-align:center;
-      border-right:1px solid var(--border)">
-      <div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-bottom:3px">${label}
-        ${opt.hint ? `<span style="opacity:.65">(${opt.hint})</span>` : ''}</div>
-      <div ${opt.id ? `id="${opt.id}"` : ''} style="font-size:calc(16px*var(--m-title));font-weight:700;
-        font-variant-numeric:tabular-nums;color:${opt.color || 'var(--text1)'}">${val}</div>
-      ${opt.sub ? `<div style="font-size:calc(11px*var(--m-label));font-weight:600;color:${opt.color || 'var(--text2)'}">${opt.sub}</div>` : ''}
-    </div>`;
-
-  // 시장·업종 태그 라인 — [글, 휴대폰 숨김]. 시장·업종은 종목 머리 배지(rp-market-badge·rp-industry-badge)와 같은 값이라
-  // 휴대폰은 숨김(12-22 재평가: 'KOSPI·반도체'가 위아래 두 번). 넓은 화면은 그대로
-  const esc  = escapeHtml;
-  const tags = [[company?.market, 1], [company?.industry, 1], [company?.sub_industry, 0],
-    [a.bsns_year ? '12월 결산' : null, 0]].filter(([t]) => t);
-
-  return `<div class="card" style="padding:0;overflow:hidden">
-    <div class="rp-snap-band" style="display:flex;flex-wrap:wrap;border-bottom:1px solid var(--border)">
-      ${cell('EPS', eps != null ? fmtNum(eps) : '—', { hint: yearHint })}
-      ${cell('BPS', bps != null ? fmtNum(bps) : '—', { hint: yearHint })}
-      ${cell('PER', latest?.per ? latest.per.toFixed(2) : '—', { dup: true })}
-      ${cell('업종PER', '—', { id: 'rp-snap-indper' })}
-      ${cell('PBR', latest?.pbr ? latest.pbr.toFixed(2) : '—', { dup: true })}
-      ${cell('현재가', latest?.price ? fmtNum(latest.price) : '—',
-        { color: chgCol, sub: (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%', dup: true })}
+// ① 종목 머리 (12-24 사용자 결정 '고급화') — 현재가 하나가 주인공. 이름 → 현재가 → 주가 선(상자 없이) → 52주 위치 자 → 지표 네 칸.
+// 예전 머리 줄·지표 밴드(PER·PBR·현재가가 위아래 두 번)를 하나로 합침. EPS·BPS·업종 PER은 기업현황 첫 카드(_rpFactsCard)로.
+// d = _rpData. 불러오는 중(null)이면 이름·단추만 먼저 보인다. 배치는 style.css .rp-hero(휴대폰 한 줄, 넓은 화면 왼쪽 숫자 | 오른쪽 차트)
+const _RP_MKT = { KOSPI: '코스피', KOSDAQ: '코스닥', KONEX: '코넥스' };
+function _rpHero(d) {
+  const { code, name } = _rpStock, L = d?.price?.[0] || {}, comp = d?.company || {};
+  const back = _rpBackLabel(), put = `'${code}','${escJsStr(name)}'`;
+  const sub = [code, _RP_MKT[comp.market] || comp.market, comp.industry, comp.sub_industry].filter(Boolean);
+  const cc = chgColor(L.price_change_rate), pos = _rp52Pos(L), ttm = d ? _rpTtmRatios(d.fin) : {};
+  const kpis = [
+    ['시가총액', L.market_cap ? fmtCapS(L.market_cap) : '—', L.market_cap ? fmtCap(L.market_cap) : ''],
+    ['PER', L.per > 0 ? L.per.toFixed(1) + '배' : L.per < 0 ? '적자' : '—', '직전 결산 이익 기준'],
+    ['PBR', L.pbr ? L.pbr.toFixed(2) + '배' : '—', '직전 결산 자본 기준'],
+    ['ROE', ttm?.roe != null ? ttm.roe.toFixed(1) + '%' : '—', '최근 4분기 순이익 기준'],
+  ];
+  return `
+    <div class="rp-hero-l">
+      ${back ? `<button type="button" class="rp-back" onclick="navGoBack()" title="이전 화면으로">← ${escapeHtml(back)}</button>` : ''}
+      <div class="rp-nm-row">
+        <h2 class="rp-nm">${escapeHtml(name)}</h2>
+        <button type="button" class="btn rp-put" aria-haspopup="dialog" onclick="rpPutSheet(this)">담기</button>
+      </div>
+      <div class="rp-sub">${sub.map(s => `<span>${escapeHtml(s)}</span>`).join('')}${typeof finRiskBadges === 'function' && d ? finRiskBadges(L) : ''}</div>
+      ${d ? `
+      <div class="rp-px">${L.price ? numU(fmtNum(L.price) + '원') : '—'}</div>
+      <div class="rp-chg">
+        <span style="color:${cc}">${L.price_change != null ? `${L.price_change > 0 ? '+' : ''}${fmtNum(L.price_change)}원 ` : ''}${chgStr(L.price_change_rate)}</span>
+        ${L.base_date ? `<span class="rp-asof">${fmtMdKo(L.base_date)} 기준</span>` : ''}
+      </div>` : ''}
+      <div class="rp-put2">
+        <button type="button" class="btn btn-sm" onclick="rpAddToCompare()">기업비교에 추가</button>
+        <button type="button" class="btn btn-sm" onclick="scAddToWatchlist&&scAddToWatchlist(${put})">투자노트에 추가</button>
+      </div>
     </div>
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 14px;background:var(--bg2)">
-      ${tags.map(([t, dup]) => `<span class="chip chip-sm${dup ? ' rp-snap-dup' : ''}" style="cursor:default">${esc(t)}</span>`).join('')}
-      ${company?.product ? `<span style="font-size:calc(11px*var(--m-label));color:var(--text2);min-width:0;
-        overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(company.product)}</span>` : ''}
-      ${latest?.base_date ? `<span style="margin-left:auto;font-size:calc(11px*var(--m-label));color:var(--text3)">[기준: ${latest.base_date}]</span>` : ''}
+    ${d ? `
+    <div class="rp-hero-c">${_rpHeroChart(d.price)}</div>
+    ${pos != null ? `<div class="rp-hero-w">${_rp52Block(L, pos)}</div>` : ''}
+    <dl class="rp-kpis">${kpis.map(([k, v, tip]) => `<div${tip ? ` title="${escAttr(tip)}"` : ''}><dt>${k}</dt><dd>${numU(v)}</dd></div>`).join('')}</dl>` : ''}`;
+}
+
+/** 휴대폰 '담기' — 기업비교·투자노트 가운데 고르기(넓은 화면은 단추 둘이 그대로 보임 .rp-put2) */
+function rpPutSheet(opener) {
+  if (!_rpStock) return;
+  const { code, name } = _rpStock;
+  openActSheet(`${name} 담기`, [
+    { label: '투자노트에 추가', run: () => scAddToWatchlist(code, name) },
+    { label: '기업비교에 추가', run: () => rpAddToCompare() },
+  ], opener);
+}
+
+/** 52주 가격 위치 — 종목 머리·시세 카드(DART 분석) 공용 */
+function _rp52Block(L, pos) {
+  return `<div class="rp-52h"><span>52주 가격 위치</span><b>${pos >= 100 ? '최고가' : pos <= 0 ? '최저가' : `아래에서 ${pos}%`}</b></div>
+    ${posRuler(pos, { aria: `52주 최저 ${fmtNum(L.w52_low)}원과 최고 ${fmtNum(L.w52_high)}원 사이, 아래에서 ${pos}%` })}
+    <div class="rp-52f"><span>최저 ${fmtNum(L.w52_low)}</span><span>최고 ${fmtNum(L.w52_high)}</span></div>`;
+}
+
+/** 종목 머리 주가 선 — 상자·축 없이 최고·최저만 적고, 거래량은 바닥에 흐리게. 점·글자는 HTML(그림이 폭에 맞춰 늘어나도 안 일그러지게) */
+function _rpHeroChart(prices) {
+  const pts = [...(prices || [])].reverse().filter(r => r.price > 0), n = pts.length;
+  if (n < 2) return '<div class="rp-hc-none">주가 데이터 없음</div>';
+  const W = 640, H = 170, VH = 26, v = pts.map(r => r.price);
+  const lo = Math.min(...v), hi = Math.max(...v), iL = v.indexOf(lo), iH = v.indexOf(hi);
+  const X = i => i / (n - 1) * W, Y = p => 4 + (hi - p) / (hi - lo || 1) * (H - VH - 14);
+  const col = v[n - 1] >= v[0] ? 'var(--up)' : 'var(--down)';
+  const line = v.map((p, i) => `${X(i).toFixed(1)},${Y(p).toFixed(1)}`).join(' ');
+  const mv = Math.max(...pts.map(r => r.volume || 0), 1), bw = Math.max(1, W / n * 0.6);
+  const vol = pts.map((r, i) => { const h = (r.volume || 0) / mv * VH; return h > 0.3 ? `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}"/>` : ''; }).join('');
+  const px = i => i / (n - 1) * 100, py = p => (Y(p) / H * 100).toFixed(2);
+  const mark = (i, p, top) => `<span class="rp-hc-dot" style="left:${px(i).toFixed(2)}%;top:${py(p)}%"></span>`
+    + `<span class="rp-hc-lb${top ? ' top' : ''}" style="top:${py(p)}%;${px(i) < 14 ? 'left:0' : px(i) > 86 ? 'right:0' : `left:${px(i).toFixed(2)}%;--sx:-50%`}">${fmtNum(p)}</span>`;
+  return `<div class="rp-hc" role="img" aria-label="${escAttr(`최근 ${n}거래일 주가. 최고 ${fmtNum(hi)}원(${fmtMdKo(pts[iH].base_date)}), 최저 ${fmtNum(lo)}원(${fmtMdKo(pts[iL].base_date)})`)}">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="rp-hero-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="${col}" stop-opacity=".2"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+        <g fill="var(--text3)" opacity=".28">${vol}</g>
+        <path d="M0,${H} L${line.split(' ').join(' L')} L${W},${H} Z" fill="url(#rp-hero-fill)"/>
+        <polyline points="${line}" fill="none" stroke="${col}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      ${mark(iH, hi, true)}${mark(iL, lo, false)}
+      <span class="rp-hc-dot now" style="left:100%;top:${py(v[n - 1])}%;--c:${col}"></span>
     </div>
+    <div class="rp-hc-x"><span>${fmtMdKo(pts[0].base_date)}</span><span>최근 ${n}거래일 주가와 거래량</span></div>`;
+}
+
+// 기업현황 첫 카드 — 종목 머리에 없는 나머지 주식 지표를 한 줄에 하나씩
+const _rpIndPer = () => _rpData.peerStats?.per != null ? _rpData.peerStats.per.toFixed(2) + '배' : '—';
+function _rpFactsCard(L, annual, comp) {
+  const shares = _rpShares(L), a = annual?.[0] || {};
+  const per1 = v => shares && v != null ? fmtNum(v / shares) + '원' : '—';
+  const yr = a.bsns_year ? ` <small>(${a.bsns_year}년 12월)</small>` : '';
+  const rets = [['1주', L?.week_return], ['1달', L?.month_return], ['3달', L?.quarter_return], ['1년', L?.year_return]];
+  const rows = [
+    ['업종 PER', `<span id="rp-ind-per">${_rpIndPer()}</span>`],
+    ['EPS' + yr, per1(a.net_income)],
+    ['BPS' + yr, per1(a.total_equity)],
+    ['거래량', L?.volume ? fmtNum(L.volume) + '주' : '—'],
+    ['거래대금', L?.trading_value ? fmtCap(L.trading_value) : '—'],
+    ['외국인 지분율', L?.foreign_hold_rate != null ? L.foreign_hold_rate.toFixed(2) + '%' : '—'],
+    ['발행주식수 <small>(추정)</small>', shares ? fmtNum(shares) + '주' : '—'],
+  ];
+  return `<div class="card rp-facts">
+    ${_rpSecT('주식 지표')}
+    <div class="rp-rets">${rets.map(([k, v]) => `<div><span>${k}</span><b style="color:${v == null ? 'var(--text3)' : chgColor(v)}">${chgStr(v)}</b></div>`).join('')}</div>
+    <dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    ${comp?.product && comp.product !== '-' ? `<p class="rp-prod">${escapeHtml(comp.product)}</p>` : ''}
   </div>`;
 }
 
@@ -111,7 +174,7 @@ function _rpSnapshotBand(latest, annual, company) {
 // 52주 가격 위치(0~100%) — 시세 카드·DART 분석 종합분석 공용
 const _rp52Pos = l => l?.w52_high > l?.w52_low && l?.price ? Math.round((l.price - l.w52_low) / (l.w52_high - l.w52_low) * 100) : null;
 
-// 시세 및 주주현황 — 기업현황·DART 분석 탭 공용
+// 시세 및 주주현황 — DART 분석 탭(블로그용 카드 이미지라 현재가·차트까지 한 장에). 기업현황 탭은 종목 머리 + _rpFactsCard
 function _rpQuoteCard(latest, prices) {
   const price = latest?.price || 0;
   const chg   = latest?.price_change_rate ?? 0;
@@ -147,7 +210,7 @@ function _rpQuoteCard(latest, prices) {
   ];
 
   return `<div class="card" style="padding:16px">
-    ${_rpSecT('시세 및 주주현황', latest?.base_date ? `<span class="rp-snap-dup">[기준: ${latest.base_date}]</span>` : '')}   <!-- 휴대폰은 숨김: 탭 줄 위 첫 카드에 같은 기준일(12-22 재평가) -->
+    ${_rpSecT('시세 및 주주현황', latest?.base_date ? `[기준: ${latest.base_date}]` : '')}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;align-items:start">
       <!-- 380px: 시세 표(값 칸 줄바꿈 없음)가 들어가는 폭 — 320px이면 카드 폭 700px대에서 표가 차트 칸을 덮었음.
            min(100%,…): 휴대폰(카드 폭 300px대)에선 한 열로 — 380px 고정이면 카드 밖으로 잘렸음. 좁을 때만 칸 안 줄바꿈 -->
@@ -163,22 +226,7 @@ function _rpQuoteCard(latest, prices) {
               font-variant-numeric:tabular-nums;border-bottom:1px solid var(--border);white-space:normal;word-break:keep-all">${v}</td>
           </tr>`).join('')}
         </table>
-        ${pos52 != null ? `
-        <div style="margin-top:12px;padding:0 2px">
-          <div style="display:flex;justify-content:space-between;font-size:calc(11px*var(--m-label));color:var(--text2);margin-bottom:5px">
-            <span>52주 가격 위치</span>
-            <span style="font-weight:700;color:var(--tg)">${pos52}%</span>
-          </div>
-          <div style="height:5px;border-radius:var(--radius-tag);background:var(--border);position:relative">
-            <div style="position:absolute;left:0;top:0;height:100%;width:${pos52}%;
-              background:linear-gradient(90deg,var(--blue),var(--tg));border-radius:var(--radius-tag)"></div>
-            <div style="position:absolute;top:-4px;left:calc(${pos52}% - 6px);width:12px;height:12px;
-              border-radius:50%;background:white;border:2px solid var(--tg);box-shadow:0 1px 4px rgba(0,0,0,.3)"></div>
-          </div>
-          <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:calc(11px*var(--m-label));color:var(--text3)">
-            <span>저 ${fmtNum(low52)}</span><span>고 ${fmtNum(high52)}</span>
-          </div>
-        </div>` : ''}
+        ${pos52 != null ? `<div style="margin-top:12px;padding:0 2px">${_rp52Block(latest, pos52)}</div>` : ''}
       </div>
 
       <!-- 우: 주가/거래량 차트 -->
@@ -980,7 +1028,7 @@ function _rpfIsSummary(periods) {
     ${chip('매출 YoY', revYoY != null ? (revYoY >= 0 ? '+' : '') + revYoY.toFixed(0) + '%' : '—', scg(revYoY))}
     ${chip('영업이익률', opm != null ? opm.toFixed(1) + '%' : '—', scm(opm))}
     ${chip('순이익률', npm != null ? npm.toFixed(1) + '%' : '—', scm(npm))}
-    ${lev != null ? chip('영업레버리지', lev.toFixed(1) + 'x', lev >= 0 ? 'var(--up)' : 'var(--down)') : ''}
+    ${lev != null ? chip('영업레버리지', lev.toFixed(1) + '배', lev >= 0 ? 'var(--up)' : 'var(--down)') : ''}
     ${badge(status)}${badge(mtrend)}${badge(costWarn)}
   </div>`;
 }

@@ -160,12 +160,12 @@ function _collectionScheduleCard() {
             align-items:center;gap:12px;padding:9px 1rem;
             background:${i%2===0?'transparent':'color-mix(in srgb, var(--text) 2%, transparent)'};
             border-bottom:${i<items.length-1?'1px solid color-mix(in srgb, var(--text) 4%, transparent)':'none'}">
-            <span style="font-family:monospace;font-size:calc(13px*var(--m-body));font-weight:600;color:${s.color}">${s.time}</span>
+            <span style="font-variant-numeric:tabular-nums;font-size:calc(13px*var(--m-body));font-weight:600;color:${s.color}">${s.time}</span>
             <span style="font-size:calc(13px*var(--m-body));color:var(--text)">${s.label}</span>
             <div style="display:flex;align-items:center;gap:6px">
               ${s.badge ? `<span style="font-size:calc(12px*var(--m-sub));padding:1px 6px;border-radius:var(--radius-tag);
                 background:rgba(245,54,92,.2);color:#f5365c;font-weight:700">${s.badge}</span>` : ''}
-              <span style="font-size:calc(12px*var(--m-sub));color:var(--text2);font-family:monospace">${s.job}</span>
+              <span style="font-size:calc(12px*var(--m-sub));color:var(--text2)">${s.job}</span>
             </div>
           </div>
         `).join('')}

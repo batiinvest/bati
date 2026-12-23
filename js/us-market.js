@@ -44,7 +44,7 @@ function pUsMarket() {
 
   <div class="card" style="margin-bottom:1rem">
     <div class="card-header card-header--wrap">
-      <span class="card-title">${_ICO.temp || ''}미국 피어앤그리드</span>
+      <span class="card-title">미국 피어앤그리드</span>
       <span class="card-sub">시장 심리 0~100</span>
       <span id="usfg-date" style="${lbl};margin-left:auto"></span>
       <div style="display:flex;gap:4px">

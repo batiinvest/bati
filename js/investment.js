@@ -51,9 +51,10 @@ function pInvestment() {
     ${_INV_TABS.map(t => `<button type="button" class="tab" role="tab" data-inv-tab="${t.k}" aria-selected="false" onclick="setInvTab('${t.k}')">${t.label}</button>`).join('')}
   </nav>
   <!-- 페이지 헤더 — 페이지 제목은 탑바가 보여 주므로 '오늘 한 줄' + 기준 시각·새로고침.
-       오늘 한 줄(#inv-sum) = 아래 카드들의 결론만. 탑바의 지수·상승 종목 수는 넣지 않는다(12-18, invSum) -->
+       오늘 한 줄(#inv-sum) = 아래 카드들의 결론만. 탑바의 지수·상승 종목 수와 바로 아래 크게 보이는 피어앤그리드는 넣지 않는다.
+       휴대폰은 피어앤그리드 카드가 맨 위, 그다음 이 요약(한 줄에 하나씩), 기준 시각 순(12-24, style.css order) -->
   <div class="inv-head">
-    <nav class="inv-sum" id="inv-sum" aria-label="오늘 한 줄 — 누르면 그 카드로" hidden></nav>
+    <nav class="card inv-sum" id="inv-sum" aria-label="오늘 한 줄 — 누르면 그 카드로" hidden></nav>
     <div class="inv-head-meta">
       <div class="t-meta" id="inv-date"></div>
       <button class="btn btn-sm" id="inv-refresh-btn" onclick="refreshInvestment()">${_ICO.refresh}새로고침</button>
@@ -62,9 +63,9 @@ function pInvestment() {
 
   <!-- 상단: 피어앤그리드 — 시장 심리(공포↔탐욕) 한눈에. 좌 차트 | 우 요약·구성 요소 (fear-greed.js) -->
   <!-- (구 '오늘의 시장 판단' 온도계+투자포인트 카드는 09-28 이 카드로 대체 — market-temperature/-insight.js 삭제) -->
-  <div class="card insight-card card--hero inv-fold" id="fg-card" data-fold-card="fg" style="margin-bottom:1rem">
+  <div class="card card--hero inv-fold" id="fg-card" data-fold-card="fg" style="margin-bottom:1rem">
     <div class="card-header card-header--wrap">
-      <span class="card-title">${_ICO.temp}피어앤그리드</span>
+      <span class="card-title">피어앤그리드</span>
       <span class="card-sub">시장 심리 0~100</span>
       <span id="fg-date" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-left:auto"></span>
       <div style="display:flex;gap:4px">
@@ -72,7 +73,7 @@ function pInvestment() {
         <button class="chip chip-sm"        data-fg-market="kosdaq" onclick="setFgMarket('kosdaq')">코스닥</button>
       </div>
     </div>
-    <!-- 오늘 위치 — 0~100 띠 위에 오늘 값을 꽂고 1달 전·1주 전·전일 자리와 EMA20을 같은 눈금에 (fear-greed.js) -->
+    <!-- 오늘 위치 — 큰 숫자 + 한 문장 + 위치 자 (fear-greed.js _fgScaleHTML) -->
     <div id="fg-scale" class="fg-scale"></div>
     ${invFoldBtn('fg', '차트 · 구성 요소')}
     <div class="fg-grid inv-more">
@@ -579,7 +580,7 @@ async function _renderInvAsOf(mktDate) {
 // 탑바에 있는 지수·상승 종목 수는 넣지 않는다(사용자가 겹치는 요약 띠·브리핑 바를 두 번 뺐다).
 // 각 카드 렌더가 invSum(키, {label, html, to})로 자기 칸을 채우고, 보여 줄 값이 없으면 invSum(키, null).
 // html은 부르는 쪽이 escapeHtml한 조각. 칸 순서 = 화면 위→아래 카드 순서
-const _INV_SUM_ORDER = ['fg', 'my', 'lead', 'flow', 'tp', 'earn'];
+const _INV_SUM_ORDER = ['my', 'lead', 'flowF', 'flowI', 'tp', 'earn'];
 function invSum(key, item) {
   const box = document.getElementById('inv-sum');
   if (!box) return;

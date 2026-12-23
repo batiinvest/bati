@@ -254,7 +254,7 @@ function _renderSectorLead() {
   if (typeof invSum === 'function') {
     const leads = rows.filter(r => r.leading).sort((a, b) => (a.mom_rank ?? 99) - (b.mom_rank ?? 99));
     invSum('lead', { label: '주도 업종', to: 'sl-card',
-      html: leads.length ? `<span style="color:var(--lead)">${secNameHTML(leads[0].name)}</span>`
+      html: leads.length ? secNameHTML(leads[0].name)
         + (leads.length > 1 ? ` <small>외 ${leads.length - 1}</small>` : '') : '<span class="inv-sum-none">없음</span>' });
   }
 

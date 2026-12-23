@@ -52,59 +52,13 @@ function pReport() {
   return `
   <div style="display:flex;flex-direction:column;gap:0;min-height:100%">
 
-    <!-- 검색 바 -->
-    <div style="padding:10px 14px;border-bottom:1px solid var(--border);background:var(--bg2);display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      ${_rpBackLabel() ? `<button type="button" class="btn btn-sm rp-back" onclick="navGoBack()" title="이전 화면으로">← ${escapeHtml(_rpBackLabel())}</button>` : ''}
-      <input type="file" id="rp-dart-file" accept=".md" style="display:none" onchange="rpUploadDart(this)">
-      <div style="position:relative;flex:1;max-width:320px">
-        <input id="rp-search" type="text" placeholder="종목명 또는 코드 입력 (예: 삼성전자, 005930)" enterkeyhint="search"
-          oninput="rpSearchInput(this.value)" onkeydown="if(event.key==='Enter')rpSearchGo()"
-          style="width:100%;padding:6px 30px 6px 10px;border:1px solid var(--border);
-            border-radius:var(--radius-sm);background:var(--bg3);color:var(--text);font-size:calc(13px*var(--m-body))">
-        <svg style="position:absolute;right:8px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:var(--text3);pointer-events:none"
-          viewBox="0 0 16 16" fill="none">
-          <circle cx="6.5" cy="6.5" r="4" stroke="currentColor" stroke-width="1.5"/>
-          <path d="M10 10l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
-        <div id="rp-dropdown" style="display:none;position:absolute;top:calc(100%+4px);left:0;right:0;
-          background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);
-          z-index:100;max-height:240px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.3)"></div>
-      </div>
-      <button type="button" onclick="rpSearchGo()" class="btn btn-primary btn-sm">분석 리포트</button>
-      <!-- MD 업로드는 DART 분석 탭 머리의 버튼 하나로(편집 권한자만) — 같은 일을 하는 버튼이 검색 줄에도 있었음 -->
-    </div>
+    <!-- 검색 줄은 12-24에 뺌 — 어느 화면에나 있는 상단바 돋보기(stock-search.js)가 대신함. MD 업로드는 DART 분석 탭 머리 버튼(편집 권한자만) -->
+    <input type="file" id="rp-dart-file" accept=".md" style="display:none" onchange="rpUploadDart(this)">
 
-    ${_rpStock ? `
-    <!-- 종목 헤더 바 -->
-    <div id="rp-stock-header" style="padding:12px 16px;border-bottom:1px solid var(--border);background:var(--bg2)">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
-        <span style="font-size:calc(18px*var(--m-title));font-weight:700">${escapeHtml(_rpStock.name)}</span>
-        <span style="font-size:calc(12px*var(--m-sub));color:var(--text3);font-family:monospace">${_rpStock.code}</span>
-        <span id="rp-industry-badge" style="font-size:calc(11px*var(--m-label));padding:2px 8px;border-radius:100px;background:var(--bg3);color:var(--text2)">—</span>
-        <span id="rp-market-badge"   style="font-size:calc(11px*var(--m-label));padding:2px 8px;border-radius:100px;background:var(--bg3);color:var(--text2)">—</span>
-        <!-- 종목 경고(관리·시장경고·과열·정리매매) — 기업 분석 표 '경고' 칸과 같은 배지(finRiskBadges). 예전 상세 창 '종목 상태'(12-22) -->
-        <span id="rp-risk-badges" style="display:inline-flex;gap:4px;flex-wrap:wrap"></span>
-        <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
-          <span id="rp-price-badge" style="font-size:var(--fs-value);font-weight:700;font-variant-numeric:tabular-nums">—</span>
-          <span id="rp-chg-badge"   style="font-size:calc(12px*var(--m-sub))">—</span>
-        </div>
-      </div>
-      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px">
-        <span class="t-faint">시총 <span id="rp-cap-val" style="color:var(--text);font-weight:600">—</span></span>
-        <span class="t-faint">PER <span id="rp-per-val" style="color:var(--text);font-weight:600">—</span></span>
-        <span class="t-faint">PBR <span id="rp-pbr-val" style="color:var(--text);font-weight:600">—</span></span>
-        <span class="t-faint">ROE <span id="rp-roe-val" style="color:var(--text);font-weight:600">—</span></span>
-      </div>
-      <!-- 담기 단추 둘 — 휴대폰은 두 칸 한 줄. 12-22 재평가: '분석 리포트'(검색 줄과 같은 일 = 지금 종목 다시 불러오기)가 두 개라 머리 것을 빼고,
-           그 자리에 '+ 추가' 창(rpHeadAdd)에 숨어 있던 둘을 바로 보임. (12-22 '재무추이' 단추 뺌 — 같은 내용이 재무분석 탭에 있음) -->
-      <div class="rp-hd-acts" style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn btn-sm" onclick="rpAddToCompare()">기업비교에 추가</button>
-        <button class="btn btn-sm" onclick="scAddToWatchlist&&scAddToWatchlist('${_rpStock.code}','${escJsStr(_rpStock.name)}')">투자노트에 추가</button>
-      </div>
-    </div>` : ''}
+    ${_rpStock ? `<section id="rp-hero" class="rp-hero" aria-label="${escAttr(_rpStock.name)} 요약">${_rpHero(null)}</section>` : ''}
 
     <!-- 리포트 본문 -->
-    <div id="rp-body" style="flex:1;padding:16px;display:flex;flex-direction:column;gap:14px">
+    <div id="rp-body" class="rp-body">
       ${_rpStock ? _rpSkeleton() : _rpLanding()}
     </div>
 
@@ -132,6 +86,7 @@ function _rpLanding() {
         시세 · 컨센서스 · 실적 · 밸류에이션 · 재무를 한 화면에
       </div>
     </div>
+    <button type="button" class="btn btn-primary" style="min-height:44px;padding:0 22px" onclick="openStockSearch()">종목 검색</button>
     ${recent.length ? '<div class="t-meta" style="margin-bottom:-10px">최근 본 종목</div>' : ''}
     <div class="rp-picks" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:400px">
       ${picks.map(([n, code]) => `
@@ -148,65 +103,16 @@ function _rpSkeleton() {
   return loadingHTML('불러오는 중');
 }
 
-// ── 검색 ──────────────────────────────────────────────────────────────────────
-let _rpSearchTimer = null;
-
-// 검색 줄 '분석 리포트'·Enter — 입력한 종목을 엶(12-22 재평가: 종목이 열려 있으면 입력을 무시하고 지금 종목만 다시 불러왔음).
-// 비었거나 지금 종목이면 다시 불러오기. 여러 개 걸리면 이름·코드가 똑같은 것 → 그 글자로 시작하는 것 → 드롭다운 맨 위
-let _rpSearchBusy = false;
-async function rpSearchGo() {
-  if (_rpSearchBusy) return;   // 한글 조합 중에 누른 Enter는 기기에 따라 두 번 들어와 리포트를 두 번 불러옴
-  clearTimeout(_rpSearchTimer);
-  const q = document.getElementById('rp-search')?.value?.trim();
-  if (!q || q === _rpStock?.name || q === _rpStock?.code) { rpLoadReport(); return; }
-  _rpSearchBusy = true;
-  const { data, error } = await searchCompanies(q, { cols: 'code,name', limit: 30 });
-  _rpSearchBusy = false;
-  if (error) { toast('종목을 검색하지 못했습니다. 잠시 뒤 다시 눌러 주세요.', 'error'); return; }
-  const lq = q.toLowerCase(), nm = r => (r.name || '').toLowerCase();
-  const hit = data?.find(r => nm(r) === lq || r.code === q) || data?.find(r => nm(r).startsWith(lq)) || data?.[0];
-  if (!hit) { toast(`'${q}' 종목을 찾지 못했습니다.`, 'warn'); return; }
-  rpSelectStock(hit.code, hit.name);
-}
-
-async function rpSearchInput(q) {
-  clearTimeout(_rpSearchTimer);
-  const dd = document.getElementById('rp-dropdown');
-  if (!dd) return;
-  if (!q || q.length < 1) { dd.style.display = 'none'; return; }
-
-  _rpSearchTimer = setTimeout(async () => {
-    const { data } = await searchCompanies(q, { limit: 10 });
-
-    if (!data?.length) { dd.style.display = 'none'; return; }
-
-    dd.innerHTML = data.map(r => `
-      <div onclick="rpSelectStock('${r.code}','${escJsStr(r.name)}')"
-        style="padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border);
-          display:flex;align-items:center;gap:8px"
-        onmouseover="this.style.background='var(--bg3)'"
-        onmouseout="this.style.background=''">
-        <span style="font-size:calc(13px*var(--m-body));font-weight:600">${escapeHtml(r.name)}</span>
-        <span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${r.code}</span>
-        <span style="font-size:calc(12px*var(--m-sub));color:var(--text1);margin-left:auto">${escapeHtml(r.industry||'')}</span>
-      </div>`).join('');
-    dd.style.display = 'block';
-  }, 200);
-}
-
+// ── 종목 고르기 — 첫 화면의 최근 본 종목·리포트 화면에서 연 종목 검색(stock-search.js) ──
 function rpSelectStock(code, name) {
   if (_rpStock && _rpStock.code !== code) { openReportFor(code, name); return; }   // 보던 종목이 있으면 쌓아 둠 — 뒤로 가기로 그 종목으로
   _rpStock = { code, name };
-  const dd = document.getElementById('rp-dropdown');
-  const inp = document.getElementById('rp-search');
-  if (dd)  dd.style.display = 'none';
-  if (inp) inp.value = name;
   rpLoadReport();
 }
 
 // ── 다른 화면에서 리포트로 · '← 이전 화면' (12-22 사용자 결정 '상세 창과 리포트 합치기') ─────────────
 // 잠깐 보기 창·기업 분석 검색 등에서 종목을 눌러 들어오면 떠난 화면을 rp 표시와 함께 쌓음(nav.js 지나온 화면 NAVHIST)
-// → 검색 줄 '← 기업 분석' 단추·뒤로 가기로 돌아감. 메뉴로 들어온 리포트엔 단추가 없음(뒤로 가기는 됨).
+// → 종목 이름 위 '← 기업 분석' 단추·뒤로 가기로 돌아감. 메뉴로 들어온 리포트엔 단추가 없음(뒤로 가기는 됨).
 // tab = 처음 열 탭 번호(rpRenderReport가 한 번 씀)
 // load = 불러오기 번호(rpLoadReport) — 뒤로 가기를 빠르게 누르면 불러오기가 겹쳐, 늦게 온 앞 종목 응답이 지금 종목 자리에 그려지지 않게
 const RPNAV = { tab: null, load: 0 };
@@ -401,9 +307,9 @@ async function _rpLoadPeerStats() {
     opm: median(Object.values(latestFin).map(r => r.operating_margin)),
   };
 
-  // 6. 스냅샷 밴드 업종PER + 밸류에이션 카드 재렌더
-  const ip = document.getElementById('rp-snap-indper');
-  if (ip && _rpData.peerStats.per != null) ip.textContent = _rpData.peerStats.per.toFixed(2);
+  // 6. 기업현황 첫 카드의 업종 PER + 밸류에이션 카드 재렌더
+  const ip = document.getElementById('rp-ind-per');
+  if (ip) ip.textContent = _rpIndPer();
   const el = document.getElementById('rp-val-card');
   if (el) el.outerHTML = _rpValuationCard(_rpData.fin?.[0] || {}, _rpData.price?.[0] || {});
 }
@@ -413,25 +319,16 @@ async function rpRenderReport() {
   const body = document.getElementById('rp-body');
   if (!body || !_rpStock) return;
 
-  const latest  = _rpData.price?.[0]  || {};
-  const latestF = _rpData.fin?.[0]    || {};
-  const prices  = _rpData.price       || [];
-
-  const price   = latest.price   || 0;
-  const chg     = latest.price_change_rate ?? 0;
-  const chgCol = chg > 0 ? 'var(--red)' : chg < 0 ? 'var(--blue)' : 'var(--text3)';
-  const chgTxt   = (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
+  const hero = document.getElementById('rp-hero');
+  if (hero) hero.innerHTML = _rpHero(_rpData);
 
   try {
   body.innerHTML = `
 
-  <!-- ① 지표 스냅샷 밴드 (EPS·BPS·PER·업종PER·PBR·현재가) ─────────── -->
-  ${_rpSnapshotBand(latest, _rpData.annual, _rpData.company)}
-
-  <!-- ② FnGuide식 메인 탭 네비게이션 (지표밴드 바로 아래·sticky) ──── -->
+  <!-- 탭 줄 (종목 머리 _rpHero 바로 아래·위에 붙음) — 상자 없이 밑줄 하나(12-24) -->
   <!-- 휴대폰: 자주 쓰는 넷(_RP_TAB_MAIN, 짧은 이름) + '더보기'(나머지 일곱은 아래에서 올라오는 창) — 넓은 화면은 열한 개 그대로 -->
-  <div class="card" id="rp-tabnav" data-capture-off style="padding:0;overflow:hidden;position:sticky;top:var(--topbar-h);z-index:var(--z-sticky)">
-    <div class="rp-tabs" role="tablist" aria-label="리포트 탭" style="display:flex;background:var(--bg2);overflow-x:auto;scrollbar-width:none">
+  <div id="rp-tabnav">
+    <div class="rp-tabs" role="tablist" aria-label="리포트 탭">
       ${RP_TABS.map((t,i) => `
         <button type="button" role="tab" aria-selected="${i===0}" onclick="rpSetTab(${i})" id="rp-tabbtn-${i}" class="rp-tabbtn${_RP_TAB_MAIN[t] ? '' : ' rp-tab-sub'}"
           style="flex:1 0 auto;padding:11px 14px;font-size:calc(14px*var(--m-body));font-weight:600;border:none;white-space:nowrap;
@@ -441,7 +338,7 @@ async function rpRenderReport() {
     </div>
   </div>
 
-  <!-- ③ 탭 컨텐츠 ─────────────────────────────────────────────────── -->
+  <!-- 탭 컨텐츠 ─────────────────────────────────────────────────── -->
   <div id="rp-tab-body" style="display:flex;flex-direction:column;gap:14px"></div>
 
   `;
@@ -458,27 +355,6 @@ async function rpRenderReport() {
   const t0 = RPNAV.tab ?? 0;
   RPNAV.tab = null;
   rpSetTab(t0);
-
-  // 종목 헤더 바 업데이트
-  const priceBadge = document.getElementById('rp-price-badge');
-  const chgBadge   = document.getElementById('rp-chg-badge');
-  if (priceBadge && price) priceBadge.textContent = fmtNum(price) + '원';
-  if (chgBadge) chgBadge.innerHTML = `<span style="color:${chgCol}">${chgTxt}</span>`;
-
-  // 헤더 바 추가 정보 (시총, PER, PBR, ROE, 산업, 시장) — 이미 로드된 데이터 재사용
-  try {
-    const _set = (id, txt) => { const el = document.getElementById(id); if(el) el.textContent = txt; };
-    _set('rp-cap-val', latest.market_cap ? fmtCap(latest.market_cap) : '—');
-    _set('rp-per-val', latest.per ? latest.per.toFixed(1)+'x' : '—');
-    _set('rp-pbr-val', latest.pbr ? latest.pbr.toFixed(2) : '—');
-    const ttm = _rpTtmRatios(_rpData.fin);   // 최근 4분기 순이익 기준(연간)
-    if (ttm.roe != null) _set('rp-roe-val', ttm.roe.toFixed(1) + '%');
-    const comp = _rpData.company;
-    if (comp?.market)   _set('rp-market-badge', comp.market);
-    if (comp?.industry) _set('rp-industry-badge', comp.industry);
-    const rb = document.getElementById('rp-risk-badges');
-    if (rb && typeof finRiskBadges === 'function') rb.innerHTML = finRiskBadges(latest);
-  } catch(e) {}
 }
 
 // ── 기업현황 탭 (FnGuide c1010001 — 시세·논거·컨센서스·연간실적·밸류·트렌드) ──
@@ -535,8 +411,8 @@ function _rpTabOverview() {
   const price   = latest.price   || 0;
 
   return `
-  <!-- 시세 및 주주현황 + 주가/거래량 차트 -->
-  ${_rpQuoteCard(latest, prices)}
+  <!-- 주식 지표 — 현재가·차트·52주 위치·시총·PER·PBR·ROE는 바로 위 종목 머리(_rpHero)에 있어 여기선 나머지만 -->
+  ${_rpFactsCard(latest, _rpData.annual, _rpData.company)}
 
   <!-- 오늘의 공시·뉴스 요약 (있을 때만) -->
   ${_rpSummaryCard(_rpData.summary)}
@@ -647,7 +523,7 @@ function _rpFlowStageCard(v, osc = null) {
     pos && row('수급 위치', flowPosBlock(pos), flowPosTip(pos) + ' — 현재 수급 오실레이터가 최근 60거래일 안에서 놓인 자리'),
     gg && row('수급 칸', `${flowGaugeBar(gg)} <b style="color:${gg.color}">${gg.label}</b> <span style="color:var(--text2)">· ${gg.fill}/5칸 — ${escapeHtml(gg.tip)}</span>`,
       flowGaugeTip(v.flow_gauge, gg)),
-    q && row('빈집', `<b>${q.label}</b> <span style="color:var(--text2)">· 수급 위치 P25 미만(가로바 파란 칸)이 빈집, 주도 업종 안이면 '빈집'</span>`),
+    q && row('빈집', `<b>${q.label}</b> <span style="color:var(--text2)">· 수급 위치 P25 미만이 빈집, 주도 업종 안이면 '빈집'</span>`),
     v?.lead_flags && row('주도 업종', v.lead_flags.lead ? '<b style="color:var(--lead)">주도 업종</b>' : '주도 업종 아님'),
     v?.lead_flags?.rs != null && row('RS', `${v.lead_flags.rs}`),
     te && row('태린이아빠 후보', te.label ? `<b style="color:var(--lead)">${te.label}</b>` : '해당 없음'),

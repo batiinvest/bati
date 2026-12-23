@@ -239,7 +239,7 @@ function renderAssignList(q) {
       <input type="checkbox" value="${s.id}" ${inSub?'checked':''}
         style="width:15px;height:15px;flex-shrink:0">
       <span style="flex:1;font-size:calc(13px*var(--m-body))">${escapeHtml(s.name)}</span>
-      <span style="font-size:calc(11px*var(--m-label));font-family:monospace;color:var(--text2)">${s.code||''}</span>
+      <span style="font-size:calc(11px*var(--m-label));font-variant-numeric:tabular-nums;color:var(--text2)">${s.code||''}</span>
       ${isUnassigned
         ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:color-mix(in srgb, var(--text) 6%, transparent);color:var(--text2)">미분류</span>`
         : isDiffIndustry
@@ -416,7 +416,7 @@ function renderStocks(list) {
     </tr></thead>
     <tbody>${list.map(s => `<tr>
       <td style="font-weight:600;font-size:calc(13px*var(--m-body))">${escapeHtml(s.name)}</td>
-      <td style="font-size:calc(12px*var(--m-sub));font-family:monospace;color:var(--text1)">${s.code||'—'}</td>
+      <td style="font-size:calc(12px*var(--m-sub));font-variant-numeric:tabular-nums;color:var(--text1)">${s.code||'—'}</td>
       <td><span class="badge badge-cat">${escapeHtml(s.industry||'—')}</span></td>
       <td style="font-size:calc(12px*var(--m-sub));color:var(--text1)">${escapeHtml(s.sub_industry||'—')}</td>
       <td style="font-size:calc(11px*var(--m-label));color:var(--text1);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escAttr(s.sector||'')}">${escapeHtml(s.sector||'—')}</td>

@@ -473,7 +473,7 @@ let _frgnSellMode = false;  // 외국인 열: false=순매수, true=순매도
 function _flowAmtFmt(shares, price) {
   if (!shares || !price) return '—';
   const amt = Math.abs(shares) * price / 1e8;
-  if (amt >= 10000) return (amt / 10000).toFixed(1) + '조';
+  if (amt >= 10000) return fmtJo(amt * 1e8);
   if (amt >= 100) return Math.round(amt).toLocaleString() + '억';   // 1076억 → 1,076억(다른 카드 금액과 같게, 12-22)
   if (amt >= 10)  return amt.toFixed(1) + '억';
   if (amt >= 1)   return amt.toFixed(2) + '억';
