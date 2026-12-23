@@ -505,7 +505,7 @@ a:hover { text-decoration:underline; }
 .sd-note { font-size:calc(11px*var(--m-label)); color:var(--text3); margin-top:6px; }
 .sd-more { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); }
 .sd-more-k { font-size:calc(12px*var(--m-sub)); color:var(--text2); margin-right:4px; }
-/* 종목 리포트 검색 줄 '← 기업 분석' 등(report.js rpGoBack) */
+/* 종목 리포트 검색 줄 '← 기업 분석' 등(report.js _rpBackLabel) */
 .rp-back { white-space:nowrap; flex-shrink:0; }
 @media(max-width:600px){
   .sd-kpis { gap:6px; }

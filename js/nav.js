@@ -52,17 +52,22 @@ function navRevealActive() {
   nav.scrollTop += (r.top - nr.top) - (nr.height - r.height) / 2;   // 메뉴 칸 가운데쯤
 }
 
-// ── 휴대폰 뒤로 가기(12-22) ─────────────────────────────────────────────────────
-// 화면 이동이 history에 안 남아 안드로이드 뒤로 가기·브라우저 뒤로가 앱을 바로 닫았음. 잠깐 보기 창(stock-detail.js)과
-// 종목 리포트 '← 이전 화면'(report.js RPNAV)이 열 때 한 칸씩 잡아 두고, 뒤로 가기가 오면 그걸 되돌림.
-// 12-23 나머지 창은 모두 아래 '열린 창 목록'(winOpened)으로.
-// n = 지금 잡아 둔 칸 수, skip = 우리가 지운 칸(history.go)이라 무시할 popstate 수(history.go 한 번에 popstate 한 번)
+// ── 뒤로 가기(12-22, 12-23 화면 이동까지) ─────────────────────────────────────────
+// 뒤로 가기 한 번 = 맨 위 창 닫기 → 잠깐 보기 창 닫기 → 방금 보던 화면으로. 창을 열거나 화면을 옮길 때 history에 한 칸씩 잡아 둠.
+//  · 창 = 아래 '열린 창 목록'(winOpened) · 잠깐 보기 창(stock-detail.js) · 화면 = '지나온 화면'(NAVHIST)
+// n = 지금 잡아 둔 칸 수(= 지나온 화면 + 열린 창). 칸마다 몇 번째인지(d)를 적어 두어 뒤로·앞으로·여러 칸 건너뛰기를 구별하고,
+//     다시 불러와도(당겨서 새로고침) 이어 셈
+// skip = 우리가 옮긴 것(history.go)이라 무시할 popstate 수(history.go 한 번에 popstate 한 번)
 // drop = 지우기로 하고 아직 안 지운 칸 — 창을 닫고 바로 다른 창을 열면('관리 → 상세 보기') 그 칸을 이어 씀.
 // 지우기(history.go)는 늦게 일어나서, 바로 이어 쌓으면(pushState) 순서가 엇갈려 다음 뒤로 가기가 헛돌 수 있음
-const NAVBACK = { n: 0, skip: 0, drop: 0 };
+const _navDepth = st => (st?.bati && st.d) || 0;
+const NAVBACK = { n: _navDepth(history.state), skip: 0, drop: 0 };
+// 보던 자리는 우리가 되돌림(navRestoreScroll) — 브라우저가 칸마다 기억한 자리로 끌고 가지 않게
+try { history.scrollRestoration = 'manual'; } catch (e) {}
 function navBackPush() {
+  NAVHIST.fwd = [];   // 새로 옮겼으니 '앞으로'는 없어짐
   if (NAVBACK.drop > 0) { NAVBACK.drop--; NAVBACK.n++; return; }
-  try { history.pushState({ bati: 1 }, ''); NAVBACK.n++; } catch (e) {}
+  try { history.pushState({ bati: 1, d: NAVBACK.n + 1 }, ''); NAVBACK.n++; } catch (e) {}
 }
 // 단추·바깥 누름으로 닫았을 때 잡아 둔 칸을 지움(k칸)
 function navBackDrop(k = 1) {
@@ -78,13 +83,118 @@ function navBackDrop(k = 1) {
     history.go(-d);
   });
 }
-window.addEventListener('popstate', () => {
-  if (NAVBACK.skip) { NAVBACK.skip--; return; }
-  if (NAVBACK.n > 0) NAVBACK.n--;
-  if (closeTopWindow()) return;
-  if (document.getElementById('m-stock-detail') && typeof sdClose === 'function') { sdClose(true); return; }
-  if (A.page === 'report' && typeof rpGoBack === 'function') rpGoBack(true);
+window.addEventListener('popstate', e => {
+  const at = _navDepth(e.state);
+  if (NAVBACK.skip) { NAVBACK.skip--; if (at >= NAVBACK.n) return; }   // 그새 사용자가 뒤로를 또 눌렀으면 이어서 처리
+  let k = NAVBACK.n - at;   // 몇 칸 뒤로(음수 = 앞으로)
+  if (k < 0) {
+    if (A.user && NAVHIST.fwd.length >= -k) { NAVBACK.n = at; _navForward(-k); }
+    else { NAVBACK.skip++; history.go(k); }   // 닫은 창 자리 등 갈 화면이 없는 '앞으로' — 제자리로
+    return;
+  }
+  NAVBACK.n = at;
+  while (k > 0 && (closeTopWindow() || _navClosePeek())) k--;
+  if (k > 0) navGoBack(k);
 });
+function _navClosePeek() {
+  if (!document.getElementById('m-stock-detail') || typeof sdClose !== 'function') return false;
+  sdClose(true);
+  return true;
+}
+
+// ── 지나온 화면(12-23 사용자 요청 '뒤로 가기 누르면 이전 화면으로') ─────────────────────────────
+// 화면을 옮길 때(go·openReportFor) 떠나는 화면을 쌓음: 화면·보던 자리·(리포트면) 종목과 탭·rp(종목을 눌러 리포트로 넘어온
+// 칸 — 리포트 검색 줄에 '← 이름' 단추를 띄움)·keep(다시 들어가면 고른 것이 풀리는 화면이 되살릴 것, PAGE_META.keep).
+// 한 칸 = history 한 칸. max칸을 넘으면 가장 오래된 것부터 버림(history 칸은 그대로 이어 씀).
+// sessionStorage에도 적어 다시 불러온 뒤에도 이어짐(keep은 함수라 빠짐 → 그 화면은 처음 상태로)
+const NAVHIST = { back: [], fwd: [], max: 20, scrollId: 0 };
+const _NAV_HIST_KEY = 'bati-hist';
+
+function navFrame() {
+  const f = { page: A.page, y: window.scrollY };
+  if (f.page === 'report') { f.stock = _rpStock ? { ..._rpStock } : null; f.tab = _rpTabIdx; }
+  const keep = PAGE_META[f.page]?.keep;
+  if (keep && typeof window[keep] === 'function') {
+    try { f.keep = window[keep](); } catch (e) { console.warn('[navFrame]', e); }
+  }
+  return f;
+}
+// reuse: 잠깐 보기 창이 잡아 둔 칸을 이어 씀
+function navHistPush(f, reuse) {
+  NAVHIST.fwd = [];
+  NAVHIST.back.push(f);
+  if (NAVHIST.back.length > NAVHIST.max) { NAVHIST.back.shift(); if (reuse) navBackDrop(); }
+  else if (!reuse) navBackPush();
+  _navHistSave();
+}
+// 이전 화면으로 — k칸(popstate, 칸은 이미 빠짐) · 인자 없으면 '← ' 단추(칸도 지움)
+function navGoBack(k) {
+  const H = NAVHIST;
+  if (!A.user || !H.back.length) return;
+  if (!k) navBackDrop();
+  const seq = [...H.back.splice(-(k || 1)), navFrame()];   // [갈 화면, (건너뛴 화면…), 지금 화면]
+  for (let i = seq.length - 1; i > 0; i--) H.fwd.push({ ...seq[i], via: seq[i - 1].rp });
+  _navHistSave();
+  _navOpenFrame(seq[0]);
+}
+// 브라우저 '앞으로' — 뒤로 가기로 떠난 화면으로 다시
+function _navForward(k) {
+  const H = NAVHIST;
+  let cur = navFrame();
+  for (; k > 0; k--) {
+    const f = H.fwd.pop();
+    H.back.push({ ...cur, rp: f.via });
+    cur = f;
+  }
+  _navHistSave();
+  _navOpenFrame(cur);
+}
+function _navOpenFrame(f) {
+  if (f.page === 'report' && f.stock) {
+    openReportFor(f.stock.code, f.stock.name, RP_TABS[f.tab], { noStack: true });
+  } else {
+    if (f.page === 'report') _rpStock = null;   // 종목을 고르기 전의 리포트 화면
+    f.keep?.before?.();
+    go(f.page, { noStack: true });
+    f.keep?.after?.();
+  }
+  window.scrollTo(0, 0);
+  navRestoreScroll(f.y);
+}
+// 돌아간 화면을 보던 자리로 — 표·카드는 받아서 그리니 높이가 찰 때까지 잠깐 기다림(최대 4초, 그새 손대거나 또 옮기면 그만)
+function navRestoreScroll(y) {
+  if (!(y > 0)) return;
+  const id = ++NAVHIST.scrollId;
+  let tries = 0;
+  const off = () => { if (NAVHIST.scrollId === id) NAVHIST.scrollId++; };
+  window.addEventListener('wheel', off, { once: true, passive: true });
+  window.addEventListener('touchstart', off, { once: true, passive: true });
+  const tick = () => {
+    if (NAVHIST.scrollId !== id) return;
+    if (document.documentElement.scrollHeight - window.innerHeight >= y - 4) { window.scrollTo(0, y); return; }
+    if (++tries < 40) setTimeout(tick, 100);
+  };
+  setTimeout(tick, 60);
+}
+function _navHistSave() {
+  try { sessionStorage.setItem(_NAV_HIST_KEY, JSON.stringify(NAVHIST.back, (k, v) => k === 'keep' ? undefined : v)); } catch (e) {}
+}
+// 다시 불러온 뒤(resumePage) — 적어 둔 기록을 되살리고, 임자 없는 칸(열려 있던 창 등)은 지움
+function _navHistLoad() {
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem(_NAV_HIST_KEY) || 'null'); } catch (e) {}
+  NAVHIST.back = (Array.isArray(saved) ? saved : []).filter(f => PAGE_META[f?.page]).slice(0, NAVBACK.n);
+  NAVHIST.fwd = [];
+  navBackDrop(NAVBACK.n - NAVHIST.back.length);
+}
+// 로그아웃 — 창을 닫고 기록과 칸을 모두 비움(로그인 화면에서 뒤로 가기가 헛돌지 않게)
+function navHistClear() {
+  closeAllWindows();
+  _navClosePeek();
+  NAVHIST.back = []; NAVHIST.fwd = [];
+  _navHistSave();
+  navBackDrop(NAVBACK.n);
+}
 
 // ── 열린 창 목록(12-23) — 마지막이 맨 위. 뒤로 가기·Esc는 맨 위 하나만, 다른 화면으로 가면(go) 모두 닫음 ──
 // 창을 여는 곳은 winOpened(이름, 닫는 함수), 닫는 함수 안에서 winClosed(이름)을 부름(목록에 없으면 아무 일도 안 함).
@@ -117,24 +227,26 @@ function closeAllWindows() {
   }
 }
 
-function go(page) {
+// opts.noStack: 떠나는 화면을 쌓지 않음(첫 화면·뒤로 가기로 돌아오는 길·이미 쌓은 openReportFor)
+function go(page, opts = {}) {
   // viewer 접근 제한
   if (typeof canAccess === 'function' && !canAccess(page)) {
     toast('접근 권한이 없습니다. 관리자에게 문의하세요.', 'error');
     return;
   }
-  // 리포트를 떠나면 리포트 '이전 화면' 칸도 정리(report.js — 뒤로 가기가 지난 화면으로 헛돌지 않게)
-  if (page !== 'report' && typeof rpBackClear === 'function') rpBackClear();
+  const pageChanged = A.page !== page;
+  const from = pageChanged && !opts.noStack ? navFrame() : null;   // 뒤로 가기로 돌아올 자리 — 화면을 정리하기 전에
+  NAVHIST.scrollId++;   // 돌아온 화면이 보던 자리를 기다리는 중이었으면 그만
   // 이전 페이지 정리 훅 — PAGE_META.onUnload (타이머·폴링 등, 유령 재로드 방지)
   const prevMeta = PAGE_META[A.page];
   if (prevMeta?.onUnload && typeof window[prevMeta.onUnload] === 'function') {
     try { window[prevMeta.onUnload](); } catch (e) { console.warn('[onUnload]', e); }
   }
-  const pageChanged = A.page !== page;
   A.page = page;
   try { sessionStorage.setItem('bati-page', page); } catch (e) {}   // 다시 불러와도 같은 화면(resumePage)
   if (pageChanged) closeAllWindows();
   closeSidebar();
+  if (from) navHistPush(from);   // 창을 닫은 뒤 — 창이 잡아 둔 칸을 이어 씀
   // 한 메뉴가 탭으로 묶인 여러 페이지를 대표할 수 있다(data-page-alt, 공백 구분).
   // 예: '기업 분석' 메뉴는 financials·screener 두 페이지에서 모두 활성 유지.
   document.querySelectorAll('.nav-item, .bnav-item[data-page], .user-info[data-page]').forEach(el =>
@@ -172,6 +284,7 @@ function go(page) {
 // 종목 리포트는 보던 종목까지(mobile.js mobSaveResume가 적어 둠)
 function resumePage() {
   let page = null, stock = null;
+  _navHistLoad();
   try {
     page = sessionStorage.getItem('bati-page');
     stock = JSON.parse(sessionStorage.getItem('bati-rp-stock') || 'null');
@@ -179,7 +292,7 @@ function resumePage() {
   } catch (e) {}
   if (!page || !PAGE_META[page] || (typeof canAccess === 'function' && !canAccess(page))) page = 'investment';
   if (page === 'report' && stock?.code && typeof openReportFor === 'function') { openReportFor(stock.code, stock.name, null, { noStack: true }); return; }
-  go(page);
+  go(page, { noStack: true });
 }
 
 function draw() {

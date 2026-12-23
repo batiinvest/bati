@@ -45,6 +45,7 @@ function pTwRevenue() {
 async function loadTwRevenue() {
   const box = document.getElementById('twr-cats');
   if (!box) return;
+  chipOn('twr-sort', TWR.sort);
   try {
     const [uni, rows] = await Promise.all([
       sb.from('tw_revenue_universe').select('category,cat_ord,ord,ticker,name').order('cat_ord').order('ord')

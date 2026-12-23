@@ -1534,9 +1534,21 @@ function _setFinTableHeight() {
   if (inner) inner.style.width = el.clientWidth + 'px';
 }
 
+/** 뒤로 가기로 돌아올 때 되살릴 것(nav.js navFrame) — 떠날 때의 검색어·필터·정렬·탭과 켜 둔 필터 칩 */
+function finKeep() {
+  const f = structuredClone(F), off = FIN.colsOff?.market;
+  const chips = Object.keys(FIN_CHIP_FILTER).filter(k => off && !off.has(k));
+  return { before() {
+    Object.assign(F, f);
+    _finResetFilterChips();
+    chips.forEach(k => FIN.colsOff?.market?.delete(k));
+    FIN.keepF = true;
+  } };
+}
+
 function initFinancials() {
-  // 페이지 진입 시 검색어·필터 초기화 — 단, 종목 리포트 '← 기업 분석'·휴대폰 뒤로 가기로 돌아올 땐
-  // 보던 검색어·필터·정렬 그대로(FIN.keepF, report.js rpGoBack이 켬 — 12-22 상세 창·리포트 합치기)
+  // 페이지 진입 시 검색어·필터 초기화 — 단, 뒤로 가기·종목 리포트 '← 기업 분석'으로 돌아올 땐
+  // 보던 검색어·필터·정렬 그대로(FIN.keepF, 위 finKeep이 켬)
   if (FIN.keepF) {
     FIN.keepF = false;
   } else {

@@ -710,10 +710,25 @@ function invSumGo(id) {
   el.classList.add('inv-flash');
 }
 
+// 카드마다 고른 단추 — 고른 값은 남아 있으니 켜진 표시를 맞춤(config.js chipOn)
+function _invChipsInit() {
+  chipOn('fg-market', FG.market);
+  chipOn('mif-market', MIF.market);
+  chipOn('mif-period', MIF.period);
+  chipOn('tp-filter', TP.filter);
+  chipOn('ind-period', _indTrendPeriod);
+  chipOn('uskr-period', _uskrPeriod);
+  const on = (id, yes) => document.getElementById(id)?.classList.toggle('active', yes);
+  [['btn-top3', 'top'], ['btn-bot3', 'bottom'], ['btn-all', 'all']].forEach(([id, m]) => on(id, IND.filterMode === m));
+  ['avg', 'all'].forEach(m => on('uskr-mode-' + m, _uskrMode === m));
+  document.querySelectorAll('[id^="uskr-btn-"]').forEach(b => b.classList.toggle('active', b.id === 'uskr-btn-' + _uskrSelected));
+}
+
 // ── 메인 로드 ──
 async function loadInvestment() {
   INV.sum = {};   // 오늘 한 줄 — 페이지를 새로 그릴 때마다 비우고 카드들이 다시 채운다
   invTabInit();   // 휴대폰 탭·접기 상태 — 카드 뼈대가 그려진 뒤 바로(넓은 화면은 CSS가 무시)
+  _invChipsInit();
   // 보유/관심 종목 교차표시용 코드 로드 (각 진입 시 최신화) — 목록 렌더 전 준비
   loadWatchlistCodes(true);
   loadMyStocksCard(); // 내 종목 현황 — 공시·보고서 먼저 비동기 로드

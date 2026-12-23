@@ -388,6 +388,22 @@ function cmpChangeStocks() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+// 뒤로 가기로 돌아올 때 되살릴 것(nav.js navFrame) — 고른 종목·지표·기간, 비교를 돌려 봤으면 다시 돌림
+function cmpKeep() {
+  if (!CMP.selectedCodes.length) return null;
+  const { selectedCodes, metric, metrics, period, normalize, showMedian } = CMP, ran = !!CMP.stockDataMap;
+  const s = { selectedCodes: [...selectedCodes], metric, metrics: [...(metrics || [metric])], period, normalize, showMedian };
+  return { after() {
+    Object.assign(CMP, s);
+    renderCmpSelected();
+    const m = document.getElementById('cmp-metric'), p = document.getElementById('cmp-period');
+    if (m) m.value = s.metric;
+    if (p) p.value = s.period;
+    cmpOptSumUpd();
+    if (ran) runComparison();
+  } };
+}
+
 // ── 페이지 진입 시 상태 초기화 ──
 function initCmpPage() {
   // 선택 종목, 필터, 상태 초기화

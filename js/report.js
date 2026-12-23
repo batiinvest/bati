@@ -54,7 +54,7 @@ function pReport() {
 
     <!-- 검색 바 -->
     <div style="padding:10px 14px;border-bottom:1px solid var(--border);background:var(--bg2);display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      ${RPNAV.stack.length ? `<button type="button" class="btn btn-sm rp-back" onclick="rpGoBack()" title="이전 화면으로">← ${escapeHtml(_rpBackLabel())}</button>` : ''}
+      ${_rpBackLabel() ? `<button type="button" class="btn btn-sm rp-back" onclick="navGoBack()" title="이전 화면으로">← ${escapeHtml(_rpBackLabel())}</button>` : ''}
       <input type="file" id="rp-dart-file" accept=".md" style="display:none" onchange="rpUploadDart(this)">
       <div style="position:relative;flex:1;max-width:320px">
         <input id="rp-search" type="text" placeholder="종목명 또는 코드 입력 (예: 삼성전자, 005930)" enterkeyhint="search"
@@ -192,6 +192,7 @@ async function rpSearchInput(q) {
 }
 
 function rpSelectStock(code, name) {
+  if (_rpStock && _rpStock.code !== code) { openReportFor(code, name); return; }   // 보던 종목이 있으면 쌓아 둠 — 뒤로 가기로 그 종목으로
   _rpStock = { code, name };
   const dd = document.getElementById('rp-dropdown');
   const inp = document.getElementById('rp-search');
@@ -201,72 +202,42 @@ function rpSelectStock(code, name) {
 }
 
 // ── 다른 화면에서 리포트로 · '← 이전 화면' (12-22 사용자 결정 '상세 창과 리포트 합치기') ─────────────
-// 잠깐 보기 창·기업 분석 검색 등에서 들어오면 그 화면을 쌓아 둠 → 검색 줄 '← 기업 분석' 단추·휴대폰 뒤로 가기로 돌아감.
-// stack 한 칸 = history 한 칸(nav.js navBackPush). 리포트를 메뉴로 떠나면 비움(rpBackClear ← go).
-// tab = 처음 열 탭(RP_TABS 이름, rpRenderReport가 한 번 씀)
-const RPNAV = { stack: [], tab: null };
+// 잠깐 보기 창·기업 분석 검색 등에서 종목을 눌러 들어오면 떠난 화면을 rp 표시와 함께 쌓음(nav.js 지나온 화면 NAVHIST)
+// → 검색 줄 '← 기업 분석' 단추·뒤로 가기로 돌아감. 메뉴로 들어온 리포트엔 단추가 없음(뒤로 가기는 됨).
+// tab = 처음 열 탭 번호(rpRenderReport가 한 번 씀)
+// load = 불러오기 번호(rpLoadReport) — 뒤로 가기를 빠르게 누르면 불러오기가 겹쳐, 늦게 온 앞 종목 응답이 지금 종목 자리에 그려지지 않게
+const RPNAV = { tab: null, load: 0 };
 
-// 종목 프리셋 후 페이지 이동·로드. opts.reuseBack: 잠깐 보기 창이 잡아 둔 뒤로 가기 칸을 이어 씀 ·
+// 종목을 정하고 리포트로. opts.reuseBack: 잠깐 보기 창이 잡아 둔 뒤로 가기 칸을 이어 씀 ·
 // opts.noStack: 쌓지 않음(앱을 다시 연 resumePage·뒤로 가기로 돌아오는 길)
 function openReportFor(code, name, tab = null, opts = {}) {
-  const prev = A.page;
-  const stack = !opts.noStack && prev && !(prev === 'report' && _rpStock?.code === code);
-  if (stack) {
-    RPNAV.stack.push({ page: prev, y: window.scrollY,
-      stock: prev === 'report' && _rpStock ? { ..._rpStock } : null, tab: prev === 'report' ? _rpTabIdx : 0 });
-    if (!opts.reuseBack && typeof navBackPush === 'function') navBackPush();
-  } else if (opts.reuseBack && typeof navBackDrop === 'function') {
+  if (!canAccess('report')) { if (opts.reuseBack) navBackDrop(); go('report'); return; }   // 권한 안내는 go가
+  if (!opts.noStack && !(A.page === 'report' && _rpStock?.code === code)) {
+    const f = { ...navFrame(), rp: true };
+    closeAllWindows();
+    navHistPush(f, opts.reuseBack);
+  } else if (opts.reuseBack) {
     navBackDrop();   // 쌓지 않으면 창이 잡은 칸은 지움(같은 종목 리포트에서 연 창)
   }
-  RPNAV.tab = tab && RP_TABS.includes(tab) ? RP_TABS.indexOf(tab) : null;
+  RPNAV.tab = Math.max(0, RP_TABS.indexOf(tab));
   _rpStock = { code, name };
-  if (typeof go === 'function') go('report'); // 라우팅 상태·네비·타이틀 동기화 (draw()가 pReport 렌더)
-  rpLoadReport();                             // #content 재렌더 + 데이터 로드
-  if (stack || prev !== 'report') window.scrollTo(0, 0);   // 다른 화면에서 내려 읽던 자리 그대로 열리지 않게
+  go('report', { noStack: true });   // 메뉴·제목을 맞추고 그린 뒤 불러옴(rpEnter)
+  window.scrollTo(0, 0);             // 내려 읽던 자리 그대로 열리지 않게
 }
 
-// '← ' 단추 이름 — 리포트였으면 그 종목, 아니면 화면 이름
+// 리포트 화면에 들어올 때(PAGE_META.onLoad) — 보던 종목이 있으면 불러옴. 메뉴로 다시 들어오면 보던 탭 그대로
+// (12-23: 메뉴로 나갔다 다시 들어오면 불러오지 않아 뼈대만 떠 있었음)
+function rpEnter() {
+  if (!_rpStock) return;
+  RPNAV.tab ??= _rpTabIdx;
+  rpLoadReport();
+}
+
+// '← ' 단추 이름 — 종목을 눌러 들어온 리포트만. 리포트였으면 그 종목, 아니면 화면 이름
 function _rpBackLabel() {
-  const f = RPNAV.stack[RPNAV.stack.length - 1];
-  if (!f) return '';
+  const f = NAVHIST.back[NAVHIST.back.length - 1];
+  if (!f?.rp) return '';
   return f.page === 'report' ? (f.stock?.name || '이전 종목') : (PAGE_META[f.page]?.title || '이전 화면');
-}
-
-// 이전 화면으로 — 단추(fromPop 없음: history 칸도 지움) · 휴대폰 뒤로 가기(nav.js popstate, 칸은 이미 빠짐)
-function rpGoBack(fromPop) {
-  const f = RPNAV.stack.pop();
-  if (!f) return;
-  if (!fromPop && typeof navBackDrop === 'function') navBackDrop();
-  if (f.page === 'report' && f.stock) {
-    openReportFor(f.stock.code, f.stock.name, RP_TABS[f.tab] || null, { noStack: true });
-  } else {
-    if (f.page === 'financials' && typeof FIN !== 'undefined') FIN.keepF = true;   // 검색어·필터 그대로(initFinancials)
-    go(f.page);
-  }
-  _rpRestoreScroll(f.y);
-}
-
-// 리포트를 메뉴·하단 탭으로 떠날 때(nav.js go) — 쌓인 칸을 history에서도 지움(뒤로 가기가 헛돌지 않게)
-function rpBackClear() {
-  const n = RPNAV.stack.length;
-  if (!n) return;
-  RPNAV.stack = [];
-  if (typeof navBackDrop === 'function') navBackDrop(n);
-}
-
-// 돌아간 화면을 보던 자리로 — 표·카드는 받아서 그리니 높이가 찰 때까지 잠깐 기다림(최대 4초, 그새 손대면 그만)
-function _rpRestoreScroll(y) {
-  if (!(y > 0)) return;
-  let tries = 0, stop = false;
-  const off = () => { stop = true; };
-  window.addEventListener('wheel', off, { once: true, passive: true });
-  window.addEventListener('touchstart', off, { once: true, passive: true });
-  const tick = () => {
-    if (stop) return;
-    if (document.documentElement.scrollHeight - window.innerHeight >= y - 4) { window.scrollTo(0, y); return; }
-    if (++tries < 40) setTimeout(tick, 100);
-  };
-  setTimeout(tick, 60);
 }
 
 // ── 종목 리포트 요청 기억 ─────────────────────────────────────────────────────────
@@ -305,6 +276,7 @@ const _rpDiscOwn = cc => _rpQ('discOwn:' + cc, () => sb.from('daily_disclosures'
 async function rpLoadReport() {
   if (!_rpStock) { toast('종목을 선택해주세요.', 'warn'); return; }
   _rpQReset();   // 리포트를 새로 열면 기억한 요청을 비우고 새로 받음
+  const id = ++RPNAV.load, stale = () => id !== RPNAV.load || A.page !== 'report';
 
   // 페이지 재렌더링
   const el = document.getElementById('content');
@@ -333,6 +305,8 @@ async function rpLoadReport() {
       sb.from('daily_summaries').select('base_date,disclosure_cnt,news_cnt,is_major,ai_summary,items')
         .eq('stock_code', _rpStock.code).order('base_date', { ascending: false }).limit(1).maybeSingle(),
     ]);
+
+    if (stale()) return;
 
     // financials의 Q4는 분기 순액 — 연간은 4분기 합산(_rpAggAnnual)으로 파생
     const finRows = finRes.data || [];
@@ -400,6 +374,8 @@ async function _rpLoadPeerStats() {
     rows.sort((x, y) => String(y.bsns_year).localeCompare(String(x.bsns_year)) || String(y.quarter).localeCompare(String(x.quarter)));
     latestFin[c] = { ...rows[0], ..._rpTtmRatios(rows), niTtm: _rpTtmSum(rows, 'net_income') };
   }
+
+  if (_rpStock?.code !== code) return;   // 그새 다른 종목
 
   // 5. 중앙값 계산
   const median = arr => {

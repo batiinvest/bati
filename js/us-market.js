@@ -89,6 +89,7 @@ const _usmMissing = e => /42P01|PGRST205|does not exist|Could not find/.test(`${
 
 async function loadUsMarket() {
   if (!document.getElementById('usc-body')) return;
+  chipOn('usfg-market', USM.market);
   const [idx, liq, inv] = await Promise.allSettled([
     fetchAllPages(sb.from('us_index_daily').select('base_date,spx,ndx,vix,tnx,fvx,hyg,ief,qqq').order('base_date')),
     sb.from('us_liquidity_daily').select('base_date,payload').order('base_date', { ascending: false }).limit(1)

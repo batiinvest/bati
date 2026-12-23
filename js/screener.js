@@ -125,6 +125,16 @@ function pScreener() {
   </div>`;
 }
 
+// 뒤로 가기로 돌아올 때 되살릴 것(nav.js navFrame) — 적어 둔 조건과 찾은 결과(그린 표를 그대로 옮겨 붙임)
+function scrKeep() {
+  const vals = [...document.querySelectorAll('#sc-filter-body input, #sc-filter-body select')].map(el => [el.id, el.value]);
+  const res = document.getElementById('sc-result');
+  return { after() {
+    vals.forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
+    if (res) document.getElementById('sc-result')?.replaceWith(res);
+  } };
+}
+
 function applyPreset(type) {
   const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
   ['sc-per-min','sc-per-max','sc-pbr-min','sc-pbr-max','sc-margin-min','sc-margin-max',

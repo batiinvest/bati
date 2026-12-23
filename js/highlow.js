@@ -41,6 +41,8 @@ function switchHlGrp(el, grp) {
 async function loadHighLow() {
   const el = document.getElementById('hl-body');
   if (!el) return;
+  chipOn('hl-tab', _hlTab);
+  chipOn('hl-grp', _hlGrp);
 
   try {
     const [maxDate, indMap] = await Promise.all([

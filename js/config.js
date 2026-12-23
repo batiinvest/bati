@@ -800,6 +800,12 @@ function toggleSection(bodyId, labelId, labels, onOpen) {
   return open;
 }
 
+// 켜진 단추를 지금 고른 값에 맞춤 — 뼈대는 늘 첫 단추를 켠 채 그려지는데 고른 값은 남아 있어, 나갔다 돌아오면
+// '코스피'가 켜진 채 코스닥이 보였음(12-23). 화면을 불러올 때 부름: chipOn('fg-market', FG.market) → [data-fg-market]
+function chipOn(attr, val) {
+  document.querySelectorAll(`[data-${attr}]`).forEach(b => b.classList.toggle('active', b.getAttribute('data-' + attr) === String(val)));
+}
+
 // 기준일 배지 통일 — 'YYYY-MM-DD 기준' 단일 포맷 (날짜 없으면 빈 값)
 // 카드마다 제각각이던 기준일 표기(ls-date/flow-date-label/hgpr-date 등) 수렴
 function setAsOf(elId, date) {
