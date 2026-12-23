@@ -124,9 +124,13 @@ function setAeDate(which, d) {
   _aeRender();
 }
 
-function toggleAeNewMore() {
+// 접을 때 누른 단추가 제자리에 있게(12-24 — 줄이 줄어든 만큼 아래 화면이 밀려 올라왔음)
+async function toggleAeNewMore() {
+  const top = () => document.getElementById('ae-new-more')?.getBoundingClientRect().top ?? 0;
+  const y0 = top();
   AE.newMore = !AE.newMore;
-  _aeRenderNew();
+  await _aeRenderNew();
+  if (!AE.newMore) window.scrollBy({ top: top() - y0, behavior: 'instant' });
 }
 
 function setAeView(v) {
@@ -190,6 +194,7 @@ async function _aeRenderTab() {
   const nameOf = Object.fromEntries(AE.etfs.map(e => [e.code, e.name]));
   body.innerHTML = `<div class="ae-grid">${g.codes.map(c =>
     _aeTable(c, nameOf[c] || c, cur[c] || [], past[c] || [])).join('')}</div>`;
+  tblFoldFit();
 }
 
 // 구성 변화 모아보기 (원본에 없는 추가 — 머리말 참고)
@@ -275,7 +280,7 @@ async function _aeRenderNew() {
       <thead><tr>${head}</tr></thead>
       <tbody>${shown.map(row).join('')}</tbody>
     </table></div>
-    ${list.length > AE_NEW_SHOW ? `<div style="padding:6px 12px;text-align:center"><button class="chip chip-sm" onclick="toggleAeNewMore()">${AE.newMore ? '접기' : `전부 보기 (+${list.length - AE_NEW_SHOW})`}</button></div>` : ''}`}
+    ${list.length > AE_NEW_SHOW ? `<div style="padding:6px 12px;text-align:center"><button class="chip chip-sm" id="ae-new-more" onclick="toggleAeNewMore()">${AE.newMore ? '접기' : `전부 보기 (+${list.length - AE_NEW_SHOW})`}</button></div>` : ''}`}
     <div style="padding:6px 12px 8px;${fs};color:var(--text3);line-height:1.5;border-top:1px solid var(--border)">
       원본에 없는 추가 표 — ${note} ETF 칩을 누르면 그 ETF 표로 갑니다.
       ${skipped.length ? `<br>비교 날짜에 상장 전이라 뺀 ETF: ${escapeHtml(skipped.join(', '))}` : ''}
@@ -326,7 +331,7 @@ function _aeTable(code, name, cur, past) {
     <div class="card-header"><span class="card-title">${escapeHtml(name)}</span>
       <span class="card-sub">${escapeHtml(code)} · ${cur.length}종목</span></div>
     ${!cur.length ? emptyHTML('이 날짜 구성종목 없음', '상장 전이거나 아직 수집되지 않았습니다') : `
-    <div class="ae-scroll"><table class="ae-tbl">
+    ${tblFold('ae-' + code, rows.length, `<div class="ae-scroll"><table class="ae-tbl">
       <thead><tr><th></th><th>종목명</th><th class="ae-num">${md(AE.cur)}</th><th class="ae-num">${md(AE.past)}</th>
         <th class="ae-num">비중차이</th><th class="ae-num">증가율</th></tr></thead>
       <tbody>${rows.map(r => {
@@ -339,6 +344,6 @@ function _aeTable(code, name, cur, past) {
           ${r.isNew ? '<td class="ae-num ae-new">신규편입</td>' : cell(cRate(r.rate), r.rate == null ? '' : pc(r.rate))}
         </tr>`;
       }).join('')}</tbody>
-    </table></div>`}
+    </table></div>`)}`}
   </div>`;
 }

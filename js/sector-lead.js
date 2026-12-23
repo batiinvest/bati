@@ -405,7 +405,8 @@ function setSlOscMkt(m) {
 // rows: sector_flow_osc 행(base_date 오름차순, osc 있는 것) · cap: {날짜: 시가총액(원)} 또는 null(시가총액 선 없음) · 0선은 늘 그림 · small: 작은 그림
 function slOscChart(canvas, rows, cap, small = false) {
   const t = chartTheme();
-  const oscC = SERIES_PAL[3];
+  // 오실레이터 = 0 위 빨강 · 아래 파랑(12-24, 잠깐 보기 창 막대와 같은 뜻. 원본은 늘 빨간 선). 화면 색을 바꾸면 _recolorCharts가 sign을 고침
+  const sign = { up: t.up, down: t.down }, signC = v => v >= 0 ? sign.up : sign.down;
   const labels = rows.map(r => r.base_date);
   const datasets = [];
   if (cap) datasets.push({ type: 'line', label: '시가총액', data: labels.map(d => cap[d] ? cap[d] / 1e12 : null), yAxisID: 'y',
@@ -413,7 +414,9 @@ function slOscChart(canvas, rows, cap, small = false) {
   datasets.push({ type: 'line', label: '0', data: labels.map(() => 0), yAxisID: 'y1',   // 0선 — 시가총액 선이 있을 때도(12-23, 0 위인지가 핵심)
     borderColor: t.tick, borderWidth: 1, borderDash: [3, 3], pointRadius: 0, order: 2 });
   datasets.push({ type: 'line', label: '오실레이터', data: rows.map(r => r.osc), yAxisID: 'y1',
-    borderColor: oscC, borderWidth: small ? 1.3 : 1.6, pointRadius: 0, tension: 0.2, order: 0 });
+    sign, borderColor: sign.up, segment: { borderColor: c => signC((c.p0.parsed.y + c.p1.parsed.y) / 2) },
+    pointBorderColor: c => signC(c.parsed?.y), pointBackgroundColor: c => signC(c.parsed?.y),   // 말풍선 네모 색
+    borderWidth: small ? 1.3 : 1.6, pointRadius: 0, tension: 0.2, order: 0 });
   return new Chart(canvas.getContext('2d'), {
     data: { labels, datasets },
     options: {
@@ -432,7 +435,7 @@ function slOscChart(canvas, rows, cap, small = false) {
         x:  { ticks: { color: t.tick, callback: dateTick(labels), maxTicksLimit: small ? 3 : 6, maxRotation: 0, font: { size: small ? 9 : 10 } }, grid: { color: t.grid, display: !small } },
         y:  { display: !!cap, position: 'left', ticks: { color: t.body, maxTicksLimit: 5, font: { size: 10 }, callback: v => v + '조' },
               grid: { drawOnChartArea: false } },
-        y1: { position: 'right', ticks: { color: oscC, maxTicksLimit: small ? 3 : 5, font: { size: small ? 9 : 10 }, callback: v => v.toFixed(small ? 2 : 3) + '%' },
+        y1: { position: 'right', ticks: { color: t.tick, maxTicksLimit: small ? 3 : 5, font: { size: small ? 9 : 10 }, callback: v => v.toFixed(small ? 2 : 3) + '%' },
               grid: { color: t.grid } },
       },
     },
@@ -461,11 +464,10 @@ async function _slRenderOscChart() {
     if (!rows.length) { if (info) info.textContent = '이력이 아직 없습니다'; return; }
     const last = rows[rows.length - 1];
     const lv = last.gauge?.lv || [];
-    const oscC = SERIES_PAL[3];   // 원본 오실레이터 = 빨간 선
     SL.chart = slOscChart(canvas, rows, cap);
     const f = v => (v >= 0 ? '+' : '') + v.toFixed(4) + '%';
-    if (info) info.innerHTML = `<span style="color:var(--text1)">— 시가총액</span> · <span style="color:${oscC}">— 오실레이터</span>`
-      + ` · ${last.base_date} 최근 OSC <b style="color:${oscC}">${f(last.osc)}</b>`;
+    if (info) info.innerHTML = `<span style="color:var(--text1)">— 시가총액</span> · <span style="color:var(--up)">—</span><span style="color:var(--down)">—</span> 오실레이터(0 위·아래)`
+      + ` · ${last.base_date} 최근 OSC <b style="color:${chgColor(last.osc)}">${f(last.osc)}</b>`;
     // 수급 위치 — 백엔드 값(gauge.p), 없으면 받은 이력으로 같은 계산
     const pos = flowPos(last.gauge) || flowPos(flowPosOf(rows.map(r => r.osc)));
     const posEl = document.getElementById('sl-osc-pos');
@@ -476,7 +478,7 @@ async function _slRenderOscChart() {
       + FLOW_LEVEL_NAMES.map((n, i) => `${n} ${f(lv[i])}${last.gauge.cur >= lv[i] ? '■' : '□'}`).join(' · ')
       + ` · <b style="color:var(--text1)">현재 ${f(last.gauge.cur)}</b>`
       + ` <span style="color:${g.color};font-weight:600">${flowGaugeBar(g)} ${g.label}</span>`
-      + `<br><span style="color:var(--text2)">흰 선 = 업종 시가총액(원본처럼 지수 대신) · 빨간 선 = 수급 오실레이터 · 가로바 = 최근 60거래일 안 현재 위치(원본 1400종목 퍼센타일과 같은 계산) · 단계 이름은 가로바 구간 기준(칸은 참고)</span>`;
+      + `<br><span style="color:var(--text2)">흰 선 = 업종 시가총액(원본처럼 지수 대신) · 빨강·파랑 선 = 수급 오실레이터(0 위·아래) · 가로바 = 최근 60거래일 안 현재 위치(원본 1400종목 퍼센타일과 같은 계산) · 단계 이름은 가로바 구간 기준(칸은 참고)</span>`;
   } catch (e) {
     console.warn('[업종수급] 차트', e);
     if (info) info.textContent = '차트를 불러오지 못했습니다';

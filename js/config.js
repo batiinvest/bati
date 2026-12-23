@@ -549,12 +549,52 @@ function _recolorCharts(t0, t1) {
     (ch.data?.datasets || []).forEach(d => {
       const to = d.borderColor === t0.body ? t1.body : d.borderColor === t0.tick ? t1.tick : null;
       if (to) d.borderColor = to;
+      if (d.sign) Object.assign(d.sign, { up: t1.up, down: t1.down });   // 0 위·아래로 색이 갈리는 선(slOscChart)
     });
     try { ch.update('none'); } catch (e) { /* 지워지는 중인 차트 */ }
   });
 }
 
 applyTheme(getTheme());
+
+// ══════════════════════════════════════════
+//  긴 표 접기 — 휴대폰(900px 이하)은 표 안쪽 스크롤 대신 앞 15줄 + '전부 보기'(12-24, 표마다 손가락이 붙잡히던 것).
+//  넓은 화면은 표 안쪽 스크롤 그대로. 줄 숨김·머리글 고정은 style.css .tbl-fold(15줄 = nth-child(n+16)과 같게).
+//  쓰기: tblFold(표마다 다른 키, 줄 수, `<div class="ae-scroll"><table>…</table></div>`) → 화면에 넣은 뒤 tblFoldFit()
+// ══════════════════════════════════════════
+const TBL_FOLD_N = 15;
+const TBL_OPEN = new Set();   // 펼친 표 — 다시 그리거나 뒤로 가기로 돌아와도 그대로
+
+function tblFold(key, n, scrollHTML) {
+  const more = n - TBL_FOLD_N;
+  if (more <= 3) return `<div class="tbl-fold all">${scrollHTML}</div>`;   // 몇 줄 안 남으면 그냥 다 보임
+  const all = TBL_OPEN.has(key);
+  return `<div class="tbl-fold${all ? ' all' : ''}" data-fold="${escAttr(key)}">${scrollHTML}
+    <div class="tbl-fold-b"><button class="chip chip-sm" aria-expanded="${all}" onclick="toggleTblFold(this)" data-more="${more}">${_tblFoldLabel(all, more)}</button></div></div>`;
+}
+const _tblFoldLabel = (all, more) => all ? '접기' : `전부 보기 (+${more})`;
+
+function toggleTblFold(btn) {
+  const box = btn.closest('.tbl-fold'), all = !box.classList.contains('all');
+  const y = window.scrollY, y0 = btn.getBoundingClientRect().top;
+  box.classList.toggle('all', all);
+  TBL_OPEN[all ? 'add' : 'delete'](box.dataset.fold);
+  btn.textContent = _tblFoldLabel(all, btn.dataset.more);
+  btn.setAttribute('aria-expanded', all);
+  // 펼치면 보던 줄이, 접으면 단추가 제자리
+  if (all) window.scrollTo({ top: y, behavior: 'instant' });
+  else window.scrollBy({ top: btn.getBoundingClientRect().top - y0, behavior: 'instant' });
+}
+
+// 칸이 다 들어가는 표만 머리글을 화면에 붙인다 — 넘치는 표(좁은 폰·큰 글씨)는 옆으로 밀 수 있어야 해서 못 붙임
+function tblFoldFit() {
+  document.querySelectorAll('.tbl-fold').forEach(box => {
+    box.classList.remove('fits');
+    const s = box.firstElementChild;
+    box.classList.toggle('fits', s.scrollWidth <= s.clientWidth + 1);
+  });
+}
+window.addEventListener('resize', tblFoldFit);
 
 // ══════════════════════════════════════════
 //  쓰기 결과 확인 — supabase-js는 RLS·제약 위반이어도 throw하지 않고 { error }만 돌려준다.
@@ -1059,9 +1099,10 @@ const FLOW_STAGE = {
   start: { label: '이제 시작', color: '#2dce89', prio: 4, tip: `빈집(수급 위치 P${FLOW_EMPTY_P} 미만 — 가로바 파란 칸)에서 오르기 시작 — 바닥에서 채워지기 시작` },
   fill:  { label: '채우는 중', color: '#7fb8a0', prio: 3, tip: `P${FLOW_EMPTY_P} 이상에서 오르는 중` },
   drain: { label: '비우는 중', color: '#8898aa', prio: 2, tip: `P${FLOW_TURN_P} 아래에서 내려가는 중` },
-  top:   { label: '다 찼다',   color: '#f5365c', prio: 1, tip: `P${FLOW_TOP_P} 이상(가로바 빨간 칸) — 과열권` },
+  top:   { label: '다 찼다',   color: '#fba323', prio: 1, tip: `P${FLOW_TOP_P} 이상(가로바 빨간 칸) — 과열권` },
   turn:  { label: '꺾임',      color: '#fb6340', prio: 0, tip: `P${FLOW_TURN_P} 이상(주황·빨간 칸)에서 내려오기 시작 — 비중 축소·한 턴 기다림` },
 };
+// 빨강은 '오름·0 위'에만 — '다 찼다'(과열)는 호박색(12-24, 수급 화면에서 빨강이 다섯 뜻이던 것)
 const FLOW_LEVEL_NAMES = ['상위 10%', '상위 25%', '평균', '하위 25%', '하위 10%'];
 
 // ══════════════════════════════════════════

@@ -85,7 +85,7 @@ function etfsRender() {
   // 이름·업종 / 코드·좌수 … 1일·3거래일·5거래일. .etfs-w = 넓은 화면 칸(업종·상장좌수), .etfs-m = 같은 값을 휴대폰에서 이름 칸 안에
   const th = (k, n, tip) => `<th class="etfs-g${k === ETFS_KEY ? ' etfs-key' : ''}"${k === ETFS_KEY ? ' aria-sort="descending"' : ''} title="${escAttr(tip)}">${n}${k === ETFS_KEY ? ' ▼' : ''}</th>`;
   body.innerHTML = `
-    <div class="card u5-perf-card">
+    <div class="card u5-perf-card etfs-card">
       <div class="card-header card-header--wrap">
         <span class="card-title">좌수증가 Top${(p.table || []).length}</span>
         <span class="card-sub">ETF ${p.n_etf?.toLocaleString() || '—'}개 중 업종 대상 ${p.n_target ?? '—'}개 · ${escapeHtml(p.sort_basis || '')} 0 초과 ${p.n_positive ?? '—'}개</span>

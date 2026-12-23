@@ -627,7 +627,7 @@ const _fmFootnotes = notes =>
   </div>`;
 
 // ── ⑤ 선택 종목 추이 (2축 라인) — 원본 「1400종목 수급오실레이터 퍼센타일」(2026-10-28) 차트 형식 ──
-// 좌축 = 시가총액(억원·조), 우축 = 수급오실레이터(%, 빨간 선). 그 아래 원본 가로바 —
+// 좌축 = 시가총액(억원·조), 우축 = 수급오실레이터(%, 0 위 빨강 · 아래 파랑). 그 아래 원본 가로바 —
 // '현재 수급 위치 P__ (최근 N개 유효 관측치)'와 P0~10·10~25·25~75·75~90·90~100 색 구간(config.js flowPosBlock).
 // 예전 칸 기준선·칸 표는 원본이 가로바로 바꿔 뺐다 — 칸은 참고용 한 줄로만 남긴다(단계·빈집은 가로바 구간).
 // 그림(flowOscSvg)은 종목 리포트 수급흐름 탭도 같이 씀(12-22)
@@ -648,7 +648,7 @@ function _fmOscChart(p) {
     ${gaugeLine}`;
 }
 
-/** 종목 추이 그림 — 시가총액(좌축) + 수급오실레이터(우축, 빨간 선) + 0선. ser = [{d, v, cap}]
+/** 종목 추이 그림 — 시가총액(좌축) + 수급오실레이터(우축, 0 위 빨강 · 아래 파랑 — 12-24, 원본은 늘 빨간 선) + 0선. ser = [{d, v, cap}]
  *  opt.w = 그림 폭(기본 470 = 수급 지도). 종목 리포트는 카드 폭을 넘겨 글자가 화면 크기 그대로 나오게
  *  (470폭을 휴대폰 340폭에 줄이면 8 글자가 6px 아래로 작아짐) · opt.fs = 글자 크기 · opt.maxW = 최대 표시 폭.
  *  좁으면(420 미만) 축 글자를 짧게('1조 2,323억' → '1.23조')·범례 값 빼서 그림 칸을 넓힘.
@@ -666,7 +666,6 @@ function flowOscSvg(ser, opt = {}) {
   const caps = ser.map(o => o.cap ?? null);
   const capV = caps.filter(v => v != null);
   const oscs = ser.map(o => o.v);
-  const oscC = SERIES_PAL[3];   // 원본 오실레이터 = 빨간 선
 
   const pad = (lo, hi) => { const d = (hi - lo) || Math.abs(hi) || 1; return [lo - d * 0.12, hi + d * 0.12]; };
   const [cLo, cHi] = capV.length ? pad(Math.min(...capV), Math.max(...capV)) : [0, 1];
@@ -682,12 +681,26 @@ function flowOscSvg(ser, opt = {}) {
     return d;
   };
 
+  // 오실레이터는 0을 지나는 자리에서 갈라 위(up)·아래 두 선으로
+  const signPath = up => {
+    let d = '', pen = false;
+    oscs.forEach((v, i) => {
+      const p = i ? oscs[i - 1] : null;
+      if (p != null && (p >= 0) !== (v >= 0)) {
+        d += `${pen ? 'L' : 'M'}${X(i - 1 + p / (p - v)).toFixed(1)},${YO(0).toFixed(1)}`;
+        pen = !pen;
+      }
+      if ((v >= 0) === up) { d += `${pen ? 'L' : 'M'}${X(i).toFixed(1)},${YO(v).toFixed(1)}`; pen = true; }
+    });
+    return d;
+  };
+
   const ty = fs * 0.375;   // 글자 세로 가운데 맞춤
   const zero = `<line x1="${x0}" y1="${YO(0).toFixed(1)}" x2="${x1}" y2="${YO(0).toFixed(1)}" stroke="var(--text3)" stroke-width="1" stroke-dasharray="4 3" opacity=".6"/>`;
   const tickC = [cLo + (cHi - cLo) * 0.15, cHi - (cHi - cLo) * 0.15]
     .map(v => `<text x="${x0 - 4}" y="${(YC(v) + ty).toFixed(1)}" font-size="${fs}" fill="var(--text2)" text-anchor="end">${capLbl(v)}</text>`).join('');
   const tickO = [oLo + (oHi - oLo) * 0.12, 0, oHi - (oHi - oLo) * 0.12]
-    .map(v => `<text x="${x1 + 4}" y="${(YO(v) + ty).toFixed(1)}" font-size="${fs}" fill="${oscC}">${flowOscFmt(v)}</text>`).join('');
+    .map(v => `<text x="${x1 + 4}" y="${(YO(v) + ty).toFixed(1)}" font-size="${fs}" fill="var(--text2)">${flowOscFmt(v)}</text>`).join('');
 
   const md = Math.floor((n - 1) / 2);
   const dl = i => `<text x="${X(i).toFixed(1)}" y="${(y1 + fs * 1.875).toFixed(1)}" font-size="${fs}" fill="var(--text3)" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${ser[i].d.slice(5)}</text>`;
@@ -698,11 +711,12 @@ function flowOscSvg(ser, opt = {}) {
       <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="color-mix(in srgb, var(--text) 2%, transparent)"/>
       ${zero}${tickC}${tickO}
       <path d="${path(caps, YC)}" fill="none" stroke="var(--text1)" stroke-width="1.6"/>
-      <path d="${path(oscs, YO)}" fill="none" stroke="${oscC}" stroke-width="1.6"/>
-      <circle cx="${X(n - 1).toFixed(1)}" cy="${YO(last.v).toFixed(1)}" r="3" fill="${oscC}"/>
+      <path d="${signPath(true)}" fill="none" stroke="var(--up)" stroke-width="1.6"/>
+      <path d="${signPath(false)}" fill="none" stroke="var(--down)" stroke-width="1.6"/>
+      <circle cx="${X(n - 1).toFixed(1)}" cy="${YO(last.v).toFixed(1)}" r="3" fill="${last.v >= 0 ? 'var(--up)' : 'var(--down)'}"/>
       ${dl(0)}${dl(md)}${dl(n - 1)}
       <text x="${x0}" y="${y0 - fs}" font-size="${fs + 0.5}" fill="var(--text1)">— 시가총액</text>
-      <text x="${x0 + Math.round(fs * 7.25)}" y="${y0 - fs}" font-size="${fs + 0.5}" fill="${oscC}">— 수급오실레이터${narrow ? '' : ` (최근 ${flowOscFmt(last.v)})`}</text>
+      <text x="${x0 + Math.round(fs * 7.25)}" y="${y0 - fs}" font-size="${fs + 0.5}" fill="var(--text1)"><tspan fill="var(--up)">—</tspan><tspan fill="var(--down)">—</tspan> 수급오실레이터${narrow ? '' : ` (최근 ${flowOscFmt(last.v)})`}</text>
     </svg>`;
 }
 

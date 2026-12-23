@@ -1710,6 +1710,18 @@ textarea.nt-textarea-sm { min-height:240px; }
   .ae-grid .ae-tbl :is(td, th) { padding-left:5px; padding-right:5px; }
   .ae-grid .ae-tbl .ae-name { white-space:normal; overflow:visible; word-break:keep-all; overflow-wrap:anywhere; line-height:1.35; }
 }
+/* 긴 표 접기(config.js tblFold, 12-24) — 휴대폰은 안쪽 스크롤 대신 앞 15줄 + '전부 보기', 머리글은 탑바 밑에 붙음(칸이 다 들어가는 .fits만).
+   카드의 hidden은 머리글을 카드 안에 가둬서 clip으로 */
+.tbl-fold-b { display:none; }
+.ae-grid, .fr-grid { overflow-anchor:none; }
+@media(max-width:900px) {
+  .tbl-fold > :is(.ae-scroll, .fr-scroll) { max-height:none; }
+  .tbl-fold:not(.all) tbody tr:nth-child(n+16) { display:none; }
+  .tbl-fold-b { display:block; padding:8px 12px; text-align:center; }
+  :is(.ae-card, .fr-card) { overflow:clip; }
+  .tbl-fold.fits > :is(.ae-scroll, .fr-scroll) { overflow:visible; }
+  .tbl-fold.fits .ae-tbl th { top:var(--topbar-h); }
+}
 /* 신규편입 모아보기 — 담은 ETF 칩은 줄바꿈 */
 .ae-new-card { margin-bottom:1rem; }
 .ae-new-tbl td.ae-etfs { white-space:normal; }
@@ -1979,7 +1991,14 @@ textarea.nt-textarea-sm { min-height:240px; }
 .fr-chips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
 .fr-sep { width:1px; height:14px; background:var(--border2); margin:0 6px; }
 .fr-foot { font-size:calc(11px*var(--m-label)); color:var(--text2); line-height:1.7; }
-@media(max-width:600px) { .fr-tbl .fr-ind { display:none; } .fr-tbl .ae-name { max-width:118px; white-space:normal; overflow:visible; line-height:1.35; } }
+@media(max-width:600px) {
+  .fr-tbl .fr-ind { display:none; }
+  .fr-tbl .ae-name { max-width:118px; white-space:normal; overflow:visible; line-height:1.35; }
+  /* 투자자별 50위는 칸이 여섯이라 등락률이 화면 밖이었음(12-24) */
+  #fr-by .fr-tbl :is(th, td) { padding-left:4px; padding-right:4px; }
+  #fr-by .fr-tbl .fr-rank { min-width:28px; }
+  #fr-by .fr-tbl .ae-name { max-width:84px; }
+}
 
 /* ── 과매도·과매수 SIO (sio.js) — 오늘 세 칸 + 날짜가 가로인 띠. 색은 원본 표(과매도 파랑·과매수 빨강·강한 과매수 진빨강) ── */
 #sio-card { --sio-os:color-mix(in srgb, var(--down) 62%, var(--bg2)); --sio-ob:color-mix(in srgb, var(--up) 55%, var(--bg2)); --sio-sob:color-mix(in srgb, var(--up) 86%, #000); }
@@ -2796,10 +2815,12 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 /* ETF 좌수 표 휴대폰(12-22) — 일곱 칸 633px이라 증감률 셋이 화면 밖이었음. 같은 표 행을 두 줄로:
    1줄 이름·업종 / 2줄 코드·좌수 … 1일·3거래일·5거래일(머리글과 같은 칸). 숫자 칸 폭은 글자 배율을 따라감 */
 @media(max-width:600px) {
+  .etfs-card { overflow:clip; }   /* 30줄이 마지막 내용이라 안쪽 스크롤 없이 다 펼침, 머리글은 탑바 밑에 붙음(12-24) */
+  .u5-scroll.etfs-box { max-height:none; overflow:visible; }
   .etfs-box { container:etfs / inline-size; font-size:calc(12px*var(--m-sub)); }   /* 맨 아래 @container의 em = 표 글자 크기 */
   .etfs-tbl { --etfs-nm:calc(43px*var(--m-label)); }   /* 이름 칸 최소 폭 = 코드 여섯 자 */
   .etfs-tbl, .etfs-tbl tbody { display:block; }
-  .etfs-tbl thead { display:block; position:sticky; top:0; z-index:1; background:var(--bg2); }
+  .etfs-tbl thead { display:block; position:sticky; top:var(--topbar-h); z-index:1; background:var(--bg2); }
   .etfs-tbl tr { display:grid; grid-template-columns:calc(15px*var(--m-label)) minmax(var(--etfs-nm),1fr) calc(47px*var(--m-sub)) calc(51px*var(--m-sub)) calc(56px*var(--m-sub));
     column-gap:4px; align-items:baseline; padding:8px; border-bottom:1px solid var(--border); line-height:1.5; }   /* 360px 폭에서도 코드·좌수가 한 줄 */
   .etfs-tbl thead tr { padding-top:6px; padding-bottom:6px; }

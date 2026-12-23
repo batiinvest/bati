@@ -166,10 +166,11 @@ const _frCap = won => won >= 1e12 ? (won / 1e12).toLocaleString('ko-KR', { minim
   : Math.round(won / 1e8).toLocaleString('ko-KR') + '억';
 const _frChg = v => v == null ? '<td class="ae-num">—</td>'
   : `<td class="ae-num" style="color:${chgColor(v)}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</td>`;
-// 순위 칸 — 1위가 가장 진하고 100위에서 사라진다(원본 표의 붉은 농도)
+// 순위 칸 — 1위가 가장 진하고 100위에서 사라진다. 원본은 붉은 농도지만 옆 등락률의 빨강(오름)과 섞여 글자색 농도로,
+// 앞 순위끼리도 차이가 보이게 휘어진 단계로(12-24)
 function _frRankTd(rank, digits = 0) {
-  const a = rank <= 100 ? Math.round(8 + 47 * (1 - (rank - 1) / 99)) : 0;
-  const bg = a ? `background:color-mix(in srgb, var(--up) ${a}%, transparent)` : '';
+  const a = rank <= 100 ? Math.round(3 + 27 * (1 - (rank - 1) / 99) ** 1.7) : 0;
+  const bg = a ? `background:color-mix(in srgb, var(--text) ${a}%, transparent)` : '';
   return `<td class="fr-rank" style="${bg}">${digits ? rank.toFixed(digits) : rank}</td>`;
 }
 function _frNameTds(s) {
@@ -190,12 +191,12 @@ function _frSectors(list) {
     `<span class="fr-sec-i">${escapeHtml(k)} <b>${n}</b></span>`).join('')}</div>`;
 }
 
-function _frCard(title, sub, list, head, row) {
+function _frCard(key, title, sub, list, head, row) {
   return `<div class="card fr-card">
     <div class="card-header"><span class="card-title">${title}</span><span class="card-sub">${sub}</span></div>
     ${_frSectors(list)}
-    <div class="fr-scroll"><table class="ae-tbl fr-tbl"><thead><tr>${head}</tr></thead>
-      <tbody>${list.map(row).join('')}</tbody></table></div>
+    ${tblFold(key, list.length, `<div class="fr-scroll"><table class="ae-tbl fr-tbl"><thead><tr>${head}</tr></thead>
+      <tbody>${list.map(row).join('')}</tbody></table></div>`)}
   </div>`;
 }
 
@@ -211,17 +212,17 @@ function _frRender(res) {
   const avgRow = (rk, key) => s => _frTr(s, _frNameTds(s) + FR_INST.map(w => _frRankTd(s[rk][w])).join('') + _frRankTd(s[key], 2));
   body.innerHTML = `
     <div class="fr-grid">
-      ${_frCard('외국인 매수 금액', '절대 금액 50위', fAmt,
+      ${_frCard('fr-frgn', '외국인 매수 금액', '절대 금액 50위', fAmt,
         '<th class="fr-rank">순위</th>' + TH + '<th class="ae-num">매수(억)</th><th class="ae-num">등락률</th>',
         s => _frTr(s, _frRankTd(s.ra.foreign) + _frNameTds(s) + `<td class="ae-num">${_frEok(s.buy.foreign)}</td>` + _frChg(s.chg)))}
-      ${_frCard('기관 시총 대비 평균 순위', '사모·투신·연기금 세 순위의 평균', frTopAvg(st, 'avgCap'), avgHead, avgRow('rc', 'avgCap'))}
-      ${_frCard('기관 매수 금액 평균 순위', '사모·투신·연기금 세 순위의 평균', frTopAvg(st, 'avgAmt'), avgHead, avgRow('ra', 'avgAmt'))}
+      ${_frCard('fr-cap', '기관 시총 대비 평균 순위', '사모·투신·연기금 세 순위의 평균', frTopAvg(st, 'avgCap'), avgHead, avgRow('rc', 'avgCap'))}
+      ${_frCard('fr-amt', '기관 매수 금액 평균 순위', '사모·투신·연기금 세 순위의 평균', frTopAvg(st, 'avgAmt'), avgHead, avgRow('ra', 'avgAmt'))}
       <div id="fr-by" class="fr-cell"></div>
     </div>
     <div class="fr-foot">
       매수대금 = 그날 그 투자자가 산 금액(판 금액은 빼지 않음). 시총 대비 = 매수대금 ÷ 시가총액. 순위는 코스피·코스닥 보통주
       ${res.n.toLocaleString()}종목(스팩·리츠·우선주 제외) 전체에서 매기고, 같은 값은 같은 순위입니다.
-      기관 평균 순위는 사모·투신·연기금 세 순위를 그대로 평균한 값이라 소수가 나옵니다. 순위 칸은 1위에 가까울수록 붉습니다.
+      기관 평균 순위는 사모·투신·연기금 세 순위를 그대로 평균한 값이라 소수가 나옵니다. 순위 칸은 1위에 가까울수록 진합니다.
       외국인 = 외국인 + 기타외국인. 출처 KRX — 당일분은 18:42·20:40에 들어오고, 이후 거래소가 고친 값은 다음 날 반영됩니다.
       계산은 태린이아빠 대시보드 '한국 일별 수급 동향 점검'과 같습니다(업종만 WICS 분류).
     </div>`;
@@ -232,7 +233,7 @@ function _frRender(res) {
 function _frRenderBy() {
   const el = document.getElementById('fr-by');
   if (!el || !FR.res) return;
-  const who = FR.who, basis = FR.basis, W = FR_WHO[who];
+  const who = FR.who, basis = FR.basis;
   const rk = basis === 'cap' ? 'rc' : 'ra';
   const list = frTopBy(FR.res.stocks, who, basis);
   const chips = Object.keys(FR_WHO).map(w =>
@@ -245,12 +246,13 @@ function _frRenderBy() {
       <span class="fr-chips">${chips}<i class="fr-sep"></i>${bchips}</span>
     </div>
     ${_frSectors(list)}
-    <div class="fr-scroll"><table class="ae-tbl fr-tbl"><thead><tr>
+    ${tblFold('fr-by', list.length, `<div class="fr-scroll"><table class="ae-tbl fr-tbl"><thead><tr>
       <th class="fr-rank">순위</th><th>종목명</th><th class="fr-ind">업종</th><th class="ae-num">시가총액</th>
-      <th class="ae-num">${W.label} 매수(억)</th><th class="ae-num">시총 대비</th><th class="ae-num">등락률</th></tr></thead>
+      <th class="ae-num">매수(억)</th><th class="ae-num">시총 대비</th><th class="ae-num">등락률</th></tr></thead>
       <tbody>${list.map(s => _frTr(s, _frRankTd(s[rk][who]) + _frNameTds(s)
         + `<td class="ae-num${basis === 'amt' ? ' fr-key' : ''}">${_frEok(s.buy[who])}</td>`
         + `<td class="ae-num${basis === 'cap' ? ' fr-key' : ''}">${s.pct[who].toFixed(3)}%</td>` + _frChg(s.chg))).join('')}</tbody>
-    </table></div>
+    </table></div>`)}
   </div>`;
+  tblFoldFit();
 }
