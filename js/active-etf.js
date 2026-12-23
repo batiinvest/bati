@@ -29,6 +29,7 @@ const AE = {
   newMore: false, // 모아보기 전부 보기
   view: 'new',    // 모아보기: new 신규편입 · up 비중 증가 · down 비중 감소
   sort: 'rate',   // 증가·감소 정렬: rate 증가율(감소율) · diff 비중차이
+  jump: null,     // 다른 화면에서 이 ETF 표로 바로 오는 중(openAeEtf)
 };
 const AE_NEW_SHOW = 12;   // 모아보기 기본 줄 수
 const AE_PAST_GAP = 3;          // 기본 비교 = 3거래일 전 (원본 예시)
@@ -42,21 +43,21 @@ function _aeDesc() {
     비중차이 = 현재 − 비교(%p) · 증가율 = 현재 ÷ 비교 − 1 (비교 날짜에 없으면 신규편입) ·
     색 = ETF마다 그 열 안에서 낮음 <span class="ae-sw" style="background:${AE_SCALE[0]}"></span>
     중간 <span class="ae-sw" style="background:${AE_SCALE[1]}"></span>
-    높음 <span class="ae-sw" style="background:${AE_SCALE[2]}"></span> (원본 조건부 서식). 출처: KRX ETF PDF.`;
+    높음 <span class="ae-sw" style="background:${AE_SCALE[2]}"></span>. 출처: KRX ETF PDF.`;
 }
 
 // 순서: 날짜(둘 다에 적용) → 모아보기(30개 전체, 탭과 무관) → 묶음 탭 → 탭이 바꾸는 표.
 // 탭이 맨 위에 있을 땐 휴대폰에서 표가 첫 화면 아래(995px)라 눌러도 안 바뀌는 것처럼 보였다(12-23) — 탭은 늘 표 바로 위에
 function pActiveEtf() {
   return `
-  <div class="ae-head">
+  <div class="u5-head">
+    <div class="u5-lede m-fold-src">${_aeDesc()}</div>
+    <div class="m-fold">${noteFold('ae-desc', '이 화면 보는 법', _aeDesc())}</div>
     <div class="ae-dates">
-      <label>현재 <select id="ae-cur" onchange="setAeDate('cur', this.value)"></select></label>
-      <label>비교 <select id="ae-past" onchange="setAeDate('past', this.value)"></select></label>
+      <label>기준일 <select id="ae-cur" onchange="setAeDate('cur', this.value)"></select></label>
+      <label>비교일 <select id="ae-past" onchange="setAeDate('past', this.value)"></select></label>
     </div>
   </div>
-  <div class="ae-desc m-fold-src">${_aeDesc()}</div>
-  <div class="ae-desc m-fold">${noteFold('ae-desc', '비교 방법·색 보는 법', _aeDesc())}</div>
   <div id="ae-new"></div>
   <div id="ae-tabs" class="ae-tabs"></div>
   <div id="ae-body">${loadingHTML('불러오는 중...')}</div>`;
@@ -92,7 +93,18 @@ async function loadActiveEtf() {
     return;
   }
   _aeRenderControls();
-  _aeRender();
+  await _aeRender();
+  const code = AE.jump, i = code ? AE.groups.findIndex(g => g.codes.includes(code)) : -1;
+  AE.jump = null;
+  if (i < 0) return;
+  await setAeTab(i);
+  document.getElementById(`ae-etf-${code}`)?.scrollIntoView({ behavior: 'instant', block: 'start' });   // 화면을 옮겨 온 것이라 바로 그 자리에서 시작
+}
+
+// 다른 화면(ETF 좌수증가)에서 그 ETF의 구성종목 표로
+function openAeEtf(code) {
+  AE.jump = code;
+  go('activeetf');
 }
 
 function _aeRenderControls() {
@@ -178,8 +190,7 @@ async function _aeRender() {
   try {
     await Promise.all([_aeLoad(AE.cur), _aeLoad(AE.past)]);
     if (AE.want !== want) return;   // 그사이 날짜가 바뀜
-    _aeRenderNew();
-    _aeRenderTab();
+    await Promise.all([_aeRenderNew(), _aeRenderTab()]);
   } catch (e) {
     console.warn('[액티브ETF]', e);
     body.innerHTML = errorHTML(e.message || '조회 실패');
@@ -246,24 +257,24 @@ async function _aeRenderNew() {
     ? `class="stock-row" data-stock-open="${escAttr(it.code)}" data-stock-name="${escAttr(it.name || '')}" data-stock-tab="market"` : '';
   const sgn = (v, f) => `<span style="color:${v > 0 ? 'var(--up)' : v < 0 ? 'var(--down)' : 'var(--text2)'}">${f(v)}</span>`;
   const head = AE.view === 'new'
-    ? '<th></th><th>종목명</th><th class="ae-num">ETF 수</th><th>담은 ETF (현재 비중)</th>'
-    : `<th></th><th>종목명</th><th>ETF</th><th class="ae-num">${md(AE.cur)}</th><th class="ae-num">${md(AE.past)}</th>
+    ? '<th></th><th>종목명</th><th class="ae-num">ETF 수</th><th class="ae-etfs"><span class="ae-etf-rows"><span class="ae-num">비중</span><span>담은 ETF</span></span></th>'
+    : `<th></th><th>종목명</th><th class="ae-etfs">ETF</th><th class="ae-num">${md(AE.cur)}</th><th class="ae-num">${md(AE.past)}</th>
        <th class="ae-num">비중차이</th><th class="ae-num">${AE.view === 'up' ? '증가율' : '감소율'}</th>`;
   const row = AE.view === 'new'
     ? it => `<tr ${rowAttr(it)}><td class="ae-mkt">${AE_MKT[it.mkt] || ''}</td>
         <td class="ae-name" title="${escAttr(it.name || '')}">${escapeHtml(it.name || it.code)}</td>
         <td class="ae-num"><b>${it.etfs.length}</b></td>
-        <td class="ae-etfs"><div class="ae-etf-chips">${it.etfs.map(x => etfBtn(x.etf, x.etfName, `${x.etfName} ${x.c.toFixed(2)}%`)).join('')}</div></td></tr>`
+        <td class="ae-etfs"><div class="ae-etf-rows">${it.etfs.map(x => `<span class="ae-num">${x.c.toFixed(2)}%</span>${etfBtn(x.etf, x.etfName, x.etfName)}`).join('')}</div></td></tr>`
     : x => `<tr ${rowAttr(x)}><td class="ae-mkt">${AE_MKT[x.mkt] || ''}</td>
         <td class="ae-name" title="${escAttr(x.name || '')}">${escapeHtml(x.name || x.code)}</td>
-        <td>${etfBtn(x.etf, x.etfName, x.etfName)}</td>
+        <td class="ae-etfs">${etfBtn(x.etf, x.etfName, x.etfName)}</td>
         <td class="ae-num">${x.c.toFixed(2)}</td><td class="ae-num">${x.p.toFixed(2)}</td>
         <td class="ae-num">${sgn(x.diff, v => (v > 0 ? '+' : '') + v.toFixed(2))}</td>
         <td class="ae-num">${sgn(x.rate, v => (v > 0 ? '+' : '') + Math.round(v * 100) + '%')}</td></tr>`;
   const note = AE.view === 'new'
     ? "아래 표의 '신규편입'(비교 날짜에 없거나 비중 0)을 30개 ETF에서 종목별로 모은 것 — 담은 ETF 수 → 비중 합 순."
     : `아래 표들의 비중차이·${AE.view === 'up' ? '증가율' : '증가율(마이너스 = 감소율)'}을 ETF×종목 한 줄씩 모아 ${AE.sort === 'rate' ? (AE.view === 'up' ? '증가율' : '감소율') : '비중차이'}이 큰 순.
-       비중은 주가가 오르내려도 바뀝니다(운용사가 사고팔지 않아도). ${AE.view === 'up' ? '신규편입은 증가율이 없어 신규편입 보기에.' : '비교 날짜 뒤 빠진 종목(편출)은 원본 표처럼 나오지 않습니다.'}`;
+       비중은 주가가 오르내려도 바뀝니다(운용사가 사고팔지 않아도). ${AE.view === 'up' ? '신규편입은 증가율이 없어 신규편입 보기에.' : '비교 날짜 뒤 빠진 종목(편출)은 나오지 않습니다.'}`;
   el.innerHTML = `
   <div class="card ae-new-card">
     <div class="card-header card-header--wrap">
@@ -276,13 +287,13 @@ async function _aeRenderNew() {
       </div>
     </div>
     ${!list.length ? `<div style="padding:12px;${fs};color:var(--text2)">이 기간에 해당하는 종목이 없습니다</div>` : `
-    <div class="table-wrap"><table class="ae-tbl ae-new-tbl">
+    <div class="table-wrap"><table class="ae-tbl ae-new-tbl${AE.view === 'new' ? '' : ' ae-chg-tbl'}">
       <thead><tr>${head}</tr></thead>
       <tbody>${shown.map(row).join('')}</tbody>
     </table></div>
     ${list.length > AE_NEW_SHOW ? `<div style="padding:6px 12px;text-align:center"><button class="chip chip-sm" id="ae-new-more" onclick="toggleAeNewMore()">${AE.newMore ? '접기' : `전부 보기 (+${list.length - AE_NEW_SHOW})`}</button></div>` : ''}`}
     <div style="padding:6px 12px 8px;${fs};color:var(--text3);line-height:1.5;border-top:1px solid var(--border)">
-      원본에 없는 추가 표 — ${note} ETF 칩을 누르면 그 ETF 표로 갑니다.
+      ${note} ETF 칩을 누르면 그 ETF 표로 갑니다.
       ${skipped.length ? `<br>비교 날짜에 상장 전이라 뺀 ETF: ${escapeHtml(skipped.join(', '))}` : ''}
     </div>
   </div>`;

@@ -21,8 +21,9 @@ const SO = {
   order: [],         // 원본 화면에 놓인 순서(ETF 코드)
   compDay: null,     // 구성종목 기준일
   asof: null,
-  sort: 'osc',       // osc | pos | name | base(원본 순서 — 세부 업종만)
+  sort: 'osc',       // osc | pos | name | base(기본 순서 = 원본 화면 순서, 세부 업종만)
   open: null,        // 크게 펼친 업종
+  jump: false,       // 다른 화면에서 그 업종 카드로 바로 오는 중(openSoTheme)
   charts: [],
   big: null,
 };
@@ -30,12 +31,12 @@ const SO_DAYS = 190;                 // 그림 기간(달력일) — 약 6개월
 const SO_MKT = [['ALL', '합산'], ['KOSPI', '코스피'], ['KOSDAQ', '코스닥']];
 
 const SO_SETS = [['theme', '세부 업종'], ['wics', 'WICS 업종']];
-const SO_SORTS = [['osc', '오실레이터'], ['pos', '수급 위치'], ['name', '이름'], ['base', '원본 순서']];
+const SO_SORTS = [['osc', '오실레이터'], ['pos', '수급 위치'], ['name', '이름'], ['base', '기본 순서']];
 
 // 휴대폰은 다섯 줄 설명이 첫 카드를 346px까지 밀어서 접어 둠(.m-fold, 12-22 재평가) — 넓은 화면은 문단 그대로
 const _soLede = () => (SO.set === 'theme'
   ? `<b>세부 업종 34개의 외국인 + 기관 수급 오실레이터</b>입니다. 태린이아빠 '업종 수급 오실레이터'와 같은 업종이며, 업종마다 업종 ETF의 지금 구성종목을 더해 계산합니다. ETF 종목이 바뀌면 지난 그래프까지 새 종목으로 다시 그립니다.
-      로봇 · 화장품 · 의료AI · 보안은 원본이 고른 종목 목록을 그대로 씁니다. 오실레이터 선이 오르면 5일 순매수 흐름이 좋아지는 중입니다. 0 위는 빨강, 아래는 파랑이고 다른 선은 업종 시가총액입니다.`
+      로봇 · 화장품 · 의료AI · 보안은 ETF 대신 태린이아빠가 고른 종목으로 계산합니다. 오실레이터 선이 오르면 5일 순매수 흐름이 좋아지는 중입니다. 0 위는 빨강, 아래는 파랑이고 다른 선은 업종 시가총액입니다.`
   : `<b>업종(WICS 중분류 28개)별 외국인 + 기관 수급 오실레이터</b>를 한 화면에 늘어놓아, 어느 업종으로 돈이 들어오고 빠지는지 봅니다.
       선이 0 위로 올라서면(빨강) 5일 순매수 흐름이 좋아지는 중입니다.`) + ' 아래 가로바는 최근 60거래일 안에서 지금 수급이 어디쯤인지입니다.';
 
@@ -113,6 +114,7 @@ async function loadSectorOsc() {
       if (!got) { document.getElementById('so-grid').innerHTML = '<div class="u5-msg">아직 계산된 날이 없습니다 — 평일 저녁 수급 정산 뒤 채워집니다.</div>'; return; }
       Object.assign(SO, got);
       soRender();
+      _soJump();
       return;
     }
     const { data: d, error: e1 } = await sb.from('sector_flow_osc').select('base_date').order('base_date', { ascending: false }).limit(1);
@@ -197,6 +199,19 @@ function _soDropBig() {
   document.getElementById('so-big')?.remove();
 }
 
+const _soTopMin = () => (document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0) + 12;   // 탑바에 안 가리는 맨 위
+
+// 다른 화면(ETF 좌수증가)에서 그 ETF의 업종 카드로 — 상세를 펼친 채 그 자리에서 시작
+function openSoTheme(code) {
+  SO.set = 'theme'; SO.open = code; SO.jump = true;
+  go('sectorosc');
+}
+function _soJump() {
+  const card = SO.jump && SO.open && _soCard(SO.open);
+  SO.jump = false;
+  if (card) window.scrollBy({ top: card.getBoundingClientRect().top - _soTopMin(), behavior: 'instant' });
+}
+
 // 상세는 누른 카드 바로 아래에 펼친다(12-23) — 맨 위에 열 때는 제목이 탑바에 가리고, 닫으면 보던 카드에서 몇 화면 떨어진 맨 위에 남았다
 function toggleSoBig(m) {
   const card = _soCard(m);
@@ -208,7 +223,7 @@ function toggleSoBig(m) {
   if (SO.open) soRenderBig();
   // 위쪽에 펼쳐 둔 다른 상세가 닫혀 줄이 당겨져도 누른 카드는 제자리(.so-grid는 overflow-anchor:none)
   window.scrollBy({ top: card.getBoundingClientRect().top - y0, behavior: 'instant' });
-  const min = (document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0) + 12;
+  const min = _soTopMin();
   const top = card.getBoundingClientRect().top;
   if (!SO.open) { if (top < min) window.scrollBy({ top: top - min, behavior: 'instant' }); return; }   // 상세를 내려 읽다 닫으면 그 카드로
   // 그림까지 화면에 안 들어올 때만, 들어올 만큼만 내린다(누른 카드는 화면 안에 남김)
@@ -254,7 +269,7 @@ async function soRenderBig() {
 
 // 구성종목 — 시가총액 큰 순. 누르면 종목 잠깐 보기
 function _soStocks(th) {
-  return `<div class="so-stk"><div class="so-lbl">구성종목 ${th.n}개 · 시가총액 큰 순${th.fixed ? ' · 원본과 같은 목록' : SO.compDay ? ` · ${escapeHtml(SO.compDay)} 기준` : ''}
+  return `<div class="so-stk"><div class="so-lbl">구성종목 ${th.n}개 · 시가총액 큰 순${th.fixed ? ' · 태린이아빠가 고른 목록' : SO.compDay ? ` · ${escapeHtml(SO.compDay)} 기준` : ''}
     ${th.changed ? `<br>구성종목이 ${escapeHtml(th.changed)}에 바뀌어, 지난 그래프까지 지금 종목으로 다시 그렸습니다.` : ''}</div>
     <div class="so-chips">${th.stocks.map(([c, n]) => `<button class="chip chip-sm" data-stock-open="${escAttr(c)}" data-stock-name="${escAttr(n)}">${escapeHtml(n)}</button>`).join('')}</div></div>`;
 }

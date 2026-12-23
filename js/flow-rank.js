@@ -36,14 +36,19 @@ const FR_PROBE = '005930';   // 날짜 목록용 — 매수대금이 늘 있는 
 const FR_EXCLUDED = new Set(['KB발해인프라', '맥쿼리인프라', '맵스리얼티', '이리츠코크렙']);   // 원본 excluded_funds
 const FR_PREF = /\d*우(?:B|C)?(?:\(전환\))?$/;                                              // 원본 preferred_ending
 
+// 휴대폰은 다른 수급 화면처럼 접어 둠(.m-fold, 12-24) — 넓은 화면은 문단 그대로
+const FR_LEDE = `그날 사모·투신·연기금·외국인이 <b>산 금액</b>을 시가총액과 견줘, 돈이 세게 들어온 종목을 봅니다. 판 금액은 빼지 않으므로 순매수가 아닙니다.
+      기관 표의 평균은 사모·투신·연기금 세 순위를 평균한 값이라, 작을수록 세 곳이 고르게 많이 샀다는 뜻입니다.`;
+
 function pFlowRank() {
   return `
-  <div class="fr-head">
-    <span class="fr-lede">그날 사모·투신·연기금·외국인이 <b>산 금액</b>을 시가총액과 견줘, 돈이 세게 들어온 종목을 봅니다 — 순매수가 아닙니다.</span>
-    <span class="fr-dates">
-      <button class="btn btn-sm" id="fr-prev" onclick="stepFrDate(1)" title="하루 전">◀</button>
-      <select id="fr-date" onchange="setFrDate(this.value)" aria-label="기준일"></select>
-      <button class="btn btn-sm" id="fr-next" onclick="stepFrDate(-1)" title="하루 뒤">▶</button>
+  <div class="u5-head">
+    <div class="u5-lede m-fold-src">${FR_LEDE}</div>
+    <div class="m-fold">${noteFold('fr-lede', '이 화면 보는 법', FR_LEDE)}</div>
+    <span class="fr-dates"><label for="fr-date">기준일</label>
+      <button class="btn btn-sm" id="fr-prev" onclick="stepFrDate(1)" title="하루 전" aria-label="하루 전">◀</button>
+      <select id="fr-date" onchange="setFrDate(this.value)"></select>
+      <button class="btn btn-sm" id="fr-next" onclick="stepFrDate(-1)" title="하루 뒤" aria-label="하루 뒤">▶</button>
     </span>
   </div>
   <div id="fr-body">${loadingHTML('불러오는 중...')}</div>`;

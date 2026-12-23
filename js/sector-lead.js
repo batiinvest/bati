@@ -427,13 +427,13 @@ function slOscChart(canvas, rows, cap, small = false) {
         tooltip: {
           filter: it => it.dataset.label !== '0',
           callbacks: { label: ctx => ctx.dataset.yAxisID === 'y'
-            ? `시가총액 ${ctx.parsed.y?.toFixed(1)}조`
+            ? `시가총액 ${ctx.parsed.y?.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}조`
             : `오실레이터 ${ctx.parsed.y >= 0 ? '+' : ''}${ctx.parsed.y?.toFixed(4)}%` },
         },
       },
       scales: {
         x:  { ticks: { color: t.tick, callback: dateTick(labels), maxTicksLimit: small ? 3 : 6, maxRotation: 0, font: { size: small ? 9 : 10 } }, grid: { color: t.grid, display: !small } },
-        y:  { display: !!cap, position: 'left', ticks: { color: t.body, maxTicksLimit: 5, font: { size: 10 }, callback: v => v + '조' },
+        y:  { display: !!cap, position: 'left', ticks: { color: t.body, maxTicksLimit: 5, font: { size: 10 }, callback: v => v.toLocaleString() + '조' },
               grid: { drawOnChartArea: false } },
         y1: { position: 'right', ticks: { color: t.tick, maxTicksLimit: small ? 3 : 5, font: { size: small ? 9 : 10 }, callback: v => v.toFixed(small ? 2 : 3) + '%' },
               grid: { color: t.grid } },

@@ -1313,9 +1313,9 @@ td.ctr, th.ctr { text-align:center; }
   /* 수급 네 화면(#content.flow-page, nav.js): 칩·작은 단추·날짜 고르기 36px — 12-21 다른 화면 손질과 같게(터치 기기는 원래 위아래 8px 넓힌 누름 영역도 있음).
      묶음 칩(액티브 ETF 10개·ETF 좌수 업종)은 여러 줄로 다 펼침(12-23) — 한 줄 옆 밀기(1,125px)일 땐 끝에 걸린 칩을 누르면 줄이 최대 195px 튀었다.
      줄이 쌓이니 위아래 8px 넓힌 누름 영역은 끔(옆 줄을 가로챔, 이미 36px) */
-  #content.flow-page :is(button.chip, .btn-sm, select) { min-height:36px; }
+  #content.flow-page :is(.chip, .btn-sm, select) { min-height:36px; }
   #content.flow-page :is(.ae-tabs, .etfs-chips) { gap:6px; }
-  #content.flow-page :is(.ae-tabs, .etfs-chips, .so-chips) .chip::after { content:none; }
+  #content.flow-page :is(.ae-tabs, .etfs-chips, .so-chips, .ae-etf-rows, .etfs-more-l) .chip::after { content:none; }
   /* 공시·뉴스 제목 링크 18px → 줄 어디를 눌러도 원문(링크 ::after가 줄을 덮음 — 줄 안에 다른 누를 거리 없음) */
   #content.rp-page :is(.rp-rows tr, .rp-disc-row, .rp-dl-row) { position:relative; }
   #content.rp-page :is(.rp-rows td.rp-c-ttl, .rp-disc-row, .rp-dl-row) a::after { content:''; position:absolute; inset:0; }
@@ -1725,11 +1725,9 @@ textarea.nt-textarea-sm { min-height:240px; }
 }
 
 /* ── 액티브 ETF 페이지 (active-etf.js) — 원본 「액티브ETF를 관찰하자」 요약 시트처럼 ETF 3개 나란히 ── */
-.ae-head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap; margin-bottom:.5rem; }
 .ae-tabs { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:.5rem; }
 .ae-dates { display:flex; gap:10px; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
 .ae-dates select { margin-left:4px; background:var(--bg2); color:var(--text1); border:1px solid var(--border); border-radius:var(--radius-sm); padding:3px 6px; font-size:calc(12px*var(--m-sub)); }
-.ae-desc { font-size:calc(11px*var(--m-label)); color:var(--text3); line-height:1.6; margin-bottom:.75rem; }
 .ae-sw { display:inline-block; width:.9em; height:.9em; border-radius:var(--radius-xs); vertical-align:-1px; }
 .ae-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:1rem; align-items:start; }
 @media(max-width:1200px) { .ae-grid { grid-template-columns:minmax(0,1fr); } }
@@ -1760,14 +1758,41 @@ textarea.nt-textarea-sm { min-height:240px; }
   .tbl-fold.fits > :is(.ae-scroll, .fr-scroll) { overflow:visible; }
   .tbl-fold.fits .ae-tbl th { top:var(--topbar-h); }
 }
-/* 신규편입 모아보기 — 담은 ETF 칩은 줄바꿈 */
+/* 신규편입 모아보기 — 담은 ETF는 한 줄에 하나, 비중은 앞 칸에 오른쪽 맞춤(12-24, 이름 뒤에 붙어 있어 비중끼리 못 견줬음) */
 .ae-new-card { margin-bottom:1rem; }
 .ae-new-tbl td.ae-etfs { white-space:normal; }
-.ae-etf-chips { display:flex; flex-wrap:wrap; gap:4px; }
+.ae-etf-rows { display:grid; grid-template-columns:calc(42px*var(--m-sub)) minmax(0,1fr); gap:4px 10px; align-items:center; justify-items:start; }
+.ae-etf-rows > .ae-num { justify-self:end; color:var(--text); }
+th .ae-etf-rows > .ae-num { color:inherit; }
 /* ETF 알약은 구성변화 표의 주 내용 → 작은 chip-sm(11px) 대신 보조(12px)로 키워 가독성 확보 */
-.ae-etf-chips .chip.chip-sm { font-size:calc(12px*var(--m-sub)); }
+.ae-etf-rows .chip.chip-sm { text-align:left; font-size:calc(12px*var(--m-sub)); }
 .ae-new-tbl .ae-name { max-width:180px; }
-@media(max-width:500px) { .ae-new-tbl td > .chip { max-width:104px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } }
+/* 휴대폰(12-24) — 표가 화면보다 135px 넓어 ETF 이름이 잘렸음 → 1줄 종목·숫자 / 2줄 ETF */
+@media(max-width:600px) {
+  .ae-new-tbl, .ae-new-tbl :is(thead, tbody) { display:block; }
+  .ae-new-tbl tr { display:grid; grid-template-columns:calc(18px*var(--m-label)) minmax(0,1fr) calc(44px*var(--m-sub)); gap:4px; align-items:baseline; padding:8px 10px; border-bottom:1px solid var(--border); }
+  .ae-new-tbl.ae-chg-tbl tr { grid-template-columns:calc(18px*var(--m-label)) minmax(0,1fr) repeat(2, calc(37px*var(--m-sub))) calc(50px*var(--m-sub)) calc(44px*var(--m-sub)); }
+  .ae-new-tbl tbody tr:last-child { border-bottom:0; }
+  .ae-new-tbl tr > * { padding:0; border:0; width:auto; }
+  .ae-new-tbl tr > th { position:static; }
+  .ae-new-tbl th.ae-etfs { display:none; }
+  .ae-new-tbl td.ae-etfs { grid-column:2 / -1; grid-row:2; min-width:0; }
+  .ae-new-tbl td.ae-etfs .chip { max-width:100%; overflow-wrap:anywhere; text-align:left; }
+  .ae-new-tbl .ae-name { max-width:none; white-space:normal; overflow:visible; word-break:keep-all; overflow-wrap:anywhere; }
+  .ae-etf-rows { grid-template-columns:auto minmax(0,1fr); column-gap:8px; }
+  /* 글자를 크게 쓰면 숫자 넷이 이름 자리를 다 먹음 → 1줄 종목 / 2줄 숫자 / 3줄 ETF (em 기준은 ETF 좌수 표와 같음) */
+  .ae-new-card .table-wrap { container:aenew / inline-size; font-size:calc(12px*var(--m-sub)); }
+  @container aenew (max-width:24.9em) {
+    .ae-chg-tbl tbody .ae-name { grid-column:2 / -1; }
+    .ae-chg-tbl tbody td.ae-num { grid-row:2; }
+    .ae-chg-tbl tbody td:nth-child(4) { grid-column:3; }
+    .ae-chg-tbl tbody td:nth-child(5) { grid-column:4; }
+    .ae-chg-tbl tbody td:nth-child(6) { grid-column:5; }
+    .ae-chg-tbl tbody td:nth-child(7) { grid-column:6; }
+    .ae-new-tbl.ae-chg-tbl td.ae-etfs { grid-row:3; }
+    .ae-chg-tbl th:nth-child(2) { visibility:hidden; }   /* 이름이 따로 한 줄이라 머리글은 숫자 칸만 */
+  }
+}
 
 /* ── 투자노트 = 원본 포트폴리오 표 (watchlist.js, 10-04) ── */
 .pb-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:.75rem; }
@@ -2007,10 +2032,8 @@ textarea.nt-textarea-sm { min-height:240px; }
 .wr-tbl th:nth-child(2), .wr-tbl td:nth-child(2) { position:sticky; left:0; background:var(--bg2); z-index:1; }
 
 /* ── 일별 수급 (flow-rank.js) — 표·스크롤은 액티브 ETF(.ae-tbl·.ae-scroll)를 같이 쓴다 ── */
-.fr-head { display:flex; justify-content:space-between; align-items:center; gap:8px 16px; flex-wrap:wrap; margin-bottom:.75rem; }
-.fr-lede { font-size:calc(12px*var(--m-sub)); color:var(--text1); line-height:1.6; }
-.fr-lede b { color:var(--text); }
-.fr-dates { display:flex; align-items:center; gap:4px; }
+.fr-dates { display:flex; align-items:center; gap:4px; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.fr-dates label { margin-right:2px; }
 .fr-dates select { background:var(--bg2); color:var(--text1); border:1px solid var(--border); border-radius:var(--radius-sm); padding:4px 6px; font-size:calc(12px*var(--m-sub)); font-family:inherit; }
 .fr-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(430px, 100%), 1fr)); gap:1rem; align-items:start; margin-bottom:1rem; }
 .fr-card { margin-bottom:0; min-width:0; }
@@ -2126,6 +2149,15 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .etfs-chips { display:flex; flex-wrap:wrap; gap:4px; padding:10px 16px; }
 .etfs-chips b { margin-left:3px; }
 .etfs-tbl th.etfs-key, .etfs-tbl td.etfs-key { background:color-mix(in srgb, var(--accent) 8%, transparent); font-weight:700; }
+.etfs-row { cursor:pointer; }
+.etfs-ar { margin-left:7px; font-style:normal; font-size:calc(13px*var(--m-label)); line-height:1; color:var(--text2); display:inline-block; transition:transform .15s; }
+.etfs-row.open .etfs-ar { transform:rotate(180deg); }
+.etfs-row.open td { background:var(--bg3); border-bottom-color:var(--bg3); }
+.etfs-more { scroll-margin:calc(var(--topbar-h) + 8px) 0 12px; }
+.u5-tbl.etfs-tbl .etfs-more td { padding-top:2px; padding-bottom:12px; background:var(--bg3); vertical-align:top; color:var(--text1); }
+.etfs-more-t { color:var(--text2); }
+.etfs-more-l { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.etfs-more-l .chip { display:inline-flex; align-items:center; font-size:calc(12px*var(--m-sub)); color:var(--text1); text-decoration:none; }
 .etfs-m { display:none; }   /* 휴대폰에서만 이름 칸 안에 보이는 업종·좌수 — 두 줄로 쌓는 규칙은 아래 u5 휴대폰 묶음 뒤 */
 /* MARKET '주요일정'(kr-schedule.js) — 원본 표처럼 줄바꿈 유지 · 열 너비 9/19/29/43% · 좁으면 가로 스크롤 */
 .ksch-wrap { overflow-x:auto; }
@@ -2866,6 +2898,9 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
   .u5-tbl.etfs-tbl tr > * { padding:0; border:0; background:none; position:static; }
   .u5-tbl.etfs-tbl td[colspan] { grid-column:1 / -1; }
   .etfs-tbl .etfs-w { display:none; }
+  .etfs-tbl tr.etfs-row.open { background:var(--bg3); border-bottom-color:transparent; }
+  .etfs-tbl tr.etfs-more { background:var(--bg3); padding-top:0; scroll-margin-bottom:calc(var(--bnav-h) + 12px + env(safe-area-inset-bottom)); }
+  .etfs-l1 .etfs-ar { margin-left:auto; }
   .etfs-tbl th:first-child { visibility:hidden; }   /* '순위' 글자가 숫자 칸보다 넓어 휴대폰은 숫자만 */
   .u5-tbl.etfs-tbl .u5-rk { width:auto; grid-column:1; grid-row:1 / span 2; }   /* 두 줄 차지 — 안 그러면 둘째 줄 숫자가 첫 칸부터 채워짐 */
   .u5-tbl.etfs-tbl .u5-name { display:contents; }
@@ -2878,12 +2913,18 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
   .etfs-tbl td:nth-child(4) { grid-column:3; }   /* 1일·3거래일·5거래일 칸을 못박음 — 안 그러면 셋째 줄에서 빈 이름 칸부터 채워짐 */
   .etfs-tbl td:nth-child(5) { grid-column:4; }
   .etfs-tbl td:nth-child(6) { grid-column:5; }
+  .etfs-tbl .etfs-more-t { grid-column:2; }
+  .etfs-tbl .etfs-more td.etfs-g { grid-row:1; }
+  .etfs-tbl .etfs-more-l { grid-column:2 / -1; grid-row:2; margin:6px 0 4px; }
   /* 글자를 크게 쓰거나(설정 110%부터) 360px보다 좁으면 코드·좌수 옆에 셋이 안 들어가 겹침 → 증감률만 셋째 줄로.
      em으로 재서 '화면 글자 크기'(zoom)와 '역할별 글자 크기'(--m-*)를 둘 다 따라감 */
   @container etfs (max-width:24.9em) {
     .etfs-tbl tr { --etfs-nm:0px; }
     .etfs-tbl .etfs-l2 { grid-column:2 / -1; }
     .etfs-tbl td.etfs-g { grid-row:3; }
+    .etfs-tbl .etfs-more-t { grid-column:2 / -1; }
+    .etfs-tbl .etfs-more td.etfs-g { grid-row:2; }
+    .etfs-tbl .etfs-more-l { grid-row:3; }
     .u5-tbl.etfs-tbl .u5-rk { grid-row:1 / span 3; }
   }
 }
