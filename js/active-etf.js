@@ -45,10 +45,11 @@ function _aeDesc() {
     높음 <span class="ae-sw" style="background:${AE_SCALE[2]}"></span> (원본 조건부 서식). 출처: KRX ETF PDF.`;
 }
 
+// 순서: 날짜(둘 다에 적용) → 모아보기(30개 전체, 탭과 무관) → 묶음 탭 → 탭이 바꾸는 표.
+// 탭이 맨 위에 있을 땐 휴대폰에서 표가 첫 화면 아래(995px)라 눌러도 안 바뀌는 것처럼 보였다(12-23) — 탭은 늘 표 바로 위에
 function pActiveEtf() {
   return `
   <div class="ae-head">
-    <div id="ae-tabs" class="ae-tabs"></div>
     <div class="ae-dates">
       <label>현재 <select id="ae-cur" onchange="setAeDate('cur', this.value)"></select></label>
       <label>비교 <select id="ae-past" onchange="setAeDate('past', this.value)"></select></label>
@@ -57,6 +58,7 @@ function pActiveEtf() {
   <div class="ae-desc m-fold-src">${_aeDesc()}</div>
   <div class="ae-desc m-fold">${noteFold('ae-desc', '비교 방법·색 보는 법', _aeDesc())}</div>
   <div id="ae-new"></div>
+  <div id="ae-tabs" class="ae-tabs"></div>
   <div id="ae-body">${loadingHTML('불러오는 중...')}</div>`;
 }
 
@@ -104,11 +106,12 @@ function _aeRenderControls() {
   if (past) past.innerHTML = AE.dates.filter(d => d < AE.cur).map(d => opt(d, AE.past)).join('');
 }
 
-function setAeTab(i, scroll) {
+// code = 모아보기에서 누른 ETF — 휴대폰은 표 3개가 세로로 쌓여서 묶음 맨 위가 아니라 그 ETF 표로 간다
+async function setAeTab(i, code) {
   AE.tab = i;
   _aeRenderControls();
-  _aeRenderTab();
-  if (scroll) document.getElementById('ae-body')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  await _aeRenderTab();
+  if (code) document.getElementById(`ae-etf-${code}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function setAeDate(which, d) {
@@ -234,7 +237,7 @@ async function _aeRenderNew() {
   const fs = 'font-size:calc(11px*var(--m-label))';
   const chip = (v, label, fn, cur) => `<button class="chip chip-sm ${cur === v ? 'active' : ''}" onclick="${fn}('${v}')">${label}</button>`;
   const etfBtn = (code, name, txt) => `<button class="chip chip-sm" data-no-detail title="${escAttr(name + ' 표로 이동')}"
-      onclick="setAeTab(${tabOf[code]}, true)">${escapeHtml(txt)}</button>`;
+      onclick="setAeTab(${tabOf[code]}, '${escJsStr(code)}')">${escapeHtml(txt)}</button>`;
   const rowAttr = it => /^[0-9A-Z]{6}$/.test(it.code)
     ? `class="stock-row" data-stock-open="${escAttr(it.code)}" data-stock-name="${escAttr(it.name || '')}" data-stock-tab="market"` : '';
   const sgn = (v, f) => `<span style="color:${v > 0 ? 'var(--up)' : v < 0 ? 'var(--down)' : 'var(--text2)'}">${f(v)}</span>`;
@@ -320,7 +323,7 @@ function _aeTable(code, name, cur, past) {
   const cell = (bg, txt) => `<td class="ae-num" ${bg ? `style="background:${bg};color:#1a1a1a"` : ''}>${txt}</td>`;
   const md = d => d.slice(5).replace('-', '/');
   return `
-  <div class="card ae-card">
+  <div class="card ae-card" id="ae-etf-${escAttr(code)}">
     <div class="card-header"><span class="card-title">${escapeHtml(name)}</span>
       <span class="card-sub">${escapeHtml(code)} · ${cur.length}종목</span></div>
     ${!cur.length ? emptyHTML('이 날짜 구성종목 없음', '상장 전이거나 아직 수집되지 않았습니다') : `
