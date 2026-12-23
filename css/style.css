@@ -676,7 +676,7 @@ html[data-theme="light"] { --hg-sm:url("data:image/svg+xml,<svg xmlns='http://ww
 @media(max-width:600px){
   .metrics-grid { grid-template-columns:1fr 1fr; gap:6px; }
   .metric-value { font-size:calc(20px*var(--m-title)); }
-  .content { padding:.625rem; --cpad:.625rem; }   /* --cpad = 좌우 여백 — 화면 끝까지 미는 줄(.ae-tabs 등)이 씀, 없으면 .875rem */
+  .content { padding:.625rem; }
   .card-header { padding:.75rem .875rem; }
   .modal { padding:1rem; }
   /* 종목 관리 테이블 — 덜 중요한 컬럼 숨김 */
@@ -1273,12 +1273,15 @@ td.ctr, th.ctr { text-align:center; }
   .u5-head > .m-fold { flex:1 1 100%; }
   .u5-asof { word-break:keep-all; }   /* '5거래일'이 '5'와 '거래일'로 갈리던 것 */
   /* 수급 네 화면(#content.flow-page, nav.js): 칩·작은 단추·날짜 고르기 36px — 12-21 다른 화면 손질과 같게(터치 기기는 원래 위아래 8px 넓힌 누름 영역도 있음).
-     묶음 칩(액티브 ETF 10개·ETF 좌수 업종)은 네 줄로 쌓여 첫 카드를 밀어서 한 줄 옆 밀기 */
+     ETF 좌수 업종 칩은 네 줄로 쌓여 첫 카드를 밀어서 한 줄 옆 밀기 */
   #content.flow-page :is(button.chip, .btn-sm, select) { min-height:36px; }
-  #content.flow-page .ae-tabs { margin:0 calc(-1*var(--cpad, .875rem)) .5rem; padding:0 var(--cpad, .875rem); }   /* 화면 끝까지 밀리게 */
-  #content.flow-page :is(.ae-tabs, .etfs-chips) { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
-  #content.flow-page :is(.ae-tabs, .etfs-chips)::-webkit-scrollbar { display:none; }
-  #content.flow-page :is(.ae-tabs, .etfs-chips) > * { flex:none; }
+  #content.flow-page .etfs-chips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  #content.flow-page .etfs-chips::-webkit-scrollbar { display:none; }
+  #content.flow-page .etfs-chips > * { flex:none; }
+  /* 액티브 ETF 묶음 10개는 여러 줄로 다 펼침(12-23) — 한 줄(1,125px)일 땐 끝에 걸린 탭을 누르면 줄이 최대 195px 튀었다. 표 바로 위라 첫 카드를 밀지 않음.
+     줄이 쌓이니 위아래 8px 넓힌 누름 영역은 끔(옆 줄을 가로챔, 이미 36px) */
+  #content.flow-page .ae-tabs { gap:6px; }
+  #content.flow-page .ae-tabs .chip::after { content:none; }
   /* 공시·뉴스 제목 링크 18px → 줄 어디를 눌러도 원문(링크 ::after가 줄을 덮음 — 줄 안에 다른 누를 거리 없음) */
   #content.rp-page :is(.rp-rows tr, .rp-disc-row, .rp-dl-row) { position:relative; }
   #content.rp-page :is(.rp-rows td.rp-c-ttl, .rp-disc-row, .rp-dl-row) a::after { content:''; position:absolute; inset:0; }
