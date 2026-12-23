@@ -116,6 +116,7 @@ function _collectionScheduleCard() {
     { time:'06:15', job:'collect_us_etf',             label:'US ETF 수집 (미국 장 마감 직후)',       group:'장전', color:'var(--tg)' },
     { time:'08:50', job:'naver_report',               label:'네이버 리포트 수집',                    group:'장전', color:'var(--text3)' },
     { time:'09:05', job:'kind_ir',                   label:'KIND IR자료 수집',                       group:'장전', color:'var(--text3)' },
+    { time:'09:10', job:'sync_listed_companies',      label:'상장사 동기화 (새 상장·이름 변경·상장폐지)', group:'장중', color:'var(--text3)' },
     { time:'09:30', job:'collect_market',             label:'모니터링 종목 시장 데이터',     group:'장중', color:'#2dce89' },
     { time:'09:35', job:'collect_foreign_institution',label:'기관/외국인 가집계 (1차)',      group:'장중', color:'#fb923c' },
     { time:'11:25', job:'collect_foreign_institution',label:'기관/외국인 가집계 (2차)',      group:'장중', color:'#fb923c' },
@@ -134,7 +135,6 @@ function _collectionScheduleCard() {
     { time:'18:30', job:'collect_financials',         label:'재무제표 수집 (공시 기반)',      group:'장후', color:'#2dce89' },
     // 주말
     { time:'토 00:30', job:'cleanup_market_data',    label:'market_data 정리 (90일/28일 보존)', group:'주간', color:'var(--text3)' },
-    { time:'토 01:00', job:'sync_listed_companies',  label:'상장사 동기화',                group:'주간', color:'var(--text3)' },
     { time:'토 10:00', job:'saturday_main_ranking',  label:'주간 랭킹 리포트',             group:'주간', color:'var(--text3)' },
     { time:'토 10:30', job:'saturday_industry',      label:'주간 산업별 리포트',           group:'주간', color:'var(--text3)' },
     { time:'일 10:00', job:'sunday_industry_recap',  label:'주간 업종 리뷰',              group:'주간', color:'var(--text3)' },
