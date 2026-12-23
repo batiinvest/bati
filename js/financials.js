@@ -1372,7 +1372,8 @@ function _renderFinView() {
   const cnt = document.getElementById('fin-count');
   if (cnt) cnt.textContent = `${rows.length}개`;
 
-  FIN.rendered = Math.min(FIN_CHUNK, rows.length);
+  FIN.rendered = Math.min(Math.max(FIN_CHUNK, FIN.keepRows || 0), rows.length);   // 뒤로 가기로 돌아오면 내려 본 줄까지(finKeep)
+  if (rows.length) FIN.keepRows = 0;
   el.innerHTML = _renderTable(
     typeof cfg.headers === 'function' ? cfg.headers(rows) : cfg.headers,
     rows.slice(0, FIN.rendered).map(cfg.rowTemplate)
@@ -1534,15 +1535,16 @@ function _setFinTableHeight() {
   if (inner) inner.style.width = el.clientWidth + 'px';
 }
 
-/** 뒤로 가기로 돌아올 때 되살릴 것(nav.js navFrame) — 떠날 때의 검색어·필터·정렬·탭과 켜 둔 필터 칩 */
+/** 뒤로 가기로 돌아올 때 되살릴 것(nav.js navFrame) — 떠날 때의 검색어·필터·정렬·탭, 켜 둔 필터 칩, 이어 그린 줄 수 */
 function finKeep() {
-  const f = structuredClone(F), off = FIN.colsOff?.market;
+  const f = structuredClone(F), off = FIN.colsOff?.market, rows = FIN.rendered;
   const chips = Object.keys(FIN_CHIP_FILTER).filter(k => off && !off.has(k));
   return { before() {
     Object.assign(F, f);
     _finResetFilterChips();
     chips.forEach(k => FIN.colsOff?.market?.delete(k));
     FIN.keepF = true;
+    FIN.keepRows = rows;
   } };
 }
 

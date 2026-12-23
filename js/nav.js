@@ -103,7 +103,7 @@ function _navClosePeek() {
 }
 
 // ── 지나온 화면(12-23 사용자 요청 '뒤로 가기 누르면 이전 화면으로') ─────────────────────────────
-// 화면을 옮길 때(go·openReportFor) 떠나는 화면을 쌓음: 화면·보던 자리·(리포트면) 종목과 탭·rp(종목을 눌러 리포트로 넘어온
+// 화면을 옮길 때(go·openReportFor) 떠나는 화면을 쌓음: 화면·보던 자리(y, 안쪽이 따로 스크롤되는 표는 box)·(리포트면) 종목과 탭·rp(종목을 눌러 리포트로 넘어온
 // 칸 — 리포트 검색 줄에 '← 이름' 단추를 띄움)·keep(다시 들어가면 고른 것이 풀리는 화면이 되살릴 것, PAGE_META.keep).
 // 한 칸 = history 한 칸. max칸을 넘으면 가장 오래된 것부터 버림(history 칸은 그대로 이어 씀).
 // sessionStorage에도 적어 다시 불러온 뒤에도 이어짐(keep은 함수라 빠짐 → 그 화면은 처음 상태로)
@@ -112,6 +112,7 @@ const _NAV_HIST_KEY = 'bati-hist';
 
 function navFrame() {
   const f = { page: A.page, y: window.scrollY };
+  f.box = [...document.querySelectorAll('#content [id]')].filter(el => el.scrollTop > 0).map(el => [el.id, el.scrollTop]);
   if (f.page === 'report') { f.stock = _rpStock ? { ..._rpStock } : null; f.tab = _rpTabIdx; }
   const keep = PAGE_META[f.page]?.keep;
   if (keep && typeof window[keep] === 'function') {
@@ -159,11 +160,13 @@ function _navOpenFrame(f) {
     f.keep?.after?.();
   }
   window.scrollTo(0, 0);
-  navRestoreScroll(f.y);
+  navRestoreScroll(f);
 }
 // 돌아간 화면을 보던 자리로 — 표·카드는 받아서 그리니 높이가 찰 때까지 잠깐 기다림(최대 4초, 그새 손대거나 또 옮기면 그만)
-function navRestoreScroll(y) {
-  if (!(y > 0)) return;
+function navRestoreScroll(f) {
+  let left = [...(f.box || [])];
+  if (f.y > 0) left.push([null, f.y]);
+  if (!left.length) return;
   const id = ++NAVHIST.scrollId;
   let tries = 0;
   const off = () => { if (NAVHIST.scrollId === id) NAVHIST.scrollId++; };
@@ -171,8 +174,13 @@ function navRestoreScroll(y) {
   window.addEventListener('touchstart', off, { once: true, passive: true });
   const tick = () => {
     if (NAVHIST.scrollId !== id) return;
-    if (document.documentElement.scrollHeight - window.innerHeight >= y - 4) { window.scrollTo(0, y); return; }
-    if (++tries < 40) setTimeout(tick, 100);
+    left = left.filter(([boxId, y]) => {
+      const el = boxId ? document.getElementById(boxId) : document.documentElement;
+      if (!el || el.scrollHeight - el.clientHeight < y - 4) return true;   // 아직 — 다음에 다시
+      el.scrollTop = y;
+      return false;
+    });
+    if (left.length && ++tries < 40) setTimeout(tick, 100);
   };
   setTimeout(tick, 60);
 }
