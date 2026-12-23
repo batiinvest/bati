@@ -243,6 +243,7 @@ function showDashboard() {
     document.querySelectorAll('.nav-item[data-page="team"], .nav-item[data-page="botconfig"], .nav-item[data-page="members"]')
       .forEach(el => el.classList.add('hidden'));
   }
+  document.getElementById('btn-stock-search')?.classList.toggle('hidden', !canAccess('report'));   // 상단바 종목 검색(stock-search.js)
   // viewer는 '오늘의 시황'만 노출 — 나머지 메뉴·섹션 전부 숨김
   if (isViewer()) {
     document.querySelectorAll('.nav-item[data-page], .bnav-item[data-page]').forEach(el => {

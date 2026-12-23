@@ -113,7 +113,9 @@ function pReport() {
 
 function _rpLanding() {
   // 누르면 바로 그 종목 리포트(12-22 휴대폰 점수: 예전엔 검색창만 채워 목록에서 한 번 더 눌러야 했음)
-  const examples = [['삼성전자', '005930'], ['SK하이닉스', '000660'], ['NAVER', '035420'], ['LG에너지솔루션', '373220'], ['현대자동차', '005380']];
+  // 최근 본 종목이 있으면 그것, 처음이면 예시(12-24)
+  const recent = recentStocks();
+  const picks = recent.length ? recent.map(s => [s.name, s.code]) : [['삼성전자', '005930'], ['SK하이닉스', '000660'], ['NAVER', '035420'], ['LG에너지솔루션', '373220'], ['현대자동차', '005380']];
   return `
   <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;
     padding:60px 20px;gap:20px;text-align:center">
@@ -130,12 +132,13 @@ function _rpLanding() {
         시세 · 컨센서스 · 실적 · 밸류에이션 · 재무를 한 화면에
       </div>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:400px">
-      ${examples.map(([n, code]) => `
+    ${recent.length ? '<div class="t-meta" style="margin-bottom:-10px">최근 본 종목</div>' : ''}
+    <div class="rp-picks" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:400px">
+      ${picks.map(([n, code]) => `
         <button type="button" onclick="rpSelectStock('${code}','${escJsStr(n)}')"
           style="padding:5px 12px;border:1px solid var(--border);border-radius:100px;
             background:var(--bg3);color:var(--text1);font-size:calc(12px*var(--m-sub));cursor:pointer">
-          ${n}
+          ${escapeHtml(n)}
         </button>`).join('')}
     </div>
   </div>`;
@@ -275,6 +278,7 @@ const _rpDiscOwn = cc => _rpQ('discOwn:' + cc, () => sb.from('daily_disclosures'
 // ── 리포트 로드 ───────────────────────────────────────────────────────────────
 async function rpLoadReport() {
   if (!_rpStock) { toast('종목을 선택해주세요.', 'warn'); return; }
+  recentStockAdd(_rpStock.code, _rpStock.name);   // 최근 본 종목(stock-search.js)
   _rpQReset();   // 리포트를 새로 열면 기억한 요청을 비우고 새로 받음
   const id = ++RPNAV.load, stale = () => id !== RPNAV.load || A.page !== 'report';
 

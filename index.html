@@ -35,7 +35,7 @@
   <script>try{var k='bati-auth-v2',s=JSON.parse(localStorage.getItem(k)||sessionStorage.getItem(k)||'null');if(s&&s.refresh_token)document.documentElement.dataset.auth='restore'}catch(e){}</script>
 
   <!-- ── 스타일 ── -->
-  <link rel="stylesheet" href="css/style.css?v=160">
+  <link rel="stylesheet" href="css/style.css?v=161">
 
   <!-- (구 인라인 스타일 — --blue·#sidebar-overlay는 style.css로 이동) -->
 </head>
@@ -383,6 +383,11 @@
           <span class="btn-label">멤버 수 동기화</span>
         </button>
       </div>
+      <!-- 종목 검색(12-24) — 어느 화면에서나. 리포트를 볼 수 있는 사람에게만(auth.js) -->
+      <button type="button" class="top-search hidden" id="btn-stock-search" onclick="openStockSearch()" aria-label="종목 검색">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span>종목 검색</span>
+      </button>
     </div>
 
     <!-- 모바일 지수 스트립 (탑바 스트립을 모바일에서 재노출 — _renderTopbarStrip가 채움) -->
@@ -397,30 +402,30 @@
 
   <!-- ── 휴대폰 하단 탭 바 (900px 이하, 12-17) — 활성 표시는 nav.js go(), 보는 사람 권한 숨김은 auth.js ── -->
   <nav class="bnav" id="bnav" aria-label="자주 쓰는 메뉴">
-    <button class="bnav-item" data-page="investment" onclick="go('investment')">
+    <button class="bnav-item" data-page="investment" onclick="bnavTap(this)">
       <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 12l3-4 3 2 3-5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>시황</span>
     </button>
     <!-- 수급(12-21 사용자 요청) — 업종 수급으로 가고, 사이드바 '수급' 묶음 네 화면에서 켜짐. 휴대폰은 맨 위 네 칸(nav.js _tgSecNav)으로 서로 오감.
          7칸이 360px 폭에서도 글자 안 잘림(가장 긴 '기업 분석'·'전체 메뉴' 45px / 칸 47px) -->
-    <button class="bnav-item" data-page="sectorosc" data-page-alt="flowrank activeetf etfshares" onclick="go('sectorosc')">
+    <button class="bnav-item" data-page="sectorosc" data-page-alt="flowrank activeetf etfshares" onclick="bnavTap(this)">
       <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 5h10.5M10.5 2.5L13 5l-2.5 2.5M13.5 11H3M5.5 8.5L3 11l2.5 2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>수급</span>
     </button>
-    <button class="bnav-item" data-page="financials" data-page-alt="screener" onclick="go('financials')">
+    <button class="bnav-item" data-page="financials" data-page-alt="screener" onclick="bnavTap(this)">
       <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="8" width="3" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="6.5" y="5" width="3" height="9" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="3" width="3" height="11" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
       <span>기업 분석</span>
     </button>
-    <button class="bnav-item" data-page="report" onclick="go('report')">
+    <button class="bnav-item" data-page="report" onclick="bnavTap(this)">
       <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2h5.5l2.5 2.5V14H4z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 2v2.5H12M6 8h4M6 10.75h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>리포트</span>
     </button>
-    <button class="bnav-item" data-page="watchlist" onclick="go('watchlist')">
+    <button class="bnav-item" data-page="watchlist" onclick="bnavTap(this)">
       <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.5" y="2" width="9.5" height="12" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M6.25 2v12M8.5 5.5h2.5M8.5 8h2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
       <span>투자노트</span>
     </button>
     <!-- 텔레그램(12-20 사용자 요청) — 채팅방 관리로 가고, 사이드바 '텔레그램' 묶음 세 메뉴 화면에서 켜짐(휴대폰은 맨 위 세 칸 채팅방·공지·멤버 = nav.js _tgSecNav, 12-21). 관리자 묶음·내 설정은 전체 메뉴로. 보는 사람(viewer)은 auth.js가 숨김 -->
-    <button class="bnav-item" data-page="rooms" data-page-alt="overview logs notice members pro" onclick="go('rooms')">
+    <button class="bnav-item" data-page="rooms" data-page-alt="overview logs notice members pro" onclick="bnavTap(this)">
       <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M14.2 2.2L1.8 7.3l4.1 1.6 1.6 4.9 2.2-2.6 3 2.3z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.9 8.9l8.3-6.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
       <span>텔레그램</span>
     </button>
@@ -617,9 +622,9 @@
     17. investment.js      — 시황 페이지 뼈대 (위 참조)
 ════════════════════════════════════════════ -->
 <script src="js/config.js?v=72"></script>
-<script src="js/auth.js?v=13"></script>
+<script src="js/auth.js?v=14"></script>
 <script src="js/pages.js?v=61"></script>
-<script src="js/nav.js?v=28"></script>
+<script src="js/nav.js?v=29"></script>
 <script src="js/detail.js?v=15"></script>
 <script src="js/telegram.js?v=8"></script>
 <script src="js/members.js?v=6"></script>
@@ -637,10 +642,11 @@
 <script src="js/report-consensus.js?v=4"></script>
 <script src="js/report-md.js?v=5"></script>
 <script src="js/report-dart.js?v=67"></script>
-<script src="js/report.js?v=67"></script>
+<script src="js/report.js?v=68"></script>
 <script src="js/comparison.js?v=34"></script>
 <script src="js/financials.js?v=117"></script>
-<script src="js/stock-detail.js?v=29"></script>
+<script src="js/stock-detail.js?v=30"></script>
+<script src="js/stock-search.js?v=2"></script>
 <script src="js/chart-macro.js?v=16"></script>
 <script src="js/chart-industry.js?v=16"></script>
 <script src="js/chart-uskr.js?v=17"></script>

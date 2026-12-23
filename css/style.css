@@ -409,6 +409,44 @@ a:hover { text-decoration:underline; }
 .hidden { display:none !important; }
 .menu-btn { background:none; border:none; color:var(--text); cursor:pointer; padding:6px; border-radius:var(--radius-sm); display:none; align-items:center; justify-content:center; }
 .menu-btn:hover { background:var(--bg3); }
+/* 상단바 종목 검색(12-24, stock-search.js) — 휴대폰은 돋보기만 44px */
+.top-search { flex:none; display:inline-flex; align-items:center; gap:6px; height:32px; margin-left:16px; padding:0 12px; border:1px solid var(--border2);
+  border-radius:var(--radius-sm); background:none; color:var(--text1); font:inherit; font-size:calc(12px*var(--m-sub)); white-space:nowrap; cursor:pointer; }
+.top-search svg { width:14px; height:14px; flex:none; }
+@media(hover:hover) { .top-search:hover { background:var(--bg3); color:var(--text); } .ssr-row:hover { background:var(--bg3); } }   /* 휴대폰은 누른 뒤 색이 남아서 마우스만 */
+.top-search.hidden { display:none; }
+.topbar > .market-strip, .topbar > .topbar-actions { margin-left:auto; }
+.topbar > .market-strip + .topbar-actions { margin-left:16px; }
+@media(max-width:900px) {
+  .top-search { width:44px; height:44px; justify-content:center; margin:0 -10px 0 4px; padding:0; border:0; color:var(--text); }
+  .top-search svg { width:20px; height:20px; }
+  .top-search span { display:none; }
+  .topbar > .topbar-actions, .topbar > .market-strip + .topbar-actions { margin-left:auto; }
+}
+/* 종목 검색 창 — PC는 위쪽 가운데, 휴대폰은 화면 전체 */
+.ssr-ov { align-items:flex-start; padding-top:12vh; }
+.modal.ssr { display:flex; flex-direction:column; width:480px; max-height:70vh; padding:0; overflow:hidden; }
+.ssr-head { flex:none; display:flex; gap:8px; padding:12px; border-bottom:1px solid var(--border); }
+.ssr-head .form-input { flex:1 1 0; min-width:0; min-height:44px; font-size:max(16px, calc(14px*var(--m-body))); }   /* 16px 밑이면 아이폰이 화면을 확대 */
+.ssr-close { flex:none; min-height:44px; }
+.ssr-list { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:4px 0 8px; }
+.ssr-cap { display:flex; align-items:center; justify-content:space-between; padding:4px 12px 0; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.ssr-clear { min-height:36px; padding:0 4px; border:0; background:none; color:var(--text2); font:inherit; cursor:pointer; }
+.ssr-clear:hover { color:var(--text); }
+.ssr-row { display:flex; align-items:center; gap:8px; padding-right:12px; }
+.ssr-row:active, .ssr-row:focus-within { background:var(--bg3); }
+.ssr-open { flex:1 1 0; min-width:0; min-height:52px; display:flex; flex-direction:column; justify-content:center; gap:2px; padding:6px 0 6px 12px;
+  border:0; background:none; color:var(--text); font:inherit; text-align:left; word-break:keep-all; cursor:pointer; }
+.ssr-n { font-size:calc(14px*var(--m-body)); font-weight:600; }
+.ssr-c { font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.ssr-rp { flex:none; min-height:36px; }
+.ssr-msg { padding:2rem 1rem; text-align:center; font-size:calc(13px*var(--m-body)); line-height:1.6; color:var(--text2); word-break:keep-all; }
+@media(max-width:900px) {
+  .ssr-ov { padding:0; align-items:stretch; }
+  .modal.ssr { width:100% !important; max-width:none; max-height:none; height:100%; border:0; border-radius:0; }
+  .ssr-head { padding:calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  .ssr-list { padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
+}
 .empty-row { color:var(--text3); text-align:center; padding:2rem !important; }
 /* 모바일 사이드바 오버레이 — 구 .overlay(미사용)와 index.html 인라인 정의를 여기로 단일화 */
 #sidebar-overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:49; display:none; }

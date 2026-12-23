@@ -288,6 +288,26 @@ function go(page, opts = {}) {
   draw();
 }
 
+// 하단 탭 누름(12-24) — 켜진 탭을 다시 누르면 맨 위로, 이미 맨 위면 다시 불러오기(수급·텔레그램처럼 여러 화면을 묶은 탭은 그 묶음 첫 화면으로).
+// 전체 메뉴가 열려 있으면 메뉴만 닫음
+function bnavTap(el) {
+  if (el.classList.contains('active')) {
+    if (document.getElementById('sidebar').classList.contains('open')) { closeSidebar(); return; }
+    if (navToTop()) return;
+  }
+  go(el.dataset.page);
+}
+// 맨 위로 — 내려와 있던 게 있으면 true. 화면만 한 안쪽 스크롤(휴대폰 기업 분석 표 등)도 같이
+function navToTop() {
+  const els = [...document.querySelectorAll('#content, #content *')]
+    .filter(el => el.scrollTop > 4 && el.clientHeight > innerHeight * .4 && !el.matches('textarea'));
+  if (scrollY <= 4 && !els.length) return false;
+  NAVHIST.scrollId++;   // 돌아온 화면이 보던 자리를 기다리는 중이었으면 그만
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  [window, ...els].forEach(t => t.scrollTo({ top: 0, behavior }));
+  return true;
+}
+
 // 로그인 직후 첫 화면 — 같은 탭에서 다시 불러온 거면(당겨서 새로고침·F5) 보던 화면으로, 새로 연 앱이면 오늘의 시황.
 // 종목 리포트는 보던 종목까지(mobile.js mobSaveResume가 적어 둠)
 function resumePage() {

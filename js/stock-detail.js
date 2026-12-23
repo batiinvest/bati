@@ -14,6 +14,7 @@ const SD_RP_TAB = { financial: '재무분석', supply: '수급흐름', opinion: 
 const SD_RP_LINKS = ['기업현황', '재무분석', '수급흐름', '최근리포트', 'DART 분석'];
 
 async function openStockDetail(code, name, initTab = 'overview') {
+  recentStockAdd(code, name);   // 최근 본 종목(stock-search.js)
   const canRp = typeof canAccess !== 'function' || canAccess('report');
   const canEd = typeof canEdit === 'function' ? canEdit() : true;
   const jsCode = escJsStr(code || ''), jsName = escJsStr(name || '');
