@@ -34,7 +34,7 @@ const SO_SORTS = [['osc', '오실레이터'], ['pos', '수급 위치'], ['name',
 
 // 휴대폰은 다섯 줄 설명이 첫 카드를 346px까지 밀어서 접어 둠(.m-fold, 12-22 재평가) — 넓은 화면은 문단 그대로
 const _soLede = () => (SO.set === 'theme'
-  ? `<b>세부 업종 34개의 외국인 + 기관 수급 오실레이터</b>입니다. 태린이아빠 '업종 수급 오실레이터'와 같은 업종이며, 업종마다 업종 ETF의 구성종목을 더해 계산합니다.
+  ? `<b>세부 업종 34개의 외국인 + 기관 수급 오실레이터</b>입니다. 태린이아빠 '업종 수급 오실레이터'와 같은 업종이며, 업종마다 업종 ETF의 지금 구성종목을 더해 계산합니다. ETF 종목이 바뀌면 지난 그래프까지 새 종목으로 다시 그립니다.
       로봇 · 화장품 · 의료AI · 보안은 원본이 고른 종목 목록을 그대로 씁니다. 빨간 선이 오르면 5일 순매수 흐름이 좋아지는 중이고, 다른 선은 업종 시가총액입니다.`
   : `<b>업종(WICS 중분류 28개)별 외국인 + 기관 수급 오실레이터</b>를 한 화면에 늘어놓아, 어느 업종으로 돈이 들어오고 빠지는지 봅니다.
       빨간 선이 0 위로 올라서면 5일 순매수 흐름이 좋아지는 중입니다.`) + ' 아래 가로바는 최근 60거래일 안에서 지금 수급이 어디쯤인지입니다.';
@@ -229,6 +229,6 @@ async function soRenderBig() {
 // 구성종목 — 시가총액 큰 순. 누르면 종목 잠깐 보기
 function _soStocks(th) {
   return `<div class="so-stk"><div class="so-lbl">구성종목 ${th.n}개 · 시가총액 큰 순${th.fixed ? ' · 원본과 같은 목록' : SO.compDay ? ` · ${escapeHtml(SO.compDay)} 기준` : ''}
-    ${th.changed ? `<br>구성종목이 ${escapeHtml(th.changed)}에 바뀌어, 그날 시가총액 선이 한 번에 움직일 수 있습니다.` : ''}</div>
+    ${th.changed ? `<br>구성종목이 ${escapeHtml(th.changed)}에 바뀌어, 지난 그래프까지 지금 종목으로 다시 그렸습니다.` : ''}</div>
     <div class="so-chips">${th.stocks.map(([c, n]) => `<button class="chip chip-sm" data-stock-open="${escAttr(c)}" data-stock-name="${escAttr(n)}">${escapeHtml(n)}</button>`).join('')}</div></div>`;
 }
