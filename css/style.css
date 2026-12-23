@@ -1277,7 +1277,7 @@ td.ctr, th.ctr { text-align:center; }
      줄이 쌓이니 위아래 8px 넓힌 누름 영역은 끔(옆 줄을 가로챔, 이미 36px) */
   #content.flow-page :is(button.chip, .btn-sm, select) { min-height:36px; }
   #content.flow-page :is(.ae-tabs, .etfs-chips) { gap:6px; }
-  #content.flow-page :is(.ae-tabs, .etfs-chips) .chip::after { content:none; }
+  #content.flow-page :is(.ae-tabs, .etfs-chips, .so-chips) .chip::after { content:none; }
   /* 공시·뉴스 제목 링크 18px → 줄 어디를 눌러도 원문(링크 ::after가 줄을 덮음 — 줄 안에 다른 누를 거리 없음) */
   #content.rp-page :is(.rp-rows tr, .rp-disc-row, .rp-dl-row) { position:relative; }
   #content.rp-page :is(.rp-rows td.rp-c-ttl, .rp-disc-row, .rp-dl-row) a::after { content:''; position:absolute; inset:0; }
@@ -1705,6 +1705,11 @@ textarea.nt-textarea-sm { min-height:240px; }
 .ae-tbl .ae-name { max-width:150px; overflow:hidden; text-overflow:ellipsis; color:var(--text1); }
 .ae-tbl .ae-new { color:var(--up); font-weight:600; }
 @media(max-width:500px) { .ae-tbl td, .ae-tbl th { padding:4px 5px; } .ae-tbl .ae-name { max-width:96px; white-space:normal; overflow:visible; line-height:1.35; } }   /* 휴대폰은 이름을 '…' 대신 줄바꿈(12-22) */
+/* 표 셋이 나란한 넓은 화면(12-23) — 1440px에서 30개 중 15개의 증가율 열이 4~48px 잘렸음 → 칸 여백을 줄이고 긴 이름은 두 줄로 */
+@media(min-width:1201px) {
+  .ae-grid .ae-tbl :is(td, th) { padding-left:5px; padding-right:5px; }
+  .ae-grid .ae-tbl .ae-name { white-space:normal; overflow:visible; word-break:keep-all; overflow-wrap:anywhere; line-height:1.35; }
+}
 /* 신규편입 모아보기 — 담은 ETF 칩은 줄바꿈 */
 .ae-new-card { margin-bottom:1rem; }
 .ae-new-tbl td.ae-etfs { white-space:normal; }
@@ -2028,7 +2033,12 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .so-gap { width:10px; }
 .so-stk { padding:0 16px 14px; }
 .so-stk .so-lbl { margin:0 0 6px; }
-.so-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
+.so-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; grid-auto-flow:dense; overflow-anchor:none; }
+.so-big { grid-column:1 / -1; min-width:0; }   /* 누른 카드 다음 줄 전체 — 같은 줄의 남은 칸은 dense가 뒤 카드로 채움 */
+.so-key { display:flex; flex-wrap:wrap; gap:2px 14px; margin-bottom:8px; font-size:calc(11px*var(--m-label)); color:var(--text2); }
+.so-key span { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+.so-key i { width:16px; height:0; }
+.so-big .so-key { padding:0 16px; margin:8px 0 4px; }
 .so-card { cursor:pointer; padding:10px 12px 8px; min-width:0; }
 .so-card.open { box-shadow:0 0 0 1.5px var(--accent); }
 .so-h { display:flex; align-items:baseline; gap:6px; min-width:0; }

@@ -402,7 +402,7 @@ function setSlOscMkt(m) {
 
 // 업종 수급 오실레이터 그림 — 원본 「업종_시가총액_오실레이터」(2026-10-28): 업종 시가총액 선(좌) + 오실레이터 선(우, 빨강).
 // 주도 업종 카드 펼침과 DISCOVER '업종 수급'(sector-osc.js) 페이지가 함께 쓴다.
-// rows: sector_flow_osc 행(base_date 오름차순, osc 있는 것) · cap: {날짜: 시가총액(원)} 또는 null(선 없이 0선만) · small: 작은 그림
+// rows: sector_flow_osc 행(base_date 오름차순, osc 있는 것) · cap: {날짜: 시가총액(원)} 또는 null(시가총액 선 없음) · 0선은 늘 그림 · small: 작은 그림
 function slOscChart(canvas, rows, cap, small = false) {
   const t = chartTheme();
   const oscC = SERIES_PAL[3];
@@ -410,8 +410,8 @@ function slOscChart(canvas, rows, cap, small = false) {
   const datasets = [];
   if (cap) datasets.push({ type: 'line', label: '시가총액', data: labels.map(d => cap[d] ? cap[d] / 1e12 : null), yAxisID: 'y',
     borderColor: t.body, borderWidth: 1.5, pointRadius: 0, tension: 0.2, spanGaps: true, order: 1 });
-  else datasets.push({ type: 'line', label: '0', data: labels.map(() => 0), yAxisID: 'y1',
-    borderColor: t.tick, borderWidth: 1, borderDash: [3, 3], pointRadius: 0, order: 1 });
+  datasets.push({ type: 'line', label: '0', data: labels.map(() => 0), yAxisID: 'y1',   // 0선 — 시가총액 선이 있을 때도(12-23, 0 위인지가 핵심)
+    borderColor: t.tick, borderWidth: 1, borderDash: [3, 3], pointRadius: 0, order: 2 });
   datasets.push({ type: 'line', label: '오실레이터', data: rows.map(r => r.osc), yAxisID: 'y1',
     borderColor: oscC, borderWidth: small ? 1.3 : 1.6, pointRadius: 0, tension: 0.2, order: 0 });
   return new Chart(canvas.getContext('2d'), {

@@ -535,7 +535,8 @@ function _recolorCharts(t0, t1) {
   Object.values(Chart.instances || {}).forEach(ch => {
     const o = ch.options || {};
     Object.values(o.scales || {}).forEach(s => {
-      sw(s.ticks, 'color', t0.tick, t1.tick);
+      if (s.ticks?.color === t0.body) s.ticks.color = t1.body;   // 본문 글자색을 쓴 눈금(업종 수급 왼쪽 축)
+      else sw(s.ticks, 'color', t0.tick, t1.tick);
       sw(s.grid, 'color', t0.grid, t1.grid);
       sw(s.title, 'color', t0.tick, t1.tick);
     });
@@ -544,6 +545,11 @@ function _recolorCharts(t0, t1) {
     sw(tt, 'backgroundColor', t0.tooltipBg, t1.tooltipBg);
     sw(tt, 'titleColor', t0.title, t1.title);
     sw(tt, 'bodyColor', t0.body, t1.body);
+    // 글자색을 빌려 쓴 선(업종 수급의 시가총액 선·0선)은 같이 — 밝은 화면으로 바꾸면 흰 바탕에 흰 선으로 남았음(12-23)
+    (ch.data?.datasets || []).forEach(d => {
+      const to = d.borderColor === t0.body ? t1.body : d.borderColor === t0.tick ? t1.tick : null;
+      if (to) d.borderColor = to;
+    });
     try { ch.update('none'); } catch (e) { /* 지워지는 중인 차트 */ }
   });
 }

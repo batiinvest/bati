@@ -39,6 +39,12 @@ const _soLede = () => (SO.set === 'theme'
   : `<b>업종(WICS 중분류 28개)별 외국인 + 기관 수급 오실레이터</b>를 한 화면에 늘어놓아, 어느 업종으로 돈이 들어오고 빠지는지 봅니다.
       빨간 선이 0 위로 올라서면 5일 순매수 흐름이 좋아지는 중입니다.`) + ' 아래 가로바는 최근 60거래일 안에서 지금 수급이 어디쯤인지입니다.';
 
+// 선 이름 — 그림(slOscChart)과 같은 색. 휴대폰은 설명이 접혀 있어 어느 선이 무엇인지 안 보였다(12-23)
+function _soKey(cap) {
+  const ln = (c, dash) => `<i style="border-top:${dash ? '1px dashed' : '2px solid'} ${c}"></i>`;
+  return `<div class="so-key"><span>${ln(SERIES_PAL[3])}수급 오실레이터</span>${cap ? `<span>${ln('var(--text1)')}업종 시가총액</span>` : ''}<span>${ln('var(--text2)', true)}0선</span></div>`;
+}
+
 function pSectorOsc() { return `<div id="so-page">${_soPage()}</div>`; }
 
 function _soPage() {
@@ -55,7 +61,7 @@ function _soPage() {
     <div class="so-chips">${chips(SO_SETS, SO.set, 'set', 'setSoSet')}${theme ? '' : `<span class="so-gap"></span>${chips(SO_MKT, SO.mkt, 'mkt', 'setSoMkt')}`}</div>
     <div class="so-chips"><span class="so-lbl">정렬</span>${chips(SO_SORTS.filter(s => theme || s[0] !== 'base'), SO.sort, 'sort', 'setSoSort')}</div>
   </div>
-  <div id="so-big"></div>
+  ${_soKey(theme)}
   <div id="so-grid" class="so-grid"><div class="u5-msg">불러오는 중...</div></div>`;
 }
 
@@ -142,9 +148,7 @@ function setSoMkt(m) {
   document.querySelectorAll('[data-so-mkt]').forEach(b => b.classList.toggle('active', b.dataset.soMkt === m));
   unloadSectorOsc();
   const grid = document.getElementById('so-grid');
-  if (grid) grid.innerHTML = '<div class="u5-msg">불러오는 중...</div>';
-  const big = document.getElementById('so-big');
-  if (big) big.innerHTML = '';
+  if (grid) grid.innerHTML = '<div class="u5-msg">불러오는 중...</div>';   // 펼친 상세도 같이 지워짐
   loadSectorOsc();
 }
 
@@ -183,32 +187,54 @@ function soRender() {
     const cv = document.getElementById(`so-c-${m}`);
     if (cv) SO.charts.push(slOscChart(cv, SO.rows[m], theme ? SO.theme[m].cap : null, true));
   });
-  if (SO.open && SO.rows[SO.open]) soRenderBig(); else { const big = document.getElementById('so-big'); if (big) big.innerHTML = ''; }
+  if (SO.open && SO.rows[SO.open]) soRenderBig();
 }
 
+const _soCard = m => [...document.querySelectorAll('.so-card')].find(el => el.dataset.mid === m);
+
+function _soDropBig() {
+  if (SO.big) { SO.big.destroy(); SO.big = null; }
+  document.getElementById('so-big')?.remove();
+}
+
+// 상세는 누른 카드 바로 아래에 펼친다(12-23) — 맨 위에 열 때는 제목이 탑바에 가리고, 닫으면 보던 카드에서 몇 화면 떨어진 맨 위에 남았다
 function toggleSoBig(m) {
+  const card = _soCard(m);
+  if (!card) return;
+  const y0 = card.getBoundingClientRect().top;
   SO.open = SO.open === m ? null : m;
   document.querySelectorAll('.so-card').forEach(el => el.classList.toggle('open', el.dataset.mid === SO.open));
-  if (SO.open) { soRenderBig(); document.getElementById('so-big')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  else { if (SO.big) { SO.big.destroy(); SO.big = null; } const big = document.getElementById('so-big'); if (big) big.innerHTML = ''; }
+  _soDropBig();
+  if (SO.open) soRenderBig();
+  // 위쪽에 펼쳐 둔 다른 상세가 닫혀 줄이 당겨져도 누른 카드는 제자리(.so-grid는 overflow-anchor:none)
+  window.scrollBy({ top: card.getBoundingClientRect().top - y0, behavior: 'instant' });
+  const min = (document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0) + 12;
+  const top = card.getBoundingClientRect().top;
+  if (!SO.open) { if (top < min) window.scrollBy({ top: top - min, behavior: 'instant' }); return; }   // 상세를 내려 읽다 닫으면 그 카드로
+  // 그림까지 화면에 안 들어올 때만, 들어올 만큼만 내린다(누른 카드는 화면 안에 남김)
+  const big = document.getElementById('so-big').getBoundingClientRect(), nav = document.querySelector('.bnav');
+  const floor = window.innerHeight - (nav?.offsetHeight || 0) - 8;
+  const need = Math.min(big.top + Math.min(big.height, 370) - floor, top - min);
+  if (need > 0) window.scrollBy({ top: need, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 }
 
 // 크게 — 시황 주도 업종 카드 펼침과 같은 그림(시가총액 선 + 오실레이터)
 async function soRenderBig() {
-  const m = SO.open, mkt = SO.mkt, box = document.getElementById('so-big');
-  if (!m || !box) return;
+  const m = SO.open, mkt = SO.mkt, card = m && _soCard(m);
+  if (!card) return;
+  _soDropBig();
   const rows = SO.rows[m] || [];
   const r = rows[rows.length - 1] || {};
   const th = SO.set === 'theme' ? SO.theme[m] : null;
-  box.innerHTML = `<div class="card u5-perf-card" style="margin-bottom:12px">
+  card.insertAdjacentHTML('afterend', `<div id="so-big" class="so-big"><div class="card u5-perf-card">
     <div class="card-header card-header--wrap"><span class="card-title">${escapeHtml(r.name || m)} <small style="color:var(--text2)">${escapeHtml(th ? th.from : m)}</small></span>
-      <span class="card-sub">흰 선 = 업종 시가총액 · 빨간 선 = 수급 오실레이터 · 최근 OSC ${_soPct(r.osc)}</span>
+      <span class="card-sub">최근 오실레이터 ${_soPct(r.osc)}</span>
       <button class="chip chip-sm" style="margin-left:auto" onclick="toggleSoBig('${escAttr(m)}')">닫기</button></div>
+    ${_soKey(true)}
     <div style="position:relative;height:260px;padding:0 12px"><canvas id="so-big-c" role="img" aria-label="${escAttr((r.name || m) + ' 시가총액과 수급 오실레이터')}"></canvas></div>
     <div style="padding:6px 16px 12px">${flowPosBlock(flowPos(r.gauge))}</div>
-    ${th ? _soStocks(th) : ''}</div>`;
+    ${th ? _soStocks(th) : ''}</div></div>`);
   if (th) {
-    if (SO.big) SO.big.destroy();
     SO.big = slOscChart(document.getElementById('so-big-c'), rows, th.cap);
     return;
   }

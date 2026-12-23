@@ -10,6 +10,7 @@
 // 의존: config.js (sb, escapeHtml, escAttr), us-52w.js의 u5-* 꾸밈(표 · 머리글)
 
 const ETFS = { p: null, sector: null };
+const ETFS_KEY = 'g1';   // 줄 순서 = 1일 증감률 큰 순. 강조 열도 같은 열로(12-23 — 30개를 고르는 기준인 5거래일을 강조해 순서가 어긋나 보였음)
 
 // 휴대폰은 접어 둠(.m-fold, 12-22 재평가) — 넓은 화면은 문단 그대로
 const ETFS_LEDE = `<b>상장좌수가 늘어난 국내 업종 ETF Top30</b> — ETF 좌수는 투자자가 새로 사려고 설정하면 늘고 환매하면 줄어,
@@ -62,13 +63,13 @@ const _etfsMan = v => v == null ? '' : v >= 1e8 ? `${(v / 1e8).toFixed(1)}억좌
 const _etfsMD = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '—';
 
 function _etfsRows() {
-  const p = ETFS.p, key = p.sort_key || 'g5', all = p.table || [];
+  const all = ETFS.p.table || [];
   const rows = all.filter(r => !ETFS.sector || r.sector === ETFS.sector);
   return rows.length ? rows.map(r => `<tr>
           <td class="u5-n u5-rk">${all.indexOf(r) + 1}</td>
           <td class="u5-name"><span class="etfs-l1"><b>${escapeHtml(r.name)}</b><small class="etfs-m">${escapeHtml(r.sector)}</small></span><small class="etfs-l2">${escapeHtml(r.code)}<span class="etfs-m">${_etfsMan(r.shares)}</span></small></td>
           <td class="u5-why etfs-w">${escapeHtml(r.sector)}</td>
-          ${['g1', 'g3', 'g5'].map(k => `<td class="u5-n etfs-g${k === key ? ' etfs-key' : ''}" style="color:${_etfsColor(r[k])}">${_etfsPct(r[k])}</td>`).join('')}
+          ${['g1', 'g3', 'g5'].map(k => `<td class="u5-n etfs-g${k === ETFS_KEY ? ' etfs-key' : ''}" style="color:${_etfsColor(r[k])}">${_etfsPct(r[k])}</td>`).join('')}
           <td class="u5-n etfs-w">${r.shares == null ? '—' : Math.round(r.shares).toLocaleString()}</td></tr>`).join('')
     : '<tr><td colspan="7" class="u5-msg">조건에 맞는 ETF가 없습니다.</td></tr>';
 }
@@ -78,17 +79,16 @@ function etfsRender() {
   if (!body || !p) return;
   const asof = document.getElementById('etfs-asof');
   const ds = p.dates || [];
-  if (asof) asof.innerHTML = `<b>${escapeHtml(p.asof)} 상장좌수 기준</b> · ${_etfsMD(ds[0])} ~ ${_etfsMD(ds[ds.length - 1])} ${p.observations}거래일 · 정렬 ${escapeHtml(p.sort_basis || '')}`;
-  const key = p.sort_key || 'g5';
+  if (asof) asof.innerHTML = `<b>${escapeHtml(p.asof)} 상장좌수 기준</b> · ${_etfsMD(ds[0])} ~ ${_etfsMD(ds[ds.length - 1])} ${p.observations}거래일 · ${p.sort_key === 'g1' ? '' : `${escapeHtml(p.sort_basis || '')} 상위 ${(p.table || []).length}개를 `}<span style="white-space:nowrap">1일 증감률 순으로</span>`;
   // '전체' 칩은 늘 둔다 — 업종을 고를 때만 맨 앞에 끼어들면 나머지 칩이 한 칸씩 밀렸다(12-23)
   // 휴대폰은 일곱 칸(633px)이 안 들어가 정작 볼 증감률 셋이 화면 밖이었음(12-22) → style.css가 한 ETF를 두 줄로 쌓음:
   // 이름·업종 / 코드·좌수 … 1일·3거래일·5거래일. .etfs-w = 넓은 화면 칸(업종·상장좌수), .etfs-m = 같은 값을 휴대폰에서 이름 칸 안에
-  const th = (k, n, tip) => `<th class="etfs-g${k === key ? ' etfs-key' : ''}" title="${escAttr(tip)}">${n}</th>`;
+  const th = (k, n, tip) => `<th class="etfs-g${k === ETFS_KEY ? ' etfs-key' : ''}"${k === ETFS_KEY ? ' aria-sort="descending"' : ''} title="${escAttr(tip)}">${n}${k === ETFS_KEY ? ' ▼' : ''}</th>`;
   body.innerHTML = `
     <div class="card u5-perf-card">
       <div class="card-header card-header--wrap">
         <span class="card-title">좌수증가 Top${(p.table || []).length}</span>
-        <span class="card-sub">ETF ${p.n_etf?.toLocaleString() || '—'}개 중 업종 대상 ${p.n_target ?? '—'}개 · ${escapeHtml(p.sort_basis || '')} 0 초과 ${p.n_positive ?? '—'}개 → 큰 순 30개를 1일 증감률 순으로</span>
+        <span class="card-sub">ETF ${p.n_etf?.toLocaleString() || '—'}개 중 업종 대상 ${p.n_target ?? '—'}개 · ${escapeHtml(p.sort_basis || '')} 0 초과 ${p.n_positive ?? '—'}개</span>
       </div>
       ${(p.by_sector || []).length ? `<div class="etfs-chips"><button class="chip chip-sm${ETFS.sector ? '' : ' active'}" data-s="" onclick="setEtfsSector(this.dataset.s)">전체</button>${p.by_sector.map(([s, n]) =>
         `<button class="chip chip-sm${ETFS.sector === s ? ' active' : ''}" data-s="${escAttr(s)}" onclick="setEtfsSector(this.dataset.s)">${escapeHtml(s)} <b>${n}</b></button>`).join('')}</div>` : ''}
