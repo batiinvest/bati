@@ -302,9 +302,17 @@ function navToTop() {
   const els = [...document.querySelectorAll('#content, #content *')]
     .filter(el => el.scrollTop > 4 && el.clientHeight > innerHeight * .4 && !el.matches('textarea'));
   if (scrollY <= 4 && !els.length) return false;
-  NAVHIST.scrollId++;   // 돌아온 화면이 보던 자리를 기다리는 중이었으면 그만
-  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-  [window, ...els].forEach(t => t.scrollTo({ top: 0, behavior }));
+  const id = ++NAVHIST.scrollId;   // 돌아온 화면이 보던 자리를 기다리는 중이었으면 그만
+  const all = [document.documentElement, ...els], far = innerHeight * 1.5;
+  const jump = y => all.forEach(el => { if (el.scrollTop > y) el.scrollTo({ top: y, behavior: 'instant' }); });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { jump(0); return true; }
+  // 긴 표(수천 px)는 가까이 건너뛴 뒤 부드럽게. 느린 기기에서 멈추면 0.5초 뒤 바로 맨 위로(그새 손대거나 옮기면 그만)
+  jump(far);
+  all.forEach(el => el.scrollTo({ top: 0, behavior: 'smooth' }));
+  const off = () => { if (NAVHIST.scrollId === id) NAVHIST.scrollId++; };
+  window.addEventListener('wheel', off, { once: true, passive: true });
+  window.addEventListener('touchstart', off, { once: true, passive: true });
+  setTimeout(() => { if (NAVHIST.scrollId === id) jump(0); }, 500);
   return true;
 }
 
