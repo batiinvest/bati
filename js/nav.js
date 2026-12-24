@@ -336,7 +336,9 @@ function draw() {
   const meta = PAGE_META[A.page] || PAGE_META['overview'];
   const fn   = window[meta.fn];
 
-  el.innerHTML = typeof fn === 'function' ? fn() : '';
+  // 함수가 없음 = 그 화면의 js를 못 받음(연결 끊김 등) — 말없이 빈 화면으로 두지 않음
+  el.innerHTML = typeof fn === 'function' ? fn()
+    : emptyHTML('화면 파일을 받지 못했습니다', '<button type="button" class="btn" onclick="location.reload()">다시 시도</button>');
 
   // onLoad 콜백 실행
   if (meta.onLoad && typeof window[meta.onLoad] === 'function') {

@@ -15,6 +15,10 @@ const AUTH = {
   booting: null, netFail: false, told: false, loggingOut: false,   // told = 시작 화면에 안내를 띄운 상태
   hadStored: document.documentElement.dataset.auth === 'restore',   // 열 때 저장된 로그인이 있었나(머리 스크립트 판정)
 };
+// 화면 파일(이 뒤의 js 60여 개)이 다 실행됐을 때 — 로그인 확인은 이 파일이 실행되자마자 시작해 화면 파일보다 먼저 끝날 수 있다.
+// 그때 화면을 그리면 '화면을 열지 못했습니다'가 뜨거나(nav.js 전) 빈 화면으로 남았음(investment.js 전, 12-25)
+const authPageReady = document.readyState === 'loading'
+  ? new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })) : Promise.resolve();
 const AUTH_LAST_EMAIL_KEY = 'bati-last-email';
 const AUTH_LOST_MSG = '로그인이 풀렸습니다. 다시 로그인해 주세요.';
 
@@ -46,10 +50,10 @@ function authSplash(title = '', sub = '') {
 }
 const authNetMsg = () => navigator.onLine === false ? '인터넷에 연결되어 있지 않습니다' : '서버에 연결하지 못했습니다';
 
-// '다시 시도' — 확인이나 자료 받기가 걸려 있으면 처음부터(새로고침), 이미 끝났으면 다시 확인
+// '다시 시도' — 연결 때문에 못 연 것이면 다시 확인, 확인·자료 받기가 걸려 있거나 화면 파일을 못 받은 것이면 처음부터(새로고침)
 function authRetry() {
   if (navigator.onLine === false) { authSplash(authNetMsg()); return; }
-  if (AUTH.booting || A.user) { location.reload(); return; }
+  if (AUTH.booting || A.user || !AUTH.netFail) { location.reload(); return; }
   bootAuth();
 }
 
@@ -191,10 +195,12 @@ async function authEnter(user) {
   A.user = user;
   AUTH.hadStored = false;
   try {
-    await Promise.all([loadProfile(), loadConfig(), loadRooms()]);
+    await Promise.all([loadProfile(), loadConfig(), loadRooms(), authPageReady]);   // 자료는 기다리지 않고 바로 받기 시작
+    if (A.user !== user) return;   // 그사이 로그아웃됨
     showDashboard();
   } catch (e) {
     console.error('[boot error]', e);
+    if (A.user !== user) return;
     A.user = null;
     // 로그인은 살아 있으니 로그인 칸 대신 안내. 연결 문제면 연결되는 대로 다시 엶(아래 online)
     if (e?.authNet) { AUTH.netFail = true; authSplash(authNetMsg()); }
@@ -228,6 +234,7 @@ async function loadProfile() {
     console.error('[loadProfile] 실패:', error.message);
     // 연결이 끊긴 것 — 권한 없는 빈 화면으로 들어가지 않고 authEnter가 안내를 띄움
     if (navigator.onLine === false || /failed to fetch|networkerror|load failed/i.test(error.message || '')) throw Object.assign(new Error(error.message), { authNet: true });
+    await authPageReady;   // toast는 뒤에 오는 detail.js
     toast('프로필 로드 실패 — 권한이 제한됩니다.', 'error');
     return;
   }
@@ -243,6 +250,7 @@ async function loadRooms() {
   const { data, error } = await DB('rooms').select('*').order('cat').order('name');
   if (error) {
     console.error('[loadRooms] 실패:', error.message);
+    await authPageReady;
     toast('채팅방 목록 로드 실패 — 새로고침 해주세요.', 'error');
     return;
   }
