@@ -1614,6 +1614,7 @@ small.u { font-size:max(.48em, calc(12px*var(--m-sub))); font-weight:500; color:
   #content.inv-page .sl-tbl td.sl-c-d1 { order:2; font-size:calc(14px*var(--m-body)); font-weight:700; }
   #content.inv-page .sl-tbl td:is(.sl-c-spark, .sl-c-6m, .sl-c-flow) { display:block; order:4; font-size:calc(12px*var(--m-sub)); }
   #content.inv-page .sl-tbl td[data-l]::before { content:attr(data-l) ' '; color:var(--text3); }
+  #content.inv-page .sl-tbl td.sl-c-d1::before { font-size:calc(11px*var(--m-label)); font-weight:400; }   /* 값의 날짜 */
   /* 업종명(→ 기업 분석)·업종 수급(→ 차트) 누르는 자리 16px → 36px — 위아래 여백을 넣고 같은 만큼 당겨 줄 높이는 그대로 */
   #content.inv-page .sl-tbl :is(td.sl-c-name, td.sl-c-flow) > span[onclick] { display:inline-block; padding:10px 0; margin:-10px 0; }
   /* 사다리 줄 27px → 36px, 줄 어디를 눌러도 그 업종(이름 단추의 ::after가 줄을 덮음 — 이름 칸 overflow에 안 잘리게 줄이 기준) */
@@ -1732,7 +1733,7 @@ td { padding:7px 10px; font-size:var(--fs-data); }
 .nt-room-select { width:auto; min-width:150px; padding:4px 12px; font-size:calc(12px*var(--m-sub)); border-radius:100px; color:var(--text2); }
 .nt-room-select.active { border-color:var(--tg); color:var(--tg); background:rgba(237,187,0,.08); }
 .nt-editor-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:stretch; }
-textarea.nt-textarea { min-height:340px; height:100%; resize:vertical; font-family:monospace; font-size:calc(12px*var(--m-sub)); line-height:1.6; }
+textarea.nt-textarea { min-height:340px; height:100%; resize:vertical; font-family:inherit; font-size:calc(12px*var(--m-sub)); line-height:1.6; }
 .nt-count { font-size:calc(11px*var(--m-label)); color:var(--text2); margin-top:4px; text-align:right; }
 .nt-tg { background:#0e1621; border:1px solid var(--border); border-radius:var(--radius); display:flex; flex-direction:column; overflow:hidden; min-height:340px; }
 .nt-tg-head { display:flex; gap:8px; align-items:center; padding:8px 12px; background:#17212b; border-bottom:1px solid rgba(255,255,255,.06); flex:none; }
@@ -1792,7 +1793,7 @@ textarea.nt-textarea-sm { min-height:240px; }
 .tbl-fold-b { display:none; }
 .ae-grid, .fr-grid { overflow-anchor:none; }
 @media(max-width:900px) {
-  .tbl-fold > :is(.ae-scroll, .fr-scroll) { max-height:none; }
+  .tbl-fold > :is(.ae-scroll, .fr-scroll, .rw-scroll, .ex-scroll) { max-height:none; }
   .tbl-fold:not(.all) tbody tr:nth-child(n+16) { display:none; }
   .tbl-fold-b { display:block; padding:8px 12px; text-align:center; }
   :is(.ae-card, .fr-card) { overflow:clip; }
@@ -2802,8 +2803,39 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .km-mode { display:inline-block; padding:1px 8px; border-radius:100px; background:var(--bg3); font-size:calc(11px*var(--m-label)); font-weight:700; color:var(--text1); white-space:nowrap; }
 .km-mode.up { background:color-mix(in srgb, var(--up) 18%, transparent); color:var(--up); }
 .km-mode.down { background:color-mix(in srgb, var(--down) 18%, transparent); color:var(--down); }
+/* 월별 업종 순위 — 한 달 한 줄, 접으면 앞 5개 · 펼치면 26위까지 같은 칸이 이어짐 */
+.kmr-years { display:flex; flex-wrap:wrap; gap:6px; padding:10px 14px; }
+.kmr-row { position:relative; display:grid; grid-template-columns:calc(104px*var(--m-body)) minmax(0,1fr); gap:0 10px; padding:9px 14px; border-top:1px solid var(--border); }
+.kmr-row:hover { background:color-mix(in srgb, var(--text) 4%, transparent); }
+.kmr-m { display:block; align-self:start; padding:0; border:0; background:none; color:var(--text); font-family:inherit; text-align:left; cursor:pointer; }
+.kmr-m::after { content:''; position:absolute; inset:0; }                       /* 줄 어디를 눌러도 펼침 */
+.kmr-m b { font-size:calc(13px*var(--m-body)); font-weight:700; }
+.kmr-m small { display:block; font-size:calc(11px*var(--m-label)); color:var(--text2); word-break:keep-all; }
+.kmr-chev { display:inline-block; margin-left:5px; color:var(--text2); font-style:normal; vertical-align:middle; transition:transform .15s; }
+.kmr-row.open .kmr-chev { transform:rotate(90deg); }
+.kmr-list { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px 18px; margin:0; padding:0; list-style:none; font-size:calc(12px*var(--m-sub)); }
+.kmr-list li { display:flex; align-items:baseline; gap:6px; min-width:0; color:var(--text1); }
+.kmr-row:not(.open) li:nth-child(n+6) { display:none; }
+.kmr-list i { flex:none; min-width:1.4em; font-style:normal; text-align:right; color:var(--text2); font-variant-numeric:tabular-nums; }
+.kmr-list span { flex:1; min-width:0; word-break:keep-all; overflow-wrap:anywhere; }
+.kmr-list small { font-size:calc(11px*var(--m-label)); color:var(--text2); }
+.kmr-list b { flex:none; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.kmr-note { padding:7px 14px; border-top:1px solid var(--border); }
 @media(max-width:1180px) {
   .km-top2 { grid-template-columns:minmax(0,1fr); }
+  .kmr-list { grid-template-columns:repeat(3, minmax(0,1fr)); }
+}
+@media(max-width:900px) {
+  .kmr-years .chip { min-height:36px; }
+}
+@media(max-width:600px) {                                   /* 달 이름 아래로 한 줄에 하나씩, 접으면 앞 3개 */
+  .kmr-years { padding:10px 12px; }
+  .kmr-row { grid-template-columns:minmax(0,1fr); gap:5px; padding:10px 12px; }
+  .kmr-m { display:flex; align-items:baseline; gap:8px; }
+  .kmr-m small { flex:1; }
+  .kmr-m .kmr-chev { order:1; margin-left:auto; }
+  .kmr-list { grid-template-columns:minmax(0,1fr); gap:5px; font-size:calc(13px*var(--m-body)); }
+  .kmr-row:not(.open) li:nth-child(n+4) { display:none; }
 }
 @media(max-width:600px) {
   .km-pos { padding:12px 14px; }
@@ -3295,6 +3327,66 @@ html[data-theme="light"] :is([style*="color:#ffeb84" i]:not([style*="-color:#ffe
 .u5-tbl.rw-tbl th.rw-sort { cursor:pointer; }
 .u5-tbl.rw-tbl th.rw-sort.on { color:var(--text); }
 .u5-tbl.rw-tbl td.u5-n small { display:block; }
+
+/* ── 넓은 표 넷은 휴대폰에서 종목마다 두세 줄로 (12-24) — 실적 국면·현금 버티기·투자경고 해제·수출 데이터.
+   정작 볼 값(국면·버티는 기간·판정·전년비)이 화면 밖에 있던 것 → 첫 줄 오른쪽 끝에. 마크업은 표 그대로(.tg-stack에 얹음), 넓은 화면은 표 그대로.
+   칸 자리: ph-1·2·3 = 몇째 줄, r = 그 줄 오른쪽 끝, ph-4 = 맨 아래, ph-x = 숨김(정렬에 쓰면 .on), ph-grow = 남는 폭을 채우고 줄바꿈.
+   정렬은 표 위 한 줄(.ph-sort, config.js phSort) ── */
+.ph-sort { display:none; }
+@media (max-width:900px) {
+  .ph-sort { display:flex; align-items:center; gap:8px; padding:8px 14px; border-bottom:1px solid var(--border); }
+  .ph-sort select { flex:0 1 auto; min-width:0; min-height:40px; padding:0 8px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--bg2); color:var(--text1); font:inherit; font-size:max(16px, calc(14px*var(--m-body))); }
+  .ph-sort .btn-sm { min-height:40px; }
+  .tg-stack.ph-rows tr { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 12px; padding:11px 14px; }
+  .tg-stack.ph-rows tr::before, .tg-stack.ph-rows tr::after { content:''; flex-basis:100%; height:0; }
+  .tg-stack.ph-rows tr::before { order:3; } .tg-stack.ph-rows tr::after { order:6; }
+  .tg-stack.ph-rows tbody tr:active { background:var(--bg3); }
+  .tg-stack.ph-rows td { position:static; padding:0; background:none; text-align:left; font-size:calc(13px*var(--m-body)); }
+  .tg-stack.ph-rows .ph-1 { order:1; font-size:calc(15px*var(--m-title)); } .tg-stack.ph-rows .ph-1r { order:2; margin-left:auto; font-size:calc(14px*var(--m-title)); font-weight:600; }
+  .tg-stack.ph-rows .ph-2 { order:4; } .tg-stack.ph-rows .ph-2r { order:5; margin-left:auto; }
+  .tg-stack.ph-rows .ph-3 { order:7; } .tg-stack.ph-rows .ph-3r { order:9; margin-left:auto; }
+  .tg-stack.ph-rows .ph-4 { order:10; flex-basis:100%; }
+  .tg-stack.ph-rows .ph-grow { flex:1 1 0; min-width:6em; }
+  .tg-stack.ph-rows .ph-x { display:none; order:8; } .tg-stack.ph-rows .ph-x.on { display:block; }
+  .tg-stack.ph-rows .ph-1r, .tg-stack.ph-rows [class*="-num"], .tg-stack.ph-rows .u5-n { white-space:nowrap !important; }
+  .tg-stack.ph-rows .fin-l { display:none; } .tg-stack.ph-rows .fin-s { display:inline; }
+  .tg-stack.ph-rows.rw-tbl .u5-name small, .tg-stack.ph-rows.rw-tbl .rw-by { display:none; }
+  .tg-stack.ph-rows.rw-tbl td.u5-n small { display:inline; margin-left:3px; } .tg-stack.ph-rows.rw-tbl td.u5-n small.rw-by { display:none; }
+  .rw-tbl .ph-1r .rw-yr { font-size:calc(13px*var(--m-title)); }
+  .tg-stack.ph-rows .wr-c { flex:1 1 28%; margin-top:3px; white-space:normal !important; }
+  .ph-rows .es-link { display:inline-block; padding:7px 0; margin:-7px 0; }   /* 이름 = 잠깐 보기, 줄 = 분기별 표 */
+  /* 거르기 칸 — 25px → 40px, 16px 밑이면 아이폰이 칸을 눌렀을 때 화면을 확대 */
+  .es-sel, .es-q, .ex-q { min-height:40px; min-width:0; font-size:max(16px, calc(14px*var(--m-body))); }
+  .es-head > .es-chips, .ex-head > .ex-q { flex:1 1 100%; }
+  .es-chips .chip, .ex-tabs .chip { min-height:32px; }
+  .es-head > #es-period { flex:2 1 0; } .es-head > #es-ind { flex:1 1 0; }
+  .es-head > .es-q { order:1; flex:1 1 0; } .es-head > .es-chk { order:1; min-height:40px; }
+  .es-head > .m-fold { order:2; } .es-head > .es-asof { order:3; margin-left:auto; }
+  .ex-head > .ex-asof { margin-left:auto; }
+  .es-more .chip { min-height:40px; }
+}
+.es-rule-t { color:var(--text1); }
+
+/* ── 신고가·신저가 (highlow.js, 12-24) ── */
+.hl-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr)); gap:8px; }
+.hl-sec { margin:0 0 8px; font-size:calc(13px*var(--m-body)); font-weight:600; color:var(--text1); }
+.hl-sec small { margin-left:6px; font-size:calc(12px*var(--m-sub)); font-weight:400; color:var(--text3); }
+.hl-grid + .hl-sec { margin-top:18px; }
+.hl-none { display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin-bottom:20px; }
+.hl-none b { font-size:calc(16px*var(--m-title)); font-weight:600; color:var(--text); word-break:keep-all; }
+.hl-none span { font-size:calc(13px*var(--m-body)); color:var(--text2); }
+.hl-none .btn { margin-top:8px; }
+.hl-card { padding:11px 14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg2); cursor:pointer; }
+.hl-card:hover, .hl-card:active { background:var(--bg3); }
+.hl-l { display:flex; align-items:baseline; justify-content:space-between; gap:4px 12px; }
+.hl-l + .hl-l { margin-top:3px; }
+.hl-nm { min-width:0; font-size:calc(15px*var(--m-title)); font-weight:600; color:var(--text); }
+.hl-px { flex:none; font-size:calc(15px*var(--m-title)); font-weight:600; color:var(--text); font-variant-numeric:tabular-nums; }
+.hl-l small { font-size:calc(12px*var(--m-sub)); color:var(--text3); font-variant-numeric:tabular-nums; }
+.hl-d { font-size:calc(13px*var(--m-body)); font-weight:600; color:var(--text1); font-variant-numeric:tabular-nums; }
+.hl-d.new { color:var(--up); } .hl-d.new.low { color:var(--down); }
+.empty-ic { margin-bottom:.5rem; color:var(--text3); opacity:.7; }
+.empty-ic svg { width:26px !important; height:26px !important; margin:0 !important; }
 
 /* ══ 바르사 느낌 — 빛 번짐 + 두 색 테두리 (12-20, 사용자 결정: 로그인 화면과 같은 디자인을 앱 안쪽까지) ══
    · 바탕: 화면에 고정된 빛 두 개 — 위 왼쪽 블라우, 아래 오른쪽 그라나(body::before, 카드 사이 빈 곳으로 보임). 밝은 화면은 옅게

@@ -7,6 +7,7 @@
 //   낙폭 ≤ −24% ∧ 60일 변동성 ≥ 3년 중앙값 × 2면 절반(V2.5).
 // [원본과 다른 점] 원본은 계산 결과를 글(콘솔 출력) · 표 · 그림 3장으로 보인다. 여기는 확정 · 예상 포지션을 카드로,
 //   Breadth 구간을 띠로 보이고, 원본 화면에 없는 '지금 업종 현황'(ETF 26개의 120일선 · RS · 주간 가점 · 적격 여부)을 더했다.
+//   12-24: '월별 업종 순위'(원본 「국장_ETF_월간주도업종」 파일) — 2016년부터 달마다 한 달 수익률 순위.
 //   자료는 원본 사이트가 쓰는 엑셀 '국장데이터(HTS)'와 같은 업종 ETF 26개 종가(12-22부터 — 그 전엔 목록을 몰라 WICS 업종지수 26개로 계산해 숫자가 달랐다).
 //   계산은 백엔드 collect_kr_monthly.py — 성과표 · 연도별 수익률 · Breadth · 순위 · 비중이 원본 화면과 같다(12-22 대조). payload.version이 없으면 11-22 이전 V2.3 자료 — 옛 모양 그대로 그린다(봇 재시작 전 과도기).
 //   payload.version 'V2.6' 자료는 V2.6 · V2.5 비교로, 'V2.7' 자료는 V2.7 B안 · V2.6 비교로 그린다.
@@ -16,6 +17,8 @@
 const KM = {
   p: null,
   charts: [],
+  rankYear: null,        // 월별 업종 순위에서 보는 해
+  rankOpen: new Set(),   // 26위까지 펼친 달 — 해를 바꾸거나 다시 불러와도 그대로
 };
 
 // 원본 Mode → 화면 이름 · 설명
@@ -185,6 +188,61 @@ function _kmDiff(prev, cur) {
   return out.length ? out.join(' / ') : '변경 없음';
 }
 
+// ── 월별 업종 순위 (12-24) — 원본 「국장_ETF_월간주도업종」: 그달 말 종가 ÷ 전달 말 종가 − 1의 순서.
+//   원본은 달이 열(131개) · 순위가 줄이라 옆으로 끝없이 밀어야 한다 → 여기는 한 달이 한 줄, 해는 칩으로 고르고 줄을 누르면 26위까지.
+//   원본 파일은 끝난 달만 담는다 → 자료 끝날이 속한 달은 '진행 중'으로 따로 적는다. 자료: payload.monthly(collect_kr_monthly.monthly_returns)
+function _kmRankRows(p, year) {
+  const M = p.monthly, now = (p.asof || '').slice(0, 7);
+  return M.m.map((ym, i) => [ym, M.r[i]]).filter(([ym]) => ym.startsWith(year)).reverse().map(([ym, r]) => {
+    const list = M.n.map((n, i) => [n, r[i]]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
+    const open = KM.rankOpen.has(ym), mo = `${+ym.slice(5)}월`;
+    return `<div class="kmr-row${open ? ' open' : ''}">
+      <button class="kmr-m" aria-expanded="${open}" aria-label="${year}년 ${mo} 순위 전부 보기" onclick="kmRankToggle(this, '${escJsStr(ym)}')"><b>${mo}</b><i class="kmr-chev">${_ICO.chev}</i>${
+        ym === now ? `<small>진행 중 · ${_kmMD(p.asof)}까지</small>` : ''}</button>
+      <ol class="kmr-list">${list.map(([n, v], i) => {
+        const [, brand, name] = n.match(/^((?:TIGER|KODEX|PLUS)(?: 200)?) (.+)$/) || [, '', n];
+        return `<li><i>${i + 1}</i><span>${brand ? `<small>${escapeHtml(brand)}</small> ` : ''}${escapeHtml(name).replace('액티브', '<wbr>액티브')}</span><b style="color:${_kmColor(v)}">${_kmSignedPct(v)}</b></li>`;
+      }).join('')}</ol>
+    </div>`;
+  }).join('');
+}
+
+function _kmRankCard(p) {
+  if (!p.monthly?.m?.length) return '';              // 12-24 이전 자료
+  const years = [...new Set(p.monthly.m.map(m => m.slice(0, 4)))].reverse();
+  if (!years.includes(KM.rankYear)) KM.rankYear = years[0];
+  return `<div class="card u5-perf-card">
+      <div class="card-header card-header--wrap">
+        <span class="card-title">월별 업종 순위</span>
+        <span class="card-sub">한 달 수익률 순 · 전달 말 종가 → 그달 말 종가 · 매매 신호가 아니라 지나간 달의 기록</span>
+      </div>
+      <div class="kmr-years" role="group" aria-label="해 고르기">${years.map(y =>
+        `<button class="chip${y === KM.rankYear ? ' active' : ''}" aria-pressed="${y === KM.rankYear}" data-kmr-y="${y}" onclick="kmRankYear('${y}')">${y}</button>`).join('')}</div>
+      <div id="kmr-body">${_kmRankRows(p, KM.rankYear)}</div>
+      <div class="kmr-note">${noteFold('kmr', '매매 신호가 아닌 기록 · 계산 방법', `
+        태린이아빠 「국장_ETF_월간주도업종」과 같은 계산입니다. 그달 마지막 거래일 종가를 전달 마지막 거래일 종가와 견주고, 분배금은 넣지 않습니다.
+        ETF는 자료가 있는 달부터 들어가서 옛날로 갈수록 수가 줄어듭니다.
+        2016년 1월~2026년 10월 순위로 다음 달을 시험해 보니(130달), 상위 3개의 다음 달 수익률은 전체 평균과 0.1%p 차이뿐이었습니다.
+        그래서 다음 달에 살 업종이 아니라 어떤 업종이 돌았는지 보는 표입니다. 살 업종은 위 확정 · 예상 카드가 따로 정합니다.`)}</div>
+    </div>`;
+}
+
+function kmRankYear(y) {
+  KM.rankYear = y;
+  document.querySelectorAll('[data-kmr-y]').forEach(b => {
+    const on = b.dataset.kmrY === y;
+    b.classList.toggle('active', on); b.setAttribute('aria-pressed', on);
+  });
+  const el = document.getElementById('kmr-body');
+  if (el && KM.p) el.innerHTML = _kmRankRows(KM.p, y);
+}
+
+function kmRankToggle(btn, ym) {
+  const on = btn.closest('.kmr-row').classList.toggle('open');
+  btn.setAttribute('aria-expanded', on);
+  KM.rankOpen[on ? 'add' : 'delete'](ym);
+}
+
 function kmRender() {
   const p = KM.p, body = document.getElementById('km-body');
   if (!body || !p) return;
@@ -228,6 +286,8 @@ function kmRender() {
           <td>${r.elig ? '<span class="u5-tag u5-o-52">적격</span>' : (r.ma_gap ?? -1) <= 0 ? '<span class="u5-tag">120일선 아래</span>' : '<span class="u5-tag">코스피보다 약함</span>'}</td></tr>`).join('')}</tbody>
       </table></div>
     </div>
+
+    ${_kmRankCard(p)}
 
     <div class="card u5-perf-card">
       <div class="card-header card-header--wrap">

@@ -39,6 +39,7 @@ const SL = {
   open:    null,    // 차트를 펼친 중분류 코드
   oscMkt:  'ALL',   // 펼친 차트의 시장
   chart:   null,
+  idx:     null,    // WICS 지수 최신일 등락 {d: 날짜, chg: {mid_code: %}} — 값과 날짜를 같은 줄에서 읽는다
   mkt:     null,    // sector_market_daily 최근 행들(오름차순) — 쏠림지수·국면
   ext:     false,   // leading_sectors 확장 컬럼(오늘·관심도)이 채워져 있나
   ncol:    12,      // 표 열 수 — 펼친 차트 행의 colspan
@@ -89,7 +90,7 @@ async function loadSectorLead() {
     SL.rows = rows || [];
     SL.date = date;
     SL.ext = SL.rows.some(r => r.tv_now != null);
-    await Promise.all([_slLoadOsc(), _slLoadMkt()]);
+    await Promise.all([_slLoadOsc(), _slLoadMkt(), _slLoadIdx()]);
     _renderSectorLead();
   } catch (e) {
     console.warn('[주도업종]', e);
@@ -112,6 +113,26 @@ async function _slLoadOsc() {
     SL.oscDate = d[0].base_date;
   } catch (e) { console.warn('[업종수급]', e); }
 }
+
+// WICS 지수의 최신일 등락. FnGuide가 당일 지수를 저녁 7시 넘어 올려서 18:50 판정(leading_sectors.ret_1d)에는
+// 늘 전 거래일 값이 들어간다 — 예전엔 그 값을 '오늘'이라고 적었다(12-24). 지수 표에서 값과 날짜를 함께 읽어 날짜로 적는다
+async function _slLoadIdx() {
+  SL.idx = null;
+  try {
+    const n = SL.rows.length || 28;
+    const { data, error } = await sb.from('wics_index_daily').select('base_date,mid_code,close_idx')
+      .order('base_date', { ascending: false }).order('mid_code').limit(n * 2);
+    if (error || !data?.length) return;
+    const by = {};
+    data.forEach(r => { (by[r.base_date] ||= {})[r.mid_code] = Number(r.close_idx); });
+    const [d1, d0] = Object.keys(by).sort().reverse();
+    if (!d0) return;
+    const chg = {};
+    Object.entries(by[d1]).forEach(([c, v]) => { if (by[d0][c]) chg[c] = (v / by[d0][c] - 1) * 100; });
+    SL.idx = { d: d1, chg };
+  } catch (e) { console.warn('[업종지수]', e); }
+}
+const _slMD = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 
 // 업종 쏠림지수·국면 — 최근 60거래일(스파크라인·방향). 표가 없으면(sql/sector_board.sql 전) 줄만 뺀다
 async function _slLoadMkt() {
@@ -160,7 +181,7 @@ function _slContextHTML(nameOf) {
       <div class="sl-ctx-main"><b style="color:${spColor}">${sign(last.osc)} ${up ? '↑' : '↓'}</b>
         <span>${up ? '특정 업종으로 쏠리는 중' : '여러 업종이 돌아가며 오르는 중'}</span></div>
       <div class="sl-ctx-spark">${_slSparkSvg(rows.map(r => Number(r.osc)), spColor, 240, 34, true)}</div>
-      ${top ? `<div class="sl-ctx-note">오늘 등락 상위 5: ${escapeHtml(top)}</div>` : ''}
+      ${top ? `<div class="sl-ctx-note">${_slMD(last.base_date)} 등락 상위 5: ${escapeHtml(top)}</div>` : ''}
     </div>`;
 }
 
@@ -264,6 +285,7 @@ function _renderSectorLead() {
     + `onclick="goSectorStocks('${escJsStr(r.name)}')" title="기업분석 표에서 이 업종 종목 보기">${secNameHTML(r.name)}</span>`;
   const nameOf = Object.fromEntries(rows.map(r => [r.mid_code, r.name]));
   rows.forEach(r => {
+    r._d1   = SL.idx ? SL.idx.chg[r.mid_code] ?? null : r.ret_1d;
     r._tv5  = r.tv_now != null && r.tv_avg5 ? r.tv_now / r.tv_avg5 - 1 : null;
     r._buy5 = r.buy3_now != null && r.buy3_avg5 ? r.buy3_now / r.buy3_avg5 - 1 : null;
   });
@@ -285,7 +307,7 @@ function _renderSectorLead() {
     return `<tr class="${r.leading ? 'sl-lead' : ''}" style="border-top:1px solid var(--border)">
       ${td(t ? `<span title="${escAttr(t.tip)}" style="font-size:calc(11px*var(--m-label));font-weight:700;color:${t.color};background:${t.bg};border-radius:var(--radius-tag);padding:1px 6px">${t.txt}</span>` : '', 'center', '', 'sl-sk1 sl-c-tag')}
       ${td(nameBtn(r), 'left', 'font-weight:600;color:var(--text1)', 'sl-sk2 sl-c-name')}
-      ${SL.ext ? td(`<span style="color:${chgColor(r.ret_1d)}">${pct(r.ret_1d, 2)}</span>`, 'right', '', 'sl-c-d1') : ''}
+      ${SL.ext ? td(`<span style="color:${chgColor(r._d1)}">${pct(r._d1, 2)}</span>`, 'right', '', 'sl-c-d1', SL.idx ? `data-l="${_slMD(SL.idx.d)}"` : '') : ''}
       ${td(_slSparkSvg(r.spark, chgColor(r.ret_6m)), 'center', '', 'sl-c-spark')}
       ${td(`<span style="color:${chgColor(r.ret_6m)}">${pct(r.ret_6m)}</span>`, 'right', '', 'sl-c-6m', 'data-l="6개월"')}
       ${td(r.mom_rank != null ? `${r.mom_rank}<span style="color:var(--text3)">/${nM}</span>` : '—', 'right', '', 'sl-c-mom',
@@ -309,7 +331,7 @@ function _renderSectorLead() {
         <thead><tr>
           ${th('lead', '구분', `주도 = 모멘텀 상위 ${_SL_TOP} ∩ 매수 상위 ${_SL_TOP}`, 'center', 'sl-sk1')}
           ${th('name', '업종', 'WICS 중분류 — 누르면 기업분석 표에서 이 업종 종목', 'left', 'sl-sk2')}
-          ${SL.ext ? th('ret_1d', '오늘', 'WICS 중분류 지수 전일 대비') : ''}
+          ${SL.ext ? th('_d1', SL.idx ? `${_slMD(SL.idx.d)} 등락` : '지수 등락', `WICS 중분류 지수${SL.idx ? ` ${SL.idx.d}` : ''} 전 거래일 대비 — FnGuide가 당일 지수를 저녁 늦게 올려 판정일보다 하루 앞선 날의 값일 때가 많다`) : ''}
           <th style="padding:6px 8px;font-weight:600;color:var(--text2);font-size:calc(11px*var(--m-label))">6개월 추이</th>
           ${th('ret_6m', '6개월', 'FnGuide WICS 중분류 지수 6개월 수익률')}
           ${th('mom_rank', '모멘텀', '6개월 수익률 ÷ 하방 표준편차 순위 (원본: 하방 표준편차 대비 수익률이 센 업종)')}
@@ -331,6 +353,7 @@ function _renderSectorLead() {
       장 마감 후 기관·외국인 수급을 쪼개 보아 꾸준히 매수가 들어오는 업종의 교집합으로 고른다.
       '매수'는 2024-10 영상의 방식(사모·투신·연금·외국인 매수 — "이때 매수만 본다")이다.
       업종은 WICS 중분류, 지수는 FnGuide WICS 지수이며, 상위 ${_SL_TOP}은 원본에 수치가 없어 정한 값이다.
+      당일 지수는 저녁 늦게 올라와서, 지수로 재는 칸(등락·6개월·모멘텀·이동평균선)은 보통 판정일 바로 앞 거래일까지의 값이다.
       ${SL.osc ? `'업종 수급'은 같은 채널의 「외국인기관수급오실레이터 (업종)」을 WICS 중분류로 옮긴 것이다 (${SL.oscDate} 기준, 표는 코스피+코스닥 합산).` : ''}
       ${SL.mkt ? `업종 쏠림지수는 「특정업종 쏠림지수 국내」, 업종 국면은 「업종지수 활용한 추세 및 비추세 전략」을 WI26 대신 WICS 중분류 28개로 계산한 것이다.` : ''}`)}
     </div>`;
