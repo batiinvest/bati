@@ -8,14 +8,14 @@
 //     예전 bootAuth는 이걸 로그아웃으로 보고 로그인 화면을 띄웠다 → 이제 연결 문제면 저장된 로그인을 지키고,
 //     연결되면(online·SDK 자동 갱신 TOKEN_REFRESHED) 저절로 들어간다.
 //   · 로그인 화면은 저장된 로그인이 없거나 서버가 refresh token을 거절했을 때(SIGNED_OUT)만.
-//   · 저장된 로그인이 있으면 index.html 머리 스크립트가 html[data-auth="restore"]를 걸어 로그인 칸 대신 '확인 중'을 보인다.
+//   · 저장된 로그인이 있으면 index.html 머리 스크립트가 html[data-auth="restore"]를 걸어 로그인 화면 대신 시작 화면(#boot-splash,
+//     로고의 모래시계)을 보인다. 느리거나 끊겨도 로그인 칸을 띄우지 않고 그 아래에 안내와 '다시 시도'를 붙인다(12-24).
 //   · 비밀번호는 저장하지 않는다 — 이메일만 기억(AUTH_LAST_EMAIL_KEY). 비밀번호는 브라우저 비밀번호 관리자에 맡김(autocomplete).
 const AUTH = {
-  booting: null, slowTimer: null, netFail: false, loggingOut: false,
+  booting: null, netFail: false, told: false, loggingOut: false,   // told = 시작 화면에 안내를 띄운 상태
   hadStored: document.documentElement.dataset.auth === 'restore',   // 열 때 저장된 로그인이 있었나(머리 스크립트 판정)
 };
 const AUTH_LAST_EMAIL_KEY = 'bati-last-email';
-const AUTH_SPLASH_MS = 5000;   // '확인 중'이 이보다 길면 로그인 칸도 보여 줌(확인은 뒤에서 계속)
 const AUTH_LOST_MSG = '로그인이 풀렸습니다. 다시 로그인해 주세요.';
 
 function authRetryable(e) {
@@ -25,7 +25,33 @@ function authRetryable(e) {
 }
 
 function authRestoring() { return document.documentElement.dataset.auth === 'restore'; }
-function authEndRestore() { delete document.documentElement.dataset.auth; }
+function authEndRestore() {
+  const h = document.documentElement;
+  AUTH.told = false;
+  if (h.dataset.auth !== 'restore') return;
+  h.dataset.auth = 'leave';   // 옅어지며 사라짐(style.css .18초)
+  setTimeout(() => { if (h.dataset.auth === 'leave') delete h.dataset.auth; }, 220);
+}
+
+// 시작 화면 아래 안내 — title을 주면 바로 보이고, 안 주면 처음 상태(모래시계만, 5초 뒤 '연결이 느립니다')로
+function authSplash(title = '', sub = '') {
+  document.documentElement.dataset.auth = 'restore';
+  AUTH.told = !!title;
+  const el = document.getElementById('bs-late');
+  if (!el) return;
+  document.getElementById('bs-t').textContent = title || '연결이 느립니다';
+  document.getElementById('bs-s').textContent = sub || '연결되면 저절로 열립니다';
+  el.classList.toggle('now', !!title);
+  el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';   // 5초를 처음부터 다시 셈
+}
+const authNetMsg = () => navigator.onLine === false ? '인터넷에 연결되어 있지 않습니다' : '서버에 연결하지 못했습니다';
+
+// '다시 시도' — 확인이나 자료 받기가 걸려 있으면 처음부터(새로고침), 이미 끝났으면 다시 확인
+function authRetry() {
+  if (navigator.onLine === false) { authSplash(authNetMsg()); return; }
+  if (AUTH.booting || A.user) { location.reload(); return; }
+  bootAuth();
+}
 
 function authLastEmail() {
   try { return localStorage.getItem(AUTH_LAST_EMAIL_KEY) || ''; } catch (e) { return ''; }
@@ -133,21 +159,13 @@ function bootAuth() {
 }
 
 async function authBoot() {
-  clearTimeout(AUTH.slowTimer);
-  if (authRestoring()) {
-    AUTH.slowTimer = setTimeout(() => {
-      if (A.user || !authRestoring()) return;
-      authEndRestore();
-      authNote('연결이 느려 로그인 확인이 늦어지고 있습니다. 기다리면 저절로 들어갑니다.');
-    }, AUTH_SPLASH_MS);
-  }
+  if (AUTH.told) authSplash();   // 끊겼다가 다시 확인 — 안내를 걷고 모래시계만
   let session = null, err = null;
   try {
     const { data, error } = await sb.auth.getSession();   // 만료됐으면 SDK가 여기서 갱신까지 함
     session = data?.session || null;
     err = error || null;
   } catch (e) { err = e; }
-  clearTimeout(AUTH.slowTimer);
   if (A.user) return;   // 그사이 이벤트(SIGNED_IN 등)로 이미 들어감
 
   if (session?.user) { AUTH.netFail = false; return authEnter(session.user); }
@@ -156,7 +174,7 @@ async function authBoot() {
     // 연결 문제 — 저장된 로그인은 그대로. 연결되면 online 이벤트나 SDK 자동 갱신(TOKEN_REFRESHED)이 다시 들여보냄
     AUTH.netFail = true;
     console.warn('[auth] 로그인 확인 실패(연결) — 저장된 로그인은 유지:', err.message);
-    showLoginScreen('인터넷 연결이 불안정해 로그인을 확인하지 못했습니다. 연결되면 저절로 들어갑니다.');
+    authSplash(authNetMsg());
     return;
   }
   AUTH.netFail = false;
@@ -169,6 +187,7 @@ async function authBoot() {
 
 async function authEnter(user) {
   if (A.user || !user) return;
+  const stored = authRestoring();   // 저장된 로그인으로 여는 중(로그인 칸에서 들어온 게 아님)
   A.user = user;
   AUTH.hadStored = false;
   try {
@@ -177,7 +196,10 @@ async function authEnter(user) {
   } catch (e) {
     console.error('[boot error]', e);
     A.user = null;
-    showLoginScreen();
+    // 로그인은 살아 있으니 로그인 칸 대신 안내. 연결 문제면 연결되는 대로 다시 엶(아래 online)
+    if (e?.authNet) { AUTH.netFail = true; authSplash(authNetMsg()); }
+    else if (stored) authSplash('화면을 열지 못했습니다', '다시 시도를 눌러 주세요');
+    else showLoginScreen();
   }
 }
 
@@ -196,13 +218,15 @@ sb.auth.onAuthStateChange((event, session) => {
   }
 });
 
-// 시작할 때 연결이 안 돼 로그인 화면에 머물렀다면, 연결되는 대로 다시 확인
+// 시작할 때 연결이 안 돼 시작 화면에 머물렀다면, 연결되는 대로 다시 확인
 window.addEventListener('online', () => { if (!A.user && AUTH.netFail) bootAuth(); });
 
 async function loadProfile() {
   const { data, error } = await DB('app_users').select('*').eq('id', A.user.id).single();
   if (error) {
     console.error('[loadProfile] 실패:', error.message);
+    // 연결이 끊긴 것 — 권한 없는 빈 화면으로 들어가지 않고 authEnter가 안내를 띄움
+    if (navigator.onLine === false || /failed to fetch|networkerror|load failed/i.test(error.message || '')) throw Object.assign(new Error(error.message), { authNet: true });
     toast('프로필 로드 실패 — 권한이 제한됩니다.', 'error');
     return;
   }

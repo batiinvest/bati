@@ -31,15 +31,39 @@
 
   <!-- 밝은 화면(12-18) — 저장된 밝기를 CSS보다 먼저 걸어 어두운 화면이 번쩍이지 않게. 키·나머지 처리는 config.js THEME_KEY·applyTheme -->
   <script>try{if(localStorage.getItem('bati-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
-  <!-- 로그인 유지(12-19) — 저장된 로그인이 있으면 로그인 칸 대신 '확인 중'부터(열 때 로그인 화면이 번쩍이지 않게). 키는 config.js storageKey, 푸는 곳 auth.js authEndRestore -->
+  <!-- 로그인 유지(12-19) — 저장된 로그인이 있으면 로그인 화면 대신 시작 화면(#boot-splash)부터. 키는 config.js storageKey, 푸는 곳 auth.js authEndRestore -->
   <script>try{var k='bati-auth-v2',s=JSON.parse(localStorage.getItem(k)||sessionStorage.getItem(k)||'null');if(s&&s.refresh_token)document.documentElement.dataset.auth='restore'}catch(e){}</script>
 
   <!-- ── 스타일 ── -->
-  <link rel="stylesheet" href="css/style.css?v=165">
+  <link rel="stylesheet" href="css/style.css?v=166">
 
   <!-- (구 인라인 스타일 — --blue·#sidebar-overlay는 style.css로 이동) -->
 </head>
 <body>
+
+<!-- ════════════════════════════════════════════
+     시작 화면(12-24) — 저장된 로그인을 확인하고 기본 자료를 받는 동안(html[data-auth="restore"]). 앱 아이콘과 같은 두 줄 로고,
+     마지막 I(모래시계)에서 모래가 흐르고 다 차면 뒤집힘. 5초를 넘기면 아래 안내(.bs-late)가 CSS만으로 나옴(js가 못 돌아도). 글·다시 시도는 auth.js authSplash·authRetry
+════════════════════════════════════════════ -->
+<div id="boot-splash">
+  <svg class="bs-logo" viewBox="0 0 248 173" role="img" aria-label="BATI INVEST 여는 중">
+    <defs>
+      <linearGradient id="bs-gf" gradientUnits="userSpaceOnUse" x1="0" y1="1" x2="0" y2="99"><stop offset=".3334" stop-color="#75AADB"/><stop offset=".3334" stop-color="#FFFFFF"/><stop offset=".6666" stop-color="#FFFFFF"/><stop offset=".6666" stop-color="#75AADB"/></linearGradient>
+      <clipPath id="bs-gc"><path d="M205 12C205 36 217 42 217 50C217 58 205 64 205 88H235C235 64 223 58 223 50C223 42 235 36 235 12Z"/></clipPath>
+    </defs>
+    <g fill="none" stroke="url(#bs-gf)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9V91M9 9H30A19 19 0 0 1 30 47H9M9 47H33A22 22 0 0 1 33 91H9"/><path d="M80 91L104 9L128 91M92 57H116"/><path d="M132 9H180M156 9V91"/></g>
+    <path fill="#EDBB00" d="M2.09 171.15V134H10.26V171.15Z M33.08 171.15V134H41.4L51.39 152.8L55.09 160.92H55.34Q55.02 158.01 54.63 154.41Q54.24 150.82 54.24 147.56V134H62.01V171.15H53.69L43.74 152.26L40.04 144.22H39.79Q40.07 147.26 40.46 150.75Q40.84 154.24 40.84 157.55V171.15Z M91.36 171.15 80.11 134H88.74L93.29 151.52Q94.16 154.56 94.82 157.44Q95.47 160.33 96.31 163.46H96.55Q97.43 160.33 98.09 157.44Q98.74 154.56 99.57 151.52L104.08 134H112.38L101.14 171.15Z M130.45 171.15V134H153.6V140.81H138.62V148.54H151.33V155.4H138.62V164.29H154.15V171.15Z M186.87 171.84Q183.18 171.84 179.58 170.47Q175.98 169.1 173.17 166.47L177.85 160.86Q179.8 162.62 182.27 163.71Q184.73 164.79 187.05 164.79Q189.75 164.79 191.08 163.78Q192.41 162.76 192.41 161.05Q192.41 159.81 191.73 159.05Q191.05 158.29 189.84 157.69Q188.63 157.1 187 156.44L182.16 154.38Q180.26 153.59 178.53 152.28Q176.81 150.96 175.72 148.99Q174.63 147.02 174.63 144.33Q174.63 141.23 176.31 138.75Q178 136.26 180.97 134.81Q183.94 133.35 187.78 133.35Q191.03 133.35 194.16 134.58Q197.28 135.81 199.64 138.18L195.55 143.31Q193.73 141.87 191.89 141.11Q190.04 140.35 187.78 140.35Q185.53 140.35 184.24 141.27Q182.94 142.18 182.94 143.81Q182.94 145 183.7 145.78Q184.46 146.55 185.74 147.14Q187.01 147.72 188.62 148.36L193.37 150.28Q195.64 151.18 197.3 152.56Q198.96 153.93 199.86 155.84Q200.76 157.75 200.76 160.42Q200.76 163.48 199.11 166.07Q197.47 168.67 194.36 170.26Q191.26 171.84 186.87 171.84Z M228.41 171.15V140.81H218.18V134H246.87V140.81H236.59V171.15Z"/>
+    <g class="bs-hg">
+      <g clip-path="url(#bs-gc)"><rect x="200" y="9" width="40" height="82" fill="#75AADB" opacity=".22"/><path class="bs-st" d="M220 46V84" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-dasharray="5 3"/><rect class="bs-up" x="200" y="16" width="40" height="34" fill="#75AADB"/><rect class="bs-dn" x="200" y="50" width="40" height="34" fill="#75AADB"/></g>
+      <path fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" d="M202 9H238M202 91H238"/>
+    </g>
+  </svg>
+  <div class="bs-late" id="bs-late" role="status">
+    <b id="bs-t">연결이 느립니다</b>
+    <span id="bs-s">연결되면 저절로 열립니다</span>
+    <button type="button" onclick="typeof authRetry==='function'?authRetry():location.reload()">다시 시도</button>
+  </div>
+</div>
 
 <!-- ════════════════════════════════════════════
      로그인 화면
@@ -52,9 +76,6 @@
         <img class="login-logo-mark lm-light" src="/brand/bati-d3-wordmark-inline-light.svg" alt="" aria-hidden="true">
         <div class="login-logo-sub">투자 관리 대시보드</div>
       </div>
-
-      <!-- 저장된 로그인 확인 중(html[data-auth="restore"]일 때만 보임) -->
-      <div class="login-restoring" role="status"><span class="loading"></span>로그인 정보를 확인하는 중…</div>
 
       <!-- 로그인 폼 — <form>·autocomplete는 브라우저 비밀번호 관리자가 알아보고 저장·자동 입력하게(비밀번호를 우리가 저장하지 않음) -->
       <form id="login-form" novalidate onsubmit="event.preventDefault(); doLogin()">
@@ -622,7 +643,7 @@
     17. investment.js      — 시황 페이지 뼈대 (위 참조)
 ════════════════════════════════════════════ -->
 <script src="js/config.js?v=75"></script>
-<script src="js/auth.js?v=14"></script>
+<script src="js/auth.js?v=15"></script>
 <script src="js/pages.js?v=61"></script>
 <script src="js/nav.js?v=30"></script>
 <script src="js/detail.js?v=15"></script>

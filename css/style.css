@@ -271,11 +271,34 @@ html[data-theme="light"] .login-wrap { --lg-blue:rgba(0,77,152,.2); --lg-garnet:
 .login-logo-mark.lm-light, html[data-theme="light"] .login-logo-mark.lm-dark { display:none; }
 html[data-theme="light"] .login-logo-mark.lm-light { display:block; }
 .login-logo-sub { font-size:calc(12px*var(--m-sub)); color:var(--text3); }
-/* 로그인 유지(12-19) — 저장된 로그인이 있으면 index.html 머리 스크립트가 html[data-auth="restore"]를 걸어
-   로그인 칸 대신 '확인 중'만 보임(열 때 로그인 화면이 번쩍이지 않게). 푸는 곳 auth.js authEndRestore */
-.login-restoring { display:none; align-items:center; justify-content:center; min-height:96px; color:var(--text2); font-size:calc(13px*var(--m-body)); }
-html[data-auth="restore"] .login-restoring { display:flex; }
-html[data-auth="restore"] #login-form, html[data-auth="restore"] #signup-form, html[data-auth="restore"] .login-box .pwa-install { display:none; }
+/* 시작 화면(12-24) — 저장된 로그인이 있으면 index.html 머리 스크립트가 html[data-auth="restore"]를 걸어 로그인 화면 대신 로고(#boot-splash)만 보임.
+   준비되면 auth.js authEndRestore가 "leave"로 바꿔 옅어지며 사라짐(보여 주려고 일부러 기다리지 않음). 바탕은 두 화면 모두 남색(앱 아이콘·상태 표시줄·안드로이드 시작 화면과 같게).
+   모래: 위 칸이 줄고(.bs-up) 아래 칸이 차고(.bs-dn) 다 차면 반 바퀴(.bs-hg) — 반 바퀴 뒤가 처음 모양이라 끊김이 없음. 도는 동안 .8배(T에 안 닿게) */
+#boot-splash { display:none; position:fixed; inset:0; z-index:100000; background:var(--fcb-navy); }
+html:is([data-auth="restore"], [data-auth="leave"]) #boot-splash { display:block; }
+html[data-auth="leave"] #boot-splash { opacity:0; pointer-events:none; transition:opacity .18s ease-out; }
+html[data-auth="restore"] #login-screen { display:none; }
+.bs-logo { position:absolute; left:50%; top:50%; width:min(46vw, 184px); transform:translate(-50%, -50%); overflow:visible; }
+.bs-hg { transform-box:view-box; transform-origin:220px 50px; animation:bs-flip 1.9s infinite; }
+.bs-up, .bs-dn { transform-box:view-box; animation:bs-up 1.9s cubic-bezier(.3,.1,.75,.75) infinite; transform-origin:220px 50px; }
+.bs-dn { animation-name:bs-dn; transform-origin:220px 84px; }
+.bs-st { animation:bs-st 1.9s linear infinite; }
+@keyframes bs-flip { 0%, 68% { transform:none; animation-timing-function:ease-in; } 76% { transform:rotate(40deg) scale(.8); animation-timing-function:linear; }
+  88% { transform:rotate(140deg) scale(.8); animation-timing-function:ease-out; } 97%, 100% { transform:rotate(180deg); } }
+@keyframes bs-up { 0% { transform:none; } 64%, 100% { transform:scaleY(0); } }
+@keyframes bs-dn { 0% { transform:scaleY(0); } 64%, 100% { transform:none; } }
+@keyframes bs-st { 0% { stroke-dashoffset:0; opacity:1; } 60% { opacity:1; } 64%, 100% { stroke-dashoffset:-96; opacity:0; } }
+/* 5초 넘게 걸리면 로고 아래 안내 — 자리는 미리 비워 둬 로고가 안 움직임. .now = 바로 보임(연결 끊김을 이미 안 때) */
+.bs-late { position:absolute; left:16px; right:16px; top:calc(50% + min(16vw, 64px) + 32px); display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; word-break:keep-all;
+  visibility:hidden; animation:bs-late .3s ease-out 5s both; }
+.bs-late.now { animation-delay:0s; }
+.bs-late b { font-size:calc(15px*var(--m-title)); font-weight:600; color:#FFFFFF; }
+.bs-late span { font-size:calc(13px*var(--m-body)); color:#75AADB; }
+.bs-late button { margin-top:14px; min-height:44px; padding:0 22px; border:0; border-radius:var(--radius-sm); background:var(--fcb-gold); color:var(--fcb-navy); font:inherit; font-size:calc(14px*var(--m-body)); font-weight:600; cursor:pointer; }
+.bs-late button:focus-visible { outline:2px solid #FFFFFF; outline-offset:2px; }
+@keyframes bs-late { from { visibility:hidden; opacity:0; } to { visibility:visible; opacity:1; } }
+@media (max-height:480px) { .bs-logo { top:34%; width:min(46vw, 150px); } .bs-late { top:calc(34% + 68px); } }   /* 가로로 눕힌 휴대폰 — 단추가 화면 안에 */
+@media (prefers-reduced-motion: reduce) { .bs-hg { animation:none; } .bs-up, .bs-dn, .bs-st { animation-duration:3.8s; } }
 /* 자동 로그인 체크(12-20) — 체크 채우기는 블라우(선택 채우기 규칙) */
 .login-remember { display:flex; align-items:center; gap:8px; margin:-.25rem 0 1rem; font-size:calc(13px*var(--m-body)); color:var(--text1); cursor:pointer; user-select:none; }
 .login-remember input { width:16px; height:16px; margin:0; flex:none; accent-color:var(--fcb-blue); cursor:pointer; }
