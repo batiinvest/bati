@@ -42,6 +42,7 @@ const PAGE_META = {
   ctascore:   { title: 'CTA 점수',      fn: 'pCtaScore',    onLoad: 'loadCtaScore', onUnload: 'unloadCtaScore' },
   usetf:      { title: '미국 ETF',      fn: 'pUsEtf',       onLoad: 'loadUsEtf', onUnload: 'unloadUsEtf' },
   us52w:      { title: '미국 52주 전략', fn: 'pUs52w',       onLoad: 'loadUs52w', onUnload: 'unloadUs52w' },
+  usflow:     { title: '미국 가격 압력', fn: 'pUsFlow',     onLoad: 'loadUsFlow', onUnload: 'unloadUsFlow' },
   usinverse:  { title: '미국 인버스 혼용', fn: 'pUsInverse', onLoad: 'loadUsInverse', onUnload: 'unloadUsInverse' },
   kretf:      { title: '한국 ETF',      fn: 'pKrEtf',       onLoad: 'loadKrEtf', onUnload: 'unloadUsEtf' },
   krmonth:    { title: '국내 월 리밸런싱', fn: 'pKrMonthly', onLoad: 'loadKrMonthly', onUnload: 'unloadKrMonthly' },

@@ -2772,6 +2772,49 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
   }
 }
 
+/* ── 미국 가격 압력 (us-flow.js) — 종목 표 + 고른 종목 그래프 (배치는 위 ctas-*, 머리 · 표는 ue-*) ── */
+.uf-bar { justify-content:space-between; }
+.uf-bar > div { flex-wrap:wrap; }
+.uf-find input { width:11em; }
+.uf-cv { height:480px; }
+.uf-tbl { table-layout:fixed; }
+.uf-tbl th { top:var(--topbar-h); }
+.uf-tbl th:nth-child(1) { width:37%; }
+.uf-tbl th.uf-q { width:calc(46px*var(--m-label) + 16px); }
+.uf-tbl th:nth-child(4) { width:calc(52px*var(--m-label) + 16px); }
+.uf-tbl th:nth-child(5) { width:calc(66px*var(--m-label) + 22px); }
+.uf-tbl .uf-nm { white-space:normal; word-break:keep-all; overflow-wrap:anywhere; line-height:1.4; }
+.uf-tbl .uf-nm b { font-weight:600; }
+.uf-tbl .uf-nm small { display:inline-block; font-size:calc(11px*var(--m-label)); color:var(--text2); }
+.uf-tbl .uf-lb { display:none; }
+.uf-dir { display:inline-block; width:1.1em; margin-left:3px; font-size:.85em; text-align:center; }
+.uf-tag { display:inline-block; margin-left:6px; padding:0 6px; border:1px solid var(--border2); border-radius:var(--radius-tag); font-size:calc(11px*var(--m-label)); line-height:1.5; color:var(--text1); white-space:nowrap; vertical-align:1px; }
+.uf-tag.on { border-color:var(--tg); color:var(--text); }
+.uf-tbl tr.on .pr { --pr-gap:var(--bg3); }
+.uf-more { padding:12px 14px 14px; text-align:center; border-top:1px solid var(--border); }
+@container ctas (max-width:40em) { .uf-tbl th:nth-child(1) { width:42%; } .uf-tbl th:nth-child(4), .uf-tbl td:nth-child(4) { display:none; } }   /* 좁으면 고점 대비는 그래프 머리에서 */
+@media(max-width:1180px) { #uf-side { display:none; } .uf-tbl .ctas-exp > td { padding:0; white-space:normal; cursor:default; background:var(--bg2); } }
+@media(max-width:900px) { .uf-find .ue-select { min-height:36px; } .uf-cv { height:430px; } }
+@media(max-width:600px) {
+  /* 한 종목 세 줄 — 이름 · 위치 / 위치 자 / 고점 대비 · 거래대금 */
+  .uf-find { width:100%; }
+  .uf-find input { flex:1; width:auto; min-width:0; }
+  .uf-tbl, .uf-tbl tbody { display:block; }
+  .uf-tbl thead { display:block; position:sticky; top:var(--topbar-h); z-index:1; background:var(--bg2); }
+  .uf-tbl thead tr { display:flex; gap:16px; padding:8px 14px; border-bottom:1px solid var(--border); }
+  .ue-tbl.uf-tbl thead tr > * { position:static; display:block; width:auto; padding:0; border:0; }
+  .ue-tbl.uf-tbl thead tr > :is(:first-child, .uf-r) { display:none; }
+  .uf-tbl tbody tr { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 10px; align-items:baseline; padding:10px 14px 11px; border-bottom:1px solid var(--border); }
+  .ue-tbl.uf-tbl tbody tr > td, .ue-tbl.uf-tbl tbody tr:is(.on,:hover) > td { display:block; width:auto; padding:0; border:0; background:none !important; box-shadow:none; }
+  .uf-tbl tbody tr.on { background:var(--bg3); box-shadow:inset 2px 0 0 var(--tg); }
+  .uf-tbl .uf-r { grid-column:1 / -1; }
+  .ue-tbl.uf-tbl .uf-h { text-align:left; white-space:normal; }
+  .uf-tbl :is(.uf-h,.uf-d) { font-size:calc(11px*var(--m-label)); color:var(--text2); }
+  .uf-tbl .uf-lb { display:inline; }
+  .uf-tbl tbody tr.ctas-exp { display:block; padding:0; }
+  .ue-tbl.uf-tbl tbody tr.ctas-exp > td { background:var(--bg2) !important; }
+}
+
 /* ── 국내 월 리밸런싱 (kr-monthly.js) — 확정 · 예상 포지션 · Breadth 띠 (머리 · 표 · 그림 틀은 아래 u5-*를 그대로 씀) ── */
 .km-top2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1rem; align-items:stretch; }
 .km-pos { display:flex; flex-direction:column; gap:10px; padding:14px 18px; }
