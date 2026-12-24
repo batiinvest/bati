@@ -481,6 +481,9 @@ function _wlParse(f, raw) {
   return !isFinite(v) ? NaN : f === 'quantity' ? Math.round(v) : v;
 }
 
+// 금액 글자 → 숫자(쉼표·빈칸·'원' 무시, 빈칸·글자는 NaN)
+function _wlAmt(s) { const t = String(s ?? '').replace(/[,\s원]/g, ''); return t === '' ? NaN : Number(t); }
+
 // 표 칸 하나 입력 → 같은 저장(한 칸짜리)
 function _wlSave(id, f, raw) { return _wlSaveFields(id, { [f]: raw }); }
 
@@ -503,8 +506,12 @@ async function _wlSaveFields(id, vals) {
       if (prev <= 0 && now > 0) { upd.opened_at = r.opened_at || kstToday(); upd.group_name = '보유중'; }
       if (prev > 0 && now <= 0) {
         const px = WL.data.mkt[r.stock_code]?.price || WL.data.nav?.detail?.[r.stock_code]?.[1] || '';
-        const sell = prompt(`${r.corp_name} 현보유를 0으로 바꿉니다.\n전량 매도(청산)로 기록하려면 매도가를 확인하세요 — 취소하면 수량만 0이 됩니다.`, String(px));
-        if (sell != null && +sell > 0) { await _wlRecordClose(r, prev, +sell); upd.group_name = '청산'; }
+        const sell = await askInput({ title: `${r.corp_name} 현보유 ${_wlNum(prev)}주를 0으로 바꿉니다`, text: '전량 매도했으면 청산으로 기록해 두세요. 나중에 복기를 적을 수 있습니다.',
+          label: '매도가(원)', value: px ? _wlNum(px) : '', num: true, ok: '청산으로 기록', alt: { label: '기록 없이 수량만 0으로', value: '' },
+          check: s => _wlAmt(s) > 0 ? '' : '매도가를 숫자로 넣어 주세요',
+          hint: s => r.avg_price && _wlAmt(s) > 0 ? `매입가 ${_wlNum(r.avg_price)}원 대비 ${fmtPct((_wlAmt(s) / r.avg_price - 1) * 100)}` : '' });
+        if (sell === null) { _wlRender(); toast('저장하지 않았습니다', 'info'); return; }
+        if (sell) { await _wlRecordClose(r, prev, _wlAmt(sell)); upd.group_name = '청산'; }
         else upd.group_name = '관심';
         upd.opened_at = null;
       }
@@ -515,7 +522,7 @@ async function _wlSaveFields(id, vals) {
     const { error } = await sb.from('watchlist').update(upd).eq('id', id);
     if (error) throw error;
   } catch (e) {
-    alert('저장 실패: ' + (e.message || e));
+    toast('저장 실패: ' + (e.message || e), 'error');
   }
   loadWatchlist();
 }
@@ -569,27 +576,27 @@ function wlEditSheet(id, opener, ev) {
 
 async function wlSetHedge(id, on) {
   const { error } = await sb.from('watchlist').update({ hedge: on, updated_at: new Date().toISOString() }).eq('id', id);
-  if (error) alert('저장 실패: ' + error.message);
+  if (error) toast('저장 실패: ' + error.message, 'error');
   loadWatchlist();
 }
 
 async function wlRemoveRow(id) {
   const r = WL.data.rows.find(x => x.id === id);
   if (!r) return;
-  if ((r.quantity || 0) > 0 && !confirm(`${r.corp_name}은 현보유 ${r.quantity}주가 있습니다. 표에서 뺄까요? (청산 기록은 남지 않습니다)`)) return;
-  if (!(r.quantity > 0) && !confirm(`${r.corp_name}을 표에서 뺄까요?`)) return;
+  if (!(await askConfirm({ title: `${r.corp_name || r.stock_code} 종목을 표에서 뺄까요?`, ok: '빼기', danger: true,
+    text: r.quantity > 0 ? `현보유 ${_wlNum(r.quantity)}주가 있습니다. 이대로 빼면 청산 기록은 남지 않습니다.` : '넣어 둔 목표비중·묶음도 함께 지워집니다.' }))) return;
   const { error } = await sb.from('watchlist').delete().eq('id', id);
-  if (error) alert('삭제 실패: ' + error.message);
+  if (error) toast('빼지 못했습니다: ' + error.message, 'error');
   loadWatchlist();
 }
 
 async function wlEditCash() {
   const cur = WL.data?.cash || 0;
-  const raw = prompt('현금잔고(원) — 사고팔 때 현금도 함께 고쳐야 기준가가 맞습니다.\n입금·출금은 \'입출금\'으로 기록하세요(좌수가 바뀝니다).', String(Math.round(cur)));
-  if (raw == null) return;
-  const v = Number(String(raw).replace(/[,\s원]/g, ''));
-  if (!isFinite(v)) { alert('숫자를 넣어 주세요'); return; }
-  try { await _wlSetCash(v); } catch (e) { alert('현금 저장 실패: ' + (e.message || e)); }
+  const raw = await askInput({ title: '현금잔고', text: '사고팔 때 현금도 함께 고쳐야 기준가가 맞습니다.\n입금·출금은 여기 말고 ‘입출금’에 기록하세요(좌수가 바뀝니다).',
+    label: '금액(원)', value: _wlNum(Math.round(cur)), num: true, ok: '저장',
+    check: s => isFinite(_wlAmt(s)) ? '' : '숫자를 넣어 주세요', hint: s => isFinite(_wlAmt(s)) ? fmtWon(_wlAmt(s)) + '원' : '' });
+  if (raw === null) return;
+  try { await _wlSetCash(_wlAmt(raw)); } catch (e) { toast('현금 저장 실패: ' + (e.message || e), 'error'); }
   loadWatchlist();
 }
 
@@ -598,14 +605,15 @@ async function wlEditCash() {
 async function wlStartNav() {
   const k = _wlCompute();
   if (k.units > 0 || !(k.nav > 0)) return;
-  if (!confirm(`지금 순자산 ${fmtWon(k.nav)}을 원본으로 삼아 기준가 1,000에서 시작합니다.\n(좌수 ${_wlNum(k.nav)} — 현금은 바뀌지 않습니다)`)) return;
+  if (!(await askConfirm({ title: '기준가를 1,000에서 시작할까요?', rows: [['원본(지금 순자산)', fmtWon(k.nav) + '원'], ['좌수', _wlNum(k.nav)]],
+    text: '현금은 바뀌지 않습니다.', ok: '시작' }))) return;
   const { error } = await sb.from('portfolio_flows').insert({ flow_date: kstToday(), amount: Math.round(k.nav), units: Math.round(k.nav), price: 1000, memo: '기준가 시작(그때 순자산)' });
-  if (error) alert('저장 실패: ' + error.message);
+  if (error) toast('저장 실패: ' + error.message, 'error');
   loadWatchlist();
 }
 
 function openFlowModal() {
-  if (!WL.data?.schemaOk) { alert('sql/portfolio_book.sql을 먼저 실행해야 합니다'); return; }
+  if (!WL.data?.schemaOk) { toast('sql/portfolio_book.sql을 먼저 실행해야 합니다', 'error'); return; }
   closeModal('m-flow');
   const k = _wlCompute();
   const flows = WL.data.flows.slice().reverse();
@@ -625,6 +633,7 @@ function openFlowModal() {
           <input type="text" id="fl-amt" class="form-input" placeholder="금액(원)" style="flex:1;min-width:120px">
         </div>
         <input type="text" id="fl-memo" class="form-input" placeholder="메모(선택)">
+        <div class="pb-f-err" id="fl-err" role="alert"></div>
         <div style="display:flex;justify-content:flex-end;gap:6px">
           <button class="btn" onclick="closeModal('m-flow')">취소</button>
           <button class="btn btn-primary" onclick="wlSaveFlow()">기록</button></div>
@@ -639,9 +648,10 @@ function openFlowModal() {
 
 async function wlSaveFlow() {
   const k = _wlCompute();
-  const amt = Number(String(document.getElementById('fl-amt').value).replace(/[,\s원]/g, '')) * Number(document.getElementById('fl-kind').value);
-  if (!isFinite(amt) || !amt) { alert('금액을 넣어 주세요'); return; }
-  if (amt < 0 && -amt > k.nav) { alert('출금이 순자산보다 큽니다'); return; }
+  const amt = _wlAmt(document.getElementById('fl-amt').value) * Number(document.getElementById('fl-kind').value);
+  const bad = !isFinite(amt) || !amt ? '금액을 숫자로 넣어 주세요' : amt < 0 && -amt > k.nav ? `출금이 순자산(${fmtWon(k.nav)}원)보다 큽니다` : '';
+  document.getElementById('fl-err').textContent = bad;
+  if (bad) { document.getElementById('fl-amt').focus(); return; }
   const price = k.units > 0 && k.bp ? k.bp : 1000;            // 좌수가 없으면 이 입금이 원본(기준가 1,000)
   try {
     const { error } = await sb.from('portfolio_flows').insert({
@@ -650,7 +660,7 @@ async function wlSaveFlow() {
       memo: document.getElementById('fl-memo').value.trim() || null });
     if (error) throw error;
     await _wlSetCash((WL.data.cash || 0) + amt);
-  } catch (e) { alert('저장 실패: ' + (e.message || e)); return; }
+  } catch (e) { toast('저장 실패: ' + (e.message || e), 'error'); return; }
   closeModal('m-flow');
   loadWatchlist();
 }
@@ -758,7 +768,7 @@ async function saveJournalFromForm(id) {
     sell_reason: g('j-reason'), did_well: g('j-well'), did_poorly: g('j-poorly'), lesson: g('j-lesson'),
     process_score: parseInt(document.getElementById('j-process')?.value) || null, updated_at: new Date().toISOString(),
   }).eq('id', id);
-  if (error) { alert('복기 저장 실패: ' + error.message); return; }
+  if (error) { toast('복기 저장 실패: ' + error.message, 'error'); return; }
   closeModal('m-journal');
   loadWatchlist();
 }
@@ -786,6 +796,7 @@ function openWatchlistModal() {
           <label style="${_wlFs};color:var(--text2);white-space:nowrap"><input type="checkbox" id="wl-mhedge"> 헤지 칸</label>
           <button class="btn" onclick="wlAddManual()">추가</button>
         </div>
+        <div class="pb-f-err" id="wl-merr" role="alert"></div>
       </div></div>`;
   openModalEl(ov);
   if (pre?.corp_name) wlSearch(pre.corp_name);
@@ -814,7 +825,9 @@ async function wlSearch(q) {
 function wlAddManual() {
   const code = (document.getElementById('wl-mcode').value || '').trim().toUpperCase().replace(/^A/, '');
   const name = (document.getElementById('wl-mname').value || '').trim();
-  if (!/^[0-9A-Z]{6}$/.test(code) || !name) { alert('6자리 코드와 이름을 넣어 주세요'); return; }
+  const bad = !/^[0-9A-Z]{6}$/.test(code) ? '코드 6자리를 넣어 주세요' : !name ? '이름을 넣어 주세요' : '';
+  document.getElementById('wl-merr').textContent = bad;
+  if (bad) return;
   wlAdd(code, name, document.getElementById('wl-mhedge').checked);
 }
 
@@ -831,5 +844,5 @@ async function wlAdd(code, name, hedge) {
     closeModal('m-watchlist');
     toast?.(`${name} 추가`, 'success');
     if (document.getElementById('wl-body')) loadWatchlist();
-  } catch (e) { alert('추가 실패: ' + (e.message || e)); }
+  } catch (e) { toast('추가 실패: ' + (e.message || e), 'error'); }
 }

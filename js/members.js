@@ -175,7 +175,7 @@ async function memKick(i, roomId, btn) {
   if (!m) return;
   const room = (m.room_list || []).find(x => Number(x.room_id) === roomId);
   if (!room) return;
-  if (!confirm(`${m.name}님을 '${room.name}' 방에서 내보낼까요?\n링크로 다시 들어올 수는 있습니다.`)) return;
+  if (!(await askConfirm({ title: `${m.name}님을 '${room.name}' 방에서 내보낼까요?`, text: '링크로 다시 들어올 수는 있습니다.', ok: '내보내기', danger: true }))) return;
   try {
     const res = await memRun('member_kick', { user_id: m.id, room_id: roomId, name: m.name }, btn, '내보내는 중');
     m.room_list = m.room_list.filter(x => Number(x.room_id) !== roomId);
@@ -190,13 +190,12 @@ async function memKick(i, roomId, btn) {
 async function memBanAll(i, btn) {
   const m = MEM.res?.members?.[i];
   if (!m) return;
-  const reason = prompt(
-    `${m.name}(ID ${m.id})님을 모든 방(${A.rooms.length}곳)에서 차단합니다.\n` +
-    `차단 해제하기 전까지 다시 들어올 수 없습니다.\n\n이유를 적어 두세요(차단 기록에 남음, 비워도 됨)`, '스팸');
+  const reason = await askInput({ title: `${m.name}님을 모든 방에서 차단할까요?`, rows: [['텔레그램 ID', m.id], ['차단할 방', `${A.rooms.length}곳`]],
+    text: '차단을 풀기 전까지 다시 들어올 수 없습니다.', label: '이유 (차단 기록에 남음, 비워도 됨)', value: '스팸', ok: '차단', danger: true });
   if (reason === null) return;
   try {
     const res = await memRun('member_ban_all',
-      { user_id: m.id, name: m.name, username: m.username || '', reason: reason.trim() }, btn, '차단하는 중');
+      { user_id: m.id, name: m.name, username: m.username || '', reason }, btn, '차단하는 중');
     m.room_list = [];
     MEM.banned.add(Number(m.id));
     toast(`${res.rooms_ok}/${res.rooms_total}개 방에서 차단했습니다.`, 'success');
@@ -210,7 +209,7 @@ async function memBanAll(i, btn) {
 async function memUnban(uid, btn) {
   uid = Number(uid);
   const nm = memNameOf(uid);
-  if (!confirm(`${nm}(ID ${uid})님의 차단을 모든 방에서 풉니다.\n풀면 링크로 다시 들어올 수 있습니다.`)) return;
+  if (!(await askConfirm({ title: `${nm}님의 차단을 풀까요?`, rows: [['텔레그램 ID', uid]], text: '모든 방에서 풀립니다. 풀면 링크로 다시 들어올 수 있습니다.', ok: '차단 해제' }))) return;
   try {
     const res = await memRun('member_unban_all', { user_id: uid, name: nm }, btn, '푸는 중');
     MEM.banned.delete(uid);

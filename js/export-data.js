@@ -505,7 +505,7 @@ async function saveExPaste() {
 }
 
 async function delExPrelim(ym, per, flow) {
-  if (!confirm(`${ym} ${EXP_PERIOD[per]} 잠정치를 지울까요?`)) return;
+  if (!(await askConfirm({ title: `${ym} ${EXP_PERIOD[per]}${flow === 'imp' ? ' 수입' : ''} 잠정치를 지울까요?`, text: '다시 보려면 TRASS 표를 새로 붙여넣어야 합니다.', ok: '지우기', danger: true }))) return;
   const { error } = await sb.from('export_prelim').delete().eq('ym', ym).eq('period', per).eq('flow', flow);
   if (error) { toast('삭제 실패: ' + error.message, 'error'); return; }
   await _exLoadAdmin();

@@ -221,6 +221,7 @@ const _ICO = (() => {
     users:    s('<circle cx="6" cy="5.5" r="2.3" stroke="currentColor" stroke-width="1.4"/><path d="M1.8 13c.4-2.2 2.1-3.6 4.2-3.6s3.8 1.4 4.2 3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M10.5 3.4a2.2 2.2 0 0 1 0 4.2M12 9.7c1.1.5 1.9 1.6 2.2 3.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>'),
     send:     s('<path d="M14.5 1.5 7 9M14.5 1.5l-4.5 13-2.5-5.5L2 6.5l12.5-5Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'),
     x:        s('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', 12, 0),
+    alert:    s('<circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.8v3.8M8 11.1v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
     clock:    s('<circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 5v3.2l2 1.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'),
   };
 })();
@@ -1393,7 +1394,7 @@ async function triggerBotReload() {
 async function requestBotReload(btnId = 'reload-btn') {
   if (!canEdit()) { toast('권한이 없습니다.', 'error'); return; }
   await withBtn(btnId, '전송 중...', triggerBotReload)
-    .then(() => toast('✓ 재로드 요청 전송 완료 — 봇이 1분 내 반영합니다', 'success'))
+    .then(() => toast('재로드 요청 전송 완료 — 봇이 1분 내 반영합니다', 'success'))
     .catch(e => toast('전송 실패: ' + e.message, 'error'));
 }
 

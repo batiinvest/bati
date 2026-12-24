@@ -416,7 +416,7 @@ async function _monMoveStock(code, name, newInd, newSub) {
 
 // ── 종목 삭제 ───────────────────────────────────
 async function monRemoveStock(code, name) {
-  if (!confirm(`'${name}'을(를) 모니터링에서 제거할까요?\n(기업 데이터는 유지됩니다)`)) return;
+  if (!(await askConfirm({ title: `'${name}' 종목을 모니터링에서 제거할까요?`, text: '기업 데이터는 그대로 남습니다.', ok: '제거', danger: true }))) return;
   try {
     await _monUpdateCompanies(code, { is_monitored: false, monitoring_level: 'data' });
     _monMarkDirty();
@@ -520,10 +520,8 @@ async function monAddIndustry() {
 
 async function monDeleteIndustry(ind) {
   const stocks = Object.values(_monData[ind]||{}).flat();
-  const msg = stocks.length
-    ? `'${ind}' 산업의 ${stocks.length}개 종목을 모두 모니터링에서 제거할까요?`
-    : `'${ind}' 산업을 삭제할까요?`;
-  if (!confirm(msg)) return;
+  if (!(await askConfirm({ title: `'${ind}' 산업을 삭제할까요?`, ok: '삭제', danger: true,
+    text: stocks.length ? `안에 있는 종목 ${stocks.length}개가 모두 모니터링에서 빠집니다. 기업 데이터는 그대로 남습니다.` : '' }))) return;
   try {
     await _monUpdateCompanies(stocks.map(s => s.code), { is_monitored: false, monitoring_level: 'data' });
   } catch (e) { toast('삭제 실패: ' + e.message, 'error'); return; }
@@ -598,7 +596,8 @@ function monEditSub(labelEl, ind, oldSub) {
 
 async function monDeleteSub(ind, sub) {
   const stocks = _monData[ind]?.[sub] || [];
-  if (stocks.length && !confirm(`'${sub}'의 ${stocks.length}개 종목을 서브섹터에서 제거할까요?\n(모니터링은 유지)`)) return;
+  if (stocks.length && !(await askConfirm({ title: `서브섹터 '${sub}'을 삭제할까요?`, ok: '삭제', danger: true,
+    text: `안에 있는 종목 ${stocks.length}개는 서브섹터만 비고, 모니터링은 그대로 이어집니다.` }))) return;
   try {
     await _monUpdateCompanies(stocks.map(s => s.code), { sub_industry: null });
   } catch (e) { toast('삭제 실패: ' + e.message, 'error'); return; }
@@ -753,7 +752,7 @@ async function addEtfTicker(ind) {
   const { error } = await sb.from('us_etf_map')
     .upsert({ industry: ind, ticker }, { onConflict: 'industry,ticker' });
 
-  if (error) { alert('추가 실패: ' + error.message); return; }
+  if (error) { toast('추가 실패: ' + error.message, 'error'); return; }
 
   if (window.USKR_MAP?.[ind] && !window.USKR_MAP[ind].includes(ticker))
     window.USKR_MAP[ind].push(ticker);
@@ -763,12 +762,12 @@ async function addEtfTicker(ind) {
 }
 
 async function removeEtfTicker(ind, ticker) {
-  if (!confirm(ind + '에서 ' + ticker + '를 제거할까요?')) return;
+  if (!(await askConfirm({ title: `${ind}에서 ${ticker} 연결을 제거할까요?`, ok: '제거', danger: true }))) return;
 
   const { error } = await sb.from('us_etf_map')
     .delete().eq('industry', ind).eq('ticker', ticker);
 
-  if (error) { alert('삭제 실패: ' + error.message); return; }
+  if (error) { toast('제거 실패: ' + error.message, 'error'); return; }
 
   if (window.USKR_MAP?.[ind])
     window.USKR_MAP[ind] = window.USKR_MAP[ind].filter(t => t !== ticker);

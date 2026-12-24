@@ -468,7 +468,7 @@ function scAddToWatchlist(code, name) {
   if (typeof openWatchlistModal === 'function') {
     openWatchlistModal(null);
   } else {
-    alert('워치리스트 모듈이 로드되지 않았습니다.');
+    toast('투자노트를 아직 못 불러왔습니다. 화면을 새로고침한 뒤 다시 눌러 주세요.', 'error');
   }
 }
 

@@ -55,7 +55,7 @@ async function syncAll() {
     await loadRooms();
     if (res.synced_at) A.config.rooms_synced_at = res.synced_at;   // 대시보드 '언제 셈' 표시
     if (A.page === 'rooms' || A.page === 'overview') draw();
-    toast(`✓ 동기화 완료 — ${res.updated ?? 0}/${res.total ?? A.rooms.length}개 방 변경`, 'success');
+    toast(`동기화 완료 — ${res.updated ?? 0}/${res.total ?? A.rooms.length}개 방 변경`, 'success');
   } catch (e) {
     toast('동기화 실패: ' + e.message, 'error');
   } finally {
@@ -147,7 +147,8 @@ async function syncDescriptions() {
   const worstLen = (ta?.value || '').replace(/\{name\}/g, _descWorstName()).length;
   if (worstLen > 255) { toast(`최장 종목명 기준 ${worstLen}자 — 255자 제한을 초과합니다. 내용을 줄여주세요.`, 'error'); return; }
   const count = A.rooms.filter(r => r.room_type === 'company').length;
-  if (!confirm(`종목 채팅방 ${count}개의 그룹 설명(소개글)을 위 템플릿으로 일괄 교체합니다.\n{name} 자리는 각 종목명으로 자동 치환되며, 기존 설명은 덮어써집니다.\n\n진행할까요?`)) return;
+  if (!(await askConfirm({ title: `종목 채팅방 ${count}개의 소개글을 바꿀까요?`, ok: '모두 바꾸기', final: true,
+    text: '위 글로 한꺼번에 바꾸고, {name} 자리에는 종목 이름이 들어갑니다.\n지금 소개글은 덮어써져 되돌릴 수 없습니다.' }))) return;
   if (!(await saveDescTemplate(true))) return;   // 템플릿 저장 후 적용 (봇이 같은 키를 읽음)
   const btn = document.getElementById('desc-sync-btn');
   if (btn) { btn.disabled = true; btn.innerHTML = '<span class="loading"></span>요청 중...'; }
@@ -161,7 +162,7 @@ async function syncDescriptions() {
         if (b) b.innerHTML = `<span class="loading"></span>${row?.status === 'processing' ? '교체 중' : '대기 중'}... ${sec}초`;
       },
     });
-    const msg = `✓ 소개글 교체 완료 — 적용 ${res.ok ?? 0} · 동일 ${res.skip ?? 0} · 실패 ${res.fail ?? 0} (총 ${res.total ?? 0})`;
+    const msg = `소개글 교체 완료 — 적용 ${res.ok ?? 0} · 동일 ${res.skip ?? 0} · 실패 ${res.fail ?? 0} (총 ${res.total ?? 0})`;
     toast(msg, res.fail ? 'info' : 'success');
     if (res.fail && res.fails?.length) console.warn('[sync_desc] 실패 목록:', res.fails);
   } catch (e) {
@@ -182,7 +183,7 @@ async function syncOne(id) {
     await loadRooms();
     if (A.page === 'rooms' || A.page === 'overview') draw();
     const cur = A.rooms.find(x => x.id === id);
-    toast(`✓ ${r.name}: ${(res.members ?? cur?.members ?? 0).toLocaleString()}명`, 'success');
+    toast(`${r.name}: ${(res.members ?? cur?.members ?? 0).toLocaleString()}명`, 'success');
   } catch (e) {
     toast('동기화 실패: ' + e.message, 'error');
   }

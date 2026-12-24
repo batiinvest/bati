@@ -713,10 +713,11 @@ textarea.form-input { resize:vertical; min-height:100px; }
 
 /* ── Toast ── */
 .toast-container { position:fixed; bottom:1.5rem; right:1.5rem; z-index:var(--z-toast); display:flex; flex-direction:column; gap:8px; }
-.toast { background:var(--bg2); border:1px solid var(--border2); border-radius:var(--radius); padding:10px 14px; font-size:calc(13px*var(--m-body)); min-width:260px; animation:slideUp .25s ease; }
-.toast-success { border-left:3px solid var(--green); }
-.toast-error { border-left:3px solid var(--danger); }
-.toast-info { border-left:3px solid var(--tg); }
+.toast { display:flex; align-items:flex-start; gap:8px; background:var(--bg2); border:1px solid var(--border2); border-radius:var(--radius); padding:11px 14px; font-size:calc(13px*var(--m-body)); line-height:1.5; color:var(--text); min-width:260px; max-width:420px; box-shadow:0 8px 24px rgba(0,0,0,.32); cursor:pointer; animation:slideUp .25s ease; }
+.toast svg { margin:calc((1.5em - 14px)/2) 0 0 !important; }   /* 첫 줄 가운데에 맞춤 */
+.toast > span { min-width:0; overflow-wrap:anywhere; }
+.toast-success svg { color:var(--green); }
+.toast-error svg { color:var(--danger); }
 @keyframes slideUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
 /* 불러오는 중 = 로고 모래시계가 뒤집힘(12-20, 로고 D3). 받침 색만 화면 밝기 따라 — 밝은 화면에서도 남색인 사이드바·상단 바 안은 흰 받침
    --hg-sm: 작은 크기(.loading 16px)는 유리 셀레스테 한 색 · --hg: 그보다 큰 곳(loadingHTML·당겨서 새로고침)은 유리 속 국기 3단 */
@@ -1318,7 +1319,7 @@ td.ctr, th.ctr { text-align:center; }
   padding:14px 16px calc(16px + env(safe-area-inset-bottom)); background:var(--bg2); border-top:1px solid var(--border2);
   border-radius:var(--radius-lg) var(--radius-lg) 0 0; box-shadow:0 -12px 32px rgba(0,0,0,.45); }
 .act-sheet-t { font-size:calc(15px*var(--m-title)); font-weight:700; color:var(--text); margin-bottom:2px; }
-.act-sheet .btn { min-height:44px; font-size:calc(15px*var(--m-title)); }
+.act-sheet .btn.btn { min-height:44px; font-size:calc(15px*var(--m-title)); }   /* .btn 두 번 = 손가락 화면 공통 40px(.btn:not(.btn-sm))보다 앞서게 */
 .act-sheet-h { font-size:calc(12px*var(--m-sub)); font-weight:600; color:var(--text3); margin-top:4px; }   /* 묶음 이름(openActSheet {head}) */
 .act-sheet .btn.on { border-color:var(--tg); color:var(--tg); background:color-mix(in srgb, var(--tg) 10%, transparent); }   /* 지금 화면 */
 .act-sheet .btn.on svg { margin-right:4px; }
@@ -1336,6 +1337,29 @@ td.ctr, th.ctr { text-align:center; }
 .pb-f-acts { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; margin-top:4px; }
 .pb-f-del { color:var(--danger); }
 @media(min-width:901px){ .act-sheet { left:50%; right:auto; bottom:auto; top:50%; transform:translate(-50%,-50%); width:360px; border:1px solid var(--border2); border-radius:var(--radius-lg); } }
+/* 물어보는 창(askConfirm·askInput·askPick, detail.js) — 휴대폰은 아래에서 올라오고 넓은 화면은 가운데. 공용 창·종목 창(--z-modal-top) 위.
+   --kb = 휴대폰 자판 높이(자판이 올라오면 그만큼 위로) */
+.ask-bg { position:fixed; inset:0; z-index:calc(var(--z-modal-top) + 10); display:flex; align-items:flex-end; justify-content:center; padding-bottom:var(--kb, 0px); background:rgba(0,0,0,.55); touch-action:none; }
+.ask { width:100%; max-height:calc(92dvh - var(--kb, 0px)); overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; padding:20px 16px calc(16px + env(safe-area-inset-bottom));
+  background:var(--bg2); border-top:1px solid var(--border2); border-radius:var(--radius-lg) var(--radius-lg) 0 0; box-shadow:0 -12px 32px rgba(0,0,0,.45); animation:slideUp .18s ease; word-break:keep-all; overflow-wrap:anywhere; }
+.ask-t { font-size:calc(15px*var(--m-title)); font-weight:700; line-height:1.45; color:var(--text); }
+.ask-d { font-size:calc(13px*var(--m-body)); line-height:1.6; color:var(--text2); }
+.ask-d p { margin:6px 0 0; white-space:pre-line; text-wrap:pretty; }   /* 마지막 줄에 한 낱말만 남지 않게 */
+.ask-rows { display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 14px; margin:12px 0; padding:12px 14px; border-radius:var(--radius-sm); background:var(--bg3); }
+.ask-rows dt { color:var(--text3); white-space:nowrap; }
+.ask-rows dd { margin:0; color:var(--text); font-variant-numeric:tabular-nums; }
+.ask-f { display:block; margin-top:14px; }
+.ask-f > span { display:block; margin-bottom:6px; font-size:calc(12px*var(--m-sub)); font-weight:600; color:var(--text2); }
+.ask-f .form-input { min-height:44px; font-size:max(16px, calc(15px*var(--m-title))); font-variant-numeric:tabular-nums; }   /* 16px 밑이면 아이폰이 화면을 확대 */
+.ask-m { margin-top:6px; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.ask-m:empty { display:none; }
+.ask-m.bad { color:var(--danger); }
+.ask-acts { display:grid; gap:8px; margin-top:18px; }
+.ask-acts.row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.ask .ask-acts .btn { min-height:44px; font-size:calc(15px*var(--m-title)); justify-content:center; }
+.ask .ask-acts.row .btn-danger { background:color-mix(in srgb, var(--danger) 82%, #000); border-color:transparent; color:#fff; font-weight:600; }
+.ask-no { color:var(--text2); }
+@media(min-width:901px){ .ask-bg { align-items:center; padding-bottom:0; } .ask { width:400px; max-height:86vh; padding:22px 20px 18px; border:1px solid var(--border2); border-radius:var(--radius-lg); } }
 /* 종목 리포트 휴대폰 머리·탭(12-21) — 넓은 화면은 단추·탭 열하나 그대로. 휴대폰: 담기 단추 하나(12-24),
    탭은 자주 쓰는 넷(짧은 이름) + '더보기'(나머지 일곱은 openActSheet, report.js rpTabMore) — 옆으로 밀던 1,012px 줄을 없앰 */
 .rp-ts, .rp-tabmore, .rp-qlab .y-short { display:none; }
@@ -3237,7 +3261,8 @@ html[data-theme="light"] .es-st-4 { color:#16449a; background:rgba(59,130,246,.2
      닫히는 중(.25s)에 탭 바를 누르면 로그아웃이 눌리던 문제(12-17). 열린 채로 탭을 누르면 go()가 사이드바를 닫음 */
   .sidebar { height:auto; bottom:calc(var(--bnav-h) + env(safe-area-inset-bottom)); }
   .main { padding-bottom:calc(var(--bnav-h) + env(safe-area-inset-bottom)); }
-  .toast-container { bottom:calc(var(--bnav-h) + 12px + env(safe-area-inset-bottom)); right:12px; }
+  .toast-container { bottom:calc(var(--bnav-h) + 12px + env(safe-area-inset-bottom)); left:12px; right:12px; }
+  .toast { max-width:none; }
   /* 전체 메뉴는 하단 탭 바의 '전체 메뉴'로 — 상단 햄버거는 겹치므로 숨김 */
   .menu-btn { display:none !important; }
   /* 키보드가 실제로 떴을 때만 탭 바 숨김 — html.kb-open은 mobile.js가 붙임.

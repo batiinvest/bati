@@ -150,32 +150,33 @@ async function loadSubIndustryPanel() {
 }
 
 // 세부분야 추가
-function openAddSubIndustry() {
+async function openAddSubIndustry() {
   const industry = document.getElementById('sub-industry-select')?.value;
   if (!industry) return;
-  const name = prompt(`[${industry}] 새 세부분야 이름을 입력하세요:`);
-  if (!name?.trim()) return;
-  openAssignCompanies(industry, name.trim(), true);
+  const name = await askInput({ title: '새 세부분야', text: `${industry} 산업 안에 만듭니다. 이어서 넣을 종목을 고릅니다.`, label: '이름', ok: '종목 고르기',
+    check: s => s ? '' : '이름을 넣어 주세요' });
+  if (name === null) return;
+  openAssignCompanies(industry, name, true);
 }
 
 // 세부분야 이름 변경
 async function openRenameSubIndustry(industry, oldName) {
-  const newName = prompt(`세부분야 이름 변경\n현재: ${oldName}\n새 이름:`, oldName);
-  if (!newName?.trim() || newName.trim() === oldName) return;
   if (!canEdit()) { toast('권한이 없습니다.', 'error'); return; }
+  const newName = await askInput({ title: '세부분야 이름 변경', label: '새 이름', value: oldName, ok: '변경', check: s => s ? '' : '이름을 넣어 주세요' });
+  if (newName === null || newName === oldName) return;
 
   // 해당 산업+세부분야의 모든 종목 업데이트
   const targets = _subStocks.filter(s => s.sub_industry === oldName);
   if (!targets.length) { toast('해당 세부분야에 종목이 없습니다.', 'error'); return; }
 
   const { error } = await sb.from('companies')
-    .update({ sub_industry: newName.trim() })
+    .update({ sub_industry: newName })
     .eq('industry', industry)
     .eq('sub_industry', oldName);
 
   if (error) { toast('변경 실패: ' + error.message, 'error'); return; }
   _allCompanies = []; // 캐시 무효화
-  toast(`"${oldName}" → "${newName.trim()}" 변경 완료 (${targets.length}개 종목)`, 'success');
+  toast(`"${oldName}" → "${newName}" 변경 완료 (${targets.length}개 종목)`, 'success');
   loadSubIndustryPanel();
 }
 
@@ -270,6 +271,10 @@ async function saveAssign() {
     if (!cb.checked && wasIn) toRemove.push(id);
   });
 
+  // 빼는 종목을 어떻게 할지 먼저 물음 — 취소하면 아무것도 저장하지 않음(예전엔 더하는 종목을 저장한 뒤에 물었음)
+  const how = toRemove.length ? await _askUnassign(`종목 ${toRemove.length}개를 '${_assignSub || '미분류'}'에서 뺍니다`) : '';
+  if (how === null) return;
+
   let ok = true;
 
   // 추가: industry 없는 종목은 industry도 함께 세팅
@@ -311,11 +316,7 @@ async function saveAssign() {
   }
 
   if (toRemove.length) {
-    const removeIndustry = confirm(
-      `제외하는 ${toRemove.length}개 종목의 산업 분류도 함께 삭제할까요?\n` +
-      `확인 = 산업도 삭제 + 모니터링 data로 변경 / 취소 = 기타로 분류`
-    );
-    const update = removeIndustry
+    const update = how === 'all'
       ? { sub_industry: '', industry: '', monitoring_level: 'data', is_monitored: false }
       : { sub_industry: '' };
     const { error } = await sb.from('companies').update(update).in('id', toRemove);
@@ -334,15 +335,18 @@ async function saveAssign() {
   }
 }
 
+// 세부분야에서 뺄 때 산업 분류를 어떻게 할지 — 'sub'(미분류로 남김) · 'all'(산업·모니터링까지) · 취소 null
+const _askUnassign = title => askPick({ title,
+  text: '세부분야에서만 빼면 같은 산업의 ‘미분류’로 남습니다.\n산업 분류까지 지우면 모니터링도 꺼지고 데이터만 모읍니다.',
+  picks: [{ label: '세부분야에서만 빼기', value: 'sub', main: true }, { label: '산업 분류까지 지우기', value: 'all', danger: true }] });
+
 // 개별 기업 세부분야 제외 (× 버튼)
 async function removeFromSubIndustry(id, name, sub) {
   if (!canEdit()) { toast('권한이 없습니다.', 'error'); return; }
 
-  const removeIndustry = confirm(
-    `"${name}"을(를) [${sub}]에서 제외합니다.\n\n` +
-    `산업 분류(반도체 등)도 함께 삭제할까요?\n` +
-    `확인 = 산업도 삭제 + 모니터링 data로 변경 / 취소 = 기타로 분류`
-  );
+  const how = await _askUnassign(`${name} 종목을 '${sub}'에서 뺍니다`);
+  if (how === null) return;
+  const removeIndustry = how === 'all';
 
   const update = removeIndustry
     ? { sub_industry: '', industry: '', monitoring_level: 'data', is_monitored: false }
@@ -351,7 +355,7 @@ async function removeFromSubIndustry(id, name, sub) {
   const { error } = await sb.from('companies').update(update).eq('id', id);
   if (error) { toast('실패: ' + error.message, 'error'); return; }
   _allCompanies = [];
-  toast(`${name} 제외 완료 (${removeIndustry ? '산업 삭제 + 모니터링 data' : '기타로 분류'})`, 'info');
+  toast(`${name} 제외 완료 (${removeIndustry ? '산업 분류도 지움, 모니터링 끔' : '미분류로 남김'})`, 'info');
   loadSubIndustryPanel();
 }
 
@@ -545,7 +549,7 @@ async function _fillCorpCode(stock) {
 
 async function deleteStock(id, name) {
   if (!canDel()) { toast('admin만 삭제 가능합니다.', 'error'); return; }
-  if (!confirm(`"${name}" 종목을 삭제할까요?\n봇 알림도 중단됩니다.`)) return;
+  if (!(await askConfirm({ title: `${name} 종목을 삭제할까요?`, text: '봇 알림도 함께 멈춥니다.', ok: '삭제', danger: true }))) return;
   const { error } = await sb.from('companies').delete().eq('id', id);
   if (error) { toast('삭제 실패: ' + error.message, 'error'); return; }
   _allStocks = _allStocks.filter(x => x.id !== id);

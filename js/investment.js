@@ -518,7 +518,7 @@ async function refreshInvestment() {
     resetMarketDateCache();
     await loadInvestment();
     restoreBtn();
-    toast(done ? '✅ 최신 데이터로 업데이트됐습니다'
+    toast(done ? '최신 데이터로 업데이트됐습니다'
                : '⏱ 완료 확인 시간 초과 — 현재 시점 데이터로 갱신했습니다', done ? 'success' : 'info');
   };
   const poll = setInterval(async () => {

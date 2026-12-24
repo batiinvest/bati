@@ -136,7 +136,7 @@ window.sdToggleWatch = async function(code, name) {
       const { error } = await sb.from('watchlist').update({ group_name: '관심', updated_at: new Date().toISOString() }).eq('id', row.id);
       if (error) throw error;
       _sdSetWatchBtn('in');
-      if (typeof toast === 'function') toast('⭐ 투자노트에 다시 담았습니다.', 'success');
+      if (typeof toast === 'function') toast('투자노트에 다시 담았습니다.', 'success');
     } else if (!row) {
       // ── 추가 ──
       const ind = document.getElementById('sd-sub-info')?.dataset.ind?.trim() || null;
@@ -149,7 +149,7 @@ window.sdToggleWatch = async function(code, name) {
       });
       if (error) throw error;
       _sdSetWatchBtn('in');
-      if (typeof toast === 'function') toast('⭐ 관심종목에 추가했습니다.', 'success');
+      if (typeof toast === 'function') toast('관심종목에 추가했습니다.', 'success');
     } else {
       // ── 해제 ── 보유 포지션은 거래기록 꼬임 방지 위해 차단
       const isPosition = row.group_name === '보유중' || (row.quantity && row.quantity > 0);
@@ -160,14 +160,14 @@ window.sdToggleWatch = async function(code, name) {
       }
       // 투자노트 표에 넣은 값(목표비중·현재포트·묶음·매입가)이 있으면 실수 삭제 방지 위해 확인
       const hasNotes = row.target_weight != null || row.cur_port != null || row.bucket || row.avg_price;
-      if (hasNotes && !confirm(`'${name}'의 투자노트 입력값(목표비중·묶음 등)이 함께 삭제됩니다. 관심에서 제거할까요?`)) {
+      if (hasNotes && !(await askConfirm({ title: `${name}, 관심종목에서 뺄까요?`, text: '투자노트에 넣은 값(목표비중·묶음 등)도 함께 지워집니다.', ok: '빼기', danger: true }))) {
         _sdSetWatchBtn('in');
         return;
       }
       const { error } = await sb.from('watchlist').delete().eq('id', row.id);
       if (error) throw error;
       _sdSetWatchBtn('out');
-      if (typeof toast === 'function') toast('관심종목에서 제거했습니다.', 'success');
+      if (typeof toast === 'function') toast('관심종목에서 뺐습니다.', 'success');
     }
     // 워치리스트 화면이 떠 있으면 갱신
     if (typeof loadWatchlist === 'function' && document.getElementById('wl-body')) loadWatchlist();

@@ -1183,7 +1183,7 @@ async function proSendInvite(telegramId) {
 
 async function proSendInviteById(telegramId, months) {
   if (!isAdmin()) { toast('admin만 가능합니다.', 'error'); return; }
-  if (!confirm(`텔레그램 ID ${telegramId}에게 초대 링크를 발송할까요?`)) return;
+  if (!(await askConfirm({ title: '초대 링크를 보낼까요?', rows: [['텔레그램 ID', telegramId]], text: '봇이 곧 보냅니다. 보낸 뒤에는 되돌릴 수 없습니다.', ok: '보내기', final: true }))) return;
 
   try {
     await sbMust(sb.from('app_config').upsert({
@@ -1201,8 +1201,10 @@ async function proSendInviteById(telegramId, months) {
 
 async function proExtend(telegramId) {
   if (!isAdmin()) { toast('admin만 가능합니다.', 'error'); return; }
-  const months = parseInt(prompt('연장 기간 (개월 수):', '1') || '0');
-  if (!months || months < 1) return;
+  const v = await askInput({ title: '이용 기간을 늘릴까요?', text: '남은 기간 뒤에 이어 붙습니다. 한 달은 30일로 셉니다.', label: '늘릴 개월 수', value: 1, num: true, ok: '연장',
+    check: s => /^[1-9]\d?$/.test(s) ? '' : '1부터 99까지 숫자로 넣어 주세요' });
+  if (v === null) return;
+  const months = Number(v);
 
   try {
     // DB 직접 업데이트
@@ -1225,7 +1227,7 @@ async function proExtend(telegramId) {
 
 async function proKick(telegramId, memberName) {
   if (!isAdmin()) { toast('admin만 가능합니다.', 'error'); return; }
-  if (!confirm(`${memberName || telegramId}을(를) 프로 채널에서 퇴장시킬까요?`)) return;
+  if (!(await askConfirm({ title: `${memberName || telegramId}님을 프로 채널에서 퇴장시킬까요?`, text: '이용도 바로 멈춥니다.', ok: '퇴장', danger: true }))) return;
 
   try {
     await sbMust(sb.from('app_config').upsert({

@@ -48,7 +48,7 @@ async function toggleStatus(id) {
   const next = { open: 'paid', paid: 'full', full: 'open' };
   const s = next[r.status] || 'open';
   const label = st => (ROOM_BADGE[st] || ROOM_BADGE.open).label;
-  if (!confirm(`${r.name} 방을 '${label(s)}'(으)로 바꿀까요?\n지금은 '${label(r.status)}'입니다.`)) return;
+  if (!(await askConfirm({ title: `${r.name} 방 상태를 바꿀까요?`, rows: [['지금', label(r.status)], ['바꾼 뒤', label(s)]], ok: '바꾸기' }))) return;
   const { error } = await DB('rooms').update({ status: s }).eq('id', id);
   if (error) { toast(`저장 실패: ${error.message}`, 'error'); return; }
   r.status = s;
@@ -61,12 +61,14 @@ async function toggleStatus(id) {
 async function deleteRoom(id) {
   if (!canDel()) { toast('admin만 삭제 가능합니다.', 'error'); return; }
   const r = A.rooms.find(x => x.id === id);
-  if (!r || !confirm(`"${r.name}" 삭제?`)) return;
+  if (!r) return;
+  const roomCode = (r.code || '').split('.')[0];
+  if (!(await askConfirm({ title: `${r.name} 방을 삭제할까요?`, ok: '삭제', danger: true,
+    text: `이 앱의 채팅방 목록에서 지웁니다. 텔레그램 방 자체는 그대로 남습니다.${roomCode ? '\n종목 모니터링은 ‘뉴스/공시’ 단계로 내려갑니다.' : ''}` }))) return;
   const { error } = await DB('rooms').delete().eq('id', id);
   if (error) { toast('삭제 실패: ' + error.message, 'error'); return; }
 
   // 채팅방 삭제 → 해당 종목 monitoring_level=news로 다운그레이드
-  const roomCode = (r.code || '').split('.')[0];
   if (roomCode) {
     const { error: e2 } = await sb.from('companies').update({ monitoring_level: 'news' })
       .eq('code', roomCode).eq('is_monitored', true);
@@ -88,7 +90,7 @@ async function saveEdit(id) {
   toast('수정 완료 — 봇에 반영 중...', 'success'); dtab('info', null);
   try {
     await triggerBotReload();
-    toast('✓ 봇 재로드 완료 — 1분 내 반영됩니다', 'success');
+    toast('봇 재로드 완료 — 1분 내 반영됩니다', 'success');
   } catch(e) {
     toast('봇 재로드 실패 — 수동으로 재로드 버튼을 눌러주세요', 'error');
   }
@@ -145,7 +147,7 @@ async function doNotice(content, target, btnId, progId) {
   const manualParts = content.split(/\r?\n---\r?\n/).map(s => s.trim()).filter(Boolean);
   const parts = manualParts.length > 1 ? manualParts : splitMessage(content);
   const splitInfo = parts.length > 1 ? ` (${parts.length}개 메시지로 발송)` : '';
-  if (!confirm(_ntConfirmText(`${_ntTargetText(target)} 방`, content, `메시지 ${parts.length}개 · ${parseMode}`))) return;
+  if (!(await _ntAsk(`${_ntTargetText(target)} 방`, content, `메시지 ${parts.length}개 · ${parseMode}`))) return;
 
   const btn = document.getElementById(btnId), prog = document.getElementById(progId);
   if (btn) btn.disabled = true;
@@ -180,11 +182,12 @@ async function doNotice(content, target, btnId, progId) {
   }
 }
 
-// 보내기 전 확인 글 — 어느 방에 무엇을 보내는지(12-23, 예전엔 한 방을 골라도 "1개 채팅방에 발송?"이라고만 물었음). 공지·방 하나 발송 공용
-function _ntConfirmText(where, content, how) {
+// 보내기 전 확인 창 — 어느 방에 무엇을 보내는지(12-23, 예전엔 한 방을 골라도 "1개 채팅방에 발송?"이라고만 물었음). 공지·방 하나 발송 공용
+function _ntAsk(where, content, how) {
   const first = content.replace(/<[^>]+>/g, '').split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
-  return `보낼 곳: ${where}\n내용: ${first.slice(0, 40)}${first.length > 40 ? '…' : ''}\n${how}\n\n`
-    + '봇이 1분 안에 보내기 시작합니다. 보낸 뒤에는 되돌릴 수 없습니다.\n보낼까요?';
+  return askConfirm({ title: '공지를 보낼까요?', ok: '보내기', final: true,
+    rows: [['보낼 곳', where], ['내용', first.slice(0, 60) + (first.length > 60 ? '…' : '')], ['방식', how]],
+    text: '봇이 1분 안에 보내기 시작합니다. 보낸 뒤에는 되돌릴 수 없습니다.' });
 }
 
 // ── 대상 라벨 텍스트 ("전체 79개" 등) — 칩·요약바 공용 ─────────────────────
@@ -270,7 +273,7 @@ function autoGenIntro(forceNew = false) {
     if (ta) {
       ta.value = draft;
       ntPreview(draft);
-      toast(`수정본 불러옴 ✨ (${draft.length}자)`, 'info');
+      toast(`수정본 불러옴 (${draft.length}자)`, 'info');
     }
     return;
   }
@@ -413,7 +416,7 @@ function autoGenIntro(forceNew = false) {
   if (ta) {
     ta.value = text;
     ntPreview(text);
-    toast(`소개 글 생성 완료 ✨ (메시지1: ${msg1.length}자 / 메시지2: ${msg2.length}자)`, 'success');
+    toast(`소개 글 생성 완료 (메시지1: ${msg1.length}자 / 메시지2: ${msg2.length}자)`, 'success');
   }
 }
 
@@ -424,12 +427,12 @@ async function sendSingleNotice(id) {
   const r = A.rooms.find(x => x.id === id); if (!r) return;
   const content = document.getElementById('s-content').value.trim();
   if (!content) { toast('내용 입력 필요', 'error'); return; }
-  if (!confirm(_ntConfirmText(`${r.name} 방 (멤버 ${(r.members || 0).toLocaleString()}명)`, content, '이 방 하나에만 보냄'))) return;
+  if (!(await _ntAsk(`${r.name} 방 (멤버 ${(r.members || 0).toLocaleString()}명)`, content, '이 방 하나에만 보냄'))) return;
   try {
     toast(`${r.name} 발송 요청 — 봇이 1분 내 처리합니다`, 'info');
     const reqId = await enqueueBotRequest('notice_single', { room_id: id, content });
     await waitBotRequest(reqId);
-    toast(`✓ ${r.name} 발송 완료`, 'success');
+    toast(`${r.name} 발송 완료`, 'success');
   } catch(e) { toast('실패: ' + e.message, 'error'); }
 }
 

@@ -159,14 +159,117 @@ function closeActSheet() {
   if (o && document.contains(o)) o.focus({ preventScroll: true });
 }
 
+// ── 물어보는 창(12-24) — 브라우저 기본 창(confirm·prompt·alert)은 쓰지 않음. 셋 다 약속(Promise)이라 await로 ──
+//   if (!(await askConfirm({ title: '…할까요?', text: '그러면 어떻게 되는지', ok: '삭제', danger: true }))) return;
+//   const v = await askInput({ title, label, value, ok, check });     // 넣은 글자(앞뒤 빈칸 뺌) · 취소 null
+//   const v = await askPick({ title, text, picks: [{ label, value }] });   // 고른 value · 취소 null
+// 취소 = 취소 단추·바탕·Esc·뒤로 가기·다른 화면으로 감. 공용 창·종목 창 위에 겹쳐 뜨고, 아래 창은 그대로 있음.
+// 글: title은 무엇을 하는지 묻는 말, 단추는 '확인' 대신 하는 일 그대로. rows: [[이름, 값]] 표(보낼 곳·내용 등).
+// danger: 지우기·내보내기(빨간 단추) · final: 보내기처럼 되돌릴 수 없는 일 — 둘 다 처음 초점이 '취소'라 엔터로 실행되지 않음
+// askInput: num 숫자 자판 · check(글자) 틀린 까닭(없으면 빈 값) · hint(글자) 칸 밑 도움말 · alt { label, value } 칸을 안 쓰는 다른 길
+function askConfirm(o) { return _ask({ ...o, btns: [{ label: o.ok || '확인', value: true, main: true }], none: false }); }
+function askInput(o) {
+  const btns = [{ label: o.ok || '확인', main: true, submit: true }];
+  if (o.alt) btns.push(o.alt);
+  return _ask({ ...o, input: true, btns, none: null });
+}
+function askPick(o) { return _ask({ ...o, btns: o.picks, stack: true, none: null }); }
+
+let _askCancel = null;
+function _ask(o) {
+  _askCancel?.();   // 앞 창이 남아 있으면 취소로 끝냄
+  return new Promise(resolve => {
+    const opener = document.activeElement, born = performance.now();
+    const bg = document.createElement('div');
+    bg.className = 'ask-bg';
+    const row = !o.stack && o.btns.length === 1;   // 단추 둘이면 나란히(취소 왼쪽), 셋부터는 세로(취소 맨 아래)
+    const btn = (b, i) => `<button type="button" class="btn${b.danger || (b.main && o.danger) ? ' btn-danger' : b.main ? ' btn-primary' : ''}" data-i="${i}">${escapeHtml(b.label)}</button>`;
+    const cancel = '<button type="button" class="btn ask-no">취소</button>';
+    bg.innerHTML = `<div class="ask" role="${o.input ? 'dialog' : 'alertdialog'}" aria-modal="true" aria-labelledby="ask-t" aria-describedby="ask-d">
+      <div class="ask-t" id="ask-t">${escapeHtml(o.title)}</div>
+      <div class="ask-d" id="ask-d">${o.rows ? `<dl class="ask-rows">${o.rows.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(String(v))}</dd>`).join('')}</dl>` : ''}${o.text ? `<p>${escapeHtml(o.text)}</p>` : ''}</div>
+      ${o.input ? `<label class="ask-f">${o.label ? `<span>${escapeHtml(o.label)}</span>` : ''}
+        <input class="form-input" type="text" autocomplete="off" ${o.num ? 'inputmode="decimal"' : ''} value="${escAttr(String(o.value ?? ''))}" aria-describedby="ask-m"></label>
+        <div class="ask-m" id="ask-m" aria-live="polite"></div>` : ''}
+      <div class="ask-acts${row ? ' row' : ''}">${row ? cancel + btn(o.btns[0], 0) : o.btns.map(btn).join('') + cancel}</div></div>`;
+    const inp = bg.querySelector('input'), msg = bg.querySelector('.ask-m');
+    const vv = inp && window.visualViewport;   // 휴대폰 자판이 올라오면 그만큼 위로
+    const lift = () => bg.style.setProperty('--kb', (vv.scale > 1.05 ? 0 : Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop))) + 'px');
+
+    let done = false;
+    const close = v => {
+      if (done) return;
+      done = true;
+      _askCancel = null;
+      window.removeEventListener('keydown', onKey, true);
+      vv?.removeEventListener('resize', lift);
+      vv?.removeEventListener('scroll', lift);
+      bg.remove();
+      if (opener && opener !== document.body && opener.isConnected) opener.focus({ preventScroll: true });
+      resolve(v);        // 먼저 — 이어서 여는 창이 이 창의 뒤로 가기 칸을 이어 쓰게(nav.js navBackDrop)
+      winClosed('ask');
+    };
+    const no = () => close(o.none);
+    const say = (t, bad) => { if (msg) { msg.textContent = t || ''; msg.classList.toggle('bad', !!(t && bad)); } };
+    const hint = () => say(o.hint?.(inp.value.trim()));
+    const pick = b => {
+      if (!b.submit) return close(b.value);
+      const v = inp.value.trim(), bad = o.check?.(v);
+      if (bad) { say(bad, true); inp.focus(); return; }
+      close(v);
+    };
+    // 이 창이 떠 있는 동안 글쇠는 여기서만 — 아래 창이 Esc로 같이 닫히거나 숫자 글쇠로 화면이 바뀌지 않게
+    const onKey = e => {
+      e.stopPropagation();
+      if (e.isComposing) return;
+      if (e.key === 'Escape') { e.preventDefault(); no(); }
+      else if (e.key === 'Enter' && e.target === inp) { e.preventDefault(); pick(o.btns[0]); }
+      else if (e.key === 'Tab') {
+        const f = [...bg.querySelectorAll('input,button')], i = f.indexOf(document.activeElement);
+        e.preventDefault();
+        f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+      }
+    };
+    bg.addEventListener('click', e => {
+      if (e.detail && performance.now() - born < 300) return;   // 두 번 눌러 연 창의 단추가 바로 눌리지 않게
+      if (e.target === bg || e.target.closest('.ask-no')) return no();
+      const b = e.target.closest('button[data-i]');
+      if (b) pick(o.btns[+b.dataset.i]);
+    });
+    inp?.addEventListener('input', hint);
+
+    document.body.appendChild(bg);
+    window.addEventListener('keydown', onKey, true);
+    winOpened('ask', no);
+    _askCancel = no;
+    if (inp) {
+      hint();
+      vv?.addEventListener('resize', lift);
+      vv?.addEventListener('scroll', lift);
+      inp.focus({ preventScroll: true });
+      inp.select();
+    } else bg.querySelector(o.danger || o.final || o.stack ? '.ask-no' : '.btn-primary').focus({ preventScroll: true });
+  });
+}
+
 function closeSidebar() {
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('sidebar-overlay').classList.remove('active');
   winClosed('sidebar');
 }
 
+// 아래쪽 알림 — 앞 표시는 여기서 붙이니(됐음 체크·안 됨 느낌표) 글에 ✓·이모지를 넣지 말 것. 누르면 바로 닫힘.
+// 안 된 일은 읽을 시간이 더 필요해 7초, 나머지 3.5초. 셋까지만 쌓음
 function toast(msg, type='info') {
   const c = document.getElementById('toasts'), t = document.createElement('div');
-  t.className = `toast toast-${type}`; t.textContent = msg; c.appendChild(t);
-  setTimeout(() => t.remove(), 3500);
+  t.className = `toast toast-${type}`;
+  t.innerHTML = { success: _ICO.check, error: _ICO.alert }[type] || '';
+  const s = document.createElement('span');
+  s.textContent = msg;
+  t.appendChild(s);
+  if (type === 'error') t.setAttribute('role', 'alert');
+  t.onclick = () => t.remove();
+  while (c.children.length > 2) c.firstElementChild.remove();
+  c.appendChild(t);
+  setTimeout(() => t.remove(), type === 'error' ? 7000 : 3500);
 }

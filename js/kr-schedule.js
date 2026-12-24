@@ -130,10 +130,10 @@ async function kschUpload(input) {
     const byYear = new Map();   // 나온 순서대로
     rows.forEach(r => { const y = r['연도'] || '(연도 없음)'; byYear.set(y, (byYear.get(y) || 0) + 1); });
     const d = _kschDiff(KSCH.p?.rows || [], rows);
-    const msg = `‘${sheet}’ 시트에서 일정 ${rows.length}개를 읽었습니다 (${[...byYear].map(([y, n]) => `${y} ${n}`).join(' · ')}).\n`
-      + (KSCH.p ? `지금 저장된 ${(KSCH.p.rows || []).length}개와 비교: 같은 줄 ${d.same} · 새 줄 ${d.added} · 빠지는 줄 ${d.removed}\n` : '')
-      + '\n이 표로 저장할까요?';
-    if (!confirm(msg)) return;
+    const cmp = [['같은 줄', `${d.same}개`], ['새 줄', `${d.added}개`], ['빠지는 줄', `${d.removed}개`]];
+    if (!(await askConfirm({ title: '이 표로 저장할까요?', ok: '저장',
+      rows: [['읽은 일정', `${rows.length}개 (‘${sheet}’ 시트)`], ['연도', [...byYear].map(([y, n]) => `${y} ${n}개`).join(', ')], ...(KSCH.p ? cmp : [])],
+      text: KSCH.p ? `지금 저장된 ${(KSCH.p.rows || []).length}개를 이 표로 바꿉니다.` : '' }))) return;
     const savedAt = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
     const payload = { rows, file: file.name, sheet, saved_at: savedAt };
     await sbMust(sb.from('market_snapshot').upsert(
