@@ -3214,12 +3214,25 @@ html[data-theme="light"] .es-st-4 { color:#16449a; background:rgba(59,130,246,.2
 .ex-chart { height:220px; padding:0 12px 8px; }
 .ex-two { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:0 12px 12px; align-items:start; }
 @media (min-width: 1400px) { .ex-two { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); } }
+/* 10일 잠정치 탭 (export-10d.js, 12-25) */
+.x10-hide { display:none !important; }
+.x10-sum { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px 20px; padding:4px 14px 8px; }
+.x10-l, .x10-s { display:block; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.x10-v { font-size:var(--fs-big); font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.x10-g { font-size:calc(15px*var(--m-title)); font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.x10-by { margin-bottom:.5rem; }
+.x10-two { display:grid; grid-template-columns:minmax(0,1fr); gap:0 1rem; align-items:start; }
+@media (min-width: 1200px) { .x10-two { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+.ex-two.x10-hist { grid-template-columns:minmax(0,1fr); }
 .ex-paste { width:760px; }
 .ex-form { display:flex; flex-wrap:wrap; gap:8px 12px; margin:8px 0; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
 .ex-form input, .ex-form select { margin-left:4px; background:var(--bg3); color:var(--text1); border:1px solid var(--border); border-radius:var(--radius-sm); padding:3px 6px; font-size:calc(12px*var(--m-sub)); }
 .ex-text { width:100%; min-height:140px; background:var(--bg3); color:var(--text1); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px; font-family:ui-monospace,monospace; font-size:calc(12px*var(--m-sub)); }
 @media (max-width: 900px) {
   .ex-asof { margin-left:0; }
+  .x10-sum { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 12px; }
+  .x10-sum > :last-child { grid-column:1 / -1; }
+  .x10-hist .ex-tbl :is(th, td) { padding-left:5px; padding-right:5px; }
   .ex-tbl .ex-name { max-width:130px; white-space:normal; overflow:visible; line-height:1.35; }   /* '…'에 품목 끝과 '수입' 표시가 잘리던 것 → 줄바꿈(12-22) */
 }
 

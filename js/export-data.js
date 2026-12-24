@@ -6,6 +6,7 @@
 // 데이터: export_items · export_monthly(관세청 API 월별 확정치, 매월 15일경 전월분) · export_workdays(영업일수)
 //   관리자만: export_prelim(TRASS 잠정치 붙여넣기 — 1일 전월, 11일 1~10일, 21일 1~20일) · export_wb(원본 기록 → '원본 판가')
 //   공장·지역은 2026-09-01부터 중량 비공개라 판가가 없다. 원본 판가는 원본 금액이 관세청 값과 같은 항목만(같은 기준일 때만 의미).
+// '10일 잠정치' 탭과 총수출·미국·중국 줄은 export-10d.js(관세청 10일 단위 통계, 12-25)
 // 의존: config.js (sb, fetchAllPages, escapeHtml, escAttr, loadingHTML, emptyHTML, errorHTML, isAdmin, toast), Chart.js
 
 const EXP = {
@@ -31,18 +32,18 @@ const EXP_PERIOD = { '10': '1~10일', '20': '1~20일', m: '한 달' };
 
 const EXP_DESC = `태린이아빠 「주요품목별수출정리」 — 일평균수출 = 금액(달러) ÷ 영업일수, 판가 = 금액 ÷ 중량(달러/kg), 분기 일평균 = 3달 일평균의 평균.
     출처: 관세청 품목·국가·시군구 수출입 통계(매월 15일경 전월 확정치). 공장·지역은 HS 6자리 × 시군구 금액만 공개(2026-09-01부터 지역 중량·10자리 비공개)라 판가가 없습니다.
-    줄을 누르면 월별·분기 표가 열립니다.`;
+    총수출·미국·중국은 관세청 10일 단위 통계의 한 달치(금액만)입니다. 줄을 누르면 월별·분기 표가 열립니다.`;
 
 function pExports() {
   return `
   <div class="ex-head">
     <div id="ex-tabs" class="ex-tabs"></div>
     <input id="ex-q" class="ex-q" placeholder="품목·기업·HS 검색" oninput="setExQuery(this.value)">
-    <div class="m-fold">${noteFold('ex-desc', '숫자 읽는 법', EXP_DESC)}</div>
+    <div class="m-fold" id="ex-fold">${noteFold('ex-desc', '숫자 읽는 법', EXP_DESC)}</div>
     <span id="ex-asof" class="ex-asof"></span>
     <span id="ex-admin"></span>
   </div>
-  <div class="ex-desc m-fold-src">${EXP_DESC}</div>
+  <div class="ex-desc m-fold-src" id="ex-desc">${EXP_DESC}</div>
   <div id="ex-detail"></div>
   <div id="ex-body">${loadingHTML('불러오는 중...')}</div>
   <div id="ex-modal"></div>`;
@@ -61,6 +62,7 @@ async function loadExports() {
         fetchAllPages(sb.from('export_items').select('id,tab,ord,name,co,note,flow,parts,orig,orig_last').order('tab').order('ord')),
         sb.from('export_workdays').select('ym,days').order('ym'),
         sb.from('export_monthly').select('ym').neq('lvl', 'sgg').order('ym', { ascending: false }).limit(1),
+        x10Load().catch(e => console.warn('[수출 10일]', e)),   // 없어도 목록은 보인다
       ]);
       if (wd.error || lt.error) throw (wd.error || lt.error);
       EXP.items = it;
@@ -113,18 +115,20 @@ async function _exLoadAdmin() {
 
 function _exControls() {
   const n = t => EXP.items.filter(i => i.tab === t).length;
+  const d10 = EXP.tab === 'd', l10 = X10.rows[X10.rows.length - 1];
   const tabs = document.getElementById('ex-tabs');
-  if (tabs) tabs.innerHTML = [['p', '품목·국가'], ['f', '공장·지역']].map(([t, l]) =>
-    `<button class="chip chip-sm ${EXP.tab === t ? 'active' : ''}" onclick="setExTab('${t}')">${l} ${n(t)}</button>`).join('')
-    + (EXP.sort ? ` <button class="chip chip-sm" onclick="setExSort(null)">기본 순서로</button>` : '');
+  if (tabs) tabs.innerHTML = [['p', `품목·국가 ${n('p')}`], ['f', `공장·지역 ${n('f')}`], ['d', '10일 잠정치']].map(([t, l]) =>
+    `<button class="chip chip-sm ${EXP.tab === t ? 'active' : ''}" onclick="setExTab('${t}')">${l}</button>`).join('')
+    + (EXP.sort && !d10 ? ` <button class="chip chip-sm" onclick="setExSort(null)">기본 순서로</button>` : '');
+  ['ex-q', 'ex-fold', 'ex-desc'].forEach(id => document.getElementById(id)?.classList.toggle('x10-hide', d10));   // 10일 탭은 검색할 것이 없고 설명도 따로 있다
   const asof = document.getElementById('ex-asof');
-  if (asof) asof.textContent = EXP.latest ? `확정치 ${EXP.latest.replace('-', '.')}까지` : '';
+  if (asof) asof.textContent = [EXP.latest ? `확정치 ${EXP.latest.replace('-', '.')}까지` : '', l10 ? `10일 잠정치 ${_x10Name(l10)}` : ''].filter(Boolean).join(' · ');
   const adm = document.getElementById('ex-admin');
-  if (adm) adm.innerHTML = isAdmin()
-    ? `<button class="chip chip-sm" onclick="openExPaste()" title="TRASS 잠정치 표를 붙여넣기 (관리자만 보임)">잠정치 붙여넣기${EXP.prelim.length ? ` · ${_exPrelimSets().length}건` : ''}</button>` : '';
+  if (adm) adm.innerHTML = isAdmin() && !d10
+    ? `<button class="chip chip-sm" onclick="openExPaste()" title="TRASS 잠정치 표를 붙여넣기 (관리자만 보임)">TRASS 붙여넣기${EXP.prelim.length ? ` · ${_exPrelimSets().length}건` : ''}</button>` : '';
 }
 
-function setExTab(t) { EXP.tab = t; EXP.sel = null; _exControls(); _exRender(); }
+function setExTab(t) { EXP.tab = t; EXP.sel = null; x10CloseDetail(); _exControls(); _exRender(); }
 function setExQuery(v) { EXP.q = v.trim().toLowerCase(); _exRender(); }
 function setExSort(key) {
   if (!key) EXP.sort = null;
@@ -136,6 +140,7 @@ function setExSort(key) {
 // 항목 → 월별 [{ym, usd, wgt, days, daily, price, prelim?}] (오래된 → 최신)
 function _exSeries(it) {
   const parts = it.parts || [];
+  if (parts.length === 1 && parts[0].hs === '*') return _exRates(x10MonthRows(parts[0]));   // 총수출·미국·중국
   if (!parts.length || parts.some(p => p.hs === '*')) return [];
   const f = it.flow === 'imp' ? 'imp' : 'exp';
   const keys = parts.map(_exKey);
@@ -175,6 +180,11 @@ function _exSeries(it) {
       out.push({ ..._exRow(ym, usd, hasW && wgt > 0 ? wgt : null, _exPrelimDays(ym, per)), prelim: per });
     });
   }
+  return _exRates(out);
+}
+
+// 월별 행에 전월비·전년비를 붙인다
+function _exRates(out) {
   const at = Object.fromEntries(out.map((r, i) => [r.ym, i]));
   out.forEach((r, i) => {
     const pm = out[at[_exYm(r.ym, -1)]], py = out[at[_exYm(r.ym, -12)]];
@@ -246,6 +256,7 @@ function _exParts(it) {
 function _exRender() {
   const body = document.getElementById('ex-body');
   if (!body || !EXP.items) return;
+  if (EXP.tab === 'd') { x10Render(); return; }
   const q = EXP.q;
   let list = EXP.items.filter(i => i.tab === EXP.tab).filter(i => !q
     || `${i.name} ${i.co || ''} ${i.note || ''} ${_exParts(i)} ${(i.orig || []).join(' ')}`.toLowerCase().includes(q));
@@ -338,7 +349,7 @@ function _exDetail(it) {
     </div>
     <div class="ex-meta">${it.note ? escapeHtml(it.note) + ' · ' : ''}원본 시트: ${escapeHtml((it.orig || []).join(', '))}${it.orig_last ? ` (원본 마지막 ${escapeHtml(it.orig_last)})` : ''}
       ${wb && !wbOk ? ' · 원본 금액이 관세청 값과 기준이 달라(10자리 등) 원본 판가는 생략' : ''}</div>
-    ${!ser.length ? emptyHTML('아직 받은 데이터가 없습니다', (it.parts || []).some(p => p.hs === '*') ? '총수출·국가 총액은 아직 수집하지 않습니다' : '') : `
+    ${!ser.length ? emptyHTML('아직 받은 데이터가 없습니다', (it.parts || []).some(p => p.hs === '*') ? '관세청 10일 단위 통계를 받으면 채워집니다' : '') : `
     <div class="ex-chart"><canvas id="ex-canvas"></canvas></div>
     <div class="ex-two">
       <div class="table-wrap ex-scroll"><table class="ex-tbl">
