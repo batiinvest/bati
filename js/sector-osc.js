@@ -182,7 +182,7 @@ function soRender() {
         <span class="so-v" style="color:${r.osc >= 0 ? 'var(--up)' : 'var(--down)'}">${_soPct(r.osc)}</span></div>
       <div class="so-c"><canvas id="so-c-${escAttr(m)}" role="img" aria-label="${escAttr((r.name || m) + ' 수급 오실레이터')}"></canvas></div>
       <div class="so-f">${pos ? `<span>${flowPosBar(pos)} <b>P${Math.round(pos.p)}</b></span>` : '<span style="color:var(--text3)">수급 위치 —</span>'}
-        ${g ? `<span style="color:${g.color};font-weight:600">${g.up ? '↑' : '↓'} ${escapeHtml(g.label)}</span>` : ''}</div>
+        ${g ? `<span style="${flowStageCss(g)}">${g.up ? '↑' : '↓'} ${escapeHtml(g.label)}</span>` : ''}</div>
     </div>`;
   }).join('');
   mids.forEach(m => {

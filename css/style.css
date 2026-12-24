@@ -615,7 +615,7 @@ a:hover { text-decoration:underline; }
 .rp-kpis { display:grid; grid-template-columns:1.35fr 1fr 1fr 1fr; gap:4px 10px; align-self:start; padding-top:14px; border-top:1px solid var(--border); container-type:inline-size; }
 .rp-kpis dt { font-size:calc(12px*var(--m-sub)); color:var(--text3); }
 .rp-kpis dd { font-size:min(calc(15px*var(--m-title)), 6.2cqw); font-weight:600; color:var(--text); font-variant-numeric:tabular-nums; white-space:nowrap; }
-.rp-kpis small.u { font-size:max(.72em, 11px); }
+.rp-kpis small.u { font-size:max(.72em, calc(11px*var(--m-label))); }
 .rp-body { flex:1; display:flex; flex-direction:column; gap:14px; }
 /* 기업현황 첫 카드 — 기간 수익률 네 칸 + 이름·값 한 줄씩(넓은 화면 두 줄로 나눔) */
 .rp-facts { padding:16px; container-type:inline-size; font-size:calc(13px*var(--m-body)); }
@@ -982,10 +982,11 @@ td.ctr, th.ctr { text-align:center; }
 .tp-name { grid-area:name; } .tp-sec { grid-area:sec; } .tp-gauge { grid-area:gauge; }
 .tp-tags { grid-area:tags; } .tp-chg { grid-area:chg; text-align:right; } .tp-tv { grid-area:tv; text-align:right; }
 @media(max-width:760px) {
-  .tp-row { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) auto; gap:2px 8px; padding:8px 12px;
+  .tp-row { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto; gap:2px 8px; padding:8px 12px;
             grid-template-areas:"name sec chg" "gauge tags tv"; align-items:start; }
   .tp-row .tp-nm, .tp-row .tp-sec, .tp-row .tp-tags, .tp-row .tp-gauge { white-space:normal !important; overflow:visible !important; word-break:keep-all; }   /* 휴대폰은 말줄임 대신 낱말 단위 줄바꿈(12-20) */
   /* 수급 위치 칸이 120px라 '이제 …'로 잘리던 것 — 막대를 줄여 한 줄에, 글자를 키워 모자라면 단계 이름만 아랫줄로(12-22) */
+  .tp-row .tp-nm { overflow-wrap:anywhere; line-height:1.3; }   /* 이름이 칸보다 길면 옆 업종 글과 붙지 않고 두 줄로(12-24) */
   .tp-row .tp-gauge > * { white-space:nowrap; }
   .tp-row .tp-gauge > .fp-bar { width:2.8em !important; }
   .tp-head { display:none; }
