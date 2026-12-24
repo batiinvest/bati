@@ -1095,7 +1095,7 @@ function _rpfDrawDonuts() {
         plugins: {
           title: { display: true, text: title, color: chartTheme().title, font: { size: 12 } },
           legend: { position: 'bottom', labels: { color: chartTheme().tick, font: { size: 10 }, boxWidth: 10, padding: 6 } },
-          tooltip: { backgroundColor: chartTheme().tooltipBg, callbacks: { label: c => `${c.label}: ${c.parsed.toLocaleString()}억 (${(c.parsed / sum * 100).toFixed(1)}%)` } },
+          tooltip: { backgroundColor: chartTheme().tooltipBg, titleColor: chartTheme().title, bodyColor: chartTheme().body, callbacks: { label: c => `${c.label}: ${c.parsed.toLocaleString()}억 (${(c.parsed / sum * 100).toFixed(1)}%)` } },
         },
       },
     }));

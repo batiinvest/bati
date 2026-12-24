@@ -378,7 +378,7 @@ function kbChart(cv, code) {
       responsive: true, maintainAspectRatio: false, animation: false,
       plugins: {
         legend: { display: false },
-        tooltip: { backgroundColor: t.tooltipBg, callbacks: { label: c => `${kbFmt(c.parsed.y)} ${u.lbl}` } },
+        tooltip: { backgroundColor: t.tooltipBg, titleColor: t.title, bodyColor: t.body, callbacks: { label: c => `${kbFmt(c.parsed.y)} ${u.lbl}` } },
       },
       scales: {
         x: { ticks: { color: t.tick, font: { size: 9 }, maxRotation: 0, autoSkip: true, autoSkipPadding: 6 }, grid: { display: false } },
