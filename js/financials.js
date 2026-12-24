@@ -1099,10 +1099,13 @@ function _finExpandGroups() {
 }
 
 /** 펼쳐둔 그룹 키 Set (기본: 전부 접힘) */
-// 한 번도 만진 적 없을 때의 기본 펼침. WICS 3단계(섹터·중분류·업종)는 종목을 묶어
-// 보는 기본 정보라 처음부터 보이는 게 낫다 — 접고 싶으면 '업종 −'로 접으면 되고,
-// 그 선택은 저장돼 다음에도 유지된다.
-const FIN_EXPAND_DEFAULT = { market: ['wics'] };
+// 한 번도 만진 적 없을 때의 기본 펼침 = 없음. 섹터·중분류도 접어 두어야 1440px 화면에서
+// 시가총액·현재가·등락률이 첫 화면에 들어온다(12-24 사용자 결정, 09-26~12-23은 펼친 채였다).
+// '업종 +'로 펼치면 그 선택은 저장돼 다음에도 유지된다.
+const FIN_EXPAND_DEFAULT = { market: [] };
+// 저장 판 번호 — 옛 저장값(판 번호 없음)의 'wics'는 고른 것인지 그때의 기본값인지 알 수 없어 한 번 접는다.
+// 그 뒤 직접 펼치면 판 번호와 함께 저장돼 그대로 지킨다
+const FIN_EXPAND_VER = 2;
 
 function _finExpanded() {
   const m = F.mode === 'financial' ? 'financial' : 'market';
@@ -1110,7 +1113,11 @@ function _finExpanded() {
   if (!FIN.expanded[m]) {
     // null(저장된 적 없음)과 []( 사용자가 전부 접음)를 구분한다
     let saved = null;
-    try { saved = (JSON.parse(localStorage.getItem(FIN_EXPAND_LS)) || {})[m]; } catch (e) {}
+    try {
+      const all = JSON.parse(localStorage.getItem(FIN_EXPAND_LS)) || {};
+      saved = all[m];
+      if (saved && all.v !== FIN_EXPAND_VER) saved = saved.filter(k => k !== 'wics');
+    } catch (e) {}
     FIN.expanded[m] = new Set(saved ?? FIN_EXPAND_DEFAULT[m] ?? []);
   }
   return FIN.expanded[m];
@@ -1120,7 +1127,7 @@ function toggleFinExpand(key) {
   const s = _finExpanded();
   s.has(key) ? s.delete(key) : s.add(key);
   try {
-    const all = {};
+    const all = { v: FIN_EXPAND_VER };
     Object.entries(FIN.expanded || {}).forEach(([m, v]) => { all[m] = [...v]; });
     localStorage.setItem(FIN_EXPAND_LS, JSON.stringify(all));
   } catch (e) { /* 사생활 모드 */ }
