@@ -17,8 +17,6 @@
 const KM = {
   p: null,
   charts: [],
-  rankYear: null,        // 월별 업종 순위에서 보는 해
-  rankOpen: new Set(),   // 26위까지 펼친 달 — 해를 바꾸거나 다시 불러와도 그대로
 };
 
 // 원본 Mode → 화면 이름 · 설명
@@ -188,59 +186,72 @@ function _kmDiff(prev, cur) {
   return out.length ? out.join(' / ') : '변경 없음';
 }
 
-// ── 월별 업종 순위 (12-24) — 원본 「국장_ETF_월간주도업종」: 그달 말 종가 ÷ 전달 말 종가 − 1의 순서.
-//   원본은 달이 열(131개) · 순위가 줄이라 옆으로 끝없이 밀어야 한다 → 여기는 한 달이 한 줄, 해는 칩으로 고르고 줄을 누르면 26위까지.
-//   원본 파일은 끝난 달만 담는다 → 자료 끝날이 속한 달은 '진행 중'으로 따로 적는다. 자료: payload.monthly(collect_kr_monthly.monthly_returns)
-function _kmRankRows(p, year) {
-  const M = p.monthly, now = (p.asof || '').slice(0, 7);
-  return M.m.map((ym, i) => [ym, M.r[i]]).filter(([ym]) => ym.startsWith(year)).reverse().map(([ym, r]) => {
+// ── 월별 업종 순위 (12-24) — 원본 「국장 · 미국_ETF_월간주도업종」: 그달 말 종가 ÷ 전달 말 종가 − 1의 순서. 국내 · 미국 월 화면이 함께 쓴다.
+//   원본은 달이 열(국내 131개) · 순위가 줄이라 옆으로 끝없이 밀어야 한다 → 여기는 한 달이 한 줄, 해는 칩으로 고르고 줄을 누르면 끝까지.
+//   원본 파일은 끝난 달만 담는다 → 자료 끝날이 속한 달은 '진행 중'으로 따로 적는다. 자료: payload.monthly = { n 이름, m 달, r 수익률[달][이름] }
+//   KM_RANK[id] — p: 지금 자료, name: 이름을 그리는 법, note: 접는 설명, oldNote: ETF 목록이 바뀐 경계에 적는 말(monthly.old가 있을 때),
+//   year · open: 보는 해와 펼친 달(다시 불러와도 그대로)
+const KM_RANK = {
+  kr: {
+    p: () => KM.p, year: null, open: new Set(),
+    name: n => {
+      const [, brand, name] = n.match(/^((?:TIGER|KODEX|PLUS)(?: 200)?) (.+)$/) || [, '', n];
+      return `${brand ? `<small>${escapeHtml(brand)}</small> ` : ''}${escapeHtml(name).replace('액티브', '<wbr>액티브')}`;
+    },
+    note: `
+        태린이아빠 「국장_ETF_월간주도업종」과 같은 계산입니다. 그달 마지막 거래일 종가를 전달 마지막 거래일 종가와 견주고, 분배금은 넣지 않습니다.
+        ETF는 자료가 있는 달부터 들어가서 옛날로 갈수록 수가 줄어듭니다.
+        2016년 1월~2026년 10월 순위로 다음 달을 시험해 보니(130달), 상위 3개의 다음 달 수익률은 전체 평균과 0.1%p 차이뿐이었습니다.
+        그래서 다음 달에 살 업종이 아니라 어떤 업종이 돌았는지 보는 표입니다. 살 업종은 위 확정 · 예상 카드가 따로 정합니다.`,
+  },
+};
+
+function _kmRankRows(id) {
+  const R = KM_RANK[id], p = R.p(), M = p.monthly, now = (p.asof || '').slice(0, 7);
+  return M.m.map((ym, i) => [ym, M.r[i]]).filter(([ym]) => ym.startsWith(R.year)).reverse().map(([ym, r]) => {
     const list = M.n.map((n, i) => [n, r[i]]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
-    const open = KM.rankOpen.has(ym), mo = `${+ym.slice(5)}월`;
-    return `<div class="kmr-row${open ? ' open' : ''}">
-      <button class="kmr-m" aria-expanded="${open}" aria-label="${year}년 ${mo} 순위 전부 보기" onclick="kmRankToggle(this, '${escJsStr(ym)}')"><b>${mo}</b><i class="kmr-chev">${_ICO.chev}</i>${
+    const open = R.open.has(ym), mo = `${+ym.slice(5)}월`;
+    return `${ym === M.old && R.oldNote ? `<div class="kmr-old">${R.oldNote}</div>` : ''}<div class="kmr-row${open ? ' open' : ''}">
+      <button class="kmr-m" aria-expanded="${open}" aria-label="${R.year}년 ${mo} 순위 전부 보기" onclick="kmRankToggle(this, '${id}', '${escJsStr(ym)}')"><b>${mo}</b><i class="kmr-chev">${_ICO.chev}</i>${
         ym === now ? `<small>진행 중 · ${_kmMD(p.asof)}까지</small>` : ''}</button>
-      <ol class="kmr-list">${list.map(([n, v], i) => {
-        const [, brand, name] = n.match(/^((?:TIGER|KODEX|PLUS)(?: 200)?) (.+)$/) || [, '', n];
-        return `<li><i>${i + 1}</i><span>${brand ? `<small>${escapeHtml(brand)}</small> ` : ''}${escapeHtml(name).replace('액티브', '<wbr>액티브')}</span><b style="color:${_kmColor(v)}">${_kmSignedPct(v)}</b></li>`;
-      }).join('')}</ol>
+      <ol class="kmr-list">${list.map(([n, v], i) =>
+        `<li><i>${i + 1}</i><span>${R.name(n)}</span><b style="color:${_kmColor(v)}">${_kmSignedPct(v)}</b></li>`).join('')}</ol>
     </div>`;
   }).join('');
 }
 
-function _kmRankCard(p) {
-  if (!p.monthly?.m?.length) return '';              // 12-24 이전 자료
-  const years = [...new Set(p.monthly.m.map(m => m.slice(0, 4)))].reverse();
-  if (!years.includes(KM.rankYear)) KM.rankYear = years[0];
+function _kmRankCard(id) {
+  const R = KM_RANK[id], M = R.p()?.monthly;
+  if (!M?.m?.length) return '';                      // 12-24 이전 자료
+  const years = [...new Set(M.m.map(m => m.slice(0, 4)))].reverse();
+  if (!years.includes(R.year)) R.year = years[0];
   return `<div class="card u5-perf-card">
       <div class="card-header card-header--wrap">
         <span class="card-title">월별 업종 순위</span>
         <span class="card-sub">한 달 수익률 순 · 전달 말 종가 → 그달 말 종가 · 매매 신호가 아니라 지나간 달의 기록</span>
       </div>
       <div class="kmr-years" role="group" aria-label="해 고르기">${years.map(y =>
-        `<button class="chip${y === KM.rankYear ? ' active' : ''}" aria-pressed="${y === KM.rankYear}" data-kmr-y="${y}" onclick="kmRankYear('${y}')">${y}</button>`).join('')}</div>
-      <div id="kmr-body">${_kmRankRows(p, KM.rankYear)}</div>
-      <div class="kmr-note">${noteFold('kmr', '매매 신호가 아닌 기록 · 계산 방법', `
-        태린이아빠 「국장_ETF_월간주도업종」과 같은 계산입니다. 그달 마지막 거래일 종가를 전달 마지막 거래일 종가와 견주고, 분배금은 넣지 않습니다.
-        ETF는 자료가 있는 달부터 들어가서 옛날로 갈수록 수가 줄어듭니다.
-        2016년 1월~2026년 10월 순위로 다음 달을 시험해 보니(130달), 상위 3개의 다음 달 수익률은 전체 평균과 0.1%p 차이뿐이었습니다.
-        그래서 다음 달에 살 업종이 아니라 어떤 업종이 돌았는지 보는 표입니다. 살 업종은 위 확정 · 예상 카드가 따로 정합니다.`)}</div>
+        `<button class="chip${y === R.year ? ' active' : ''}" aria-pressed="${y === R.year}" data-kmr-y="${y}" onclick="kmRankYear('${id}', '${y}')">${y}</button>`).join('')}</div>
+      <div id="kmr-body">${_kmRankRows(id)}</div>
+      <div class="kmr-note">${noteFold('kmr-' + id, '매매 신호가 아닌 기록 · 계산 방법', R.note)}</div>
     </div>`;
 }
 
-function kmRankYear(y) {
-  KM.rankYear = y;
+function kmRankYear(id, y) {
+  const R = KM_RANK[id];
+  R.year = y;
   document.querySelectorAll('[data-kmr-y]').forEach(b => {
     const on = b.dataset.kmrY === y;
     b.classList.toggle('active', on); b.setAttribute('aria-pressed', on);
   });
   const el = document.getElementById('kmr-body');
-  if (el && KM.p) el.innerHTML = _kmRankRows(KM.p, y);
+  if (el && R.p()) el.innerHTML = _kmRankRows(id);
 }
 
-function kmRankToggle(btn, ym) {
+function kmRankToggle(btn, id, ym) {
   const on = btn.closest('.kmr-row').classList.toggle('open');
   btn.setAttribute('aria-expanded', on);
-  KM.rankOpen[on ? 'add' : 'delete'](ym);
+  KM_RANK[id].open[on ? 'add' : 'delete'](ym);
 }
 
 function kmRender() {
@@ -287,7 +298,7 @@ function kmRender() {
       </table></div>
     </div>
 
-    ${_kmRankCard(p)}
+    ${_kmRankCard('kr')}
 
     <div class="card u5-perf-card">
       <div class="card-header card-header--wrap">

@@ -2844,6 +2844,7 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .kmr-list span { flex:1; min-width:0; word-break:keep-all; overflow-wrap:anywhere; }
 .kmr-list small { font-size:calc(11px*var(--m-label)); color:var(--text2); }
 .kmr-list b { flex:none; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.kmr-old { padding:6px 14px; border-top:1px solid var(--border); background:var(--bg3); font-size:calc(11px*var(--m-label)); color:var(--text2); word-break:keep-all; }   /* ETF 목록이 바뀐 경계(미국) */
 .kmr-note { padding:7px 14px; border-top:1px solid var(--border); }
 @media(max-width:1180px) {
   .km-top2 { grid-template-columns:minmax(0,1fr); }

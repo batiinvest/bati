@@ -10,7 +10,7 @@
 //   SPY 연도별 수익이 같다. 전략 2025년 수익만 원본보다 3.4%p 낮다(그해 9월 이전 신호가 원본 화면에 없어 원인 미확인).
 //   payload 성과 키는 'strat'(11-22 이전 V8.1 자료는 'v81' — _kmuNorm이 맞춰 준다).
 // 데이터: market_snapshot(kind = 'us_monthly', payload)
-// 의존: config.js (sb, escapeHtml, escAttr, chartTheme, SERIES_PAL), Chart.js, kr-monthly.js(_km* 카드 · 띠 · 그림 · 숫자 도우미), u5-* · km-* 꾸밈
+// 의존: config.js (sb, escapeHtml, escAttr, chartTheme, SERIES_PAL), Chart.js, kr-monthly.js(_km* 카드 · 띠 · 그림 · 숫자 도우미 · KM_RANK 월별 순위 — 먼저 실려야 함), u5-* · km-* · kmr-* 꾸밈
 
 const KMU = {
   p: null,
@@ -26,6 +26,23 @@ const KMU_NAME = {
   IYF: '금융', IBB: '바이오', IYW: '기술', XME: '금속 · 광업', PICK: '광업(세계)', SIL: '은광', FCG: '천연가스', XOP: '석유 · 가스 탐사',
   MLPX: '미드스트림', XLU: '유틸리티', URA: '우라늄', GRID: '전력망', TAN: '태양광', COPX: '구리 광업', SLX: '철강', REMX: '희토류',
   MOO: '농업', WOOD: '목재', AIRR: '산업 리쇼어링', XBI: '바이오(동일가중)', SKYY: '클라우드', LIT: '리튬 · 배터리',
+  // 월별 업종 순위에만 — 새 목록의 셋과 옛 목록(2026-10까지)의 열아홉
+  XLC: '커뮤니케이션', XLV: '헬스케어', XLY: '임의소비재',
+  XLK: '기술', XLF: '금융', XLRE: '부동산', BUG: '사이버보안', CRAK: '정유', AMLP: '미드스트림', IAI: '증권 · 거래소', BIZD: '사모대출(BDC)',
+  IHE: '제약', ARKG: '유전체', GNOM: '유전체 · 바이오', XRT: '소매', TOLZ: '글로벌 인프라', CGW: '물(세계)', ICLN: '청정에너지', FAN: '풍력',
+  SEA: '해운', UFO: '우주', ROBO: '로봇 · 자동화',
+};
+// 월별 업종 순위(12-24) — 원본 「미국_ETF_월간주도업종」. 그리는 것은 kr-monthly.js의 _kmRankCard
+KM_RANK.us = {
+  p: () => KMU.p, year: null, open: new Set(),
+  name: t => `${escapeHtml(t)}${KMU_NAME[t] ? ` <small>${escapeHtml(KMU_NAME[t])}</small>` : ''}`,
+  oldNote: '여기서부터 옛 ETF 목록(57개) — 원본이 2026년 11월에 목록을 53개로 바꿨습니다',
+  note: `
+        태린이아빠 「미국_ETF_월간주도업종」과 같은 계산입니다. 그달 마지막 거래일 종가를 전달 마지막 거래일 종가와 견주고, 국내와 달리 배당을 반영한 종가를 씁니다.
+        ETF 목록도 원본대로 2026년 10월까지는 옛 57개, 11월부터는 53개입니다.
+        원본은 HTS, 여기는 야후 시세라 몇 종목의 자리가 다른 달이 72달 중 12달 있습니다. 1위와 상위 5개는 모두 같습니다.
+        2020년 12월~2026년 10월 순위로 다음 달을 시험해 보니(71달), 상위 3개의 다음 달 수익률은 전체 평균과 0.1%p 차이뿐이었습니다.
+        그래서 다음 달에 살 업종이 아니라 어떤 업종이 돌았는지 보는 표입니다. 살 업종은 위 확정 · 예상 카드가 따로 정합니다.`,
 };
 const KMU_MODE = {
   NASDAQ_INTERNAL_TOP1:          ['나스닥 독주', 'up', 'QQQ > 200일선 ∧ QQQ/SPY 6개월 RS > 기준 — 나스닥 세부(KRE · KBWB · IYF · IBB · IYW) 중 QQQ 대비 6개월 RS 1위에 100%'],
@@ -189,6 +206,8 @@ function kmuRender() {
         </div>
       </div>
     </div>
+
+    ${_kmRankCard('us')}
 
     <div class="card u5-perf-card">
       <div class="card-header card-header--wrap">
