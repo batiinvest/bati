@@ -53,7 +53,7 @@ function _renderMonitoringTab() {
     </div>
     <div style="padding:1.25rem" id="mon-main">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px">
-        <h2 style="font-size:calc(16px*var(--m-title));font-weight:700;margin:0">모니터링 종목 관리</h2>
+        <h2 style="font-size:calc(15px*var(--m-title));font-weight:700;margin:0">모니터링 종목 관리</h2>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <button type="button" class="btn btn-sm" id="mon-fold-all" onclick="monFoldAll()">모두 펼치기</button>
           <span id="mon-dirty-badge" style="display:none;align-items:center;gap:4px;

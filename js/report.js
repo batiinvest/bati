@@ -80,7 +80,7 @@ function _rpLanding() {
       </svg>
     </div>
     <div>
-      <div style="font-size:calc(18px*var(--m-title));font-weight:700;margin-bottom:6px">기업 분석 리포트</div>
+      <div style="font-size:var(--fs-big);font-weight:700;margin-bottom:6px">기업 분석 리포트</div>
       <div style="font-size:calc(13px*var(--m-body));color:var(--text2);line-height:1.6">
         20년+ 수석 펀드매니저 관점의 투자 분석<br>
         시세 · 컨센서스 · 실적 · 밸류에이션 · 재무를 한 화면에
@@ -331,7 +331,7 @@ async function rpRenderReport() {
     <div class="rp-tabs" role="tablist" aria-label="리포트 탭">
       ${RP_TABS.map((t,i) => `
         <button type="button" role="tab" aria-selected="${i===0}" onclick="rpSetTab(${i})" id="rp-tabbtn-${i}" class="rp-tabbtn${_RP_TAB_MAIN[t] ? '' : ' rp-tab-sub'}"
-          style="flex:1 0 auto;padding:11px 14px;font-size:calc(14px*var(--m-body));font-weight:600;border:none;white-space:nowrap;
+          style="flex:1 0 auto;padding:11px 14px;font-size:calc(13px*var(--m-body));font-weight:600;border:none;white-space:nowrap;
             background:none;cursor:pointer;border-bottom:2px solid ${i===0?'var(--tg)':'transparent'};
             color:${i===0?'var(--tg)':'var(--text3)'};transition:all .2s">${_RP_TAB_MAIN[t] ? `<span class="rp-tl">${t}</span><span class="rp-ts">${_RP_TAB_MAIN[t]}</span>` : t}</button>`).join('')}
       <button type="button" class="rp-tabmore" id="rp-tabmore" aria-haspopup="dialog" onclick="rpTabMore(this)"><span id="rp-tabmore-l">더보기</span>${_ICO.chev}</button>
@@ -365,7 +365,7 @@ function _rpBullBearCard(dartPts = [], dartRisks = []) {
   const bullHTML = dartPts.length
       ? `<div style="display:flex;flex-direction:column;gap:5px" id="rp-bull-points">
           ${dartPts.slice(0,4).map(t => `<div style="display:flex;align-items:flex-start;gap:8px">
-            <span style="color:var(--green);font-weight:700;font-size:calc(14px*var(--m-body));margin-top:1px">•</span>
+            <span style="color:var(--green);font-weight:700;font-size:calc(13px*var(--m-body));margin-top:1px">•</span>
             <span style="font-size:calc(13px*var(--m-body));color:var(--text1);line-height:1.5">${escapeHtml(t)}</span>
           </div>`).join('')}
           <div style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-top:2px">* DART 분석 기반 자동 추출</div>
@@ -375,7 +375,7 @@ function _rpBullBearCard(dartPts = [], dartRisks = []) {
   const bearHTML = dartRisks.length
     ? `<div style="display:flex;flex-direction:column;gap:5px">
         ${dartRisks.slice(0,4).map(t => `<div style="display:flex;align-items:flex-start;gap:8px">
-          <span style="color:var(--danger);font-weight:700;font-size:calc(14px*var(--m-body));margin-top:1px">•</span>
+          <span style="color:var(--danger);font-weight:700;font-size:calc(13px*var(--m-body));margin-top:1px">•</span>
           <span style="font-size:calc(13px*var(--m-body));color:var(--text1);line-height:1.5">${escapeHtml(t)}</span>
         </div>`).join('')}
       </div>`
@@ -521,12 +521,12 @@ function _rpFlowStageCard(v, osc = null) {
     <td style="padding:7px 10px;color:var(--text1);border-bottom:1px solid var(--border);white-space:normal;word-break:keep-all">${val}</td></tr>`;   // 표 기본 nowrap이면 휴대폰에서 526px로 넘쳤음(12-21)
   const rows = [
     pos && row('수급 위치', flowPosBlock(pos), flowPosTip(pos) + ' — 현재 수급 오실레이터가 최근 60거래일 안에서 놓인 자리'),
-    gg && row('수급 칸', `${flowGaugeBar(gg)} <b style="color:${gg.color}">${gg.label}</b> <span style="color:var(--text2)">· ${gg.fill}/5칸 — ${escapeHtml(gg.tip)}</span>`,
+    gg && row('수급 칸', `${flowGaugeBar(gg)} <b style="${flowStageCss(gg)}">${gg.label}</b> <span style="color:var(--text2)">· ${gg.fill}/5칸 — ${escapeHtml(gg.tip)}</span>`,
       flowGaugeTip(v.flow_gauge, gg)),
     q && row('빈집', `<b>${q.label}</b> <span style="color:var(--text2)">· 수급 위치 P25 미만이 빈집, 주도 업종 안이면 '빈집'</span>`),
-    v?.lead_flags && row('주도 업종', v.lead_flags.lead ? '<b style="color:var(--lead)">주도 업종</b>' : '주도 업종 아님'),
+    v?.lead_flags && row('주도 업종', v.lead_flags.lead ? '<b>주도 업종</b>' : '주도 업종 아님'),
     v?.lead_flags?.rs != null && row('상대강도(RS)', `<b>${rsNum(v.lead_flags.rs)}</b> <span style="color:var(--text2)">· ${escapeHtml(rsTip(v.lead_flags))}</span>`, RS_MEAN),
-    te && row('태린이아빠 후보', te.label ? `<b style="color:var(--lead)">${te.label}</b>` : '해당 없음'),
+    te && row('태린이아빠 후보', te.label ? `<b>${te.label}</b>` : '해당 없음'),
   ].filter(Boolean);
   const chart = osc?.ser?.length > 1 && typeof flowOscSvg === 'function'
     ? `<div style="margin-bottom:12px"><div class="rp-osc-fig" style="max-width:640px"></div>

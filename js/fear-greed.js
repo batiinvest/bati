@@ -293,8 +293,19 @@ function _fgLegendHTML(mktName, res = null) {
 
 // ── 로드·렌더 ──────────────────────────────────────────────────────────
 
+function _fgSet(rows, ktb) {
+  FG.rows = rows; FG.ktb = ktb;
+  FG.result = { kospi: computeFearGreed(rows, 'kospi', ktb), kosdaq: computeFearGreed(rows, 'kosdaq', ktb) };
+}
+
 async function loadFearGreed() {
   if (!document.getElementById('fg-chart')) return;
+  // 지난번 자료로 먼저 그려 자리를 잡고(12-24), 받은 자료가 같으면 다시 그리지 않는다
+  if (!FG.rows?.length) {
+    const last = lastGet('fg')?.v;
+    if (last?.rows?.length) _fgSet(last.rows, last.ktb);
+  }
+  if (FG.rows?.length) renderFearGreed();
   try {
     const [{ data, error }, ktbRes] = await Promise.all([
       sb.from('fear_greed_daily')
@@ -308,16 +319,19 @@ async function loadFearGreed() {
     const all = (data || []).reverse();
     const last = all.length ? all[all.length - 1].base_date : null;
     const from = last ? new Date(new Date(last).getTime() - FG_WINDOW_DAYS * 86400e3).toISOString().slice(0, 10) : null;
-    FG.rows = last ? all.filter(r => r.base_date > from) : [];
+    const rows = last ? all.filter(r => r.base_date > from) : [];
     // 국고채 금리 — 없거나 읽기 실패면 옛 식(FG.ktb = null)
     const kp = ktbRes?.data?.[0]?.payload;
-    FG.ktb = kp?.dates?.length ? Object.fromEntries(kp.dates.map((d, i) => [d, [kp.y5[i], kp.y10[i]]])) : null;
-    FG.result = { kospi: computeFearGreed(FG.rows, 'kospi', FG.ktb), kosdaq: computeFearGreed(FG.rows, 'kosdaq', FG.ktb) };
+    const ktb = kp?.dates?.length ? Object.fromEntries(kp.dates.map((d, i) => [d, [kp.y5[i], kp.y10[i]]])) : null;
     FG.missing = false;
+    if (rows.length && FG.rows?.length && JSON.stringify([rows, ktb]) === JSON.stringify([FG.rows, FG.ktb])) return;
+    _fgSet(rows, ktb);
+    if (rows.length) lastSet('fg', { rows, ktb });
   } catch (e) {
     // 42P01/PGRST205 = 테이블 없음 (sql/fear_greed.sql 실행 전)
     FG.missing = /42P01|PGRST205|does not exist|Could not find/.test(`${e?.code} ${e?.message}`);
     if (!FG.missing) console.warn('[피어앤그리드] 로드 실패', e);
+    if (!FG.missing && FG.rows?.length) return;   // 연결 문제면 그려 둔 지난 값을 그대로(기준일이 카드에 있음)
     FG.rows = [];
     FG.result = { kospi: [], kosdaq: [] };
   }

@@ -30,6 +30,7 @@ async function loadMacroData() {
   }
 
   INV.macroData = m;   // 탑바 스트립·흐름 비교 등 재활용
+  if (m.base_date) lastSet('macro', { macro: m, breadth: INV.marketBreadth || null });   // 다음에 열 때 먼저 보일 값
 
   // (정리됨) 매크로 카드 그리드·위험 스트립·증시동향 헤더 배너(inv-banner-content) 모두 제거 —
   // 매크로 지수는 전역 탑바 스트립이 담당(중복 제거).

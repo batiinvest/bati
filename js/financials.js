@@ -308,10 +308,10 @@ const _finFlowQ   = r => FIN_FLOW_Q[_finFlowKey(r)] || null;
 // 주도업종 열 — 종목의 WICS 중분류가 주도 업종 보드에서 어디인지(시황 주도 업종 카드와 같은 태그)
 const _FIN_LEAD_TOP = 10;   // collect_leading LEAD_MOM_TOP·LEAD_BUY_TOP과 같게 — 바꾸면 셋 다(sector-lead.js)
 const FIN_LEAD_TAG = {
-  lead: { label: '주도',   prio: 3, color: 'var(--lead)', bg: 'color-mix(in srgb, var(--lead) 16%, transparent)' },
-  mom:  { label: '모멘텀', prio: 2, color: 'var(--mom)', bg: 'color-mix(in srgb, var(--mom) 14%, transparent)' },
-  buy:  { label: '매수',   prio: 1, color: '#2dce89', bg: 'rgba(45,206,137,.13)' },
-  none: { label: '—',      prio: 0, color: 'var(--text3)', bg: 'transparent' },
+  lead: { label: '주도',   prio: 3 },
+  mom:  { label: '모멘텀', prio: 2 },
+  buy:  { label: '매수',   prio: 1 },
+  none: { label: '—',      prio: 0 },
 };
 function _finSector(r) {
   const mid = r.lead_flags?.mid;
@@ -1866,7 +1866,7 @@ function finRiskBadges(r) {
   return _riskTags(r || {}).map(t => {
     const c = _RISK_COLOR[t] || 'var(--warn)';
     const tip = _RISK_COLOR[t] ? t : '시장경고 ' + t;   // 주의·경고·위험예고는 시장경고 단계
-    return `<span title="${escAttr(tip)}" style="font-size:calc(10px*var(--m-label));padding:1px 4px;border-radius:var(--radius-tag);`
+    return `<span title="${escAttr(tip)}" style="font-size:calc(11px*var(--m-label));padding:1px 4px;border-radius:var(--radius-tag);`
       + `background:${tint(c, 13)};color:${c};font-weight:600;white-space:nowrap">${escapeHtml(t)}</span>`;
   }).join(' ');
 }
@@ -1889,8 +1889,8 @@ function _finLeadCell(r) {
     + (q ? ` · 이 종목 ${q.label}(수급 위치 P${r._fpos ? Math.round(r._fpos.p) : '—'})` : '')
     + (FIN.flowInfo?.date ? ` · 판정일 ${FIN.flowInfo.date}` : '');
   if (t.key === 'none') return `<td style="color:var(--text3)" title="${escAttr(tip)}">—</td>`;
-  return `<td style="white-space:nowrap" title="${escAttr(tip)}"><span style="font-size:calc(11px*var(--m-label));`
-    + `font-weight:700;color:${t.color};background:${t.bg};border-radius:var(--radius-tag);padding:1px 6px">${t.label}</span></td>`;
+  return `<td style="white-space:nowrap;font-size:calc(11px*var(--m-label));color:var(--text2)" title="${escAttr(tip)}">`
+    + (t.key === 'lead' ? `<span class="tag-q on">${t.label}</span>` : t.label) + `</td>`;
 }
 
 /** 수급단계 셀 — 수급 위치 막대·P(원본 1400종목 퍼센타일)·단계 이름. 툴팁은 위치 + 칸 표 */
@@ -1916,8 +1916,7 @@ function _finTaerinCell(r) {
   const tip = (t.a ? 'A = 주도 업종 ∧ 수급 빈 ∧ (거래대금 상위150·상승 ∨ 컨센 상향 ∨ 52주 신고가 ∨ 신고가 군집 소분류). ' : '')
             + (t.b ? 'B = RS 70↑ ∧ (거래대금 ∨ 기관·외국인 순매수 상위150) ∧ 수급 빈. ' : '')
             + why;
-  const badge = txt => `<span style="display:inline-block;padding:0 5px;border-radius:var(--radius-tag);margin-right:3px;`
-    + `font-weight:700;background:color-mix(in srgb, var(--lead) 18%, transparent);color:var(--lead)">${txt}</span>`;
+  const badge = txt => `<span class="tag-q on" style="margin-right:4px">${txt}</span>`;
   return `<td style="font-size:calc(11px*var(--m-label));white-space:nowrap" title="${escAttr(tip)}">`
     + (t.label ? badge(t.label) + `<span style="color:var(--text2)">${escapeHtml(flags.join('·'))}</span>`
                : `<span style="color:var(--text3)">—</span>`)

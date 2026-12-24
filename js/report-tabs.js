@@ -160,7 +160,7 @@ function _rpOwnSummaryCard({ dp = {}, s = {}, dart, latest = {} }) {
   const kv = (label, val, sub) => `
     <div style="padding:10px 12px;background:var(--bg3);border-radius:var(--radius-sm)">
       <div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-bottom:3px">${label}</div>
-      <div style="font-size:calc(16px*var(--m-title));font-weight:700;font-variant-numeric:tabular-nums">${val}</div>
+      <div style="font-size:calc(15px*var(--m-title));font-weight:700;font-variant-numeric:tabular-nums">${val}</div>
       ${sub ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-top:2px">${sub}</div>` : ''}
     </div>`;
   return box(`
@@ -388,7 +388,7 @@ async function _rpLoadAndRenderReports(body) {
     const kv = (label, val, sub, subCol) => `
       <div style="padding:10px 12px;background:var(--bg3);border-radius:var(--radius-sm);text-align:center">
         <div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-bottom:3px">${label}</div>
-        <div style="font-size:calc(16px*var(--m-title));font-weight:700;font-variant-numeric:tabular-nums">${val}</div>
+        <div style="font-size:calc(15px*var(--m-title));font-weight:700;font-variant-numeric:tabular-nums">${val}</div>
         ${sub ? `<div style="font-size:calc(11px*var(--m-label));color:${subCol || 'var(--text3)'};margin-top:2px">${sub}</div>` : ''}
       </div>`;
 

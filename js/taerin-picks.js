@@ -73,11 +73,11 @@ function toggleTpMore() {
 // 업종 태그 — 주도 업종 보드와 같은 기준(주도 · 모멘텀 상위 · 매수 상위)
 function _tpSecTag(s) {
   if (!s) return '';
-  const k = s.leading ? ['주도', 'var(--lead)'] : (s.mom_rank != null && s.mom_rank <= _TP_LEAD_TOP) ? ['모멘텀', 'var(--mom)']
-    : (s.buy_rank != null && s.buy_rank <= _TP_LEAD_TOP) ? ['매수', '#2dce89'] : null;
+  const k = s.leading ? '주도' : (s.mom_rank != null && s.mom_rank <= _TP_LEAD_TOP) ? '모멘텀'
+    : (s.buy_rank != null && s.buy_rank <= _TP_LEAD_TOP) ? '매수' : null;
   return `<span title="${escAttr(`중분류 ${s.name} — 모멘텀 ${s.mom_rank ?? '—'}위 · 매수 ${s.buy_rank ?? '—'}위 / ${s.n_sectors}`)}" `
     + `class="tp-sec" style="font-size:calc(11px*var(--m-label));color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">`
-    + `${secNameHTML(s.name)}${k ? ` <b style="color:${k[1]}">${k[0]}</b>` : ''}</span>`;
+    + `${secNameHTML(s.name)}${k ? ` <span${s.leading ? ' style="color:var(--text);font-weight:600"' : ''}>${k}</span>` : ''}</span>`;
 }
 
 function renderTaerinPicks() {
@@ -101,8 +101,7 @@ function renderTaerinPicks() {
   const shown = TP.more ? list : list.slice(0, _TP_SHOW);
 
   const badge = t => `<span title="${escAttr(t.a && t.b ? 'A·B 둘 다' : t.a ? 'A — 주도 업종 빈집 + 확률 조건' : 'B — RS 70 일일 스크린')}" `
-    + `style="font-size:calc(11px*var(--m-label));font-weight:700;padding:0 5px;border-radius:var(--radius-tag);flex-shrink:0;`
-    + `background:color-mix(in srgb, var(--lead) 18%, transparent);color:var(--lead)">${t.label}</span>`;
+    + `class="tag-q on">${t.label}</span>`;
   const tags = r => {
     const t = [];
     if (r.te.a) r.te.extra.forEach(k => t.push(TAERIN_TAGS[k]));
@@ -121,10 +120,10 @@ function renderTaerinPicks() {
     <div class="stock-row tp-row" data-stock-open="${r.code}" data-stock-name="${escAttr(r.name)}" data-stock-tab="market">
       <span class="tp-name" style="display:flex;align-items:center;gap:5px;min-width:0">
         ${badge(r.te)}
-        <span style="font-size:calc(12px*var(--m-sub));font-weight:600;color:var(--text1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(r.name)}</span>
+        <span class="tp-nm" style="font-size:calc(13px*var(--m-body));font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(r.name)}</span>
       </span>
       ${_tpSecTag(r.sec)}
-      <span class="tp-chg" style="font-size:calc(12px*var(--m-sub));font-weight:700;color:${chg != null ? chgColor(chg) : 'var(--text3)'}">${chg != null ? chgStr(chg) : '—'}</span>
+      <span class="tp-chg" style="font-size:calc(13px*var(--m-body));font-weight:600;color:${chg != null ? chgColor(chg) : 'var(--text3)'}">${chg != null ? chgStr(chg) : '—'}</span>
       <span class="tp-gauge" style="font-size:calc(11px*var(--m-label));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0" title="${escAttr(r.gg ? flowGaugeTip(r.gauge, r.gg) : '')}">
         ${r.gg ? flowBadge(r.gauge, r.gg) : ''}
       </span>

@@ -347,8 +347,8 @@ function _sdFlow(fv, osc, hist, r) {
   const te  = fv?.lead_flags && typeof taerinEval === 'function' ? taerinEval(fv.flow_gauge, fv.lead_flags, fv.flow_pctl) : null;
   const tags = [
     fq && fq.label !== '차있음' ? `<span class="sd-tag sd-tag-b" title="수급 위치 P25 미만">${escapeHtml(fq.label)}</span>` : '',
-    fv?.lead_flags?.lead ? '<span class="sd-tag" style="color:var(--lead)" title="소속 업종(WICS 중분류)이 주도 업종">주도 업종</span>' : '',
-    te?.label ? `<span class="sd-tag" style="color:var(--lead)" title="태린이아빠 매수 후보 조건(기업 분석 표와 같은 판정)">태린 후보 ${escapeHtml(te.label)}</span>` : '',
+    fv?.lead_flags?.lead ? '<span class="sd-tag sd-tag-b" title="소속 업종(WICS 중분류)이 주도 업종">주도 업종</span>' : '',
+    te?.label ? `<span class="sd-tag sd-tag-b" title="태린이아빠 매수 후보 조건(기업 분석 표와 같은 판정)">태린 후보 ${escapeHtml(te.label)}</span>` : '',
   ].filter(Boolean).join('');
 
   // 오실레이터 값 — 그림과 같은 값(그림이 없으면 판정 행 값). 방향은 원저자가 보는 것: 0선을 넘었나·전날보다 올랐나
@@ -371,7 +371,7 @@ function _sdFlow(fv, osc, hist, r) {
   return `<div class="sd-flow">
     <div class="sd-flow-h">
       <span class="sd-flow-t">수급</span>
-      ${gg ? `<b style="color:${gg.color}" title="${escAttr(typeof flowGaugeTip === 'function' ? flowGaugeTip(g, gg) : gg.tip || '')}">${escapeHtml(gg.label)}</b>` : ''}
+      ${gg ? `<b style="${flowStageCss(gg)}" title="${escAttr(typeof flowGaugeTip === 'function' ? flowGaugeTip(g, gg) : gg.tip || '')}">${escapeHtml(gg.label)}</b>` : ''}
       ${tags}
       ${fv?.base_date ? `<span class="t-meta sd-flow-d">판정 ${escapeHtml(fv.base_date.slice(5))}</span>` : ''}
     </div>

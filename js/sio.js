@@ -23,13 +23,15 @@ function pSio() {
       <span class="card-sub">SIO — 종목군 안에서 오른 쪽과 내린 쪽의 쏠림</span>
       <span id="sio-date" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-left:auto"></span>
     </div>
-    <div id="sio-body"><div class="sio-msg">불러오는 중...</div></div>
+    <div id="sio-body"><div class="sio-msg sio-wait">불러오는 중...</div></div>
   </div>`;
 }
 
 async function loadSio() {
   const body = document.getElementById('sio-body');
   if (!body) return;
+  const last = lastGet('sio')?.v;   // 지난번 자료로 먼저 그림(12-24), 받은 자료가 같으면 다시 그리지 않음
+  if (last?.length) sioRender(last);
   try {
     const { data, error } = await sb.from('sio_daily')
       .select('base_date,grp,sio,up_cnt,down_cnt,n,up_vol,up_pt')
@@ -42,9 +44,12 @@ async function loadSio() {
       throw error;
     }
     if (!document.getElementById('sio-body')) return;
+    if (data?.length && last && JSON.stringify(data) === JSON.stringify(last)) return;
+    if (data?.length) lastSet('sio', data);
     sioRender(data || []);
   } catch (e) {
     console.warn('[SIO]', e);
+    if (last?.length) return;   // 그려 둔 지난 값을 그대로
     body.innerHTML = `<div class="sio-msg">불러오지 못했습니다 — ${escapeHtml(e.message || '조회 실패')}</div>`;
   }
 }

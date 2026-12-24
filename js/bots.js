@@ -111,7 +111,7 @@ function _botCardsHTML() {
       <div class="metric-label">${c.label}</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
         <span class="dot dot-gray" id="bot-${c.id}-dot"></span>
-        <span class="metric-value" style="font-size:calc(16px*var(--m-title))" id="bot-${c.id}-status">확인 중...</span>
+        <span class="metric-value" style="font-size:calc(15px*var(--m-title))" id="bot-${c.id}-status">확인 중...</span>
       </div>
       <div class="metric-sub" id="bot-${c.id}-time">—</div>
     </div>`).join('');
@@ -802,7 +802,7 @@ function _fontRoleCard() {
     </div>
     ${FONT_ROLE_KEYS.map(row).join('')}
     <div style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;margin-top:.6rem">
-      <div style="font-size:calc(18px*var(--m-title));font-weight:600;margin-bottom:3px">제목·수치 12,345</div>
+      <div style="font-size:calc(15px*var(--m-title));font-weight:600;margin-bottom:3px">제목·수치 12,345</div>
       <div style="font-size:calc(13px*var(--m-body));margin-bottom:2px">본문 — 실제 화면 글자 크기 미리보기입니다.</div>
       <div style="font-size:calc(12px*var(--m-sub));color:var(--text2);margin-bottom:2px">보조·표 데이터 텍스트</div>
       <div style="font-size:calc(11px*var(--m-label));color:var(--text3);text-transform:uppercase;letter-spacing:.06em">라벨 · CAPTION</div>

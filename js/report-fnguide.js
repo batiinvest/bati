@@ -376,7 +376,7 @@ function _rpConsensusCard(analysts, currentPrice) {
     <div style="display:flex;flex-direction:column;gap:10px;padding-right:14px;border-right:1px solid var(--border)">
       <div>
         <div class="t-meta">평균 목표주가 <span style="opacity:.65">(3개월 · ${items.length}개사)</span></div>
-        <div style="font-size:calc(24px*var(--m-title));font-weight:700;font-variant-numeric:tabular-nums">
+        <div style="font-size:var(--fs-big);font-weight:700;font-variant-numeric:tabular-nums">
           ${avgTp ? fmtNum(avgTp) + '<span style="font-size:calc(13px*var(--m-body));font-weight:600">원</span>' : '—'}</div>
         ${avgGap != null ? `<div style="font-size:calc(13px*var(--m-body));font-weight:700;
           color:${chgColor(avgGap)}">
@@ -575,7 +575,7 @@ function _rpProfileInfoCard({ comp = {}, dart, dp = {}, latest = {} }, site = 'p
   const aside = `<div style="flex:1 0 170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
       padding:16px 12px;background:var(--bg3);border-radius:var(--radius-sm);text-align:center">
       ${logo ? `<img src="${escAttr(logo)}" alt="" width="88" height="88" style="width:88px;height:88px;border-radius:50%;margin-bottom:4px" onerror="this.remove()">` : ''}
-      <div style="font-size:calc(16px*var(--m-title));font-weight:700;color:var(--text1)">${esc(_rpStock?.name || dp.legalName || '')}</div>
+      <div style="font-size:calc(15px*var(--m-title));font-weight:700;color:var(--text1)">${esc(_rpStock?.name || dp.legalName || '')}</div>
       <div style="font-size:calc(12px*var(--m-sub));color:var(--text2)">${esc([code, comp.market].filter(Boolean).join(' · '))}</div>
       ${sub ? `<div class="t-faint">${esc(sub)}</div>` : ''}
     </div>`;
@@ -1020,7 +1020,7 @@ function _rpfIsSummary(periods) {
   const scm = v => v == null ? 'var(--text3)' : v >= 0 ? 'var(--text1)' : 'var(--down)';
   const chip = (k, v, col) => `<span style="display:inline-flex;align-items:baseline;gap:4px">
     <span class="t-faint">${k}</span><b style="color:${col || 'var(--text1)'};font-size:calc(12px*var(--m-sub))">${v}</b></span>`;
-  const badge = b => b ? `<span style="font-size:calc(10px*var(--m-label));padding:2px 9px;border-radius:100px;background:${tint(b.c, 13)};color:${b.c};font-weight:700">${b.t}</span>` : '';
+  const badge = b => b ? `<span style="font-size:calc(11px*var(--m-label));padding:2px 9px;border-radius:100px;background:${tint(b.c, 13)};color:${b.c};font-weight:700">${b.t}</span>` : '';
 
   return `<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:9px 12px;margin-bottom:10px;
     background:var(--bg3);border-radius:var(--radius-sm)">
@@ -1070,8 +1070,8 @@ function _rpfCfSummary(periods) {
     <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
       <span style="font-size:calc(11px*var(--m-label));font-weight:700;color:var(--text2)">현금흐름 <span style="color:var(--text3);font-weight:400">(${label})</span></span>
       ${chip('순현금증감', eok(net), sc(net))}
-      ${pat ? `<span style="font-size:calc(10px*var(--m-label));padding:2px 9px;border-radius:100px;background:${tint(pat.c, 13)};color:${pat.c};font-weight:700">${pat.t}</span>` : ''}
-      ${qual ? `<span style="font-size:calc(10px*var(--m-label));padding:2px 9px;border-radius:100px;background:${tint(qual.c, 13)};color:${qual.c};font-weight:700">${qual.t}</span>` : ''}
+      ${pat ? `<span style="font-size:calc(11px*var(--m-label));padding:2px 9px;border-radius:100px;background:${tint(pat.c, 13)};color:${pat.c};font-weight:700">${pat.t}</span>` : ''}
+      ${qual ? `<span style="font-size:calc(11px*var(--m-label));padding:2px 9px;border-radius:100px;background:${tint(qual.c, 13)};color:${qual.c};font-weight:700">${qual.t}</span>` : ''}
     </div>
     <div style="display:flex;flex-direction:column;gap:5px;max-width:440px">${bars}</div>
   </div>`;

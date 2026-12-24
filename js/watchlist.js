@@ -709,7 +709,7 @@ function openJournalModal(id) {
   const auto = (label, val, color = 'var(--text1)') =>
     `<div style="flex:1;min-width:90px;background:var(--bg2);border-radius:var(--radius-sm);padding:8px 10px">
        <div style="${_wlFs};color:var(--text2)">${label}</div>
-       <div style="font-size:calc(14px*var(--m-body));font-weight:700;color:${color}">${val}</div></div>`;
+       <div style="font-size:calc(15px*var(--m-title));font-weight:700;color:${color}">${val}</div></div>`;
   const ov = document.createElement('div');
   ov.id = 'm-journal';
   ov.className = 'modal-overlay open';
@@ -736,7 +736,7 @@ function openJournalModal(id) {
         <div><div style="font-size:calc(12px*var(--m-sub));color:var(--text1);margin-bottom:4px">교훈 (다음 거래에 적용)</div>
           <input type="text" class="form-input" id="j-lesson" value="${escAttr(j.lesson || '')}" style="width:100%;box-sizing:border-box"></div>
         <div><div style="font-size:calc(12px*var(--m-sub));color:var(--text1);margin-bottom:4px">프로세스 점수 <span style="color:var(--text2);font-weight:400">(결과와 무관하게 판단·실행의 질)</span></div>
-          <span id="j-stars">${[1, 2, 3, 4, 5].map(n => `<span onclick="_setJournalScore(${n})" data-star="${n}" style="cursor:pointer;font-size:calc(22px*var(--m-title));color:${(j.process_score || 0) >= n ? 'var(--accent)' : 'var(--text3)'}">★</span>`).join('')}</span>
+          <span id="j-stars">${[1, 2, 3, 4, 5].map(n => `<span onclick="_setJournalScore(${n})" data-star="${n}" style="cursor:pointer;font-size:var(--fs-big);color:${(j.process_score || 0) >= n ? 'var(--accent)' : 'var(--text3)'}">★</span>`).join('')}</span>
           <input type="hidden" id="j-process" value="${j.process_score || ''}"></div>
         <div style="display:flex;gap:8px;justify-content:flex-end">
           <button class="btn" onclick="closeModal('m-journal')">취소</button>

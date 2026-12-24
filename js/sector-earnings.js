@@ -389,7 +389,7 @@ function _secDrillHtml(r) {
   const cell = 'padding:6px 10px;font-size:calc(12px*var(--m-sub))';
   const rows = [...r.items].sort((a, b) => (b.cap || 0) - (a.cap || 0)).map(x => `
     <tr>
-      <td style="${cell};text-align:left"><span class="stock-row" data-stock-open="${x.code}" data-stock-name="${escA(x.nm)}" style="cursor:pointer;font-weight:600;color:var(--text)">${escapeHtml(x.nm)}</span> <span style="color:var(--text3);font-size:calc(10px*var(--m-label))">${x.code}</span></td>
+      <td style="${cell};text-align:left"><span class="stock-row" data-stock-open="${x.code}" data-stock-name="${escA(x.nm)}" style="cursor:pointer;font-weight:600;color:var(--text)">${escapeHtml(x.nm)}</span> <span style="color:var(--text3);font-size:calc(11px*var(--m-label))">${x.code}</span></td>
       <td style="${cell};text-align:right;color:${chgColor(x.revYoY)}">${_secPct(x.revYoY)}</td>
       <td style="${cell};text-align:right;color:${x.marg < 0 ? 'var(--blue)' : 'inherit'}">${x.marg.toFixed(1)}%</td>
       <td style="${cell};text-align:right;color:var(--text2)">${x.per != null && x.per > 0 ? x.per.toFixed(1) : '—'}</td>
@@ -402,7 +402,7 @@ function _secDrillHtml(r) {
   return `<div style="padding:6px 12px 12px;background:var(--bg2)">
     <div style="font-size:calc(11px*var(--m-label));color:var(--text3);padding:4px 10px 6px">구성 종목 ${r.items.length} · 시총순 (클릭 시 종목 상세)</div>
     <table style="border-collapse:collapse;width:100%;min-width:640px">
-      <thead><tr>${hd.map((h, i) => `<th style="text-align:${i === 0 ? 'left' : 'right'};padding:4px 10px;font-size:calc(10px*var(--m-label));color:var(--text3);font-weight:600;border-bottom:1px solid var(--border)">${h}</th>`).join('')}</tr></thead>
+      <thead><tr>${hd.map((h, i) => `<th style="text-align:${i === 0 ? 'left' : 'right'};padding:4px 10px;font-size:calc(11px*var(--m-label));color:var(--text3);font-weight:600;border-bottom:1px solid var(--border)">${h}</th>`).join('')}</tr></thead>
       <tbody>${rows}</tbody>
     </table></div>`;
 }
@@ -426,31 +426,31 @@ function _secBody(d) {
 
   const trs = sorted.map((r, i) => {
     const tags = _secTags(r).map(t =>
-      `<span style="display:inline-block;font-size:calc(10px*var(--m-label));padding:1px 6px;border-radius:100px;background:var(--bg2);color:var(--text2);margin:1px 2px 1px 0">${t}</span>`).join('');
+      `<span style="display:inline-block;font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:var(--bg2);color:var(--text2);margin:1px 2px 1px 0">${t}</span>`).join('');
     const margCol = r.medMarg < 0 ? 'var(--blue)' : 'inherit';
     const aggMargTxt = r.aggMarg == null ? '' : `합산 ${r.aggMarg.toFixed(1)}%`;
     const aggRevTxt  = r.aggRevYoY == null ? '' : `합산 ${_secPct(r.aggRevYoY)}`;
     return `
     <tr style="border-bottom:1px solid var(--border)">
-      <td onclick="secDrill(${i})" style="padding:11px 12px;text-align:left;cursor:pointer"><span id="secArr-${i}" style="color:var(--text3);font-size:calc(10px*var(--m-label));margin-right:4px">▸</span><span style="font-weight:700;font-size:calc(13px*var(--m-body))">${escapeHtml(r.sub)}</span></td>
+      <td onclick="secDrill(${i})" style="padding:11px 12px;text-align:left;cursor:pointer"><span id="secArr-${i}" style="color:var(--text3);font-size:calc(11px*var(--m-label));margin-right:4px">▸</span><span style="font-weight:700;font-size:calc(13px*var(--m-body))">${escapeHtml(r.sub)}</span></td>
       <td style="padding:11px 12px;text-align:right"><span class="t-meta">${r.n}종</span></td>
       <td style="padding:11px 12px;text-align:right">
-        <div style="font-weight:700;font-size:calc(14px*var(--m-body));color:${chgColor(r.medRevYoY)}">${_secPct(r.medRevYoY)}</div>
-        <div style="font-size:calc(10px*var(--m-label));color:var(--text3)">${aggRevTxt}</div>
+        <div style="font-weight:700;font-size:calc(13px*var(--m-body));color:${chgColor(r.medRevYoY)}">${_secPct(r.medRevYoY)}</div>
+        <div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${aggRevTxt}</div>
       </td>
       <td style="padding:11px 12px;text-align:right">
-        <div style="font-weight:700;font-size:calc(14px*var(--m-body));color:${margCol}">${r.medMarg.toFixed(1)}%</div>
-        <div style="font-size:calc(10px*var(--m-label));color:var(--text3)">${aggMargTxt}</div>
+        <div style="font-weight:700;font-size:calc(13px*var(--m-body));color:${margCol}">${r.medMarg.toFixed(1)}%</div>
+        <div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${aggMargTxt}</div>
       </td>
       <td style="padding:11px 12px;text-align:right">
         <div style="font-size:calc(12px*var(--m-sub))">${r.medPer == null ? '—' : r.medPer.toFixed(1)}</div>
-        <div style="font-size:calc(10px*var(--m-label));color:var(--text3)">PBR ${r.medPbr == null ? '—' : r.medPbr.toFixed(2)}</div>
+        <div style="font-size:calc(11px*var(--m-label));color:var(--text3)">PBR ${r.medPbr == null ? '—' : r.medPbr.toFixed(2)}</div>
       </td>
       <td style="padding:11px 12px;text-align:right"><span style="font-size:calc(12px*var(--m-sub));color:var(--text2)">${fmtCap(r.sumCap)}</span></td>
       <td style="padding:11px 12px;text-align:right"><span style="font-size:calc(12px*var(--m-sub));color:var(--text2)">${r.medFhr == null ? '—' : r.medFhr.toFixed(1) + '%'}</span></td>
       <td style="padding:11px 12px;text-align:right" title="부채율(중앙) / 이자보상배율(중앙) · 이자보상은 금융비용 기준 프록시(환차손 등 포함)">
         <div style="font-size:calc(12px*var(--m-sub));color:${r.medDebt != null && r.medDebt > 200 ? 'var(--yellow)' : 'inherit'}">${r.medDebt == null ? '—' : r.medDebt.toFixed(0) + '%'}</div>
-        <div style="font-size:calc(10px*var(--m-label));color:var(--text3)">이자 ${r.medIC == null ? '—' : (r.medIC >= 100 ? '100+' : r.medIC.toFixed(1)) + '배'}</div>
+        <div style="font-size:calc(11px*var(--m-label));color:var(--text3)">이자 ${r.medIC == null ? '—' : (r.medIC >= 100 ? '100+' : r.medIC.toFixed(1)) + '배'}</div>
       </td>
       <td style="padding:11px 12px;text-align:right">
         <div style="display:inline-flex;align-items:center;gap:8px;justify-content:flex-end">

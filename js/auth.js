@@ -213,6 +213,7 @@ sb.auth.onAuthStateChange((event, session) => {
     const lost = !AUTH.loggingOut && (!!A.user || AUTH.hadStored);
     AUTH.loggingOut = false;
     A.user = null; A.profile = null;
+    lastClear();   // 지난번 화면 값(config.js) — 다음 사람에게 남기지 않는다
     if (typeof navHistClear === 'function') navHistClear();   // 지나온 화면·열린 창과 그 뒤로 가기 칸 정리
     showLoginScreen(lost ? AUTH_LOST_MSG : '');
   }

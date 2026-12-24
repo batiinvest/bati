@@ -267,7 +267,7 @@ function _rpPeerTable() {
         <span onclick="rpPeerChartToggle('${p.code}')" title="차트에 ${col ? '빼기' : '넣기'}"
           style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;cursor:pointer;vertical-align:middle;
             ${col ? `background:${col}` : 'border:1.5px solid var(--text3)'}"></span><span data-stock-open="${escAttr(p.code)}" data-stock-name="${escAttr(p.name)}"
-          style="cursor:pointer;color:var(--text1)">${escapeHtml(p.name)}</span>${isMe ? ' <span style="font-size:calc(10px*var(--m-label));color:var(--tg)">이 종목</span>' : ''}
+          style="cursor:pointer;color:var(--text1)">${escapeHtml(p.name)}</span>${isMe ? ' <span style="font-size:calc(11px*var(--m-label));color:var(--tg)">이 종목</span>' : ''}
       </td>
       ${RPPEER_COLS.map(c => `<td style="${td};${isMe ? bg : ''}">${c.f(s)}</td>`).join('')}
       <td data-no-capture style="${td};text-align:center;${isMe ? bg : ''}">${isMe ? '' : `<button onclick="rpPeerExclude('${p.code}')" title="비교에서 빼기"
@@ -311,7 +311,7 @@ function _rpPeerPosition(box, note) {
   const fmt = (m, v) => m.k === 'mcap' ? fmtCap(v) : `${(+v).toFixed(m.d)}${m.unit}`;
   const th = 'padding:7px 8px;border-bottom:1px solid var(--border);color:var(--text2);font-weight:600;white-space:nowrap;background:var(--bg3)';
   const td = 'padding:8px;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:middle';
-  const sm = 'font-size:calc(10px*var(--m-label));color:var(--text3)';
+  const sm = 'font-size:calc(11px*var(--m-label));color:var(--text3)';
   const rows = RPPEER_POS.map(m => {
     const v = mine[m.k];
     // 이 종목 값이 없는 지표(잔고 미수집 업종 등)는 줄째 뺌. 적자 PER은 '적자'로 남김
@@ -349,7 +349,7 @@ function _rpPeerPosition(box, note) {
       <td class="rp-o2 rp-c-end rp-c-big" style="${td};text-align:right;font-weight:700;color:var(--text1)">${ok ? fmt(m, v) : '<span style="color:var(--text3)">적자</span>'}</td>
       <td class="rp-o5" data-l="동종 중앙" style="${td};text-align:right;color:var(--text2)">${med != null ? fmt(m, med) : '—'}</td>
       <td class="rp-o6 rp-c-inl" style="${td};text-align:right"><span style="font-weight:700;color:${dcol}">${diff}</span>${dlab
-        ? `<div><span style="font-size:calc(10px*var(--m-label));padding:1px 6px;border-radius:100px;background:${tint(dcol, 13)};color:${dcol}">${dlab}</span></div>` : ''}</td>
+        ? `<div><span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:${tint(dcol, 13)};color:${dcol}">${dlab}</span></div>` : ''}</td>
       <td class="rp-o7 rp-c-end rp-c-inl" style="${td};text-align:right;color:var(--text1)">${rank ? `<b>${rank}</b><span style="color:var(--text3)">/${n}</span>
         <div style="${sm}">${m.low ? '낮은 순' : '높은 순'}</div>` : '—'}</td>
       <td class="rp-o8 rp-c-full" style="${td};width:34%">${strip}</td>

@@ -91,13 +91,13 @@ function _bizStack(m, opts) {
     const total = totals[pi], bh = Math.max(3, Math.round(total / maxT * H)), isLast = pi === ps.length - 1;
     const segs = its.map((n, i) => ({ n, v: (m.dataMap[p.key] || {})[n] || 0, c: colorOf(n, i) })).filter(s => s.v > 0).reverse();
     return `<div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:${H}px">
-      <div style="font-size:calc(10px*var(--m-label));color:var(--text2);text-align:center;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${total ? fmt(total) : ''}</div>
+      <div style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:center;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${total ? fmt(total) : ''}</div>
       <div style="height:${bh}px;border-radius:2px 2px 0 0;overflow:hidden;display:flex;flex-direction:column;${isLast ? 'box-shadow:0 0 0 2px color-mix(in srgb, var(--text) 18%, transparent)' : ''}">
         ${segs.map(s => `<div style="flex:${s.v};background:${s.c};min-height:1px" title="${escapeHtml(s.n)}: ${fmt(s.v)}"></div>`).join('')}
       </div>
     </div>`;
   }).join('');
-  const labels = ps.map((p, pi) => `<div style="flex:1;min-width:0;text-align:center;font-size:calc(10px*var(--m-label));
+  const labels = ps.map((p, pi) => `<div style="flex:1;min-width:0;text-align:center;font-size:calc(11px*var(--m-label));
     color:${pi === ps.length - 1 ? 'var(--tg)' : 'var(--text3)'}">${String(p.year).slice(2)}<br>${p.q}</div>`).join('');
   const legend = its.map((n, i) => `<span style="display:inline-flex;align-items:center;gap:4px;font-size:calc(11px*var(--m-label));color:var(--text2)">
     <span style="width:8px;height:8px;border-radius:var(--radius-xs);background:${colorOf(n, i)};flex-shrink:0"></span>${escapeHtml(n)}</span>`).join('');
@@ -132,7 +132,7 @@ function _bizLines(m, opts) {
       <span style="width:11px;height:2px;background:${c};flex-shrink:0"></span>${escapeHtml(n)}${lv != null ? ` <b style="color:var(--text1)">${fmt(lv)}</b>` : ''}</span>`;
   }).join('');
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:150px;display:block" preserveAspectRatio="none">${lines}</svg>
-    <div style="display:flex;justify-content:space-between;font-size:calc(10px*var(--m-label));color:var(--text3);margin-top:2px">
+    <div style="display:flex;justify-content:space-between;font-size:calc(11px*var(--m-label));color:var(--text3);margin-top:2px">
       <span>${ps[0].year} ${ps[0].q}</span><span>${ps[ps.length - 1].year} ${ps[ps.length - 1].q}</span></div>
     <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px">${legend}</div>`;
 }

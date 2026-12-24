@@ -410,12 +410,12 @@ function _fmRender() {
       { key: 'med', label: `이전 ${preN}일 ÷시총`, align: 'right', w: 'minmax(96px,1.15fr)', val: p => p.x,
         cell: p => `<div style="text-align:right">
             <div style="font-size:calc(13px*var(--m-body));font-weight:700;color:${_fmFlowColor(p.x)}">${fmtPct(p.x)}</div>
-            <div style="font-size:calc(10px*var(--m-label));color:var(--text3)">${fmtWon(p.preWon, true)}</div>
+            <div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${fmtWon(p.preWon, true)}</div>
           </div>` },
       { key: 'sh', label: `최근 ${shN}일 ÷시총`, align: 'right', w: 'minmax(96px,1.15fr)', val: p => p.y,
         cell: p => `<div style="text-align:right">
             <div style="font-size:calc(13px*var(--m-body));font-weight:700;color:${_fmFlowColor(p.y)}">${fmtPct(p.y)}</div>
-            <div style="font-size:calc(10px*var(--m-label));color:var(--text3)">${fmtWon(p.shWon, true)}</div>
+            <div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${fmtWon(p.shWon, true)}</div>
           </div>` },
       // 같은 사분면 안에서는 누적이 큰 종목이 위로 (prio 간격 1000 > |x| 범위)
       { key: 'quad', label: '구분', align: 'center', w: 'minmax(88px,1.05fr)', val: p => p.q.prio * 1000 + p.x,
@@ -458,7 +458,7 @@ const _fmNameCell = p => `
   <div style="min-width:0;display:flex;align-items:center;gap:5px">
     <span style="font-size:calc(12px*var(--m-sub));font-weight:600;color:var(--text1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(p.name)}</span>
     ${typeof wlBadge === 'function' ? wlBadge(p.code) : ''}
-    ${p.short ? `<span title="데이터 ${p.hit}거래일 — 비교 구간보다 짧음" style="font-size:calc(10px*var(--m-label));color:#f5a623;flex-shrink:0">${p.hit}d</span>` : ''}
+    ${p.short ? `<span title="데이터 ${p.hit}거래일 — 비교 구간보다 짧음" style="font-size:calc(11px*var(--m-label));color:#f5a623;flex-shrink:0">${p.hit}d</span>` : ''}
   </div>`;
 
 // ── ① 요약 타일 (사분면 분포 + 하이라이트) ───────────────────────────────────
@@ -469,7 +469,7 @@ function _fmSummary(pts, L) {
   const tile = q => `
     <div style="flex:1 1 120px;min-width:112px;padding:8px 10px;border-radius:var(--radius-sm);background:${q.bg};border:1px solid ${q.color}33" title="${escAttr(q.tip)}">
       <div style="font-size:calc(11px*var(--m-label));color:${q.color};font-weight:700;margin-bottom:1px">${q.short}</div>
-      <div style="font-size:calc(18px*var(--m-title));font-weight:700;color:var(--text1);line-height:1.1">${cnt[q.key] || 0}<span style="font-size:calc(11px*var(--m-label));color:var(--text3);font-weight:400">종목</span></div>
+      <div style="font-size:var(--fs-big);font-weight:700;color:var(--text1);line-height:1.1">${cnt[q.key] || 0}<span style="font-size:calc(11px*var(--m-label));color:var(--text3);font-weight:400">종목</span></div>
     </div>`;
 
   return `
@@ -908,7 +908,7 @@ function _fmRenderEmpty(el, raw, availDays, spanN, netOf) {
         // 행 클릭은 종목 상세(위임). 추이 버튼은 <button>이라 위임에서 제외된다.
         cell: p => `<div style="min-width:0;display:flex;align-items:center;gap:5px">
             <button onclick="switchFmSel('${p.code}')" title="추이 차트 보기"
-              style="flex-shrink:0;border:none;cursor:pointer;border-radius:var(--radius-tag);padding:1px 4px;line-height:1.2;font-size:calc(10px*var(--m-label));
+              style="flex-shrink:0;border:none;cursor:pointer;border-radius:var(--radius-tag);padding:1px 4px;line-height:1.2;font-size:calc(11px*var(--m-label));
               background:${p.code === selCode ? _FM_QE.fill.color : 'var(--bg2)'};color:${p.code === selCode ? '#141414' : 'var(--text2)'}">추이</button>
             ${_fmNameCell(p)}
           </div>` },
@@ -918,7 +918,7 @@ function _fmRenderEmpty(el, raw, availDays, spanN, netOf) {
         tip: `${_FM_OSC_N}일 수급 비율(순매수 합÷시총) 평균의 업종 내 순위 — 이 업종 안에서 평소 돈을 더 받는 편인가 (절대 부호로 가르면 0 근처 18%가 잡음으로 갈려 순위로 바꿈)`,
         cell: p => `<div style="text-align:right">
             <div style="font-size:calc(13px*var(--m-body));font-weight:700;color:${p.x >= 0 ? '#2dce89' : 'var(--text2)'}">업종 상위 ${Math.round(100 - p.supPct)}%</div>
-            <div style="font-size:calc(10px*var(--m-label));color:${_fmFlowColor(p.avg)}">${_fmPct2(p.avg)}</div>
+            <div style="font-size:calc(11px*var(--m-label));color:${_fmFlowColor(p.avg)}">${_fmPct2(p.avg)}</div>
           </div>` },
       { key: 'sh', label: '현재 채움도', align: 'right', w: 'minmax(96px,1.15fr)', val: p => p.y,
         tip: '오늘 오실레이터가 자기 이력에서 놓인 위치 — 하위일수록 빈집',
@@ -926,7 +926,7 @@ function _fmRenderEmpty(el, raw, availDays, spanN, netOf) {
           const deep = p.pct <= _FM_EMPTY_TH && p.q.key !== 'fillx' && p.q.key !== 'filln';   // ★ — 주도/공급 업종 밖은 제외
           return `<div style="text-align:right">
             <div style="font-size:calc(13px*var(--m-body));font-weight:${deep ? 800 : 700};color:${p.y < 0 ? '#f59e0b' : '#2dce89'}">${deep ? '★ ' : ''}하위 ${Math.round(p.pct)}%</div>
-            <div style="font-size:calc(10px*var(--m-label));color:var(--text3)">${_fmPct2(p.cur)}</div>
+            <div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${_fmPct2(p.cur)}</div>
           </div>`;
         } },
       { key: 'stage', label: '수급 단계', align: 'center', w: 'minmax(92px,1.05fr)',

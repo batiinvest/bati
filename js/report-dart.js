@@ -89,7 +89,7 @@ async function _rpLoadAndRenderDart(body) {
   <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;
     padding-bottom:14px;border-bottom:2px solid color-mix(in srgb, var(--tg) 25%, transparent)">
     <div>
-      <div style="font-size:calc(20px*var(--m-title));font-weight:700;color:var(--text1)">${esc(dp.stockName || _rpStock?.name || '')}</div>
+      <div style="font-size:var(--fs-big);font-weight:700;color:var(--text1)">${esc(dp.stockName || _rpStock?.name || '')}</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap">
         <span style="font-size:calc(12px*var(--m-sub));color:var(--text2)">${esc(dp.stockCode || code)}</span>
         ${data ? `<span style="font-size:calc(12px*var(--m-sub));padding:2px 9px;border-radius:100px;
@@ -337,8 +337,8 @@ function _rpDartOverview(x) {
       if (gg.key === 'top' || gg.key === 'turn') neg.push(`수급 ${gg.label}`);
     } else if (!v) parts.push(`수급${none('판정 없음(수집 대상 밖이거나 판정 전)')}`);
     if (fq) { parts.push(`<b>${fq.label}</b>`); if (fk === 'fill') pos.push('주도 업종 빈집'); }
-    if (v?.lead_flags) parts.push(v.lead_flags.lead ? '<b style="color:var(--lead)">주도 업종</b>' : '주도 업종 아님');
-    if (te?.label) { parts.push(`태린이아빠 후보 <b style="color:var(--lead)">${te.label}</b>`); pos.push(`태린이아빠 후보 ${te.label}`); }
+    if (v?.lead_flags) parts.push(v.lead_flags.lead ? '<b>주도 업종</b>' : '주도 업종 아님');
+    if (te?.label) { parts.push(`태린이아빠 후보 <b>${te.label}</b>`); pos.push(`태린이아빠 후보 ${te.label}`); }
     // 금액 = 순매수 주식 수 × 그날 종가(근사 — 오늘의 수급 메시지와 같은 방식). 주식 수는 칸에 마우스를 올리면
     const acc = k => { let w = 0, q = 0, n = 0; for (const r of x.flow20 || []) if (r[k] != null) { q += r[k]; n++; if (r.price) w += r[k] * r.price; } return n ? { w, q } : null; };
     const amt = a => a ? `<span title="${escAttr(`${a.q >= 0 ? '+' : ''}${a.q.toLocaleString()}주`)}" style="color:${chgColor(a.w)};font-weight:600">${a.w >= 0 ? '+' : ''}${fmtCap(a.w)}</span>` : '—';
@@ -431,7 +431,7 @@ function _rpDartOverview(x) {
 // tabs = 이 구역이 가져온 원본 탭(버튼으로 이동), id = 종합분석 결과 줄에서 스크롤해 올 곳
 const _rpDartSecHead = (t, sub, tabs, id) => `
   <div${id ? ` id="rpd-sec-${id}"` : ''} style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:12px;padding-bottom:6px;border-bottom:1px solid var(--border2);scroll-margin-top:70px">
-    <span style="font-size:calc(18px*var(--m-title));font-weight:700;color:var(--text)">${t}</span>
+    <span style="font-size:var(--fs-big);font-weight:700;color:var(--text)">${t}</span>
     ${sub ? `<span class="t-faint">${sub}</span>` : ''}
     ${(tabs || []).length ? `<span style="margin-left:auto;display:flex;gap:4px">${tabs.map(tb => `<button class="chip chip-sm"
       onclick="rpSetTab(RP_TABS.indexOf('${escJsStr(tb)}'))" title="${escAttr(tb)} 탭에서 보기">${escapeHtml(tb)} 탭 ↗</button>`).join('')}</span>` : ''}
@@ -646,7 +646,7 @@ function _rpDartConsSummary(c, mkt, own) {
   const sg = v => v ? `<span style="color:${chgColorText(v)}">${e(v)}</span>` : '';
   const tile = (k, v, sub) => `<div style="padding:10px 12px;background:var(--bg3);border-radius:var(--radius-sm);min-width:0">
       <div class="t-meta">${k}</div>
-      <div style="font-size:calc(18px*var(--m-title));font-weight:700;color:var(--text1);margin-top:2px;font-variant-numeric:tabular-nums">${v}</div>
+      <div style="font-size:var(--fs-big);font-weight:700;color:var(--text1);margin-top:2px;font-variant-numeric:tabular-nums">${v}</div>
       ${sub ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-top:2px;overflow-wrap:anywhere">${sub}</div>` : ''}
     </div>`;
   const tiles = [];
@@ -795,7 +795,7 @@ function _rpDartEvents(m) {
     return `<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
       <div style="flex-shrink:0;width:76px;font-size:calc(11px*var(--m-label));color:var(--text2);font-variant-numeric:tabular-nums">
         ${esc(e.date)}
-        <div style="margin-top:3px"><span style="display:inline-block;padding:0 7px;border-radius:100px;font-size:calc(10px*var(--m-label));font-weight:600;
+        <div style="margin-top:3px"><span style="display:inline-block;padding:0 7px;border-radius:100px;font-size:calc(11px*var(--m-label));font-weight:600;
           background:color-mix(in srgb, ${c} 14%, transparent);color:${c}">${esc(e.kind)}</span></div>
       </div>
       <div style="min-width:0;flex:1">
@@ -966,15 +966,15 @@ function _rpSubsContent(subs, summary) {
     const isLoss = s.netIncome != null && s.netIncome < 0;
     const rc = relColor(s.relation);
     const badge = insolvent
-      ? `<span style="font-size:calc(10px*var(--m-label));padding:1px 7px;border-radius:100px;background:color-mix(in srgb, var(--danger) 13%, transparent);color:var(--danger);font-weight:700">자본잠식</span>`
+      ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 7px;border-radius:100px;background:color-mix(in srgb, var(--danger) 13%, transparent);color:var(--danger);font-weight:700">자본잠식</span>`
       : isLoss
-      ? `<span style="font-size:calc(10px*var(--m-label));padding:1px 7px;border-radius:100px;background:#f5a62320;color:#f5a623;font-weight:700">순손실</span>`
-      : `<span style="font-size:calc(10px*var(--m-label));padding:1px 7px;border-radius:100px;background:color-mix(in srgb, var(--green) 13%, transparent);color:var(--green);font-weight:700">정상</span>`;
+      ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 7px;border-radius:100px;background:#f5a62320;color:#f5a623;font-weight:700">순손실</span>`
+      : `<span style="font-size:calc(11px*var(--m-label));padding:1px 7px;border-radius:100px;background:color-mix(in srgb, var(--green) 13%, transparent);color:var(--green);font-weight:700">정상</span>`;
     const debtRatio = (s.equity != null && s.equity > 0 && s.liabilities != null) ? (s.liabilities / s.equity * 100) : null;
     const rowBg = insolvent ? 'background:color-mix(in srgb, var(--danger) 4%, transparent)' : '';
     return `<tr style="${rowBg}">
       ${td(esc(s.name), 'left', 'var(--text1)', true)}
-      ${td(s.relation ? `<span style="font-size:calc(10px*var(--m-label));padding:1px 6px;border-radius:100px;background:${tint(rc, 12)};color:${rc};font-weight:600">${esc(s.relation)}</span>` : '—', 'left')}
+      ${td(s.relation ? `<span style="font-size:calc(11px*var(--m-label));padding:1px 6px;border-radius:100px;background:${tint(rc, 12)};color:${rc};font-weight:600">${esc(s.relation)}</span>` : '—', 'left')}
       ${td(s.ownership ? esc(s.ownership) : '—', 'right')}
       ${td(s.country ? esc(s.country) : '—', 'center', 'var(--text2)')}
       ${td(s.role ? esc(s.role) : '—', 'left', 'var(--text2)')}
@@ -1018,7 +1018,7 @@ const _rpMdText = s => escapeHtml(s.replace(_RPD_ESC, (m, c) => `\u0002${c.charC
   .replace(/&lt;br\s*\/?&gt;/gi, '<br>')
   .replace(/\[((?:공시|증권사|회사|언론|자체)[^\[\]]{0,12})\]/g, (m, tag) => {
     const c = /전망|추정/.test(tag) ? 'var(--warn)' : 'var(--tg)';
-    return `<span style="display:inline-block;padding:0 7px;margin-left:2px;border-radius:100px;font-size:calc(10px*var(--m-label));font-weight:600;vertical-align:1px;white-space:nowrap;background:color-mix(in srgb, ${c} 14%, transparent);color:${c}">${tag}</span>`;
+    return `<span style="display:inline-block;padding:0 7px;margin-left:2px;border-radius:100px;font-size:calc(11px*var(--m-label));font-weight:600;vertical-align:1px;white-space:nowrap;background:color-mix(in srgb, ${c} 14%, transparent);color:${c}">${tag}</span>`;
   })
   .replace(/\u0002(\d+)\u0003/g, (m, c) => escapeHtml(String.fromCharCode(+c)));
 const _RPD_LOCAL_PATH = /`?\b[A-Za-z]:\\[^`\s|]*`?/g;

@@ -47,9 +47,7 @@ async function loadAllDisclosures() {
     return;
   }
 
-  // 카테고리 색은 config.js DISC_CAT_STYLE 공용(분류는 백엔드 완료 — 여기선 색상만), 키 순서가 목록 순서
-  const CATEGORY_STYLE = DISC_CAT_STYLE;
-  const CATEGORY_ORDER = Object.keys(CATEGORY_STYLE);
+  const CATEGORY_ORDER = DISC_CATS;   // 분류는 백엔드 완료 — 순서만 config.js 공용
 
   // 카테고리별 그룹핑 (d.category는 백엔드에서 부여)
   const categorized = {};
@@ -106,7 +104,6 @@ async function loadAllDisclosures() {
     const items = categorized[label];
     if (!items?.length) return '';
 
-    const style      = CATEGORY_STYLE[label];
     const isInsider  = label === '지분공시';
     const needsBadge = NEEDS_BADGE.has(label);
     const displayItems = isInsider ? deduplicateByCorpCode(items) : items;
@@ -114,7 +111,7 @@ async function loadAllDisclosures() {
     return `
       <div style="padding:.75rem 1rem;border-bottom:1px solid var(--border)">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-          <span style="font-size:calc(12px*var(--m-sub));font-weight:600;padding:2px 8px;border-radius:100px;background:${style.bg};color:${style.color}">${label}</span>
+          <span style="font-size:calc(13px*var(--m-body));font-weight:600;color:var(--text)">${label}</span>
           <span class="t-meta">${displayItems.length}건${isInsider && displayItems.length < items.length ? ` (${items.length}건 공시)` : ''}</span>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${needsBadge ? '240' : '180'}px,1fr));gap:6px">
@@ -126,7 +123,7 @@ async function loadAllDisclosures() {
             const countBadge = isInsider && origCount > 1
               ? `<span style="display:inline-flex;align-items:center;justify-content:center;
                   min-width:18px;height:18px;padding:0 5px;border-radius:100px;
-                  background:var(--tg);color:var(--on-tg);font-size:calc(11px*var(--m-label));font-weight:700;flex-shrink:0">${origCount}</span>` : '';
+                  background:color-mix(in srgb, var(--text) 10%, transparent);color:var(--text1);font-size:calc(11px*var(--m-label));font-weight:700;flex-shrink:0">${origCount}</span>` : '';
             return `<div style="display:flex;flex-direction:column;gap:3px;padding:6px 10px;
                 background:var(--bg3);border-radius:var(--radius-sm);
                 border:1px solid ${badge ? 'var(--border2)' : 'var(--border)'};
@@ -185,22 +182,18 @@ async function loadTodayDisclosures() {
     return;
   }
 
-  const reprtColor = (nm, isAmended) => {
-    const base = nm.includes('사업보고서') ? { bg: 'rgba(42,171,238,.15)',  color: '#2AABEE', label: '연간' }
-                : nm.includes('반기')      ? { bg: 'rgba(45,206,137,.15)',  color: '#2dce89', label: '반기' }
-                : nm.includes('분기')      ? { bg: 'rgba(251,99,64,.15)',   color: '#fb6340', label: '분기' }
-                :                            { bg: 'rgba(139,144,167,.15)', color: '#8b90a7', label: '공시' };
-    if (isAmended) return { ...base, label: base.label + '(정정)', bg: 'color-mix(in srgb, var(--warn) 15%, transparent)', color: 'var(--warn)' };
-    return base;
+  // 정정만 주황(다시 볼 것), 나머지는 회색 — 12-24 한 줄에 색 하나
+  const reprtBadge = (nm, isAmended) => {
+    const label = nm.includes('사업보고서') ? '연간' : nm.includes('반기') ? '반기' : nm.includes('분기') ? '분기' : '공시';
+    return `<span class="tag-q"${isAmended ? ' style="color:var(--warn)"' : ''}>${label}${isAmended ? '(정정)' : ''}</span>`;
   };
 
   el.innerHTML = `
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;padding:.75rem 1rem">
       ${corps.map(c => {
-        const badge = reprtColor(c.report_nm || '', c.is_amended);
         return `<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--bg3);
             border-radius:var(--radius-sm);border:1px solid ${c.is_amended ? 'rgba(245,158,11,.3)' : 'var(--border)'}">
-          <span style="font-size:calc(11px*var(--m-label));padding:2px 6px;border-radius:100px;background:${badge.bg};color:${badge.color};font-weight:600;white-space:nowrap">${badge.label}</span>
+          ${reprtBadge(c.report_nm || '', c.is_amended)}
           <span style="font-size:calc(13px*var(--m-body));font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(c.corp_name)}</span>
         </div>`;
       }).join('')}

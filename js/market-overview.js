@@ -46,6 +46,7 @@ async function loadMarketOverview(maxDate) {
   // ── 시장 breadth → 탑바 스트립의 코스피·코스닥 지수 밑에 노출 ──
   // 지수값/등락률은 _renderTopbarStrip(chart-macro.js)이 그리고, 그 밑에 상승종목수(breadth) 미니 바.
   INV.marketBreadth = { kospi, kosdaq, total: { total: enriched.length, rise, fall, flat }, avg };
+  if (INV.macroData?.base_date) lastSet('macro', { macro: INV.macroData, breadth: INV.marketBreadth });
   if (typeof _renderTopbarStrip === 'function') _renderTopbarStrip();
 
   // ── 산업별 + 세부섹터별 집계 (모니터링 종목만) ─────────────────
@@ -126,7 +127,7 @@ async function loadMarketOverview(maxDate) {
       '</div>' +
       '<div id="ind-right">' +
         '<div style="display:flex;align-items:center;justify-content:center;height:100%;min-height:200px;color:var(--text2);font-size:calc(13px*var(--m-body));flex-direction:column;gap:8px">' +
-          '<div style="font-size:calc(22px*var(--m-title))">←</div>' +
+          '<div style="font-size:var(--fs-big)">←</div>' +
           '<div>막대를 클릭하면 세부 섹터를 볼 수 있습니다</div>' +
         '</div>' +
       '</div>' +
@@ -285,9 +286,9 @@ async function loadMarketOverview(maxDate) {
 
     let leftHtml =
       '<div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg2);z-index:1">' +
-        '<div style="font-size:calc(14px*var(--m-body));font-weight:700">' + indName + '</div>' +
+        '<div style="font-size:calc(15px*var(--m-title));font-weight:700">' + indName + '</div>' +
         '<div style="display:flex;align-items:center;gap:10px">' +
-          '<span style="font-size:calc(14px*var(--m-body));font-weight:700;color:' + avgClr + '">' + avgStr + '</span>' +
+          '<span style="font-size:calc(15px*var(--m-title));font-weight:700;color:' + avgClr + '">' + avgStr + '</span>' +
           '<span style="color:var(--red);font-size:calc(12px*var(--m-sub));font-weight:600">▲ ' + d.rise + '</span>' +
           '<span style="color:var(--blue);font-size:calc(12px*var(--m-sub));font-weight:600">▼ ' + d.fall + '</span>' +
           (d.flat ? '<span style="color:var(--text2);font-size:calc(12px*var(--m-sub))">━ ' + d.flat + '</span>' : '') +

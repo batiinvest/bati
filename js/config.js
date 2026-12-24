@@ -30,6 +30,30 @@ const sb = supabase.createClient(SB_URL, SB_KEY, {
 const DB = sb.from.bind(sb);
 
 // ══════════════════════════════════════════
+//  지난번 화면 값 (12-24) — 열자마자 지난번에 받은 값으로 자리를 채우고, 새 값이 오면 숫자만 바꾼다.
+//  카드가 도착하는 대로 아래 카드를 밀어내던 것(시황이 0.5초 사이 다섯 번 밀림)을 막는다. 지금은 시황만 씀(investment.js).
+//  저장소는 로그인과 같은 쪽(AUTH_STORE) — '자동 로그인'을 끄면 창을 닫을 때 함께 사라진다. 로그아웃하면 지움(auth.js).
+//  쓰는 화면은 그 값의 기준 시각을 함께 보여 줄 것. 사람마다 다른 값이 있어 저장한 사람(u)이 다르면 안 쓴다
+// ══════════════════════════════════════════
+const LAST_PREFIX = 'bati-last:';
+function lastGet(key, maxDays = 7) {
+  try {
+    const o = JSON.parse(AUTH_STORE.getItem(LAST_PREFIX + key));
+    if (!o || o.u !== (A.user?.id || '')) return null;
+    return Date.now() - o.t > maxDays * 86400e3 ? null : o;   // { v 값, d 저장한 날(KST), t 시각 }
+  } catch (e) { return null; }
+}
+function lastSet(key, v) {
+  AUTH_STORE.setItem(LAST_PREFIX + key, JSON.stringify({ u: A.user?.id || '', t: Date.now(), d: kstToday(), v }));
+}
+function lastClear() {
+  try {
+    [localStorage, sessionStorage].forEach(s =>
+      Object.keys(s).filter(k => k.startsWith(LAST_PREFIX)).forEach(k => s.removeItem(k)));
+  } catch (e) { /* 저장소 차단 */ }
+}
+
+// ══════════════════════════════════════════
 //  재무제표 연결/별도 선택 — CFS(연결) 우선, 없으면 OFS(별도) 폴백
 //  financials는 종목마다 CFS만/OFS만/둘다가 섞임(연결대상 없는 단일법인은 OFS만).
 //  fs_div='CFS' 하드코딩 시 OFS-only 종목(약 17%)이 빈 화면 → 종목별 우선 fs_div만 남김.
@@ -126,35 +150,12 @@ const INDUSTRIES = ['바이오','뷰티','로봇','2차전지','신재생','소�
 // CATS: 채팅방 UI 배지 색상 (IND_COLORS와 의도적으로 다름 — 차트 라인 색상과 분리)
 const CATS = { '바이오':'#2AABEE','뷰티':'#f5365c','로봇':'#2dce89','2차전지':'#fb6340','신재생':'#5e72e4','소비재':'#f3a4b5','테크':'#a259ff','반도체':'#8898aa','엔터':'#ffd600','조선':'#11cdef','우주':'#4a6fa5' };
 
-// 공시 카테고리(daily_disclosures.category, 백엔드 분류) 배지 색 — 시황 전체 공시·내 종목 현황·종목 리포트
-// 요약 카드 공용(10-28 세 벌 → 한 벌, 리포트 쪽은 같은 카테고리에 다른 색을 쓰고 있었음).
-// color는 hex 필수(리포트 칩이 `${color}22`로 배경을 만듦). 키 순서 = 시황 전체 공시 목록의 카테고리 순서
-const DISC_CAT_STYLE = {
-  '사업보고서':    { color: '#2AABEE', bg: 'rgba(42,171,238,.12)' },
-  '반기보고서':    { color: '#2dce89', bg: 'rgba(45,206,137,.12)' },
-  '분기보고서':    { color: '#fb6340', bg: 'rgba(251,99,64,.12)'  },
-  '기업설명회(IR)':{ color: '#22d3ee', bg: 'rgba(34,211,238,.12)' },
-  '잠정실적':      { color: '#f59e0b', bg: 'rgba(245,158,11,.12)' },
-  '주요사항':      { color: '#ffd600', bg: 'rgba(255,214,0,.12)'  },
-  '증자/감자':     { color: '#a78bfa', bg: 'rgba(167,139,250,.12)'},
-  '합병/분할':     { color: '#f87171', bg: 'rgba(248,113,113,.12)'},
-  '사채/전환':     { color: '#60a5fa', bg: 'rgba(96,165,250,.12)' },
-  '자사주':        { color: '#34d399', bg: 'rgba(52,211,153,.12)' },
-  '배당':          { color: '#fbbf24', bg: 'rgba(251,191,36,.12)' },
-  '최대주주변동':  { color: '#f97316', bg: 'rgba(249,115,22,.12)' },
-  '대량보유':      { color: '#e879f9', bg: 'rgba(232,121,249,.12)'},
-  '거래계획(예고)':{ color: '#67e8f9', bg: 'rgba(103,232,249,.12)'},
-  '거래계획(철회)':{ color: '#94a3b8', bg: 'rgba(148,163,184,.12)'},
-  '지분공시':      { color: '#a259ff', bg: 'rgba(162,89,255,.12)' },
-  '임원/주식':     { color: '#c084fc', bg: 'rgba(192,132,252,.12)'},
-  '감사보고서':    { color: '#94a3b8', bg: 'rgba(148,163,184,.12)'},
-  '공정공시':      { color: '#00d4aa', bg: 'rgba(0,212,170,.12)'  },
-  '주식매수선택권':{ color: '#a3e635', bg: 'rgba(163,230,53,.12)' },
-  '주요경영사항':  { color: '#fb923c', bg: 'rgba(251,146,60,.12)' },
-  '증권신고':      { color: '#64748b', bg: 'rgba(100,116,139,.12)'},
-  '기타':          { color: '#8b90a7', bg: 'rgba(139,144,167,.12)'},
-};
-const discCatStyle = cat => DISC_CAT_STYLE[cat === '실적' ? '잠정실적' : cat] || DISC_CAT_STYLE['기타'];
+// 공시 카테고리(daily_disclosures.category, 백엔드 분류) — 순서 = 시황 전체 공시 목록의 순서.
+// 12-24: 카테고리마다 다르던 색 23가지를 없앰(이름이 이미 뜻을 말함, 색은 등락에만) — 배지는 .tag-q 하나
+const DISC_CATS = ['사업보고서', '반기보고서', '분기보고서', '기업설명회(IR)', '잠정실적', '주요사항',
+  '증자/감자', '합병/분할', '사채/전환', '자사주', '배당', '최대주주변동',
+  '대량보유', '거래계획(예고)', '거래계획(철회)', '지분공시', '임원/주식', '감사보고서',
+  '공정공시', '주식매수선택권', '주요경영사항', '증권신고', '기타'];
 
 // ══════════════════════════════════════════
 //  산업 누적 복리수익률 헬퍼 — chart-industry / chart-uskr 공용
@@ -1325,12 +1326,16 @@ function flowPosBlock(pos) {
   </div>`;
 }
 
+/** 수급 단계 글자색 (12-24 한 줄에 색 하나) — 색은 등락에만 쓰고, 단계는 눈여겨볼 때(이제 시작·다 찼다·꺾임)만 밝고 굵게.
+ *  단계 고유색 FLOW_STAGE.color는 색이 곧 자료인 곳(수급 지도의 점·범례, 칸 그림)에서만 */
+const flowStageCss = gg => ['start', 'top', 'turn'].includes(gg.key) ? 'color:var(--text);font-weight:600' : 'color:var(--text2);font-weight:400';
+
 /** 수급 표시 한 줄(표·목록 공용) — 위치 막대 + P + 단계 이름. 위치가 없는 옛 판정 행은 칸 그림으로 */
 function flowBadge(g, gg = flowGauge(g)) {
   if (!gg) return '';
   const pos = flowPos(g);
-  const vis = pos ? `${flowPosBar(pos)} <b style="color:var(--text1)">P${Math.round(pos.p)}</b>` : flowGaugeBar(gg);
-  return `${vis} <span style="color:${gg.color};font-weight:600">${gg.label}</span>`;
+  const vis = pos ? `${flowPosBar(pos)} <span style="color:var(--text2)">P${Math.round(pos.p)}</span>` : flowGaugeBar(gg);
+  return `${vis} <span style="${flowStageCss(gg)}">${gg.label}</span>`;
 }
 
 

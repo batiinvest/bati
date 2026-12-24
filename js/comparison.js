@@ -449,7 +449,7 @@ function renderCmpSelected() {
       </div>
       <span class="t-meta cmp-sel-code">${s.code}</span>
       <button class="cmp-sel-x" onclick="removeCmpStock('${s.code}')" aria-label="${escAttr(s.name)} 빼기"
-        style="background:none;border:none;color:var(--text2);cursor:pointer;padding:0 2px;font-size:calc(14px*var(--m-body));line-height:1">×</button>
+        style="background:none;border:none;color:var(--text2);cursor:pointer;padding:0 2px;font-size:calc(15px*var(--m-title));line-height:1">×</button>
     </div>`).join('');
 }
 

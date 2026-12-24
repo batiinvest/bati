@@ -34,12 +34,10 @@ function _rpSummaryCard(s) {
     <div style="display:flex;flex-direction:column;gap:5px;margin-top:10px">
       ${discs.map(d => {
         const cat = d.category || '기타';
-        const col = discCatStyle(cat).color   // config.js 공용(hex — 아래 `${col}22` 배경);
         const nm  = esc((d.report_nm || '').trim());
         const url = safeUrl(`https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${encodeURIComponent(d.rcept_no || '')}`);
         return `<div class="rp-dl-row" style="display:flex;align-items:flex-start;gap:7px;font-size:calc(12px*var(--m-sub))">
-          <span style="flex-shrink:0;padding:1px 6px;border-radius:var(--radius-tag);font-size:calc(10px*var(--m-label));font-weight:600;
-            background:${col}22;color:${col}">${esc(cat)}</span>
+          <span class="tag-q">${esc(cat)}</span>
           ${url ? `<a href="${escAttr(url)}" target="_blank" rel="noopener" style="color:var(--text1);text-decoration:none;line-height:1.4">${nm}</a>`
                 : `<span style="color:var(--text1);line-height:1.4">${nm}</span>`}
         </div>`;
@@ -568,7 +566,7 @@ function _rpSegInner(cache, selected, mode) {
         const isLast = pi === periods.length - 1;
         return `<div style="flex:1;min-width:0;text-align:center">
           <div style="font-size:calc(11px*var(--m-label));font-weight:${isLast ? 700 : 500};color:${isLast ? 'var(--text1)' : 'var(--text2)'}">${p.top}</div>
-          <div style="font-size:calc(10px*var(--m-label));color:${isLast ? 'var(--tg)' : 'var(--text3)'}">${p.sub}</div>
+          <div style="font-size:calc(11px*var(--m-label));color:${isLast ? 'var(--tg)' : 'var(--text3)'}">${p.sub}</div>
         </div>`;
       }).join('')}
     </div>`;
@@ -885,7 +883,7 @@ function _rpValuationCard(latestF, latest) {
           <!-- 1줄: 지표 + 현재값 + 화살표 + 중앙값 + 판단 배지 (휴대폰은 넘치면 배지가 아랫줄 — .rp-met-l1) -->
           <div class="rp-met-l1" style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
             <span style="font-size:calc(12px*var(--m-sub));font-weight:700;color:var(--text1);min-width:28px">${m.label}</span>
-            <span style="font-size:calc(20px*var(--m-title));font-weight:700;color:var(--text1)">${m.val != null ? m.fmt(m.val)+m.unit : '—'}</span>${_rpTrendArrow(m.val, m.prevVal, m.upIsGood, m.prevBasis)}
+            <span style="font-size:var(--fs-big);font-weight:700;color:var(--text1)">${m.val != null ? m.fmt(m.val)+m.unit : '—'}</span>${_rpTrendArrow(m.val, m.prevVal, m.upIsGood, m.prevBasis)}
             ${m.peer != null ? `
               <span style="font-size:calc(12px*var(--m-sub));color:var(--text1)">vs</span>
               <div>

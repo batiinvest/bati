@@ -55,9 +55,9 @@ const _SL_REGIME = {
 
 const _SL_TOP = 10;   // collect_leading LEAD_MOM_TOP·LEAD_BUY_TOP과 같게 — 바꾸면 둘 다
 const _SL_TAG = {
-  lead: { txt: '주도',   color: 'var(--lead)', bg: 'color-mix(in srgb, var(--lead) 16%, transparent)', tip: `모멘텀 상위 ${_SL_TOP} ∩ 매수 상위 ${_SL_TOP} — 태린이아빠 주도 업종` },
-  mom:  { txt: '모멘텀', color: 'var(--mom)', bg: 'color-mix(in srgb, var(--mom) 14%, transparent)', tip: `6개월 수익률 ÷ 하방 표준편차 상위 ${_SL_TOP}` },
-  buy:  { txt: '매수',   color: '#2dce89', bg: 'rgba(45,206,137,.13)', tip: `사모·투신·연금·외국인 매수 상위 ${_SL_TOP} (최근 20거래일)` },
+  lead: { txt: '주도',   tip: `모멘텀 상위 ${_SL_TOP} ∩ 매수 상위 ${_SL_TOP} — 태린이아빠 주도 업종` },
+  mom:  { txt: '모멘텀', tip: `6개월 수익률 ÷ 하방 표준편차 상위 ${_SL_TOP}` },
+  buy:  { txt: '매수',   tip: `사모·투신·연금·외국인 매수 상위 ${_SL_TOP} (최근 20거래일)` },
 };
 
 function pSectorLead() {
@@ -305,7 +305,7 @@ function _renderSectorLead() {
   const body = list.map(r => {
     const t = r._tag ? _SL_TAG[r._tag] : null;
     return `<tr class="${r.leading ? 'sl-lead' : ''}" style="border-top:1px solid var(--border)">
-      ${td(t ? `<span title="${escAttr(t.tip)}" style="font-size:calc(11px*var(--m-label));font-weight:700;color:${t.color};background:${t.bg};border-radius:var(--radius-tag);padding:1px 6px">${t.txt}</span>` : '', 'center', '', 'sl-sk1 sl-c-tag')}
+      ${td(t ? `<span class="tag-q${r.leading ? ' on' : ''}" title="${escAttr(t.tip)}">${t.txt}</span>` : '', 'center', '', 'sl-sk1 sl-c-tag')}
       ${td(nameBtn(r), 'left', 'font-weight:600;color:var(--text1)', 'sl-sk2 sl-c-name')}
       ${SL.ext ? td(`<span style="color:${chgColor(r._d1)}">${pct(r._d1, 2)}</span>`, 'right', '', 'sl-c-d1', SL.idx ? `data-l="${_slMD(SL.idx.d)}"` : '') : ''}
       ${td(_slSparkSvg(r.spark, chgColor(r.ret_6m)), 'center', '', 'sl-c-spark')}
@@ -319,7 +319,7 @@ function _renderSectorLead() {
       ${td(r.flow_pos_days != null ? `${r.flow_pos_days}<span style="color:var(--text3)">/${r.flow_days ?? 20}일</span>` : '—')}
       ${td(r.newhigh_5d ?? 0)}
       ${SL.osc ? td(_slFlowCell(r), 'left', '', 'sl-c-flow') : ''}
-      ${td(`${r.n_empty ?? '—'}<span style="color:var(--text3)"> · </span><span style="color:#2dce89">${r.n_start ?? '—'}</span>`, 'right', '', '', 'title="빈집 종목 · 이제 시작 종목"')}
+      ${td(`${r.n_empty ?? '—'}<span style="color:var(--text3)"> · </span><span style="color:var(--text)">${r.n_start ?? '—'}</span>`, 'right', '', '', 'title="빈집 종목 · 이제 시작 종목"')}
       ${td(r.n_stocks ?? '—', 'right', 'color:var(--text3)')}
     </tr>${SL.open === r.mid_code ? _slOscRow(r) : ''}`;
   }).join('');
@@ -398,7 +398,7 @@ function _slOscRow(r) {
   const chips = Object.entries(_SL_MKT).map(([k, lbl]) => {
     const g = _slGauge(r.mid_code, k);
     const pos = g ? flowPos(g.o.gauge) : null;
-    const st = g?.gg ? `${pos ? ` P${Math.round(pos.p)}` : ''} <span style="color:${g.gg.color}">${g.gg.label}</span>` : '';
+    const st = g?.gg ? `${pos ? ` P${Math.round(pos.p)}` : ''} <span style="${flowStageCss(g.gg)}">${g.gg.label}</span>` : '';
     return `<button class="chip chip-sm ${SL.oscMkt === k ? 'active' : ''}" onclick="setSlOscMkt('${k}')">${lbl}${st}</button>`;
   }).join('');
   return `<tr class="sl-osc-tr"><td colspan="${SL.ncol}" style="padding:8px 12px 12px;background:var(--bg2);border-top:1px solid var(--border)">
@@ -500,7 +500,7 @@ async function _slRenderOscChart() {
     if (lvEl && g) lvEl.innerHTML = `<span style="color:var(--text1)">수급 칸(최근 63거래일)</span> `
       + FLOW_LEVEL_NAMES.map((n, i) => `${n} ${f(lv[i])}${last.gauge.cur >= lv[i] ? '■' : '□'}`).join(' · ')
       + ` · <b style="color:var(--text1)">현재 ${f(last.gauge.cur)}</b>`
-      + ` <span style="color:${g.color};font-weight:600">${flowGaugeBar(g)} ${g.label}</span>`
+      + ` ${flowGaugeBar(g)} <span style="${flowStageCss(g)}">${g.label}</span>`
       + `<br><span style="color:var(--text2)">흰 선 = 업종 시가총액(원본처럼 지수 대신) · 빨강·파랑 선 = 수급 오실레이터(0 위·아래) · 가로바 = 최근 60거래일 안 현재 위치(원본 1400종목 퍼센타일과 같은 계산) · 단계 이름은 가로바 구간 기준(칸은 참고)</span>`;
   } catch (e) {
     console.warn('[업종수급] 차트', e);
