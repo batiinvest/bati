@@ -757,6 +757,22 @@ function invSumGo(id) {
   el.classList.add('inv-flash');
 }
 
+// ── 카드 자리 잡기 (12-24) — 지난번 카드 높이만큼 미리 비워 둬, 자료가 늦게 온 카드가 아래를 밀지 않게.
+//   화면 폭·글자 크기가 그때와 같을 때만 쓰고, 자료가 다 온 뒤(3.5초) 풀고 새 높이를 적어 둔다. 지금 안 보이는 탭의 카드는 옛 값을 둔다
+function _invHoldKey() { const r = getFontRoles(); return [innerWidth, getFontScale(), ...FONT_ROLE_KEYS.map(k => r[k])].join('/'); }
+function _invHold() {
+  const saved = lastGet('hold')?.v, key = _invHoldKey(), ids = _INV_TABS.flatMap(t => t.ids).filter(id => id !== 'inv-sum');
+  const old = saved?.key === key ? saved.h : {};
+  ids.forEach(id => { if (old[id]) { const el = document.getElementById(id); if (el) el.style.minHeight = old[id] + 'px'; } });
+  clearTimeout(INV.holdTimer);
+  INV.holdTimer = setTimeout(() => {
+    if (A.page !== 'investment') return;
+    const h = { ...old };
+    ids.forEach(id => { const el = document.getElementById(id); if (!el) return; el.style.minHeight = ''; if (el.offsetHeight) h[id] = el.offsetHeight; });
+    lastSet('hold', { key, h });
+  }, 3500);
+}
+
 // 카드마다 고른 단추 — 고른 값은 남아 있으니 켜진 표시를 맞춤(config.js chipOn)
 function _invChipsInit() {
   chipOn('fg-market', FG.market);
@@ -786,6 +802,7 @@ async function loadInvestment() {
     else document.getElementById('mobile-market-strip')?.classList.remove('hidden');   // 처음 여는 기기 — 줄 자리만 먼저
   }
   invTabInit();   // 휴대폰 탭·접기 상태 — 카드 뼈대가 그려진 뒤 바로(넓은 화면은 CSS가 무시)
+  _invHold();
   _invChipsInit();
   // 보유/관심 종목 교차표시용 코드 로드 (각 진입 시 최신화) — 목록 렌더 전 준비
   loadWatchlistCodes(true);
@@ -1172,6 +1189,10 @@ function _msRuleChip(it) {
 async function loadMyStocksCard() {
   const body = document.getElementById('ms-body');
   if (!body) return;
+  // 오늘 이미 본 줄이 있으면 그대로 먼저 보여 주고, 공시·시세가 다 오면 바꿔 끼움(12-24). 날이 바뀌었으면 '오늘 공시'가 아니라 안 씀
+  const last = lastGet('ms');
+  _msHeld = !!(last && last.d === kstToday() && last.v);
+  if (_msHeld) body.innerHTML = last.v;
 
   const { data: wlRows, error: wlErr } = await sb.from('watchlist')
     .select('stock_code,corp_name,group_name');
@@ -1193,8 +1214,6 @@ async function loadMyStocksCard() {
   const stockCodes  = [...new Set(wlRows.map(r => r.stock_code))];
   const nameToWl    = {};
   wlRows.forEach(r => { if (r.corp_name) nameToWl[norm(r.corp_name)] = r; });
-
-  body.innerHTML = _skelList(4, true);
 
   const todayKst  = kstToday();   // 공시 기준일 — KST 단일 기준 (fmtDate 로컬TZ 혼용 제거)
   const daysAgo30 = offsetDate(-30);
@@ -1230,8 +1249,11 @@ async function loadMyStocksCard() {
   });
 
   _myStocksData = { wlRows, discsByCode, reportsByCode, nameToWl, todayKst, fv, comp };
-  _renderMyStocks();
+  if (_msHeld && !INV.allMarketRows?.length) setTimeout(() => { if (_msHeld) _renderMyStocks(); }, 5000);   // 시세가 오면 그때 그림(loadInvestment) — 안 오면 5초 뒤 시세 없이
+  else _renderMyStocks();
 }
+
+let _msHeld = false;   // 지난번 줄을 보여 주는 중
 
 // 종목당 한 줄 렌더 (시세·공시·보고서 결합) — 시세가 늦게 와도 재호출로 갱신
 function _renderMyStocks() {
@@ -1326,6 +1348,8 @@ function _renderMyStocks() {
   </div>`
     + group('보유', items.filter(i => i.held)) + group('관심', items.filter(i => !i.held))
     + `<div class="ms-foot">공시는 오늘(${md(todayKst)}), 리포트는 최근 30일${fv?.date ? `, 수급은 ${md(fv.date)} 판정` : ''}</div>`;
+  _msHeld = false;
+  if (priceReady && !_msRuleOpen) lastSet('ms', body.innerHTML);
 }
 
 

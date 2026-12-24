@@ -2313,7 +2313,7 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .usm-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; padding:6px 0; border-top:1px solid var(--border); }
 .usm-block-h + .usm-row { border-top:none; }
 .usm-row-t b { display:block; font-size:calc(12px*var(--m-sub)); color:var(--text); font-weight:600; }
-.usm-row-t b small { font-weight:400; color:var(--text2); margin-left:2px; }
+.usm-row-t b small { font-size:calc(11px*var(--m-label)); font-weight:400; color:var(--text2); margin-left:2px; }
 .usm-row-t span { display:block; font-size:calc(11px*var(--m-label)); color:var(--text1); line-height:1.5; }
 .usm-row-n { text-align:right; font-size:calc(13px*var(--m-body)); color:var(--text); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .usm-row-n small { display:block; font-size:calc(11px*var(--m-label)); color:var(--text1); }

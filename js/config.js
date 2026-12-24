@@ -44,7 +44,8 @@ function lastGet(key, maxDays = 7) {
   } catch (e) { return null; }
 }
 function lastSet(key, v) {
-  AUTH_STORE.setItem(LAST_PREFIX + key, JSON.stringify({ u: A.user?.id || '', t: Date.now(), d: kstToday(), v }));
+  if (!A.user) return;   // 로그아웃한 뒤 늦게 끝난 카드가 다시 적지 않게
+  AUTH_STORE.setItem(LAST_PREFIX + key, JSON.stringify({ u: A.user.id, t: Date.now(), d: kstToday(), v }));
 }
 function lastClear() {
   try {
