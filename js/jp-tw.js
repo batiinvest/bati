@@ -289,7 +289,7 @@ function jtRenderCurve() {
       },
       scales: {
         x: { ticks: { color: t.tick, font: { size: 10 }, maxTicksLimit: 8, maxRotation: 0, callback: function (v) { return _jtMD(this.getLabelForValue(v)); } }, grid: { color: t.grid } },
-        y: { ticks: { color: t.tick, font: { size: 10 }, maxTicksLimit: 6 }, grid: { color: ctx => ctx.tick.value === 100 ? 'rgba(168,173,196,.55)' : t.grid } },
+        y: { ticks: { color: t.tick, font: { size: 10 }, maxTicksLimit: 6 }, grid: { color: gridMark(100, 'rgba(168,173,196,.55)') } },
       },
     },
   });

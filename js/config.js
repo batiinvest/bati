@@ -237,6 +237,7 @@ function chartTheme() {
     tooltipBg: v('--bg2', '#181733'),
     title:     v('--text', '#f0f2f8'),    // 툴팁 제목
     body:      v('--text1', '#cfd4e4'),   // 툴팁 본문
+    dim:       v('--text3', '#9aa0b7'),   // 흐린 눈금(수출·실적 국면)
     up:        v('--up', '#f5365c'),
     down:      v('--down', '#4a9eff'),
   };
@@ -244,12 +245,16 @@ function chartTheme() {
 
 // 차트(캔버스) 옵션용 '글자색 반투명' — var()가 안 먹는 자리에. 어두운 화면이면 흰빛, 밝은 화면이면 남색빛(12-18).
 // HTML·SVG에선 color-mix(in srgb, var(--text) N%, transparent)를 쓴다(화면을 바꾸면 바로 따라 바뀜)
-function textA(a) {
-  let h = (getComputedStyle(document.documentElement).getPropertyValue('--text') || '').trim().replace('#', '');
+function textA(a, hex = getComputedStyle(document.documentElement).getPropertyValue('--text')) {
+  let h = (hex || '').trim().replace('#', '');
   if (h.length === 3) h = h.replace(/./g, '$&$&');
   const n = /^[0-9a-f]{6}$/i.test(h) ? parseInt(h, 16) : 0xf0f2f8;
   return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
 }
+
+// 눈금선 가운데 기준선(at) 하나만 진하게 — y: { grid: { color: gridMark(0, 'rgba(…)') } }. 나머지 선은 같은 차트 가로축 눈금선 색을 그때그때 빌린다.
+// 그릴 때의 t.grid를 함수 안에 붙잡으면 화면을 바꾸거나(_recolorCharts) 흰 배경으로 저장할 때(card-capture.js) 옛 색으로 남는다(12-24)
+const gridMark = (at, mark) => c => c.tick?.value === at ? mark : c.chart.options.scales.x.grid.color;
 
 // 차트 가로축 날짜 줄이기(12-18) — 'YYYY-MM-DD' 라벨을 'MM/DD'로, 약 7달보다 길면 'YY.MM'으로.
 // 휴대폰에서 2026-06-22 같은 긴 날짜가 서로 붙던 것. 쓰기: ticks: { …, callback: dateTick(labels) } (툴팁은 원래 날짜 그대로)
@@ -534,27 +539,28 @@ function toggleTheme() {
 }
 
 // 떠 있는 차트의 눈금·눈금선·범례·툴팁 색만 새 화면 색으로 — 페이지를 다시 그리지 않아 스크롤·선택이 그대로.
-// 예전 화면 색과 똑같은 값만 바꾼다(계열 색에 맞춰 일부러 칠한 눈금 등은 그대로). 선 색(계열 hex)은 두 화면 공용
+// 예전 화면의 글자·눈금선 색(chartTheme)이나 textA로 만든 색만 바꾼다(계열 색에 맞춰 일부러 칠한 눈금 등은 그대로). 선 색(계열 hex)은 두 화면 공용.
+// ⚠️ ch.options가 아니라 원본 설정 ch.config.options를 읽을 것 — ch.options는 읽는 순간 함수로 쓴 색(gridMark 등)을 눈금 없이 실행해
+//    오류로 멈추고 뒤 차트가 옛 색으로 남았고(12-24), 그 값을 되쓰면 함수가 고정 색으로 덮여 기준선 강조가 사라진다
 function _recolorCharts(t0, t1) {
   if (typeof Chart === 'undefined') return;
-  const sw = (obj, key, a, b) => { if (obj && a !== b && obj[key] === a) obj[key] = b; };
+  const to = new Map(['dim', 'body', 'title', 'tick', 'grid'].map(k => [t0[k], t1[k]]));   // 글자색을 같게 고른 기기면 눈금(tick) 우선
+  const [a0, a1] = [t0, t1].map(t => textA('', t.title).slice(0, -1));                      // textA 색의 앞부분 'rgba(r,g,b,'
+  const sw = (obj, ...keys) => keys.forEach(k => {
+    const v = obj?.[k];
+    if (typeof v !== 'string') return;
+    if (to.has(v)) obj[k] = to.get(v);
+    else if (v.startsWith(a0)) obj[k] = a1 + v.slice(a0.length);
+  });
   Object.values(Chart.instances || {}).forEach(ch => {
-    const o = ch.options || {};
-    Object.values(o.scales || {}).forEach(s => {
-      if (s.ticks?.color === t0.body) s.ticks.color = t1.body;   // 본문 글자색을 쓴 눈금(업종 수급 왼쪽 축)
-      else sw(s.ticks, 'color', t0.tick, t1.tick);
-      sw(s.grid, 'color', t0.grid, t1.grid);
-      sw(s.title, 'color', t0.tick, t1.tick);
-    });
-    sw(o.plugins?.legend?.labels, 'color', t0.tick, t1.tick);
-    const tt = o.plugins?.tooltip;
-    sw(tt, 'backgroundColor', t0.tooltipBg, t1.tooltipBg);
-    sw(tt, 'titleColor', t0.title, t1.title);
-    sw(tt, 'bodyColor', t0.body, t1.body);
-    // 글자색을 빌려 쓴 선(업종 수급의 시가총액 선·0선)은 같이 — 밝은 화면으로 바꾸면 흰 바탕에 흰 선으로 남았음(12-23)
+    const o = ch.config.options || {}, tt = o.plugins?.tooltip;
+    Object.values(o.scales || {}).forEach(s => [s.ticks, s.grid, s.title, s.pointLabels, s.angleLines].forEach(x => sw(x, 'color')));   // 끝의 둘은 방사형(기업 비교)
+    sw(o.plugins?.legend?.labels, 'color');
+    if (tt?.backgroundColor === t0.tooltipBg) tt.backgroundColor = t1.tooltipBg;
+    sw(tt, 'titleColor', 'bodyColor', 'borderColor');
+    // 글자색을 빌려 쓴 선(업종 수급의 시가총액 선·0선, 비교용 회색 선)은 같이 — 밝은 화면으로 바꾸면 흰 바탕에 흰 선으로 남았음(12-23)
     (ch.data?.datasets || []).forEach(d => {
-      const to = d.borderColor === t0.body ? t1.body : d.borderColor === t0.tick ? t1.tick : null;
-      if (to) d.borderColor = to;
+      sw(d, 'borderColor', 'backgroundColor');
       if (d.sign) Object.assign(d.sign, { up: t1.up, down: t1.down });   // 0 위·아래로 색이 갈리는 선(slOscChart)
     });
     try { ch.update('none'); } catch (e) { /* 지워지는 중인 차트 */ }

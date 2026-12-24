@@ -474,6 +474,6 @@ function kmDrawCharts() {
     data: { labels, datasets: [{ label: '히스토그램', data: f.hist, backgroundColor: f.hist.map(v => (v ?? 0) >= 0 ? up + '99' : dn + '99'), borderWidth: 0, barPercentage: 1, categoryPercentage: 1 }] },
     options: { ...base,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `히스토그램: ${ctx.parsed.y.toFixed(3)}` } } },
-      scales: { x: xAxis, y: { ticks: { color: t.tick, font: { size: 10 }, maxTicksLimit: 5 }, grid: { color: ctx => ctx.tick.value === 0 ? 'rgba(168,173,196,.5)' : t.grid } } } },
+      scales: { x: xAxis, y: { ticks: { color: t.tick, font: { size: 10 }, maxTicksLimit: 5 }, grid: { color: gridMark(0, 'rgba(168,173,196,.5)') } } } },
   });
 }

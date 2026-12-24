@@ -480,7 +480,7 @@ function u5DrawCharts() {
       plugins: { legend: { display: false }, tooltip: { filter: it => !it.dataset.label.startsWith('_'),
         callbacks: { label: ctx => `${ctx.dataset.label}: ${_u5Signed(ctx.parsed.y, 2, '%p')}` } } },
       scales: { x: xAxis, y: { ticks: { color: t.tick, font: { size: 10 }, maxTicksLimit: 5, callback: v => v + '%' },
-        grid: { color: ctx => ctx.tick.value === 0 ? 'rgba(168,173,196,.5)' : t.grid } } } },
+        grid: { color: gridMark(0, 'rgba(168,173,196,.5)') } } } },
     plugins: [weakBands],
   }));
 }
