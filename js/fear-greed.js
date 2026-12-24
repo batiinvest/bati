@@ -237,7 +237,7 @@ function _fgScaleHTML(res) {
   const f1 = v => v.toFixed(1);
   const d = +f1(last.fg) - +f1(prev.fg), e = +f1(last.fg) - +f1(last.ema20);
   const say = (Math.abs(d) < 0.05 ? '전일과 같고' : `전일보다 ${f1(Math.abs(d))} ${d > 0 ? '올랐고' : '내렸고'}`)
-    + `, <span title="EMA20 — 20일 지수이동평균(아래 차트의 주황 선)">20일 평균</span> ${f1(last.ema20)}`
+    + `, <span title="20일 지수이동평균(EMA20) — 아래 차트의 주황 선">20일 평균</span> ${f1(last.ema20)}`
     + (Math.abs(e) < 0.05 ? '와 같습니다.' : `보다 ${e > 0 ? '높습니다' : '낮습니다'}.`);
   const aria = `0에서 100 사이 ${f1(last.fg)}, ${zone.label} 구간. ` + past.map(p => `${p.label} ${f1(p.v)}`).join(', ');
   return `
@@ -267,20 +267,30 @@ function _fgPlaceScale(el) {
 }
 
 // 차트 범례 — 차트 바로 아래 (선 색은 FG_COLORS와 같게)
-//   res(한국 카드만): 60일선 · 국면 띠 · P10/P90 열쇠와 지금 국면 한 줄을 더한다(미국 카드는 넘기지 않음)
+//   먼저 보이는 것은 선 셋뿐(12-24 범례 줄이기). 60일선 · 국면 띠 · 오실레이터 P10/P90은 '보조선 보기'를 눌렀을 때만 그리고 설명한다.
+//   지금 국면 한 줄은 늘 보인다. res는 한국 카드만(미국 카드는 넘기지 않음 — 보조선이 없다)
+const _FG_AUX_KEY = 'bati-fg-aux';
+FG.aux = (() => { try { return localStorage.getItem(_FG_AUX_KEY) === '1'; } catch (e) { return false; } })();
+function toggleFgAux() {
+  FG.aux = !FG.aux;
+  try { localStorage.setItem(_FG_AUX_KEY, FG.aux ? '1' : '0'); } catch (e) { /* 이번 화면에만 */ }
+  _fgDrawKr();
+  document.querySelector('#fg-legend button')?.focus({ preventScroll: true });
+}
 function _fgLegendHTML(mktName, res = null) {
   const key = (sw, text) => `<span><i style="${sw}"></i>${text}</span>`;
   let html = key(`background:${FG_COLORS.fg}`, '피어앤그리드')
-    + key(`background:${FG_COLORS.ema}`, 'EMA20')
-    + key(`background:${FG_COLORS.price}`, `${mktName} 지수 (오른쪽 눈금)`)
-    + key('height:0;border-top:1px dashed rgba(168,173,196,.7)', '기준선 20, 50, 80')
-    + key('height:8px;width:10px;background:linear-gradient(var(--up) 50%,var(--down) 50%)', '오실레이터 = 지수의 MACD − 시그널');
+    + key(`background:${FG_COLORS.ema}`, '20일 평균')
+    + key(`background:${FG_COLORS.price}`, `${mktName} 지수 (오른쪽 눈금)`);
   const last = res?.[res.length - 1];
   if (last?.regime) {
-    html += key(`height:0;border-top:1px dashed ${FG_COLORS.ma}`, `${mktName} ${FG_REGIME_MA}일선`)
-      + key('height:8px;width:10px;background:color-mix(in srgb,var(--up) 22%,transparent)', '상승 국면')
-      + key('height:8px;width:10px;background:color-mix(in srgb,var(--down) 22%,transparent)', '하락 국면');
-    if (res.p10 != null) html += key('height:0;border-top:1px dashed var(--text2)', '오실레이터 P10 · P90 (계산 구간 전체 분위, 사후 참고선)');
+    if (FG.aux) {
+      html += key(`height:0;border-top:1px dashed ${FG_COLORS.ma}`, `${mktName} ${FG_REGIME_MA}일선`)
+        + key('height:8px;width:10px;background:color-mix(in srgb,var(--up) 22%,transparent)', '상승 국면')
+        + key('height:8px;width:10px;background:color-mix(in srgb,var(--down) 22%,transparent)', '하락 국면');
+      if (res.p10 != null) html += key('height:0;border-top:1px dashed var(--text2)', '오실레이터 P10 · P90 (계산 구간 전체 분위, 사후 참고선)');
+    }
+    html += `<button type="button" aria-pressed="${FG.aux}" onclick="toggleFgAux()">${FG.aux ? '보조선 숨기기' : '보조선 보기'}</button>`;
     const up = last.regime === 'bull';
     html += `<div class="fg-legend-note">지금 <b style="color:${up ? 'var(--up)' : 'var(--down)'}">${up ? '상승' : '하락'} 국면</b>
       — 종가 ${last.price.toLocaleString(undefined, { maximumFractionDigits: 2 })} · ${FG_REGIME_MA}일선 ${last.ma60.toLocaleString(undefined, { maximumFractionDigits: 2 })}
@@ -289,6 +299,15 @@ function _fgLegendHTML(mktName, res = null) {
   if (res?.ktbCarried) html += `<div class="fg-legend-note">국고채 금리가 ${res.ktbCarried}까지만 올라와 있어 그 뒤 날은 마지막 금리로 계산했습니다 — 다음 수집 때 바로잡힙니다.</div>`;
   if (res && !res.v2) html += '<div class="fg-legend-note">국고채 금리 자료가 아직 없어 옛 식(5요소 20%씩)으로 계산했습니다. 금리가 들어오면 원본 새 식(금리차 · 국채선물 각 10%)으로 바뀝니다.</div>';
   return html;
+}
+// 한국 카드의 범례와 차트만 다시(위치 자·규칙은 그대로)
+function _fgDrawKr() {
+  const canvas = document.getElementById('fg-chart'), res = FG.result?.[FG.market] || [];
+  if (!canvas || res.length < 2) return;
+  const mktName = FG.market === 'kospi' ? '코스피' : '코스닥';
+  const legendEl = document.getElementById('fg-legend');
+  if (legendEl) legendEl.innerHTML = _fgLegendHTML(mktName, res);
+  fgDrawCharts(FG, canvas, document.getElementById('fg-osc-chart'), res, mktName);
 }
 
 // ── 로드·렌더 ──────────────────────────────────────────────────────────
@@ -351,7 +370,6 @@ function _fgSigned(v, d = 4) {
 
 function renderFearGreed() {
   const canvas  = document.getElementById('fg-chart');
-  const oscCv   = document.getElementById('fg-osc-chart');
   const empty   = document.getElementById('fg-empty');
   const scaleEl = document.getElementById('fg-scale');
   const compEl  = document.getElementById('fg-comp');
@@ -377,15 +395,12 @@ function renderFearGreed() {
 
   const last = res[res.length - 1];
   setAsOf('fg-date', last.date);
-  const mktName = FG.market === 'kospi' ? '코스피' : '코스닥';
 
   // ── 오늘 위치 (오실레이터 값·방향은 아래 원저자 규칙의 사실 줄이 보여 준다) ──
   if (scaleEl) {
     scaleEl.innerHTML = _fgScaleHTML(res);
     _fgPlaceScale(scaleEl);
   }
-  const legendEl = document.getElementById('fg-legend');
-  if (legendEl) legendEl.innerHTML = _fgLegendHTML(mktName, res);
 
   // ── 원저자 시장 규칙 — 원문 + 사실(판정 없음) ──
   if (rulesEl) rulesEl.innerHTML = _fgRulesHTML(res, FG.rows);
@@ -406,7 +421,7 @@ function renderFearGreed() {
     if (compH) compH.textContent = `구성 요소별 탐욕 점수 (${res.v2 ? '이름 옆 %는 비중' : '각 20%'})`;
   }
 
-  fgDrawCharts(FG, canvas, oscCv, res, mktName);
+  _fgDrawKr();
 }
 
 // 구성 요소 막대 — items: [{k, name}], comp: {키: 0~100}
@@ -443,12 +458,13 @@ function fgDrawCharts(store, canvas, oscCv, res, mktName) {
   const css = getComputedStyle(document.documentElement);
   const upC = css.getPropertyValue('--up').trim() || '#f5365c';
   const dnC = css.getPropertyValue('--down').trim() || '#4a9eff';
-  const hasMa = res.some(r => r.ma60 != null);
+  const aux = !!store.aux;   // 보조선(60일선·국면 띠·P10/P90)은 켰을 때만 — 한국 카드 '보조선 보기'
+  const hasMa = aux && res.some(r => r.ma60 != null);
   const regimeBg = {
     id: 'fgRegime',
     beforeDatasetsDraw(chart) {
       const reg = res.map(r => r.regime || null);
-      if (!reg.some(Boolean)) return;
+      if (!aux || !reg.some(Boolean)) return;
       const { ctx, chartArea: a, scales: { x } } = chart;
       const px = i => i >= reg.length ? a.right : Math.max(a.left, x.getPixelForValue(i));
       ctx.save();
@@ -473,7 +489,7 @@ function fgDrawCharts(store, canvas, oscCv, res, mktName) {
       labels,
       datasets: [
         line('피어앤그리드', res.map(r => r.fg), FG_COLORS.fg, 'y', 2.2),
-        line('EMA20', res.map(r => r.ema20), FG_COLORS.ema, 'y', 1.8),
+        line('20일 평균', res.map(r => r.ema20), FG_COLORS.ema, 'y', 1.8),
         line(mktName, res.map(r => r.price), FG_COLORS.price, 'y1', 1.4),
         ...(hasMa ? [{ ...line(`${FG_REGIME_MA}일선`, res.map(r => r.ma60), FG_COLORS.ma, 'y1', 1.2), borderDash: [5, 4] }] : []),
         guide(20), guide(50), guide(80),
@@ -523,7 +539,7 @@ function fgDrawCharts(store, canvas, oscCv, res, mktName) {
           barPercentage: 1,
           categoryPercentage: 0.9,
         },
-        ...(res.p10 != null ? [pLine('P90', res.p90, upC), pLine('P10', res.p10, dnC)] : [])],
+        ...(aux && res.p10 != null ? [pLine('P90', res.p90, upC), pLine('P10', res.p10, dnC)] : [])],
       },
       options: {
         responsive: true,

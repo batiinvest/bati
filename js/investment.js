@@ -81,6 +81,7 @@ function pInvestment() {
       <div class="fg-col-chart">
         <div id="fg-charts">
           <div style="padding:.75rem 1rem 0;position:relative;height:240px"><canvas id="fg-chart" role="img" aria-label="피어앤그리드와 지수 추이 차트 (기준선 20·50·80)"></canvas></div>
+          <div class="fg-osc-cap">오실레이터 — 지수의 MACD에서 시그널을 뺀 값</div>
           <div style="padding:0 1rem .5rem;position:relative;height:70px"><canvas id="fg-osc-chart" role="img" aria-label="피어앤그리드 오실레이터 막대 차트"></canvas></div>
           <div id="fg-legend" class="fg-legend"></div>
         </div>

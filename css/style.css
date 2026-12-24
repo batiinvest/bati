@@ -1127,20 +1127,46 @@ td.ctr, th.ctr { text-align:center; }
   .rp-fs-k { width:auto !important; white-space:normal !important; word-break:keep-all; }
 }
 
-/* ── 기업 분석 휴대폰 (12-20 디자인 개선) — 필터는 아래에서 올라오는 창, 표는 두 줄 카드(financials.js) ── */
-.fin-filters { display:contents; }   /* 넓은 화면은 예전처럼 한 줄(감싼 칸이 없는 것처럼) */
-.fin-filter-btn, .fin-sortline, .fin-s, .fin-sheet-bg, .fin-sheet-head, .fin-sheet-cap, .fin-sheet-sort, .fin-sheet-done, .fin-sheet-tools, .fin-tab-scr { display:none; }
-.tabs.fin-phone-tabs { display:none; }   /* 필터 스크리닝 휴대폰 탭 줄(screener.js) — 넓은 화면은 위 칩 줄 */
+/* ── 기업 분석 표 위 도구 (12-24 PC 도구 정리, financials.js pFinancials) — 한 줄: 검색 · 필터 · 빠른 고르기 · 개수 · 표 설정.
+   '필터'·'표 설정' 안쪽(.fin-panel)은 넓은 화면에선 단추 아래 상자, 휴대폰(≤900px)에선 아래에서 올라오는 창 */
+.tabs.fin-tabs { margin-bottom:.75rem; }
+.fin-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:.75rem; }
+.fin-bar #fin-q { flex:0 1 180px; }
+.fin-bar :is(.fin-filter-btn, .fin-set-btn) { display:inline-flex; align-items:center; gap:5px; min-height:34px; }
+.fin-filter-btn b { color:var(--tg); }
+.fin-bar :is(.fin-filter-btn, .fin-set-btn)[aria-expanded="true"] { color:var(--text); border-color:var(--tg); }
+.fin-quick { display:flex; flex-wrap:wrap; gap:6px; margin-left:8px; }
+.fin-quick:empty { display:none; }
+.fin-quick .chip { min-height:30px; }
+.fin-bar-end { display:flex; align-items:center; gap:10px; margin-left:auto; }   /* 줄이 넘어가도 둘이 같이 오른쪽에(표 설정 상자가 왼쪽으로 새지 않게) */
+.fin-count { color:var(--text2); font-size:calc(12px*var(--m-sub)); font-variant-numeric:tabular-nums; }
+.fin-pop { position:relative; }
+.fin-panel { display:none; }
+.fin-panel.open { display:flex; flex-direction:column; gap:10px; }
+.fin-sheet-head { display:flex; align-items:center; justify-content:space-between; font-size:calc(15px*var(--m-title)); }
+.fin-sheet-done { min-height:36px; font-weight:700; }
+.fin-set-h { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-top:6px; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.fin-set-h b { font-weight:600; }
+.fin-set-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; }
+.fin-set-row #fin-font-val { min-width:44px; text-align:center; font-size:calc(12px*var(--m-sub)); font-variant-numeric:tabular-nums; }
+.fin-set-row + .fin-set-h { margin-top:16px; }
+.fin-set-note { margin:8px 0 14px; font-size:calc(12px*var(--m-sub)); color:var(--text2); line-height:1.5; word-break:keep-all; }
+.fin-set-data { display:flex; gap:8px; padding-top:12px; margin-top:4px; border-top:1px solid var(--border); }
+.fin-set-data .btn { flex:1 1 0; min-height:36px; }
+.fin-sortline, .fin-s, .fin-sheet-bg, .fin-sheet-cap, .fin-sheet-sort, .fin-sheet-tools { display:none; }
+@media(min-width:901px){
+  .fin-panel.open { position:absolute; top:calc(100% + 6px); left:0; width:300px; z-index:var(--z-modal); padding:12px 14px 14px;
+    background:var(--bg2); border:1px solid var(--border2); border-radius:var(--radius); box-shadow:var(--shadow-pop); }
+  .fin-pop-r .fin-panel.open { left:auto; right:0; }
+  .fin-panel .form-select { width:100%; }
+}
 @media(max-width:900px){
-  .fin-src-legend { display:none !important; }
   /* 12-22 휴대폰 점수 — 첫 종목이 화면 중간(420px)에서야 나오던 것: 칩 줄은 탭 줄의 '필터 스크리닝'으로,
      검색 줄은 한 줄(새로고침·CSV는 필터 창 안으로, 개수는 창의 'N개 보기'), 주도 업종은 글자 한 줄(12-24, 옆으로 밀지 않고 많으면 줄바꿈) */
-  .fin-pagesw { display:none !important; }
-  .tabs .fin-tab-scr { display:inline-block; }
-  .tabs.fin-phone-tabs { display:flex; }
-  .fin-bar { flex-wrap:nowrap !important; margin-bottom:.75rem !important; }
-  .fin-bar :is(.fin-count, .fin-tools) { display:none !important; }
-  .fin-bar #fin-q { min-width:0; }
+  .fin-bar .fin-count, .fin-bar .fin-set-btn { display:none; }
+  .fin-quick { flex:1 0 100%; margin-left:0; }   /* 표로 볼 때만(카드에선 아래에서 숨김) */
+  .fin-quick .chip, .fin-set-row .chip { min-height:36px; }
+  .fin-set-data { display:none; }   /* 새로고침·CSV는 필터 창에 */
   .fin-sheet-tools { display:flex; gap:8px; }
   .fin-sheet-tools .btn { flex:1 1 0; min-height:44px; }
   .fin-lead-row { gap:0 14px !important; }
@@ -1150,25 +1176,23 @@ td.ctr, th.ctr { text-align:center; }
   .fin-lead-row .fin-lead-all { margin-left:auto; color:var(--tg); }
   #fin-lead-board { margin-bottom:0 !important; }
   .fin-lead-meta { display:none; }
-  .fin-bar #fin-q { flex:1 1 120px; max-width:none !important; min-height:44px; }
-  .fin-filter-btn { flex:none; }   /* 모자라면 검색 칸이 줄어듦 */
-  .fin-filter-btn { display:inline-flex; align-items:center; gap:5px; min-height:44px; }
-  .fin-filter-btn b { color:var(--tg); }
+  .fin-bar #fin-q { flex:1 1 120px; max-width:none; min-width:0; min-height:44px; }
+  .fin-pop { flex:none; }   /* 모자라면 검색 칸이 줄어듦 */
+  .fin-bar-end, .fin-pop-r { display:contents; }
+  .fin-bar .fin-filter-btn { min-height:44px; }
   .fin-sortline { display:flex; align-items:center; justify-content:space-between; gap:12px; }
   .fin-sortline button { min-height:40px; padding:0; background:none; border:0; color:var(--text2); font:inherit; font-size:calc(12px*var(--m-sub)); cursor:pointer; }
   .fin-sortline button svg { width:11px; height:11px; margin-left:3px; transform:rotate(90deg); vertical-align:-1px; }
   .fin-sortline #fin-view-link { color:var(--tg); }
-  .fin-filters { display:none; }
-  .fin-filters.open { display:flex; flex-direction:column; gap:10px; position:fixed; left:0; right:0; bottom:0; z-index:calc(var(--z-modal) + 1);
+  .fin-panel.open { position:fixed; left:0; right:0; bottom:0; z-index:calc(var(--z-modal) + 1);
     max-height:85vh; overflow-y:auto; padding:14px 16px calc(16px + env(safe-area-inset-bottom));
     background:var(--bg2); border-top:1px solid var(--border2); border-radius:var(--radius-lg) var(--radius-lg) 0 0; box-shadow:0 -12px 32px rgba(0,0,0,.45); }
-  .fin-filters.open .form-select { width:100% !important; min-height:44px; }
-  .fin-sheet-head { display:flex; align-items:center; justify-content:space-between; font-size:calc(15px*var(--m-title)); }
+  .fin-panel.open .form-select { width:100%; min-height:44px; }
   .fin-sheet-cap { display:block; margin:4px 0 -4px; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
   .fin-sheet-sort { display:grid; grid-template-columns:minmax(0,1fr) 110px; gap:8px; }
-  .fin-sheet-done { display:block; min-height:44px; font-weight:700; }
+  .fin-sheet-done { min-height:44px; }
   .fin-sheet-bg.open { display:block; position:fixed; inset:0; z-index:var(--z-modal); background:rgba(0,0,0,.5); }
-  .fin-card-mode #fin-cols { display:none !important; }   /* 열 묶음 고르기는 표 보기에서만 */
+  .fin-card-mode :is(.fin-quick, #fin-set-link) { display:none; }   /* 빠른 고르기·열 고르기는 표 보기에서만 */
   /* 카드: 같은 표 행을 두 줄로 — 1줄 종목명 … 현재가 / 2줄 업종·시총·거래대금·정렬 값 … 등락률 (보일 칸은 financials.js가 열 번호로) */
   #fin-table.fin-cards { max-height:none !important; overflow:visible !important; background:none !important; border:0 !important; }
   #fin-table.fin-cards table { width:100% !important; min-width:0 !important; }
@@ -1583,6 +1607,9 @@ small.u { font-size:max(.48em, calc(12px*var(--m-sub))); font-weight:500; color:
 .fg-legend span { display:inline-flex; align-items:center; gap:5px; }
 .fg-legend i { display:inline-block; width:14px; height:2px; border-radius:var(--radius-xs); }
 .fg-legend-note { flex-basis:100%; color:var(--text2); }
+.fg-legend button { padding:0; border:0; background:none; color:var(--tg); font:inherit; cursor:pointer; }
+.fg-osc-cap { padding:2px 1rem 0; font-size:calc(11px*var(--m-label)); color:var(--text2); }
+@media(max-width:900px) { .fg-legend button { min-height:36px; } }
 
 /* ── 주도 업종 카드 머리 — 왼쪽 업종 국면·쏠림지수 | 오른쪽 순위 사다리 (sector-lead.js) ──
    사다리가 이 카드에서 가장 먼저 읽히는 곳: 모멘텀 상위와 매수 상위를 마주 세우고,

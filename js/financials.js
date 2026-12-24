@@ -39,49 +39,43 @@ function _pickLatestFin(rows) {
 function pFinancials() {
   const industries = ['전체', ...INDUSTRIES];
   return `
-  <!-- 휴대폰은 이 줄 대신 아래 탭 줄의 '필터 스크리닝'(12-22 점수: 화면 바꾸기는 밑줄 탭 하나로, 위쪽 칸 한 줄 덜기) -->
-  <div class="fin-pagesw" style="display:flex;gap:6px;align-items:center;margin-bottom:.75rem;flex-wrap:wrap">
-    <button class="chip active" onclick="go('financials')">${_ICO.bar}기업 분석</button>
-    <button class="chip" onclick="go('screener')">${_ICO.search}필터 스크리닝</button>
-  </div>
-  <div class="tabs" style="margin-bottom:.75rem">
+  <!-- 화면 바꾸기는 밑줄 탭 하나로 — 넓은 화면도(12-24 PC 도구 정리, 휴대폰은 12-22부터) -->
+  <div class="tabs fin-tabs">
     <button class="tab fin-tab ${F.mode==='market'?'active':''}" data-mode="market" onclick="F.mode='market';loadFinancials()">시장 현황</button>
     <button class="tab fin-tab ${F.mode==='financial'?'active':''}" data-mode="financial" onclick="F.mode='financial';loadFinancials()">재무제표</button>
-    <button class="tab fin-tab-scr" onclick="go('screener')">필터 스크리닝</button>
-    <div class="fin-src-legend" style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:calc(11px*var(--m-label));padding:0 4px">
-      <span style="padding:1px 6px;border-radius:var(--radius-tag);background:rgba(45,206,137,.15);color:var(--green);font-weight:600">DART</span><span style="color:var(--text2)">금융감독원 공시</span>
-      <span style="padding:1px 6px;border-radius:var(--radius-tag);background:rgba(251,99,64,.15);color:var(--yellow);font-weight:600">계산</span><span style="color:var(--text2)">DB 자동계산</span>
-      <span style="padding:1px 6px;border-radius:var(--radius-tag);background:rgba(237,187,0,.15);color:var(--tg);font-weight:600">KIS</span><span style="color:var(--text2)">한투 API</span>
-    </div>
+    <button class="tab" onclick="go('screener')">필터 스크리닝</button>
   </div>
 
-  <div class="fin-bar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:1rem">
-    <input class="search-box" id="fin-q" placeholder="종목명 검색..." aria-label="종목명 검색" oninput="_finSearchDebounce()" style="max-width:160px">
-    <!-- 휴대폰: 고르기 상자 6개가 첫 화면 절반을 차지하던 것 → '필터' 버튼 하나 + 아래에서 올라오는 창(12-20) -->
-    <button type="button" class="btn btn-sm fin-filter-btn" id="fin-filter-btn" onclick="finFilterSheet(true)" aria-expanded="false" aria-controls="fin-filters">${_ICO.flow}필터</button>
-    <div class="fin-sheet-bg" onclick="finFilterSheet(false)"></div>
-    <div class="fin-filters" id="fin-filters" role="dialog" aria-label="필터">
+  <!-- 표 위 도구 한 줄(12-24): 늘 쓰는 것만 — 검색 · 필터 · 빠른 고르기 셋. 업종·테마 고르기는 '필터', 열·글자 크기·새로고침·CSV는 '표 설정' 안에.
+       창 둘은 넓은 화면에선 단추 아래 상자, 휴대폰에선 아래에서 올라오는 창(.fin-panel) -->
+  <div class="fin-bar">
+    <input class="search-box" id="fin-q" placeholder="종목명 검색..." aria-label="종목명 검색" oninput="_finSearchDebounce()">
+    <div class="fin-sheet-bg" onclick="finPanelsClose()"></div>
+    <div class="fin-pop">
+    <button type="button" class="btn btn-sm fin-filter-btn" id="fin-filter-btn" onclick="finFilterSheet(!_finPanelOpen('fin-filters'))" aria-expanded="false" aria-controls="fin-filters">${_ICO.flow}필터</button>
+    <div class="fin-panel fin-filters" id="fin-filters" role="dialog" aria-label="필터">
     <div class="fin-sheet-head"><b>필터</b><button type="button" class="mon-ico-btn" onclick="finFilterSheet(false)" aria-label="필터 닫기">${_ICO.x}</button></div>
-    <select class="form-select" id="fin-scope" aria-label="종목 범위" onchange="F.scope=this.value;loadFinancials()" style="width:130px;padding:6px 10px">
+    <select class="form-select" id="fin-scope" aria-label="종목 범위" onchange="F.scope=this.value;loadFinancials()">
       <option value="monitored" ${F.scope==='monitored'?'selected':''}>모니터링 종목</option>
       <option value="all" ${F.scope==='all'?'selected':''}>전체 종목</option>
     </select>
     <!-- 필터 2축. 옵션·건수는 로드된 데이터에서 _syncFinSectorOptions()가 채운다.
-         업종(WICS) = 무슨 사업을 하나 · 전 종목 / 테마 = 어떤 이야기로 묶이나 · 일부 종목 -->
-    <select class="form-select" id="fin-wsec" title="섹터 — 업종의 상위 묶음 (GICS 표준 10종)"
-      onchange="F.wicsSector=this.value;_finCatSel('_wics').clear();_renderFinView()" style="width:130px;padding:6px 10px">
+         업종(WICS) = 무슨 사업을 하나 · 전 종목 / 테마 = 어떤 이야기로 묶이나 · 일부 종목.
+         고른 것은 창을 닫아도 보이게 표 위 조건 칩으로도 나온다(_syncFinFilterChips) -->
+    <select class="form-select" id="fin-wsec" aria-label="섹터" title="섹터 — 업종의 상위 묶음 (GICS 표준 10종)"
+      onchange="F.wicsSector=this.value;_finCatSel('_wics').clear();_renderFinView()">
       <option value="전체">섹터 전체</option>
     </select>
-    <select class="form-select" id="fin-wics" title="업종 — 표의 '업종' 열과 같은 값 (WICS 78종)"
-      onchange="_finSelPick('_wics',this.value);_renderFinView()" style="width:175px;padding:6px 10px">
+    <select class="form-select" id="fin-wics" aria-label="업종" title="업종 — 표의 '업종' 열과 같은 값 (WICS 78종)"
+      onchange="_finSelPick('_wics',this.value);_renderFinView()">
       <option value="전체">업종 전체</option>
     </select>
-    <select class="form-select" id="fin-ind" title="투자 테마 (큐레이션)"
-      onchange="_finSelPick('_ind',this.value);F.subIndustry='전체';_renderFinView()" style="width:120px;padding:6px 10px">
+    <select class="form-select" id="fin-ind" aria-label="테마" title="투자 테마 (큐레이션)"
+      onchange="_finSelPick('_ind',this.value);F.subIndustry='전체';_renderFinView()">
       ${industries.map(i=>`<option value="${i}" ${_finCatSel('_ind').has(i)?'selected':''}>${i}</option>`).join('')}
     </select>
-    <select class="form-select" id="fin-sub" title="세부 테마"
-      onchange="F.subIndustry=this.value;_renderFinView()" style="width:145px;padding:6px 10px">
+    <select class="form-select" id="fin-sub" aria-label="세부테마" title="세부 테마"
+      onchange="F.subIndustry=this.value;_renderFinView()">
       <option value="전체">세부테마 전체</option>
     </select>
     <!-- 카드 보기엔 열 머리가 없어 정렬을 여기서(휴대폰 창에만 보임) -->
@@ -92,25 +86,35 @@ function pFinancials() {
         <option value="desc">큰 순</option><option value="asc">작은 순</option>
       </select>
     </div>
-    <!-- 휴대폰: 새로고침·CSV는 검색 줄 대신 이 창 안에(12-22 점수 — 검색 줄을 한 줄로) -->
+    <!-- 휴대폰: 새로고침·CSV는 검색 줄 대신 이 창 안에(12-22 점수 — 검색 줄을 한 줄로). 넓은 화면은 '표 설정' 안에 -->
     <div class="fin-sheet-tools">
       <button type="button" class="btn btn-sm" onclick="finFilterSheet(false);reloadFinancials()">새로고침</button>
       <button type="button" class="btn btn-sm" onclick="exportFinancials()">CSV 다운로드</button>
     </div>
     <button type="button" class="btn btn-primary fin-sheet-done" onclick="finFilterSheet(false)"><span id="fin-sheet-n"></span> 보기</button>
     </div>
-    <span class="fin-count" style="font-size:calc(12px*var(--m-sub));color:var(--text2)" id="fin-count"></span>
-    <div class="fin-tools" style="margin-left:auto;display:flex;gap:6px">
-      <button class="btn btn-sm" onclick="reloadFinancials()">새로고침</button>
-      <button class="btn btn-sm" onclick="exportFinancials()">CSV 다운로드</button>
+    </div>
+    <!-- 빠른 고르기 — 누르면 그 종목만 남고 관련 열이 열림(_syncFinColChips) -->
+    <div class="fin-quick" id="fin-quick" role="group" aria-label="빠른 고르기"></div>
+    <div class="fin-bar-end">
+    <span class="fin-count" id="fin-count"></span>
+    <div class="fin-pop fin-pop-r">
+    <button type="button" class="btn btn-sm fin-set-btn" id="fin-set-btn" onclick="finSetSheet(!_finPanelOpen('fin-set'))" aria-expanded="false" aria-controls="fin-set">${_ICO.gear}표 설정</button>
+    <div class="fin-panel" id="fin-set" role="dialog" aria-label="표 설정">
+      <div class="fin-sheet-head"><b>표 설정</b><button type="button" class="mon-ico-btn" onclick="finSetSheet(false)" aria-label="표 설정 닫기">${_ICO.x}</button></div>
+      <!-- 열 묶음 켜고 끄기 · 표 글자 크기 — 고른 것은 브라우저에 저장(_syncFinColChips가 채움) -->
+      <div id="fin-cols"></div>
+      <div class="fin-set-data">
+        <button type="button" class="btn btn-sm" onclick="finSetSheet(false);reloadFinancials()">새로고침</button>
+        <button type="button" class="btn btn-sm" onclick="exportFinancials()">CSV 다운로드</button>
+      </div>
+    </div>
+    </div>
     </div>
   </div>
 
   <!-- 주도 업종 보드 — 태린이아빠 ① 단계. 판정이 없으면 자리를 차지하지 않는다 -->
   <div id="fin-lead-board" style="display:none;margin-bottom:.75rem"></div>
-
-  <!-- 컬럼 그룹 토글 — 40여 개를 용도별로 켜고 끈다 (선택은 브라우저에 저장) -->
-  <div id="fin-cols" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:.75rem"></div>
 
   <!-- 걸린 조건 — 입력은 각 열 헤더 ▾ 에서 한다(양식이 컬럼마다 다르다).
        범주·문자·숫자를 한 줄에 모은다. 조건이 없으면 자리를 차지하지 않는다. -->
@@ -118,6 +122,7 @@ function pFinancials() {
   <!-- 휴대폰 목록 바로 위 한 줄 — 왼쪽 지금 정렬(누르면 필터 창의 정렬), 오른쪽 카드·표 바꾸기(12-24, 옛 [카드|표] 단추 대신) -->
   <div class="fin-sortline">
     <button type="button" id="fin-sort-now" onclick="finFilterSheet(true)"></button>
+    <button type="button" id="fin-set-link" onclick="finSetSheet(true)">열 고르기</button>
     <button type="button" id="fin-view-link" onclick="setFinView(_finCardMode() ? 'table' : 'card')"></button>
   </div>
 
@@ -212,6 +217,7 @@ function _syncFinSectorOptions(rows) {
 
   // 열 헤더 ▾ 팝오버가 같은 목록·건수를 쓰도록 남긴다 (두 벌로 계산하면 어긋난다)
   FIN.optCnt = { ind: indCnt, wics: wicsCnt };
+  FIN.secName = secName;   // 조건 칩에 섹터 이름을 쓰려고(값은 코드 G45)
   const byCntDesc = (a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0], 'ko');
   const known = INDUSTRIES.filter(i => indCnt[i]);
   const extra = Object.entries(indCnt).filter(([i]) => !INDUSTRIES.includes(i))
@@ -1041,6 +1047,11 @@ function _syncFinFilterChips() {
        style="cursor:pointer;margin-left:5px;font-weight:700">✕</span></span>`;
 
   const chips = [];
+  // '필터' 창에서 고른 것 — 창을 닫으면 안 보이므로 여기서 보여 주고 푼다(12-24)
+  const on = v => v && v !== '전체';
+  if (F.scope === 'monitored') chips.push(chip('종목 범위', '모니터링', "F.scope='all';_finSyncScope();loadFinancials()"));
+  if (on(F.wicsSector)) chips.push(chip('섹터', FIN.secName?.[F.wicsSector] || F.wicsSector, "F.wicsSector='전체';_renderFinView()"));
+  if (on(F.subIndustry)) chips.push(chip('세부테마', F.subIndustry, "F.subIndustry='전체';_renderFinView()"));
   // 범주 — 두 개까지는 값을 그대로 보여주고, 많아지면 개수로 줄인다
   Object.entries(F.catSel || {}).forEach(([col, set]) => {
     if (!set || !set.size) return;
@@ -1063,13 +1074,23 @@ function _syncFinFilterChips() {
   box.style.marginBottom = chips.length ? '.75rem' : '0';
 }
 
-/** 걸어둔 조건을 전부 푼다 (업종·테마 드롭다운 선택도 같이 풀린다) */
+/** 종목 범위 칸을 지금 값에 맞춘다 (칩·'조건 비우기'로 풀었을 때) */
+function _finSyncScope() {
+  const el = document.getElementById('fin-scope');
+  if (el) el.value = F.scope;
+}
+
+/** 걸어둔 조건을 전부 푼다 (범위·섹터·업종·테마 고르기도 같이 풀린다) */
 function clearFinFilters() {
+  const wasScoped = F.scope === 'monitored';
+  F.wicsSector = '전체';
+  F.subIndustry = '전체';
   F.catSel = {};
   F.textF = {};
   F.numFilters = [];
   _finResetFilterChips();
   _saveFinCols();
+  if (wasScoped) { F.scope = 'all'; _finSyncScope(); loadFinancials(); return; }   // 범위가 바뀌면 자료부터 다시
   _renderFinView();
 }
 
@@ -1284,33 +1305,37 @@ function _applyFinColVisibility() {
   el.textContent = rules.join('');
 
   const info = document.getElementById('fin-col-info');
-  if (info) info.textContent = nth.length ? `${ths.length - nth.length}/${ths.length}열` : '';
+  if (info) info.textContent = `${ths.length}열 중 ${ths.length - nth.length}열`;
 }
 
-/** 컬럼 그룹 칩 — 탭마다 그룹이 달라 렌더 시점에 다시 그린다 */
+/** 빠른 고르기(표 위)와 '표 설정' 창 안의 열 묶음·글자 크기 — 탭마다 묶음이 달라 렌더 시점에 다시 그린다 */
 function _syncFinColChips() {
-  const el = document.getElementById('fin-cols');
-  if (!el) return;
   const off = _finColsOff();
-  el.innerHTML =
-    `<span style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-right:2px">컬럼</span>`
-    + _finGroups().filter(g => !g.always).map(g =>
-        `<button class="chip chip-sm ${off.has(g.key) ? '' : 'active'}"
-          onclick="toggleFinColGroup('${g.key}')"
-          title="${escAttr([FIN_CHIP_FILTER[g.key]?.tip, g.cols.join(' · ')]
-                             .filter(Boolean).join(' · '))}"
-          >${g.name}</button>`).join('')
-    + `<button class="chip chip-sm" onclick="setFinColsAll()" title="모든 컬럼 표시 (필터를 겸하는 52주 신고가·수급빈집 칩은 그대로)">전체</button>`
-    + `<span id="fin-col-info" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-left:2px"></span>`
-    // 글자 크기 — 표에만 적용. 컬럼 칩과 같은 줄 오른쪽 끝
-    + `<span style="margin-left:auto;display:flex;align-items:center;gap:3px">`
-    +   `<span style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-right:2px">글자</span>`
-    +   `<button class="chip chip-sm" onclick="stepFinFont(-1)" title="작게">−</button>`
-    +   `<span id="fin-font-val" style="font-size:calc(11px*var(--m-label));color:var(--text2);`
-    +     `min-width:34px;text-align:center;font-variant-numeric:tabular-nums"></span>`
-    +   `<button class="chip chip-sm" onclick="stepFinFont(1)" title="크게">+</button>`
-    +   `<button class="chip chip-sm" onclick="setFinFont(100)" title="기본값으로">초기화</button>`
-    + `</span>`;
+  // 조건 칩 ✕나 열 머리 ▾로 조건을 풀었으면 빠른 고르기 단추도 끈다('켜져 있는데 안 거르는' 상태 방지)
+  if (F.mode !== 'financial') Object.entries(FIN_CHIP_FILTER).forEach(([k, c]) => { if (!_finCatSel(c.col).size) off.add(k); });
+  const chip = g => `<button type="button" class="chip chip-sm ${off.has(g.key) ? '' : 'active'}" data-fk="${g.key}"
+      aria-pressed="${!off.has(g.key)}" onclick="toggleFinColGroup('${g.key}')"
+      title="${escAttr(FIN_CHIP_FILTER[g.key]?.tip || g.cols.join(' · '))}">${g.name}</button>`;
+  const groups = _finGroups().filter(g => !g.always);
+  // 다시 그리면 누르던 단추가 사라져 키보드 자리가 풀린다 — 같은 단추로 되돌린다
+  const fk = document.activeElement?.dataset?.fk;
+
+  const quick = document.getElementById('fin-quick');
+  if (quick) quick.innerHTML = groups.filter(g => FIN_CHIP_FILTER[g.key]).map(chip).join('');
+
+  const el = document.getElementById('fin-cols');
+  if (el) el.innerHTML = `
+    <div class="fin-set-h"><b>보이는 열</b><span id="fin-col-info"></span></div>
+    <div class="fin-set-row">${groups.filter(g => !FIN_CHIP_FILTER[g.key]).map(chip).join('')}
+      <button type="button" class="chip chip-sm" data-fk="_all" onclick="setFinColsAll()" title="묶음을 모두 켭니다 (빠른 고르기 셋은 그대로)">모두 켜기</button></div>
+    ${F.mode === 'financial' ? `<p class="fin-set-note">열 이름 옆 작은 글자: ${_SRC.D} 금융감독원 공시(DART), ${_SRC.C} 공시 값으로 계산</p>` : ''}
+    <div class="fin-set-h"><b>글자 크기</b></div>
+    <div class="fin-set-row">
+      <button type="button" class="chip chip-sm" data-fk="_f-" onclick="stepFinFont(-1)" aria-label="표 글자 작게">−</button>
+      <span id="fin-font-val"></span>
+      <button type="button" class="chip chip-sm" data-fk="_f+" onclick="stepFinFont(1)" aria-label="표 글자 크게">+</button>
+      <button type="button" class="chip chip-sm" data-fk="_f0" onclick="setFinFont(100)">기본으로</button></div>`;
+  if (fk) document.querySelector(`.fin-bar [data-fk="${fk}"]`)?.focus({ preventScroll: true });
 }
 
 function toggleFinColGroup(key) {
@@ -1374,7 +1399,7 @@ function _renderFinView() {
   _finData = rows;   // CSV 내보내기는 렌더된 일부가 아니라 이 전체 집합을 쓴다
 
   const cnt = document.getElementById('fin-count');
-  if (cnt) cnt.textContent = `${rows.length}개`;
+  if (cnt) cnt.textContent = `${rows.length.toLocaleString()}개`;
 
   FIN.rendered = Math.min(Math.max(FIN_CHUNK, FIN.keepRows || 0), rows.length);   // 뒤로 가기로 돌아오면 내려 본 줄까지(finKeep)
   if (rows.length) FIN.keepRows = 0;
@@ -1471,13 +1496,34 @@ function _finApplyView() {
 }
 _FIN_PHONE.addEventListener?.('change', () => { if (document.getElementById('fin-table')) _finApplyView(); });
 
-function finFilterSheet(open) {
-  document.getElementById('fin-filters')?.classList.toggle('open', open);
+// 표 위 창 둘('필터'·'표 설정') — 넓은 화면은 단추 아래 상자, 휴대폰은 아래에서 올라오는 창. 한 번에 하나만
+const _FIN_PANELS = { 'fin-filters': 'fin-filter-btn', 'fin-set': 'fin-set-btn' };
+const _finPanelOpen = id => !!document.getElementById(id)?.classList.contains('open');
+function _finPanel(id, open) {
+  const el = document.getElementById(id);
+  if (!el || _finPanelOpen(id) === open) return;
+  if (open) finPanelsClose();
+  const inside = el.contains(document.activeElement);
+  el.classList.toggle('open', open);
   document.querySelector('.fin-sheet-bg')?.classList.toggle('open', open);
-  document.getElementById('fin-filter-btn')?.setAttribute('aria-expanded', String(open));
-  if (open) { winOpened('fin-filters', () => finFilterSheet(false)); document.getElementById('fin-sort-col')?.focus({ preventScroll: true }); }
-  else winClosed('fin-filters');
+  const btn = document.getElementById(_FIN_PANELS[id]);
+  btn?.setAttribute('aria-expanded', String(open));
+  if (open) {
+    winOpened(id, () => _finPanel(id, false));
+    (_FIN_PHONE.matches && id === 'fin-filters' ? document.getElementById('fin-sort-col') : el.querySelector('select, .chip'))?.focus({ preventScroll: true });
+  } else {
+    winClosed(id);
+    if (inside) btn?.focus({ preventScroll: true });
+  }
 }
+function finPanelsClose() { Object.keys(_FIN_PANELS).forEach(id => _finPanel(id, false)); }
+function finFilterSheet(open) { _finPanel('fin-filters', open); }
+function finSetSheet(open) { _finPanel('fin-set', open); }
+// 넓은 화면엔 뒤 가림막이 없다 → 바깥을 누르면 닫는다. 누르면 다시 그려지는 단추가 있어 closest 대신 지나온 길로 본다
+document.addEventListener('click', e => {
+  if (!Object.keys(_FIN_PANELS).some(_finPanelOpen)) return;
+  if (!e.composedPath().some(n => n.classList?.contains('fin-pop') || n.classList?.contains('fin-sortline'))) finPanelsClose();
+});
 
 function _finSyncPhoneBar(n) {
   const on = v => v && v !== '전체';

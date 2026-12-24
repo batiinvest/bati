@@ -57,6 +57,7 @@ function pUsMarket() {
       <div class="fg-col-chart">
         <div id="usfg-charts">
           <div style="padding:.75rem 1rem 0;position:relative;height:240px"><canvas id="usfg-chart"></canvas></div>
+          <div class="fg-osc-cap">오실레이터 — 지수의 MACD에서 시그널을 뺀 값</div>
           <div style="padding:0 1rem .5rem;position:relative;height:70px"><canvas id="usfg-osc-chart"></canvas></div>
           <div id="usfg-legend" class="fg-legend"></div>
         </div>
