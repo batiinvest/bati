@@ -2289,11 +2289,22 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .etfs-more-l { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 .etfs-more-l .chip { display:inline-flex; align-items:center; font-size:calc(12px*var(--m-sub)); color:var(--text1); text-decoration:none; }
 .etfs-m { display:none; }   /* 휴대폰에서만 이름 칸 안에 보이는 업종·좌수 — 두 줄로 쌓는 규칙은 아래 u5 휴대폰 묶음 뒤 */
-/* MARKET '주요일정'(kr-schedule.js) — 원본 표처럼 줄바꿈 유지 · 열 너비 9/19/29/43% · 좁으면 가로 스크롤 */
+/* MARKET '주요일정'(kr-schedule.js) — 줄바꿈 유지 · 열 너비 9/19/29/43%(원본). 휴대폰은 옆으로 밀지 않고 한 일정을 세 줄로 쌓음(.ph-rows, 12-25) */
 .ksch-wrap { overflow-x:auto; }
 .ksch-tbl { min-width:calc(720px*var(--u-sub,1)); table-layout:fixed; }
 .u5-tbl.ksch-tbl th { position:static; text-align:left; }
 .u5-tbl.ksch-tbl td { white-space:pre-wrap; overflow-wrap:anywhere; vertical-align:top; text-align:left; line-height:1.55; }
+.ksch-y { display:none; }
+.ksch-l { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:4px; }
+.ksch-l a { color:var(--text2); text-decoration:underline; text-decoration-color:var(--border2); text-underline-offset:3px; } .ksch-l a:hover { color:var(--text); }
+@media(max-width:900px) {
+  .ksch-wrap { overflow:visible; }
+  .ksch-tbl { min-width:0; }
+  .ksch-y { display:inline; color:var(--text2); }
+  .u5-tbl.ksch-tbl td { border:0; }
+  .u5-tbl.ksch-tbl .ksch-s { font-weight:600; }
+  .ksch-l a { padding:6px 0; }
+}
 /* RESEARCH '주요 수주잔고'(kr-backlog.js) — 원저자 그림처럼 3열 · 130곳 표는 안에서 스크롤(머리글 · 종목명 고정) */
 .kb-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:14px; }
 .kb-card { padding:10px 12px 8px; min-width:0; }
