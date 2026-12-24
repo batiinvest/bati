@@ -1093,7 +1093,7 @@ function _rpfDrawDonuts() {
       options: {
         responsive: true, maintainAspectRatio: false, cutout: '60%',
         plugins: {
-          title: { display: true, text: title, color: '#e8ecf1', font: { size: 12 } },
+          title: { display: true, text: title, color: chartTheme().title, font: { size: 12 } },
           legend: { position: 'bottom', labels: { color: chartTheme().tick, font: { size: 10 }, boxWidth: 10, padding: 6 } },
           tooltip: { backgroundColor: chartTheme().tooltipBg, callbacks: { label: c => `${c.label}: ${c.parsed.toLocaleString()}억 (${(c.parsed / sum * 100).toFixed(1)}%)` } },
         },

@@ -555,7 +555,7 @@ function _recolorCharts(t0, t1) {
   Object.values(Chart.instances || {}).forEach(ch => {
     const o = ch.config.options || {}, tt = o.plugins?.tooltip;
     Object.values(o.scales || {}).forEach(s => [s.ticks, s.grid, s.title, s.pointLabels, s.angleLines].forEach(x => sw(x, 'color')));   // 끝의 둘은 방사형(기업 비교)
-    sw(o.plugins?.legend?.labels, 'color');
+    [o.plugins?.legend?.labels, o.plugins?.title].forEach(x => sw(x, 'color'));
     if (tt?.backgroundColor === t0.tooltipBg) tt.backgroundColor = t1.tooltipBg;
     sw(tt, 'titleColor', 'bodyColor', 'borderColor');
     // 글자색을 빌려 쓴 선(업종 수급의 시가총액 선·0선, 비교용 회색 선)은 같이 — 밝은 화면으로 바꾸면 흰 바탕에 흰 선으로 남았음(12-23)
