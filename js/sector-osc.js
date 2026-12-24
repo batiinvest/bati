@@ -181,8 +181,8 @@ function soRender() {
       <div class="so-h"><b>${escapeHtml(r.name || m)}</b><small>${theme ? `${SO.theme[m].n}종목` : escapeHtml(m)}</small>
         <span class="so-v" style="color:${r.osc >= 0 ? 'var(--up)' : 'var(--down)'}">${_soPct(r.osc)}</span></div>
       <div class="so-c"><canvas id="so-c-${escAttr(m)}" role="img" aria-label="${escAttr((r.name || m) + ' 수급 오실레이터')}"></canvas></div>
-      <div class="so-f">${pos ? flowPosBar(pos) : '<span style="color:var(--text3)">수급 위치 —</span>'}
-        ${g ? `<span style="color:${g.color};font-weight:600">${flowGaugeBar(g)} ${escapeHtml(g.label)}</span>` : ''}</div>
+      <div class="so-f">${pos ? `<span>${flowPosBar(pos)} <b>P${Math.round(pos.p)}</b></span>` : '<span style="color:var(--text3)">수급 위치 —</span>'}
+        ${g ? `<span style="color:${g.color};font-weight:600">${g.up ? '↑' : '↓'} ${escapeHtml(g.label)}</span>` : ''}</div>
     </div>`;
   }).join('');
   mids.forEach(m => {

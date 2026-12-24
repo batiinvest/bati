@@ -477,10 +477,10 @@ function _rpAnnualTable(annual, latest, cons) {
             const sep = r.est && i === act.length ? 'border-top:1px dashed var(--border2, var(--border));' : '';
             const td = (v, extra = '') => `<td style="padding:7px 10px;text-align:right;
               font-variant-numeric:tabular-nums;border-bottom:1px solid var(--border);${sep}
-              ${isLast ? 'font-weight:700;color:var(--text1);background:color-mix(in srgb, var(--tg) 5%, transparent)' : r.est ? 'color:var(--text2)' : 'color:var(--text1)'};${extra}">${v}</td>`;
+              ${isLast ? 'font-weight:700;color:var(--text1);background:color-mix(in srgb, var(--tg) 5%, transparent);--red:var(--up-hi)' : r.est ? 'color:var(--text2)' : 'color:var(--text1)'};${extra}">${v}</td>`;
             return `<tr>
               <td style="padding:7px 10px;font-weight:${isLast ? 700 : 600};color:${r.est ? 'var(--text2)' : 'var(--text1)'};${sep}
-                border-bottom:1px solid var(--border);${isLast ? 'background:color-mix(in srgb, var(--tg) 5%, transparent)' : ''}">${r.bsns_year}(${r.est ? 'E' : 'A'})</td>
+                border-bottom:1px solid var(--border);${isLast ? 'background:color-mix(in srgb, var(--tg) 5%, transparent);--red:var(--up-hi)' : ''}">${r.bsns_year}(${r.est ? 'E' : 'A'})</td>
               ${td(eok(r.revenue))}
               ${td(yoy(r.revenue, prev?.revenue))}
               ${td(eok(r.operating_profit))}
@@ -936,7 +936,7 @@ function rpfRender() {
             const col = d.sign && v != null && v < 0 ? 'var(--blue)' : 'var(--text1)';
             return `<td style="padding:6px 10px;text-align:right;font-variant-numeric:tabular-nums;
               border-bottom:1px solid var(--border);color:${col};
-              ${d.bold ? 'font-weight:700' : ''};${i === periods.length - 1 ? 'background:color-mix(in srgb, var(--tg) 5%, transparent)' : ''}">
+              ${d.bold ? 'font-weight:700' : ''};${i === periods.length - 1 ? 'background:color-mix(in srgb, var(--tg) 5%, transparent);--red:var(--up-hi)' : ''}">
               ${d.pct ? pctF(v) : eok(v)}</td>`;
           }).join('');
           const gCells = growCols.map(g => `<td style="padding:6px 10px;text-align:right;font-weight:600;
@@ -1362,7 +1362,7 @@ function _rpiTable(defs, periods, labels) {
             const col = v != null && v < 0 ? 'var(--blue)' : 'var(--text1)';
             return `<td style="padding:6px 10px;text-align:right;font-variant-numeric:tabular-nums;
               border-bottom:1px solid var(--border);color:${col};${d.bold ? 'font-weight:700' : ''};
-              ${i === periods.length - 1 ? 'background:color-mix(in srgb, var(--tg) 5%, transparent)' : ''}">${fmtV(d, v)}</td>`;
+              ${i === periods.length - 1 ? 'background:color-mix(in srgb, var(--tg) 5%, transparent);--red:var(--up-hi)' : ''}">${fmtV(d, v)}</td>`;
           }).join('');
           const gCells = growCols.map(g => `<td style="padding:6px 10px;text-align:right;font-weight:600;
             font-variant-numeric:tabular-nums;border-bottom:1px solid var(--border)">

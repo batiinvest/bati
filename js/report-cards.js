@@ -105,7 +105,7 @@ function _rpEarningsCard(fin) {
   // 핵심 KPI chips 생성
   const chip = (label, value, color) => value != null ? `
     <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;
-      border-radius:100px;background:${tint(color, 9)};border:1px solid ${tint(color, 25)};white-space:nowrap">
+      border-radius:100px;--red:var(--up-hi);background:${tint(color, 9)};border:1px solid ${tint(color, 25)};white-space:nowrap">
       <span style="font-size:calc(11px*var(--m-label));color:var(--text1)">${label}</span>
       <span style="font-size:calc(12px*var(--m-sub));font-weight:700;color:${color}">${value}</span>
     </span>` : '';

@@ -6,21 +6,19 @@
 
 let _hlTab  = 'high';   // 'high' | 'low'
 let _hlGrp  = 'all';    // 'all' | 산업명
-let _hlData = { high: [], low: [] };
+let _hlData = { high: [], low: [], nearHigh: [], nearLow: [], seen: 0 };   // near* = 5% 안에 없을 때 보여 줄 '가장 가까운' 종목, seen = 본 종목 수
 
 function pHighLow() {
   return `
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;flex-wrap:wrap;gap:8px">
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-      <button class="chip active" data-hl-tab="high" onclick="switchHlTab('high')">📈 52주 고가 근접</button>
-      <button class="chip"        data-hl-tab="low"  onclick="switchHlTab('low')">📉 52주 저가 근접</button>
-      <span style="width:1px;height:14px;background:var(--border2);margin:0 4px"></span>
-      <button class="chip active" data-hl-grp="all"  onclick="switchHlGrp(this,'all')">전체</button>
-      ${INDUSTRIES.map(i => `<button class="chip" data-hl-grp="${i}" onclick="switchHlGrp(this,'${i}')">${i}</button>`).join('')}
+      <button class="chip active" data-hl-tab="high" onclick="switchHlTab('high')">고가 근접<span id="hl-n-high"></span></button>
+      <button class="chip"        data-hl-tab="low"  onclick="switchHlTab('low')">저가 근접<span id="hl-n-low"></span></button>
     </div>
     <span id="hl-date" class="t-meta"></span>
   </div>
-  <div id="hl-desc" style="font-size:calc(12px*var(--m-sub));color:var(--text2);margin-bottom:.75rem"></div>
+  <div id="hl-grps" class="hl-grps"></div>
+  <div id="hl-desc" style="font-size:calc(12px*var(--m-sub));color:var(--text2);margin-bottom:.75rem;word-break:keep-all"></div>
   <div id="hl-body">${loadingHTML('조회 중...')}</div>`;
 }
 
@@ -31,10 +29,8 @@ function switchHlTab(tab) {
   renderHighLow();
 }
 
-function switchHlGrp(el, grp) {
+function switchHlGrp(grp) {
   _hlGrp = grp;
-  document.querySelectorAll('[data-hl-grp]').forEach(b =>
-    b.classList.toggle('active', b.dataset.hlGrp === grp));
   renderHighLow();
 }
 
@@ -42,7 +38,6 @@ async function loadHighLow() {
   const el = document.getElementById('hl-body');
   if (!el) return;
   chipOn('hl-tab', _hlTab);
-  chipOn('hl-grp', _hlGrp);
 
   try {
     const [maxDate, indMap] = await Promise.all([
@@ -100,11 +95,18 @@ async function loadHighLow() {
     // 신저가: 현재가/52주저가 오름차순 (가장 가까운 순)
     low.sort((a, b) => a._proximity - b._proximity);
 
-    _hlData = { high, low };
+    // 5% 안에 하나도 없는 날 빈 화면 대신 보여 줄 다섯 종목 (12-24)
+    const rec = (r, k) => ({ ...r, industry: indMap[r.stock_code] || '',
+      ...(k === 'h' ? { _pctFromHigh: (r.price / r.w52_high - 1) * 100 } : { _pctFromLow: (r.price / r.w52_low - 1) * 100 }) });
+    const ok = rows.filter(r => r.w52_high > r.w52_low && r.w52_low > 0);
+    const nearHigh = high.length ? [] : ok.sort((x, y) => y.price / y.w52_high - x.price / x.w52_high).slice(0, 5).map(r => rec(r, 'h'));
+    const nearLow  = low.length  ? [] : ok.sort((x, y) => x.price / x.w52_low - y.price / y.w52_low).slice(0, 5).map(r => rec(r, 'l'));
+
+    _hlData = { high, low, nearHigh, nearLow, seen: rows.length };
     renderHighLow();
   } catch(e) {
     console.error('[HighLow]', e);
-    if (el) el.innerHTML = emptyHTML('조회 실패: ' + e.message);
+    if (el) el.innerHTML = errorHTML('조회 실패: ' + escapeHtml(e.message));
   }
 }
 
@@ -113,87 +115,46 @@ function renderHighLow() {
   const desc = document.getElementById('hl-desc');
   if (!el) return;
 
-  const isHigh  = _hlTab === 'high';
-  let rows      = isHigh ? _hlData.high : _hlData.low;
-  const total   = rows.length;
+  const isHigh = _hlTab === 'high', all = isHigh ? _hlData.high : _hlData.low;
+  const what   = isHigh ? '고가' : '저가', other = isHigh ? '저가' : '고가';
+  const seen   = _hlData.seen.toLocaleString();
+  for (const k of ['high', 'low']) {
+    const n = document.getElementById('hl-n-' + k);
+    if (n) n.textContent = ' ' + _hlData[k].length;
+  }
 
-  if (_hlGrp !== 'all') rows = rows.filter(r => r.industry === _hlGrp);
+  // 산업별로 묶기 — 종목이 있는 산업만 칩으로(눌러도 비는 칩이 없게), 하나뿐이면 칩을 안 그림
+  const byInd = {};
+  for (const r of all) (byInd[r.industry || '기타'] ||= []).push(r);
+  const inds = Object.keys(byInd).sort((a, b) => byInd[b].length - byInd[a].length);
+  if (_hlGrp !== 'all' && !byInd[_hlGrp]) _hlGrp = 'all';
+  const grps = document.getElementById('hl-grps');
+  if (grps) grps.innerHTML = inds.length < 2 ? '' : [['all', '전체', all.length], ...inds.map(i => [i, i, byInd[i].length])].map(([k, l, n]) =>
+    `<button class="chip chip-sm${_hlGrp === k ? ' active' : ''}" onclick="switchHlGrp('${escJsStr(k)}')">${escapeHtml(l)} ${n}</button>`).join('');
 
-  if (!rows.length) {
-    if (desc) desc.textContent = '';
-    el.innerHTML = emptyHTML(total ? `${_hlGrp} 산업 해당 종목 없음` : '해당 조건 종목 없음');
+  if (desc) desc.textContent = `52주 ${what}와 5% 안쪽인 종목입니다. 전 종목이 아니라 모니터링 종목 ${seen}개만 봅니다.`;
+
+  const grid = rows => `<div class="hl-grid">${rows.map(r => _hlCard(r, isHigh)).join('')}</div>`;
+  if (!all.length) {
+    const near = isHigh ? _hlData.nearHigh : _hlData.nearLow, n = (isHigh ? _hlData.low : _hlData.high).length;
+    el.innerHTML = `<div class="hl-none"><b>오늘은 52주 ${what}와 5% 안쪽인 종목이 없습니다</b>
+        ${n ? `<button class="btn btn-sm" onclick="switchHlTab('${isHigh ? 'low' : 'high'}')">${other} 근접 ${n}개 보기</button>` : `<span>${other}와 5% 안쪽인 종목도 없습니다.</span>`}</div>
+      ${near.length ? `<div class="hl-sec">${what}에 가장 가까운 ${near.length}개</div>${grid(near)}` : ''}`;
     return;
   }
-
-  if (desc) {
-    desc.textContent = isHigh
-      ? `52주 고가 대비 5% 이내 근접 종목 — 오늘 갱신 여부와 무관하게 현재 고가권에 있는 종목 (${rows.length}개)`
-      : `52주 저가 대비 5% 이내 근접 종목 — 역발상 저점 투자 후보 (${rows.length}개)`;
-  }
-
-  // 산업별 그루핑 (전체 탭일 때)
-  if (_hlGrp === 'all') {
-    // 산업 집계
-    const byInd = {};
-    for (const r of rows) {
-      const ind = r.industry || '기타';
-      if (!byInd[ind]) byInd[ind] = [];
-      byInd[ind].push(r);
-    }
-    const indOrder = Object.keys(byInd).sort((a, b) => byInd[b].length - byInd[a].length);
-
-    el.innerHTML = indOrder.map(ind => `
-      <div style="margin-bottom:1.25rem">
-        <div style="font-size:calc(12px*var(--m-sub));font-weight:600;color:var(--text2);margin-bottom:.5rem;padding:0 2px">
-          <span class="badge badge-cat">${ind}</span>
-          <span style="margin-left:6px;font-size:calc(11px*var(--m-label));color:var(--text2)">${byInd[ind].length}개</span>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.5rem">
-          ${byInd[ind].map(r => _hlCard(r, isHigh)).join('')}
-        </div>
-      </div>`).join('');
-  } else {
-    el.innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.5rem">
-        ${rows.map(r => _hlCard(r, isHigh)).join('')}
-      </div>`;
-  }
+  el.innerHTML = (_hlGrp === 'all' ? inds : [_hlGrp])
+    .map(i => `<div class="hl-sec">${escapeHtml(i)}<small>${byInd[i].length}개</small></div>${grid(byInd[i])}`).join('');
 }
 
+// 두 줄: 종목명 시총 … 종가 등락 / 고가까지 남은 폭 … 52주 고가. 색은 새로 쓴 신고가(빨강)·신저가(파랑)와 등락에만
 function _hlCard(r, isHigh) {
-  const pctFromRef  = isHigh ? r._pctFromHigh : r._pctFromLow;
-  const refLabel    = isHigh ? '52주 고가' : '52주 저가';
-  const refPrice    = isHigh ? r.w52_high   : r.w52_low;
-  const atPeak      = isHigh ? pctFromRef >= 0 : pctFromRef <= 0;
-  const borderColor = isHigh
-    ? (atPeak ? 'var(--green)' : 'rgba(45,206,137,.3)')
-    : (atPeak ? 'var(--red)'  : 'rgba(255,99,99,.3)');
-  const accentColor = isHigh ? 'var(--green)' : 'var(--red)';
-  const badge       = isHigh
-    ? (atPeak ? '🔥 신고가' : `고가 ${Math.abs(pctFromRef).toFixed(1)}% 이내`)
-    : (atPeak ? '⚠️ 신저가' : `저가 ${Math.abs(pctFromRef).toFixed(1)}% 이내`);
-
+  const pct = isHigh ? r._pctFromHigh : r._pctFromLow, isNew = isHigh ? pct >= 0 : pct <= 0;
+  const what = isHigh ? '고가' : '저가';
   return `
-  <div style="background:var(--bg1);border:1px solid ${borderColor};border-radius:var(--radius-sm);padding:10px 12px">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
-      <div>
-        <div style="font-size:calc(13px*var(--m-body));font-weight:700;display:flex;align-items:center;gap:5px">${escapeHtml(r.corp_name)}${typeof wlBadge==='function'?wlBadge(r.stock_code):''}</div>
-        <div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-top:1px">${r.stock_code} · ${r.market || ''}</div>
-      </div>
-      <span style="font-size:calc(11px*var(--m-label));padding:2px 7px;border-radius:100px;
-                   background:${isHigh ? 'rgba(45,206,137,.15)' : 'rgba(255,99,99,.15)'};
-                   color:${accentColor};white-space:nowrap">${badge}</span>
-    </div>
-    <div style="display:flex;justify-content:space-between;align-items:baseline">
-      <div>
-        <span style="font-size:calc(15px*var(--m-title));font-weight:700">${fmtPrice(r.price)}</span>
-        <span style="font-size:calc(11px*var(--m-label));margin-left:5px;color:${chgColor(r.price_change_rate)}">${chgStr(r.price_change_rate)}</span>
-      </div>
-      <div style="font-size:calc(11px*var(--m-label));color:var(--text2);text-align:right">
-        ${refLabel}<br>
-        <span style="font-weight:600;color:${accentColor}">${fmtPrice(refPrice)}</span>
-      </div>
-    </div>
-    <div style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-top:5px">${fmtCap(r.market_cap)}</div>
+  <div class="hl-card" data-stock-open="${escAttr(r.stock_code)}" data-stock-name="${escAttr(r.corp_name)}">
+    <div class="hl-l"><span class="hl-nm">${escapeHtml(r.corp_name)} <small>${fmtCapS(r.market_cap)}</small> ${wlBadge(r.stock_code)}</span>
+      <span class="hl-px">${fmtPrice(r.price)} <span style="font-size:calc(13px*var(--m-body));color:${chgColor(r.price_change_rate)}">${chgStr(r.price_change_rate)}</span></span></div>
+    <div class="hl-l"><span class="hl-d${isNew ? ' new' + (isHigh ? '' : ' low') : ''}">${isNew ? (isHigh ? '52주 신고가' : '52주 신저가') : `${what}보다 ${Math.abs(pct).toFixed(1)}% ${isHigh ? '아래' : '위'}`}</span>
+      <small>52주 ${what} ${fmtPrice(isHigh ? r.w52_high : r.w52_low)}</small></div>
   </div>`;
 }

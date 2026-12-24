@@ -20,18 +20,19 @@ const WR_RULE = {
 };
 const WR_FIRST_DAY = 10;   // 지정일부터 10일째(지정일 = 1일째)부터 판단 — 거래소 공시 문구
 
+const WR_DESC = `판단일(T) 종가로 <b style="color:var(--text1)">① T−5 종가 대비 45%(코스피)·60%(코스닥) 이상 오르지 않음</b> ·
+    <b style="color:var(--text1)">② T−15 종가 대비 75%·100% 이상 오르지 않음</b> ·
+    <b style="color:var(--text1)">③ 직전 15거래일 종가 중 최고가가 아님</b> — 셋 다 충족하면 다음날 해제, 하나라도 아니면 다음날로 이연(원본 시트).
+    판단은 지정일부터 10거래일째(지정일 = 1일째)부터 매일(거래소 공시). '내일 기준가' = 내일 종가가 이 값보다 낮으면 세 요건을 모두 충족하는 값.`;
+
 function pWarnRelease() {
   return `
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;flex-wrap:wrap;gap:8px">
     <span style="font-size:calc(12px*var(--m-sub));color:var(--text2)">지금 투자경고 종목의 해제 요건 — 태린이아빠 「투경해제 공식」</span>
     <span id="wr-date" class="t-meta"></span>
   </div>
-  <div class="card" style="margin-bottom:.75rem"><div class="card-body" style="font-size:calc(11px*var(--m-label));color:var(--text2);line-height:1.7">
-    판단일(T) 종가로 <b style="color:var(--text1)">① T−5 종가 대비 45%(코스피)·60%(코스닥) 이상 오르지 않음</b> ·
-    <b style="color:var(--text1)">② T−15 종가 대비 75%·100% 이상 오르지 않음</b> ·
-    <b style="color:var(--text1)">③ 직전 15거래일 종가 중 최고가가 아님</b> — 셋 다 충족하면 다음날 해제, 하나라도 아니면 다음날로 이연(원본 시트).
-    판단은 지정일부터 10거래일째(지정일 = 1일째)부터 매일(거래소 공시). '내일 기준가' = 내일 종가가 이 값보다 낮으면 세 요건을 모두 충족하는 값.
-  </div></div>
+  <div class="card m-fold-src" style="margin-bottom:.75rem"><div class="card-body" style="font-size:calc(11px*var(--m-label));color:var(--text2);line-height:1.7">${WR_DESC}</div></div>
+  <div class="m-fold" style="margin-bottom:.5rem">${noteFold('wr-desc', '해제 요건 세 가지', WR_DESC)}</div>
   <div id="wr-body">${loadingHTML('불러오는 중...')}</div>`;
 }
 
@@ -105,12 +106,12 @@ function _wrRow(code, c, h, days, T) {
 function _wrTable(rows, T) {
   const won = v => v == null ? '—' : Math.round(v).toLocaleString();
   const md = d => d ? d.slice(5).replace('-', '/') : '—';
-  const mark = (ok, a, b, le) => ok == null ? '<td></td>'
-    : `<td class="ae-num" title="${escAttr(`${won(a)} ${ok ? (le ? '≤' : '<') : (le ? '>' : '≥')} ${won(b)}`)}">`
+  const mark = (ok, a, b, le, lb) => ok == null ? '<td></td>'
+    : `<td class="ae-num ph-3 wr-c" data-label="${lb}" title="${escAttr(`${won(a)} ${ok ? (le ? '≤' : '<') : (le ? '>' : '≥')} ${won(b)}`)}">`
       + `<span style="color:${ok ? 'var(--text1)' : 'var(--up)'};font-weight:${ok ? 400 : 700}">${ok ? '충족' : '미충족'}</span>`
       + `<div class="t-faint">기준 ${won(b)}</div></td>`;
   const vcol = v => v === '다음날 해제 가능' ? '#2dce89' : v === '다음날로 이연' ? '#fb6340' : 'var(--text2)';
-  return `<div class="card"><div class="table-wrap"><table class="pb-mini wr-tbl">
+  return `<div class="card"><div class="table-wrap"><table class="pb-mini wr-tbl tg-stack ph-rows">
     <thead><tr><th>시장</th><th>종목명</th><th>지정일</th><th class="ae-num">경과</th><th class="ae-num">종가(${md(T)})</th>
       <th class="ae-num">① T−5 대비</th><th class="ae-num">② T−15 대비</th><th class="ae-num">③ 15일 최고가</th>
       <th>판정</th><th class="ae-num">내일 기준가</th></tr></thead>
@@ -119,18 +120,18 @@ function _wrTable(rows, T) {
       const tmMin = tm ? Math.min(tm.b1, tm.b2, tm.b3) : null;
       const tmTip = tm ? `① ${won(tm.b1)} 미만 · ② ${won(tm.b2)} 미만 · ③ ${won(tm.b3)} ${r.rule.le ? '이하' : '미만'}` : '';
       return `<tr class="stock-row" data-stock-open="${escAttr(r.code)}" data-stock-name="${escAttr(r.name)}" data-stock-tab="market">
-        <td style="color:var(--text3)">${r.mkt}</td>
-        <td style="font-weight:600;color:var(--text1)">${escapeHtml(r.name)}</td>
-        <td>${r.start ? md(r.start) : '—'}</td>
-        <td class="ae-num">${r.n != null ? r.n + '일째' : '—'}</td>
-        <td class="ae-num">${t ? won(t.cT) : '—'}</td>
-        ${t ? mark(t.ok1, t.cT, t.b1, false) + mark(t.ok2, t.cT, t.b2, false) + mark(t.ok3, t.cT, t.max15, r.rule.le) : '<td></td><td></td><td></td>'}
-        <td style="font-weight:700;color:${vcol(r.verdict)};white-space:nowrap">${escapeHtml(r.verdict)}</td>
-        <td class="ae-num" title="${escAttr(tmTip)}">${tm && r.tmOk ? won(tmMin) + (r.rule.le && tmMin === tm.b3 ? ' 이하' : ' 미만') : '—'}</td>
+        <td class="ph-2" style="color:var(--text3)">${r.mkt}</td>
+        <td class="ph-1 ph-grow" style="font-weight:600;color:var(--text1)">${escapeHtml(r.name)}</td>
+        <td class="ph-2" data-label="지정">${r.start ? md(r.start) : '—'}</td>
+        <td class="ae-num ph-2">${r.n != null ? r.n + '일째' : '—'}</td>
+        <td class="ae-num ph-2r" data-label="종가">${t ? won(t.cT) : '—'}</td>
+        ${t ? mark(t.ok1, t.cT, t.b1, false, '① 5일') + mark(t.ok2, t.cT, t.b2, false, '② 15일') + mark(t.ok3, t.cT, t.max15, r.rule.le, '③ 최고가') : '<td></td><td></td><td></td>'}
+        <td class="ph-1r" style="font-weight:700;color:${vcol(r.verdict)};white-space:nowrap">${escapeHtml(r.verdict)}</td>
+        <td class="ae-num ${tm && r.tmOk ? 'ph-4' : 'ph-x'}" data-label="내일 기준가" title="${escAttr(tmTip)}">${tm && r.tmOk ? won(tmMin) + (r.rule.le && tmMin === tm.b3 ? ' 이하' : ' 미만') : '—'}</td>
       </tr>`;
     }).join('')}</tbody></table></div>
     <div style="padding:6px 12px 8px;font-size:calc(11px*var(--m-label));color:var(--text3);line-height:1.6;border-top:1px solid var(--border)">
-      칸에 마우스를 올리면 비교한 값이 보입니다. 지정일은 시세 기록의 경고 표시(KIS 시장경고 코드)가 시작된 날로 추정 — 기록 시작 전부터 경고면 '확인 불가'.
+      <span class="m-fold-src">칸에 마우스를 올리면 비교한 값이 보입니다.</span> 지정일은 시세 기록의 경고 표시(KIS 시장경고 코드)가 시작된 날로 추정 — 기록 시작 전부터 경고면 '확인 불가'.
       지난 경고 해제 22건으로 맞춰 보니 21건은 실제 해제일과 같았고, 1건(9월 KS인더스트리)은 경고 표시가 하루 먼저 기록돼 하루 일찍 '해제 가능'으로 나왔습니다.
       내일 기준가는 내일이 판단일일 때만 표시합니다. 판정은 정규장 종가 기준이며, 실제 해제는 거래소 공시로 확정됩니다.
     </div></div>`;

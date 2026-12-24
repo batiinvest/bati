@@ -143,11 +143,13 @@ function runwayCardHTML(r, noCash) {
 }
 
 // ── 페이지: 업종별 현금 버티기 표 ───────────────────────────────────────────
+const RW_LEDE = `<b>가진 현금으로 몇 년 버티나</b> — 최근 분기 보유현금(현금 + 단기금융상품 + 유동 금융자산)을
+      최근 4분기 연간 사용액으로 나눴습니다. 적자 바이오처럼 쓰는 돈이 버는 돈보다 많은 회사가 언제 다시 돈을 구해야 할지 가늠하는 지표입니다.`;
 function pCashRunway() {
   return `
   <div class="u5-head">
-    <div class="u5-lede"><b>가진 현금으로 몇 년 버티나</b> — 최근 분기 보유현금(현금 + 단기금융상품 + 유동 금융자산)을
-      최근 4분기 연간 사용액으로 나눴습니다. 적자 바이오처럼 쓰는 돈이 버는 돈보다 많은 회사가 언제 다시 돈을 구해야 할지 가늠하는 지표입니다.</div>
+    <div class="u5-lede m-fold-src">${RW_LEDE}</div>
+    <div class="m-fold">${noteFold('rw-lede', '이 화면 보는 법', RW_LEDE)}</div>
     <div id="rw-asof" class="u5-asof"></div>
   </div>
   <div class="etfs-chips rw-chips" id="rw-inds">${INDUSTRIES.map(s =>
@@ -252,18 +254,18 @@ function runwayRender() {
     const tone = r.profitable || r.cfPlus ? '' : _rwTone(r.years);
     const fin = r.liquid != null && r.cash != null ? r.liquid - r.cash : null;
     return `<tr class="stock-row" data-stock-open="${escAttr(r.code)}" data-stock-name="${escAttr(r.name)}">
-      <td class="u5-name"><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.code)}</small></td>
-      <td class="u5-n">${fmtCap(r.cap)}</td>
-      <td class="u5-n" title="${escAttr(r.cash != null ? `현금 ${fmtCap(r.cash)} + 단기금융 · 금융자산 ${fmtCap(fin)}` : '')}">${fmtCap(r.liquid)}
+      <td class="u5-name ph-1 ph-grow"><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.code)}</small></td>
+      <td class="u5-n ph-2r" data-label="시총">${_phCap(r.cap)}</td>
+      <td class="u5-n ph-2" data-label="현금" title="${escAttr(r.cash != null ? `현금 ${fmtCap(r.cash)} + 단기금융 · 금융자산 ${fmtCap(fin)}` : '')}">${fmtCap(r.liquid)}
         ${r.cashRow && r.last && _rwPos(r.cashRow) !== _rwPos(r.last) ? `<small>${_rwQn(r.cashRow)}분기</small>` : ''}</td>
-      <td class="u5-n">${r.cfPlus ? `<small>영업손실 ${fmtCap(-r.op)}</small><small>현금흐름 +${fmtCap(r.ocf)}</small>`
+      <td class="u5-n ${r.profitable ? 'ph-x' : 'ph-2'}"${r.cfPlus ? '' : ' data-label="연간 사용"'}>${r.cfPlus ? `<small>영업손실 ${fmtCap(-r.op)}</small><small>현금흐름 +${fmtCap(r.ocf)}</small>`
         : r.profitable ? '<small>흑자</small>' : fmtCap(r.burn)}
-        ${r.burn > 0 ? `<small>${r.burnBy === 'op' ? '영업손실' : '현금흐름'}</small>` : ''}</td>
-      <td class="u5-n"><span class="rw-yr ${tone}"${r.cfPlus ? ' title="영업손실이지만 영업현금흐름이 흑자라 현금이 줄지 않음 — 기간 계산 안 함"' : ''}>${
+        ${r.burn > 0 ? `<small class="rw-by">${r.burnBy === 'op' ? '영업손실' : '현금흐름'}</small>` : ''}</td>
+      <td class="u5-n ph-1r"><span class="rw-yr ${tone}"${r.cfPlus ? ' title="영업손실이지만 영업현금흐름이 흑자라 현금이 줄지 않음 — 기간 계산 안 함"' : ''}>${
         r.cfPlus ? '영업현금 흑자' : r.profitable ? '흑자' : r.liquid == null ? '—' : _rwYears(r.years)}</span></td>
-      <td class="u5-n">${r.burn > 0 && r.liquid != null ? _rwYears(r.yearsLt) : '—'}</td>
-      <td class="u5-n">${r.cashCap == null ? '—' : `${r.cashCap.toFixed(0)}%`}</td>
-      <td class="u5-n"><small>${escapeHtml(r.last ? `${String(r.last.bsns_year).slice(2)}.${_rwQn(r.last)}Q` : '—')}</small></td>
+      <td class="u5-n ph-x">${r.burn > 0 && r.liquid != null ? _rwYears(r.yearsLt) : '—'}</td>
+      <td class="u5-n ph-x${RW.sort === 'cashcap' ? ' on' : ''}" data-label="현금/시총">${r.cashCap == null ? '—' : `${r.cashCap.toFixed(0)}%`}</td>
+      <td class="u5-n ph-x"><small>${escapeHtml(r.last ? `${String(r.last.bsns_year).slice(2)}.${_rwQn(r.last)}Q` : '—')}</small></td>
     </tr>`;
   };
   body.innerHTML = `
@@ -278,7 +280,8 @@ function runwayRender() {
         <span class="rw-yr rw-ok">2년 이상 ${cnt.ok}</span>${cnt.nocash ? `<span class="rw-yr">현금 미수집 ${cnt.nocash}</span>` : ''}
         ${cnt.cf ? `<span class="rw-yr" title="영업손실이지만 영업현금흐름이 흑자 — 표 아래쪽에 따로">영업현금 흑자 ${cnt.cf}</span>` : ''}
       </div>
-      <div class="u5-scroll rw-scroll"><table class="u5-tbl rw-tbl">
+      ${phSort([['runway', '버티는 기간'], ['cap', '시가총액'], ['cash', '보유현금'], ['burn', '연간 사용'], ['cashcap', '현금/시총']], RW.sort, RW.asc, 'setRunwaySort')}
+      ${tblFold('rw-' + RW.ind, list.length, `<div class="u5-scroll rw-scroll"><table class="u5-tbl rw-tbl tg-stack ph-rows">
         <thead><tr><th>기업</th>${th('cap', '시가총액', '최근 거래일 시가총액')}
           ${th('cash', '보유현금', '최근 분기 현금 + 단기금융상품 + 유동 금융자산')}
           ${th('burn', '연간 사용', '최근 4분기 영업현금흐름 적자와 영업손실 중 큰 쪽')}
@@ -286,7 +289,7 @@ function runwayRender() {
           <th title="장기 금융자산(비유동 금융자산)까지 더하면">장기 포함</th>
           ${th('cashcap', '현금/시총', '보유현금 ÷ 시가총액')}<th title="실적 기준 분기">기준</th></tr></thead>
         <tbody>${list.length ? list.map(tr).join('') : '<tr><td colspan="8" class="u5-msg">해당하는 회사가 없습니다.</td></tr>'}</tbody>
-      </table></div>
+      </table></div>`)}
     </div>
     <div class="u5-foot">
       <b>보유현금</b> — 최근 분기 재무상태표의 현금및현금성자산 + 단기금융상품 + 유동 금융자산(공정가치 · 상각후원가 · 기타 유동 금융자산).
@@ -297,4 +300,5 @@ function runwayRender() {
       (감가상각이 큰 설비 회사, 기술료 · 선수금이 들어온 회사). 1~3분기가 누적값뿐이라 현금흐름을 못 쓰는 회사는 영업손실로만 계산합니다.<br>
       <b>주의</b> — 분기 뒤의 유상증자 · 전환사채 발행이나 기술료 수령은 반영되지 않습니다. 행을 누르면 종목 상세가 열립니다.
     </div>`;
+  tblFoldFit();
 }

@@ -303,14 +303,14 @@ const loadingHTML = (msg = '') =>
 
 const emptyHTML = (msg = '데이터 없음', hint = '') =>
   `<div style="padding:2.5rem;text-align:center">
-    <div style="font-size:calc(28px*var(--m-title));margin-bottom:.75rem;opacity:.3">📊</div>
+    <div class="empty-ic" aria-hidden="true">${_ICO.chart}</div>
     <div style="font-size:calc(13px*var(--m-body));color:var(--text2)">${msg}</div>
     ${hint ? `<div style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-top:6px">${hint}</div>` : ''}
   </div>`;
 
 const errorHTML = (msg = '') =>
   `<div style="padding:1.5rem;text-align:center">
-    <div style="font-size:calc(28px*var(--m-title));margin-bottom:.5rem;opacity:.4">⚠️</div>
+    <div class="empty-ic" aria-hidden="true">${_ICO.x}</div>
     <div style="font-size:calc(13px*var(--m-body));color:var(--red)">${msg}</div>
   </div>`;
 
@@ -601,6 +601,18 @@ function tblFoldFit() {
   });
 }
 window.addEventListener('resize', tblFoldFit);
+
+// 금액 칸 — 넓은 화면 '831조 9,412억' / 휴대폰 목록 '831.9조'
+const _phCap = v => v == null ? '—' : `<span class="fin-l">${fmtCap(v)}</span><span class="fin-s">${fmtCapS(v)}</span>`;
+
+// 휴대폰은 넓은 표를 종목마다 두세 줄로 쌓으면서(.tg-stack.ph-rows, style.css) 머리글이 없어진다 → 정렬은 표 위 이 한 줄에서.
+// 넓은 화면은 CSS가 숨김. opts = [[키, 이름]…], fn = 머리글이 쓰는 정렬 함수 이름(같은 키를 다시 부르면 방향이 바뀌는 규칙 그대로)
+function phSort(opts, key, asc, fn) {
+  const dir = key === 'name' ? (asc ? '가나다순' : '가나다 거꾸로') : asc ? '작은 순' : '큰 순';
+  return `<div class="ph-sort"><select aria-label="정렬 기준" onchange="${fn}(this.value)">${opts.map(([k, l]) =>
+      `<option value="${escAttr(k)}"${k === (key || '') ? ' selected' : ''}>${escapeHtml(l)}</option>`).join('')}</select>
+    ${key ? `<button type="button" class="btn btn-sm" title="누르면 순서가 바뀝니다" onclick="${fn}('${escAttr(key)}')">${dir}</button>` : ''}</div>`;
+}
 
 // ══════════════════════════════════════════
 //  쓰기 결과 확인 — supabase-js는 RLS·제약 위반이어도 throw하지 않고 { error }만 돌려준다.

@@ -29,19 +29,20 @@ const EXP_CNTY = { US: '미국', CN: '중국', JP: '일본', VN: '베트남', PL
                    NL: '네덜란드', TH: '태국', BR: '브라질', CA: '캐나다' };
 const EXP_PERIOD = { '10': '1~10일', '20': '1~20일', m: '한 달' };
 
+const EXP_DESC = `태린이아빠 「주요품목별수출정리」 — 일평균수출 = 금액(달러) ÷ 영업일수, 판가 = 금액 ÷ 중량(달러/kg), 분기 일평균 = 3달 일평균의 평균.
+    출처: 관세청 품목·국가·시군구 수출입 통계(매월 15일경 전월 확정치). 공장·지역은 HS 6자리 × 시군구 금액만 공개(2026-09-01부터 지역 중량·10자리 비공개)라 판가가 없습니다.
+    줄을 누르면 월별·분기 표가 열립니다.`;
+
 function pExports() {
   return `
   <div class="ex-head">
     <div id="ex-tabs" class="ex-tabs"></div>
     <input id="ex-q" class="ex-q" placeholder="품목·기업·HS 검색" oninput="setExQuery(this.value)">
+    <div class="m-fold">${noteFold('ex-desc', '숫자 읽는 법', EXP_DESC)}</div>
     <span id="ex-asof" class="ex-asof"></span>
     <span id="ex-admin"></span>
   </div>
-  <div class="ex-desc">
-    태린이아빠 「주요품목별수출정리」 — 일평균수출 = 금액(달러) ÷ 영업일수, 판가 = 금액 ÷ 중량(달러/kg), 분기 일평균 = 3달 일평균의 평균.
-    출처: 관세청 품목·국가·시군구 수출입 통계(매월 15일경 전월 확정치). 공장·지역은 HS 6자리 × 시군구 금액만 공개(2026-09-01부터 지역 중량·10자리 비공개)라 판가가 없습니다.
-    줄을 누르면 월별·분기 표가 열립니다.
-  </div>
+  <div class="ex-desc m-fold-src">${EXP_DESC}</div>
   <div id="ex-detail"></div>
   <div id="ex-body">${loadingHTML('불러오는 중...')}</div>
   <div id="ex-modal"></div>`;
@@ -115,7 +116,7 @@ function _exControls() {
   const tabs = document.getElementById('ex-tabs');
   if (tabs) tabs.innerHTML = [['p', '품목·국가'], ['f', '공장·지역']].map(([t, l]) =>
     `<button class="chip chip-sm ${EXP.tab === t ? 'active' : ''}" onclick="setExTab('${t}')">${l} ${n(t)}</button>`).join('')
-    + (EXP.sort ? ` <button class="chip chip-sm" onclick="setExSort(null)">원본 순서로</button>` : '');
+    + (EXP.sort ? ` <button class="chip chip-sm" onclick="setExSort(null)">기본 순서로</button>` : '');
   const asof = document.getElementById('ex-asof');
   if (asof) asof.textContent = EXP.latest ? `확정치 ${EXP.latest.replace('-', '.')}까지` : '';
   const adm = document.getElementById('ex-admin');
@@ -261,8 +262,11 @@ function _exRender() {
   const th = (k, l, t) => `<th class="ex-num ex-sort" onclick="setExSort('${k}')" title="${escAttr(t)}">${l}${EXP.sort?.key === k ? (EXP.sort.dir < 0 ? ' ▼' : ' ▲') : ''}</th>`;
   const stale = it => it.orig_last && EXP.latest && it.orig_last < _exYm(EXP.latest, -2)
     ? `<span class="ex-tag" title="원작자가 ${escAttr(it.orig_last)} 이후 갱신하지 않은 시트 — 여기서는 계속 받습니다">원본 ${it.orig_last.slice(2).replace('-', '.')}</span>` : '';
+  const S = EXP.sort?.key, on = k => S === k ? ' on' : '';   // on = 휴대폰에서 숨은 칸이어도 정렬에 쓰면 보임
   body.innerHTML = `
-  <div class="card ex-card"><div class="table-wrap ex-scroll"><table class="ex-tbl">
+  <div class="card ex-card">
+  ${phSort([['', '기본 순서'], ['yoy', '전년비'], ['mom', '전월비'], ['daily', '일평균'], ['qoq', '분기 QoQ'], ['qyoy', '분기 YoY'], ...(p ? [['pyoy', '판가 YoY']] : [])], S, EXP.sort?.dir > 0, 'setExSort')}
+  ${tblFold('ex-' + EXP.tab, list.length, `<div class="table-wrap ex-scroll"><table class="ex-tbl tg-stack ph-rows">
     <thead><tr><th class="ex-name">품목</th><th>관련 기업</th><th class="ex-num">기준월</th>
       ${th('daily', '일평균', '일평균 수출(수입) = 금액 ÷ 영업일수')}
       ${th('mom', '전월비', '일평균 MoM')}${th('yoy', '전년비', '일평균 YoY (전년 같은 달)')}
@@ -270,18 +274,19 @@ function _exRender() {
       ${p ? th('pyoy', '판가 YoY', '판가(금액 ÷ 중량) 전년 같은 달 대비') : ''}</tr></thead>
     <tbody>${list.map(({ it, last, lq }) => `
       <tr class="ex-row ${EXP.sel === it.id ? 'active' : ''}" onclick="openExItem('${escAttr(it.id)}')">
-        <td class="ex-name" title="${escAttr(_exParts(it))}">${escapeHtml(it.name)}${it.flow === 'imp' ? ' <span class="ex-tag">수입</span>' : ''}${stale(it)}</td>
-        <td class="ex-co" title="${escAttr(it.co || '')}">${escapeHtml(it.co || '')}</td>
-        <td class="ex-num">${last ? `${last.ym.slice(2).replace('-', '.')}${last.prelim ? `<span class="ex-tag ex-pre">${EXP_PERIOD[last.prelim]}</span>` : ''}` : '<span class="ex-dim">없음</span>'}</td>
-        <td class="ex-num">${last ? _exUsd(last.daily) : ''}</td>
-        <td class="ex-num">${last ? _exPct(last.mom) : ''}</td><td class="ex-num">${last ? _exPct(last.yoy) : ''}</td>
-        <td class="ex-num">${lq ? _exPct(lq.qoq) : ''}</td><td class="ex-num">${lq ? _exPct(lq.yoy) : ''}</td>
-        ${p ? `<td class="ex-num">${last ? _exPct(last.pyoy) : ''}</td>` : ''}
+        <td class="ex-name ph-1 ph-grow" title="${escAttr(_exParts(it))}">${escapeHtml(it.name)}${it.flow === 'imp' ? ' <span class="ex-tag">수입</span>' : ''}${stale(it)}</td>
+        <td class="ex-co ${it.co === it.name ? 'ph-x' : 'ph-2 ph-grow'}" title="${escAttr(it.co || '')}">${escapeHtml(it.co || '')}</td>
+        <td class="ex-num ${last && !last.prelim && last.ym === EXP.latest ? 'ph-x' : 'ph-3r'}">${last ? `${last.ym.slice(2).replace('-', '.')}${last.prelim ? `<span class="ex-tag ex-pre">${EXP_PERIOD[last.prelim]}</span>` : ''}` : '<span class="ex-dim">없음</span>'}</td>
+        <td class="ex-num ph-3" data-label="일평균">${last ? _exUsd(last.daily) : ''}</td>
+        <td class="ex-num ph-3" data-label="전월비">${last ? _exPct(last.mom) : ''}</td><td class="ex-num ph-1r" data-label="전년비">${last ? _exPct(last.yoy) : ''}</td>
+        <td class="ex-num ph-x${on('qoq')}" data-label="분기 QoQ">${lq ? _exPct(lq.qoq) : ''}</td><td class="ex-num ph-x${on('qyoy')}" data-label="분기 YoY">${lq ? _exPct(lq.yoy) : ''}</td>
+        ${p ? `<td class="ex-num ph-x${on('pyoy')}" data-label="판가 YoY">${last ? _exPct(last.pyoy) : ''}</td>` : ''}
       </tr>`).join('')}</tbody>
-  </table></div>
+  </table></div>`)}
   ${!list.length ? emptyHTML('검색 결과 없음') : ''}
   <div class="ex-foot">${list.length}개 · 일평균 = 금액 ÷ 영업일수(원본 분모, 이후 거래일 달력) · 빨강 = 증가 · 파랑 = 감소
     ${p ? '' : ' · 지역은 HS 6자리 × 시군구 금액(2026-09-01부터 지역 중량·10자리 비공개)'}</div></div>`;
+  tblFoldFit();
 }
 
 async function openExItem(id) {

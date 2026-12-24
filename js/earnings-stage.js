@@ -24,7 +24,7 @@ const ES = {
   q: '',
   ind: '',
   sort: { key: 'cap', dir: -1 },
-  limit: 200,
+  limit: 0,          // 처음 보일 때 _esFirst()
   sel: null,         // 상세로 연 종목코드
   charts: [],
   missing: false,
@@ -35,18 +35,11 @@ const ES_BUY = s => s === '1' || s === '2' || s === '2.5';   // 원본 '실적�
 const ES_SELL = s => s === '3' || s === '4';                 //               국면>2.9 → 매도
 const ES_YOY_CLIP = 500;   // 상세 차트 축 — 원본 '실적확인'도 ±500% 넘으면 500%로 표시
 
+// 첫 표시 줄 수 — 휴대폰은 종목마다 세 줄이라 20종목, 나머지는 '전부 보기'(12-24)
+const _esFirst = () => window.matchMedia('(max-width:900px)').matches ? 20 : 200;
+
 function pEarnStage() {
-  return `
-  <div class="es-head">
-    <div id="es-chips" class="es-chips"></div>
-    <select id="es-period" class="es-sel" onchange="setEsPeriod(this.value)"></select>
-    <label class="es-chk"><input type="checkbox" id="es-changed" onchange="setEsChanged(this.checked)"> 국면 바뀐 종목만</label>
-    <select id="es-ind" class="es-sel" onchange="setEsInd(this.value)"><option value="">업종 전체</option></select>
-    <input id="es-q" class="es-q" placeholder="종목명·코드" oninput="setEsQuery(this.value)">
-    <span id="es-asof" class="es-asof"></span>
-  </div>
-  <div class="card es-rule"><div class="card-body">
-    태린이아빠 「확정실적 분석」 — 분기 확정실적의 <b>매출 전년비(매출g)</b>·<b>영업이익 전년비(영업g)</b>·<b>스프레드(매출g − 영업g)</b>로 국면을 매깁니다. 위에서부터 먼저 맞는 것:
+  const rule = `태린이아빠 「확정실적 분석」 — 분기 확정실적의 <b>매출 전년비(매출g)</b>·<b>영업이익 전년비(영업g)</b>·<b>스프레드(매출g − 영업g)</b>로 국면을 매깁니다. 위에서부터 먼저 맞는 것:
     <div class="es-rule-grid">
       <span class="es-st es-st-1">1</span><span>직전 국면이 2·2.5가 아니고 · 매출g &gt; 5% · 매출g &gt; 영업g · 매출이 최근 8분기 최고</span>
       <span class="es-st es-st-2-5">2.5</span><span>영업g &gt; 매출g · 스프레드가 직전 분기보다 커짐</span>
@@ -56,8 +49,19 @@ function pEarnStage() {
       <span class="es-st es-st-4">4</span><span>매출g &lt; 0</span>
       <span class="es-st es-st-NA">NA</span><span>어디에도 안 맞음</span>
     </div>
-    <span class="es-dim">전년비 = (당분기 − 전년 동분기) ÷ |전년 동분기| (원본 DataGuide 방식). 원본 '실적확인' 표시: 1·2·2.5 = 매수, 3·4 = 매도. 줄을 누르면 분기별 표·차트가 열립니다.</span>
-  </div></div>
+    <span class="es-dim">전년비 = (당분기 − 전년 동분기) ÷ |전년 동분기| (원본 DataGuide 방식). 원본 '실적확인' 표시: 1·2·2.5 = 매수, 3·4 = 매도. 줄을 누르면 분기별 표·차트가 열립니다.</span>`;
+  // 설명이 휴대폰 첫 화면을 다 차지해 첫 종목이 735px였다 → 휴대폰은 접어 둠(.m-fold), 넓은 화면은 그대로
+  return `
+  <div class="es-head">
+    <div id="es-chips" class="es-chips"></div>
+    <select id="es-period" class="es-sel" onchange="setEsPeriod(this.value)"></select>
+    <label class="es-chk"><input type="checkbox" id="es-changed" onchange="setEsChanged(this.checked)"> 국면 바뀐 종목만</label>
+    <select id="es-ind" class="es-sel" onchange="setEsInd(this.value)"><option value="">업종 전체</option></select>
+    <input id="es-q" class="es-q" placeholder="종목명·코드" oninput="setEsQuery(this.value)">
+    <div class="m-fold">${noteFold('es-rule', '국면 매기는 법', `<div class="es-rule-t">${rule}<br><span class="es-dim">종목 아래 작은 칸 여덟 개는 최근 8분기 국면입니다(왼쪽이 오래된 분기).</span></div>`)}</div>
+    <span id="es-asof" class="es-asof"></span>
+  </div>
+  <div class="card es-rule m-fold-src"><div class="card-body">${rule}</div></div>
   <div id="es-detail"></div>
   <div id="es-body">${loadingHTML('불러오는 중...')}</div>`;
 }
@@ -106,7 +110,7 @@ async function loadEarnStage() {
 function _esControls() {
   const ps = document.getElementById('es-period');
   if (ps) ps.innerHTML = ES.periods.map(p =>
-    `<option value="${escAttr(p)}" ${p === ES.period ? 'selected' : ''}>최근 실적 ${escapeHtml(p.replace('Q', ' ') + '분기')} · ${ES.periodCnt[p]}종목</option>`).join('');
+    `<option value="${escAttr(p)}" ${p === ES.period ? 'selected' : ''}>${escapeHtml(p.replace('Q', ' ') + '분기')} 실적 · ${ES.periodCnt[p].toLocaleString()}종목</option>`).join('');
   if (ps) ps.title = '종목마다 가장 최근에 나온 분기 실적으로 묶습니다 — 이전 분기를 고르면 아직 다음 실적이 안 나온 종목만 보입니다';
   const is = document.getElementById('es-ind');
   if (is && is.options.length <= 1) {
@@ -125,11 +129,11 @@ function _esControls() {
   }
 }
 
-function setEsStage(s) { ES.stage = s; ES.limit = 200; _esRender(); }
-function setEsPeriod(p) { ES.period = p; ES.limit = 200; _esRender(); }
-function setEsChanged(v) { ES.changed = v; ES.limit = 200; _esRender(); }
-function setEsInd(v) { ES.ind = v; ES.limit = 200; _esRender(); }
-function setEsQuery(v) { ES.q = v.trim(); ES.limit = 200; _esRender(); }
+function setEsStage(s) { ES.stage = s; ES.limit = _esFirst(); _esRender(); }
+function setEsPeriod(p) { ES.period = p; ES.limit = _esFirst(); _esRender(); }
+function setEsChanged(v) { ES.changed = v; ES.limit = _esFirst(); _esRender(); }
+function setEsInd(v) { ES.ind = v; ES.limit = _esFirst(); _esRender(); }
+function setEsQuery(v) { ES.q = v.trim(); ES.limit = _esFirst(); _esRender(); }
 function setEsSort(key) {
   ES.sort = ES.sort.key === key ? { key, dir: -ES.sort.dir } : { key, dir: key === 'name' ? 1 : -1 };
   _esRender();
@@ -171,24 +175,27 @@ function _esRender() {
     if (y == null) return -1;
     return (typeof x === 'string' ? x.localeCompare(y, 'ko') : x - y) * ES.sort.dir;
   });
-  const shown = list.slice(0, ES.limit);
+  if (!ES.limit) ES.limit = _esFirst();
+  const shown = list.slice(0, ES.limit), S = ES.sort.key, on = k => S === k ? ' on' : '';   // on = 휴대폰에서 숨은 칸이어도 정렬에 쓰면 보임
   const th = (k, l, cls = 'es-num') => `<th class="${cls} es-sort" onclick="setEsSort('${k}')">${l}${ES.sort.key === k ? (ES.sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
-  body.innerHTML = `<div class="card"><div class="table-wrap"><table class="es-tbl">
+  body.innerHTML = `<div class="card">
+    ${phSort([['cap', '시가총액'], ['sg', '매출 전년비'], ['og', '영업이익 전년비'], ['sp', '스프레드'], ['rev', '매출'], ['op', '영업이익'], ['name', '종목명']], S, ES.sort.dir > 0, 'setEsSort')}
+    <div class="table-wrap"><table class="es-tbl tg-stack ph-rows">
     <thead><tr><th>시장</th>${th('name', '종목명', 'es-name')}<th>업종</th><th title="오래된 분기 → 최근 분기">최근 8분기 국면</th>
       <th class="es-num">국면</th>${th('sg', '매출 전년비')}${th('og', '영업이익 전년비')}${th('sp', '스프레드')}
       <th class="es-num" title="당분기 매출이 최근 8분기(당분기 포함) 최고">8분기 최고</th>${th('rev', '매출')}${th('op', '영업이익')}${th('cap', '시가총액')}</tr></thead>
     <tbody>${shown.map(r => {
       const c = ES.comp[r.stock_code];
       return `<tr class="es-row ${ES.sel === r.stock_code ? 'active' : ''}" onclick="openEsStock(event,'${escAttr(r.stock_code)}')">
-        <td class="es-dim">${c.market === 'KOSPI' ? '코스피' : c.market === 'KOSDAQ' ? '코스닥' : escapeHtml(c.market || '')}</td>
-        <td class="es-name"><span data-stock-open="${escAttr(r.stock_code)}" data-stock-name="${escAttr(c.name)}" class="es-link" title="종목 상세">${escapeHtml(c.name)}</span>${r.fs_div === 'OFS' ? '<span class="es-tag" title="연결재무제표가 없어 별도 기준">별도</span>' : ''}</td>
-        <td class="es-dim es-ind">${escapeHtml(c.wics || '')}</td>
-        <td class="es-trail">${(r.trail || []).map(([p, s]) => _esChip(s, p)).join('')}</td>
-        <td class="es-num">${_esChip(r.stage, r.period, true)}</td>
-        <td class="es-num">${_esPct(r.sales_yoy)}</td><td class="es-num">${_esPct(r.op_yoy)}</td><td class="es-num">${_esPct(r.spread, true)}</td>
-        <td class="es-num">${r.sales_high ? '●' : ''}</td>
-        <td class="es-num">${_esEok(r.revenue)}</td><td class="es-num">${_esEok(r.op)}</td>
-        <td class="es-num">${ES.cap[r.stock_code] != null ? fmtCap(ES.cap[r.stock_code]) : '—'}</td></tr>`;
+        <td class="es-dim ph-x">${c.market === 'KOSPI' ? '코스피' : c.market === 'KOSDAQ' ? '코스닥' : escapeHtml(c.market || '')}</td>
+        <td class="es-name ph-1 ph-grow"><span data-stock-open="${escAttr(r.stock_code)}" data-stock-name="${escAttr(c.name)}" class="es-link" title="종목 상세">${escapeHtml(c.name)}</span>${r.fs_div === 'OFS' ? '<span class="es-tag" title="연결재무제표가 없어 별도 기준">별도</span>' : ''}</td>
+        <td class="es-dim es-ind ph-x">${escapeHtml(c.wics || '')}</td>
+        <td class="es-trail ph-3">${(r.trail || []).map(([p, s]) => _esChip(s, p)).join('')}</td>
+        <td class="es-num ph-1r" data-label="국면">${_esChip(r.stage, r.period, true)}</td>
+        <td class="es-num ph-2" data-label="매출">${_esPct(r.sales_yoy)}</td><td class="es-num ph-2" data-label="영업이익">${_esPct(r.op_yoy)}</td><td class="es-num ph-x${on('sp')}" data-label="스프레드">${_esPct(r.spread, true)}</td>
+        <td class="es-num ph-x">${r.sales_high ? '●' : ''}</td>
+        <td class="es-num ph-x${on('rev')}" data-label="매출액">${_esEok(r.revenue)}</td><td class="es-num ph-x${on('op')}" data-label="영업이익액">${_esEok(r.op)}</td>
+        <td class="es-num ph-3r" data-label="시총">${_phCap(ES.cap[r.stock_code])}</td></tr>`;
     }).join('')}</tbody></table></div>
     ${!list.length ? emptyHTML('조건에 맞는 종목이 없습니다') : ''}
     ${list.length > shown.length ? `<div class="es-more"><button class="chip chip-sm" onclick="showEsAll()">전부 보기 (${list.length}종목)</button></div>` : ''}
