@@ -106,7 +106,7 @@ function renderTaerinPicks() {
   const tags = r => {
     const t = [];
     if (r.te.a) r.te.extra.forEach(k => t.push(TAERIN_TAGS[k]));
-    if (r.f.rs != null && r.f.rs >= 70) t.push(`RS\u00a0${r.f.rs}`);   // 'RS'와 숫자가 줄바꿈으로 떨어지지 않게
+    if (r.f.rs != null && r.f.rs >= 70) t.push(`RS\u00a0${rsNum(r.f.rs)}`);   // 'RS'와 숫자가 줄바꿈으로 떨어지지 않게
     if (r.te.b && !r.te.a) t.push(...['tv', 'nb'].filter(k => r.f[k]).map(k => TAERIN_TAGS[k]));
     return t.join(' · ');
   };
@@ -137,6 +137,6 @@ function renderTaerinPicks() {
   + `<div style="padding:7px 12px;border-top:1px solid var(--border)">${noteFold('tp-rule', 'A·B 고르는 기준', `
       <b style="color:var(--text1)">A</b> = 주도 업종 ∧ 수급 빈집(수급 위치 P25 미만) ∧ (거래대금 상위·상승 ∨ 컨센 상향 ∨ 250일 신고가 ∨ 신고가 군집) ·
       <b style="color:var(--text1)">B</b> = RS 70 이상 ∧ (거래대금 ∨ 기관·외국인 순매수 상위 150) ∧ 수급 빈집 —
-      유튜브 태린이아빠 09-19 영상의 방식. 기업분석 표 '태린 후보' 열과 같은 판정.`)}
+      ${list.some(r => r.f.rsm != null) ? RS_MEAN + ' · ' : ''}유튜브 태린이아빠 09-19 영상의 방식. 기업분석 표 '태린 후보' 열과 같은 판정.`)}
     </div>`;
 }

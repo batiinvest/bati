@@ -1809,7 +1809,7 @@ async function loadMarketData(el) {
         <td>${r.pbr != null && r.pbr !== 0 ? r.pbr.toFixed(2) : '—'}</td>
         <td>${n(r.eps)}</td><td>${n(r.bps)}</td>
         ${_finTaerinCell(r)}
-        <td style="font-size:calc(11px*var(--m-label));${(r._rs || 0) >= 70 ? 'font-weight:700;color:var(--text1)' : 'color:var(--text3)'}">${r._rs ?? '—'}</td>
+        <td title="${escAttr(rsTip(r.lead_flags))}" style="font-size:calc(11px*var(--m-label));${(r._rs || 0) >= 70 ? 'font-weight:700;color:var(--text1)' : 'color:var(--text3)'}">${rsNum(r._rs) ?? '—'}</td>
         <td>${r.foreign_hold_rate != null ? r.foreign_hold_rate.toFixed(1)+'%' : '—'}</td>
         <td style="font-size:calc(11px*var(--m-label))">${n(r.foreign_hold_qty)}</td>
         <td style="color:${buyClr(r.foreign_net_buy||0)}">${buyFmt(r.foreign_net_buy)}</td>
@@ -1910,7 +1910,7 @@ function _finTaerinCell(r) {
   const why = [
     t.lead ? '주도 업종' : '주도 업종 아님',
     `${t.empty ? '수급 빈' : '수급 차있음'}(수급 위치 P${r._fpos ? Math.round(r._fpos.p) : '—'} — P25 미만이 빈집)`,
-    `RS ${t.rs ?? '—'}`,
+    `RS ${rsNum(t.rs) ?? '—'}`,
     flags.length ? flags.join('·') : '거래대금·순매수·컨센·신고가·군집 해당 없음',
   ].join(' · ');
   const tip = (t.a ? 'A = 주도 업종 ∧ 수급 빈 ∧ (거래대금 상위150·상승 ∨ 컨센 상향 ∨ 52주 신고가 ∨ 신고가 군집 소분류). ' : '')

@@ -964,7 +964,7 @@ function _msMomentum(f) {
   if (f.nh) m.push('신고가');
   if (f.tvu) m.push('거래대금↑');
   if (f.cl) m.push('군집');
-  if ((f.rs || 0) >= 70) m.push(`RS ${f.rs}`);
+  if ((f.rs || 0) >= 70) m.push(`RS ${rsNum(f.rs)}`);
   return m;
 }
 

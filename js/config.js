@@ -1132,7 +1132,9 @@ const FLOW_LEVEL_NAMES = ['상위 10%', '상위 25%', '평균', '하위 25%', '�
 //   ③ 거래대금 상위 150이면서 상승 · 컨센 상향 · 52주(250일) 신고가 · 신고가 군집 업종 중 하나 → 후보 A
 //      (09-19 회원 영상: 거래대금은 "상위이면서 주가가 플러스", 군집은 "군집 현상 있는 섹터 중 빈집")
 //   일일 스크린: RS 70 이상 · 그날 거래대금 또는 기관·외국인 순매수 상위 150 · 수급 빈  → 후보 B
-//  f = market_data.lead_flags {lead, mid, rs, tv, tvu, nb, cons, nh, cl} (collect_leading.py)
+//  f = market_data.lead_flags {lead, mid, rs, rsm, tv, tvu, nb, cons, nh, cl} (collect_leading.py)
+//      rs = 상대강도 0~100(원저자 한국 종목 코드 — 코스피 대비 52거래일 맨스필드), rsm = 평균보다 몇 % 위인지.
+//      rsm이 없는 행(12-24 전)은 옛 식(3·6·9·12개월 수익률의 전 종목 순위 1~99)
 //      tvu·cl이 없는 옛 판정일 행은 tv로 대신한다(09-29 이전)
 // ══════════════════════════════════════════
 const TAERIN_TAGS = { tv: '거래대금', tvu: '거래대금↑', nb: '순매수', cons: '컨센↑', nh: '신고가', cl: '군집' };
@@ -1150,6 +1152,15 @@ function flowIsEmpty(gauge, pctl) {
   const gg = gauge ? flowGauge(gauge) : null;
   if (gg) return gg.fill <= FLOW_EMPTY_MAX_FILL;
   return pctl == null ? null : pctl < 50;
+}
+
+// 상대강도 표시 — 소수 한 자리에서 버림(69.96이 '70'으로 보이면 후보가 아닌 이유를 알 수 없다)
+const rsNum = v => v == null ? null : Math.floor(v * 10) / 10;
+const RS_MEAN = 'RS = 코스피와 견준 힘이 최근 52거래일 평균보다 얼마나 센지(0~100, 50이 평균 수준 · 70은 평균보다 약 10% 위)';
+function rsTip(f) {
+  if (f?.rs == null) return 'RS 없음 — 코스피와 함께 거래된 날이 52일이 안 됩니다';
+  if (f.rsm == null) return `RS ${rsNum(f.rs)} — 최근 1년 수익률의 전 종목 순위(1~99)`;
+  return `코스피와 견준 힘이 최근 52거래일 평균보다 ${f.rsm > 0 ? '+' : ''}${f.rsm.toFixed(1)}%`;
 }
 
 function taerinEval(gauge, f, pctl) {

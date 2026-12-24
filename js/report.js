@@ -525,7 +525,7 @@ function _rpFlowStageCard(v, osc = null) {
       flowGaugeTip(v.flow_gauge, gg)),
     q && row('빈집', `<b>${q.label}</b> <span style="color:var(--text2)">· 수급 위치 P25 미만이 빈집, 주도 업종 안이면 '빈집'</span>`),
     v?.lead_flags && row('주도 업종', v.lead_flags.lead ? '<b style="color:var(--lead)">주도 업종</b>' : '주도 업종 아님'),
-    v?.lead_flags?.rs != null && row('RS', `${v.lead_flags.rs}`),
+    v?.lead_flags?.rs != null && row('상대강도(RS)', `<b>${rsNum(v.lead_flags.rs)}</b> <span style="color:var(--text2)">· ${escapeHtml(rsTip(v.lead_flags))}</span>`, RS_MEAN),
     te && row('태린이아빠 후보', te.label ? `<b style="color:var(--lead)">${te.label}</b>` : '해당 없음'),
   ].filter(Boolean);
   const chart = osc?.ser?.length > 1 && typeof flowOscSvg === 'function'
