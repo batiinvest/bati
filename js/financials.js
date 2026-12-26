@@ -313,8 +313,10 @@ const _finFlowQ   = r => FIN_FLOW_Q[_finFlowKey(r)] || null;
 
 // 주도업종 열 — 종목의 WICS 중분류가 주도 업종 보드에서 어디인지(시황 주도 업종 카드와 같은 태그)
 const _FIN_LEAD_TOP = 10;   // collect_leading LEAD_MOM_TOP·LEAD_BUY_TOP과 같게 — 바꾸면 셋 다(sector-lead.js)
+const _FIN_LEAD_RS = 70;    // collect_leading SEC_RS_MIN과 같게
 const FIN_LEAD_TAG = {
-  lead: { label: '주도',   prio: 3 },
+  lead: { label: '주도',   prio: 4 },
+  weak: { label: '강도 낮음', prio: 3 },   // 모멘텀·매수 둘 다 상위 10이지만 상대강도 70 미만
   mom:  { label: '모멘텀', prio: 2 },
   buy:  { label: '매수',   prio: 1 },
   none: { label: '—',      prio: 0 },
@@ -331,9 +333,8 @@ function _finSector(r) {
 function _finLead(r) {
   const s = _finSector(r);
   if (!s) return null;
-  const k = s.leading ? 'lead'
-    : (s.mom_rank != null && s.mom_rank <= _FIN_LEAD_TOP) ? 'mom'
-    : (s.buy_rank != null && s.buy_rank <= _FIN_LEAD_TOP) ? 'buy' : 'none';
+  const m = s.mom_rank != null && s.mom_rank <= _FIN_LEAD_TOP, b = s.buy_rank != null && s.buy_rank <= _FIN_LEAD_TOP;
+  const k = s.leading ? 'lead' : m && b ? 'weak' : m ? 'mom' : b ? 'buy' : 'none';
   return { key: k, ...FIN_LEAD_TAG[k], sec: s };
 }
 
@@ -1938,7 +1939,8 @@ function _finLeadCell(r) {
   if (!t) return `<td style="color:var(--text3)">—</td>`;
   const s = t.sec, q = _finFlowQ(r);
   const tip = `중분류 ${s.name} — ${s.leading ? '주도 업종' : '주도 업종 아님'} `
-    + `(모멘텀 ${s.mom_rank ?? '—'}위 · 매수 ${s.buy_rank ?? '—'}위 / ${s.n_sectors})`
+    + `(모멘텀 ${s.mom_rank ?? '—'}위 · 매수 ${s.buy_rank ?? '—'}위 / ${s.n_sectors}${s.rs != null ? ` · 상대강도 ${rsNum(s.rs)}` : ''})`
+    + (t.key === 'weak' ? ` · 상대강도가 ${_FIN_LEAD_RS} 미만이라 빠짐` : '')
     + (q ? ` · 이 종목 ${q.label}(수급 위치 P${r._fpos ? Math.round(r._fpos.p) : '—'})` : '')
     + (FIN.flowInfo?.date ? ` · 판정일 ${FIN.flowInfo.date}` : '');
   if (t.key === 'none') return `<td style="color:var(--text3)" title="${escAttr(tip)}">—</td>`;
@@ -1987,15 +1989,17 @@ function _finRenderLeadBoard() {
   const leads = secs.filter(x => x.leading);
   const chip = x => `<button class="chip chip-sm${sel.has(x.name) ? ' active' : ''}" `
     + `onclick="toggleFinLeadSector('${escJsStr(x.name)}')" `
-    + `title="${escAttr(`모멘텀 ${x.mom_rank}위(6개월 ${x.ret_6m}% ÷ 하방σ ${x.down_dev}%) · 매수 ${x.buy_rank}위 · 누르면 이 업종만`)}">`
+    + `title="${escAttr(`모멘텀 ${x.mom_rank}위(6개월 ${x.ret_6m}% ÷ 하방σ ${x.down_dev}%) · 매수 ${x.buy_rank}위${x.rs != null ? ` · 상대강도 ${rsNum(x.rs)}` : ''} · 누르면 이 업종만`)}">`
     + `${escapeHtml(x.name)}</button>`;
   const ma = v => v ? '<span style="color:var(--text1)">●</span>' : '<span style="color:var(--text3)">○</span>';
   const td = 'padding:3px 8px;border-bottom:1px solid var(--border);white-space:nowrap';
-  const head = ['모멘텀', '매수', '업종(중분류)', '6개월', '하방σ', '점수', '11·20·50일선', '순매수일', '신고가 5일', '종목', '주도']
+  const rsOn = secs.some(x => x.rs != null);   // sql/leading_sectors_rs.sql 전이면 열을 뺀다
+  const head = ['모멘텀', '매수', ...(rsOn ? ['상대강도'] : []), '업종(중분류)', '6개월', '하방σ', '점수', '11·20·50일선', '순매수일', '신고가 5일', '종목', '주도']
     .map(h => `<th style="${td};color:var(--text2);font-weight:600;text-align:left">${h}</th>`).join('');
   const rows = secs.map(x => `<tr onclick="toggleFinLeadSector('${escJsStr(x.name)}')" style="cursor:pointer;${x.leading ? 'background:rgba(245,158,11,.08)' : ''}">
       <td style="${td}">${x.mom_rank ?? '—'}</td>
-      <td style="${td}">${x.buy_rank ?? '—'}</td>
+      <td style="${td}">${x.buy_rank ?? '—'}</td>${rsOn ? `
+      <td style="${td};font-weight:${x.rs >= _FIN_LEAD_RS ? 700 : 400}">${x.rs != null ? rsNum(x.rs).toFixed(1) : '—'}</td>` : ''}
       <td style="${td};color:var(--text1);font-weight:${x.leading ? 700 : 400}">${escapeHtml(x.name)}</td>
       <td style="${td};color:${chgColor(x.ret_6m)}">${x.ret_6m != null ? (x.ret_6m > 0 ? '+' : '') + Number(x.ret_6m).toFixed(1) + '%' : '—'}</td>
       <td style="${td}">${x.down_dev != null ? Number(x.down_dev).toFixed(2) + '%' : '—'}</td>
@@ -2007,14 +2011,14 @@ function _finRenderLeadBoard() {
       <td style="${td};color:var(--lead);font-weight:700">${x.leading ? '★' : ''}</td></tr>`).join('');
   box.innerHTML = `<div class="fin-lead-row" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
       <span class="fin-lead-t" style="font-size:calc(12px*var(--m-sub));font-weight:700;color:var(--text1)">주도 업종</span>
-      <span class="fin-lead-meta" style="font-size:calc(11px*var(--m-label));color:var(--text3)" title="6개월 수익률 ÷ 하방 표준편차 상위 10 ∩ 사모·투신·연금·외국인 매수 상위 10 (WICS 중분류 ${secs[0].n_sectors}개, FnGuide 지수)">태린이아빠 ① · ${escapeHtml(FIN.flowInfo.date)}</span>
+      <span class="fin-lead-meta" style="font-size:calc(11px*var(--m-label));color:var(--text3)" title="6개월 수익률 ÷ 하방 표준편차 상위 10 ∩ 사모·투신·연금·외국인 매수 상위 10 ∩ 상대강도 ${_FIN_LEAD_RS} 이상 (WICS 중분류 ${secs[0].n_sectors}개, FnGuide 지수)">태린이아빠 ① · ${escapeHtml(FIN.flowInfo.date)}</span>
       ${leads.length ? leads.map(chip).join('') : '<span class="t-faint">해당 없음</span>'}
       <button class="chip chip-sm fin-lead-all" onclick="toggleFinLeadBoard()" aria-expanded="${!!FIN.leadOpen}"><span class="fin-l">${FIN.leadOpen ? '보드 접기 ▴' : `${secs.length}개 업종 보드 ▾`}</span><span class="fin-s">${FIN.leadOpen ? '접기' : `${secs.length}개`}</span></button>
     </div>`
     + (FIN.leadOpen ? `<div style="overflow:auto;margin-top:6px;border:1px solid var(--border);border-radius:var(--radius)">
         <table style="border-collapse:collapse;width:100%;font-size:calc(12px*var(--m-sub))"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
         <div style="padding:6px 8px;font-size:calc(11px*var(--m-label));color:var(--text3)">
-          주도 = 모멘텀(6개월 수익률 ÷ 하방 표준편차) 상위 10 ∩ 사모·투신·연금·외국인 매수 상위 10. 11·20·50일선(10주선) 위 여부·기관+외국인 순매수(+) 일수·신고가 군집은 참고.
+          주도 = 모멘텀(6개월 수익률 ÷ 하방 표준편차) 상위 10 ∩ 사모·투신·연금·외국인 매수 상위 10 ∩ 상대강도(코스피와 견준 업종 지수, 126거래일) ${_FIN_LEAD_RS} 이상. 11·20·50일선(10주선) 위 여부·기관+외국인 순매수(+) 일수·신고가 군집은 참고.
         </div></div>` : '');
 }
 

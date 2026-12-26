@@ -5,7 +5,9 @@
  * 1:30~7:00, 2026-09-25 영상 1:00~1:35.
  *   ① 모멘텀 = 6개월 수익률 ÷ 하방 표준편차 (FnGuide WICS 중분류 지수)
  *   ② 매수   = 사모·투신·연금·외국인 매수 순위, 최근 20거래일 (2024-10 영상 "이때 매수만 본다")
- *   주도 업종 = ① 상위 10 ∩ ② 상위 10 (WICS 중분류 28개)
+ *   ③ 상대강도 = 업종 지수 ÷ 코스피가 그 126거래일 평균보다 얼마나 센지(맨스필드, 0~100) — 12-28 판정부터.
+ *      원본 규칙 시트는 "rs 상위"뿐이고, 70·126은 같은 채널의 업종 ETF 코드 값을 빌렸다
+ *   주도 업종 = ① 상위 10 ∩ ② 상위 10 ∩ ③ 70 이상 (WICS 중분류 28개)
  * 계산은 백엔드(collect_leading.py, 평일 18:50)가 하고 leading_sectors에 적는다. 이 카드는 읽기만 한다.
  * 기업분석 표의 '주도 업종' 보드·'빈집' 열과 같은 데이터다.
  *
@@ -18,7 +20,7 @@
  * 태린이아빠 자료로 대체한 줄·열을 이 카드에 모았다.
  *   머리: 업종 국면(120일선 위 업종 비율 — 「업종지수 활용한 추세 및 비추세 전략」, 28칸 띠) ·
  *         업종 쏠림지수(「특정업종 쏠림지수 국내」)  ← sector_market_daily (collect_sector_market.py)
- *         + 순위 사다리(11-08): 왼쪽 모멘텀 상위·오른쪽 매수 상위, 양쪽에 다 있는 업종(= 주도)을 금색 선으로 잇는다
+ *         + 순위 사다리(11-08): 왼쪽 모멘텀 상위·오른쪽 매수 상위, 양쪽에 다 있는 업종을 잇는다(금색 = 주도, 점선 = 상대강도 70 미만)
  *   열: 오늘(WICS 지수 등락) · 거래대금·연·사·투(「외국인기관수급오실레이터 (업종)」 업종비중 = 관심도)
  *       ← leading_sectors 확장 컬럼 (collect_leading.py)
  *
@@ -42,6 +44,7 @@ const SL = {
   idx:     null,    // WICS 지수 최신일 등락 {d: 날짜, chg: {mid_code: %}} — 값과 날짜를 같은 줄에서 읽는다
   mkt:     null,    // sector_market_daily 최근 행들(오름차순) — 쏠림지수·국면
   ext:     false,   // leading_sectors 확장 컬럼(오늘·관심도)이 채워져 있나
+  rsOn:    false,   // 업종 상대강도(rs) 칸이 채워져 있나 — sql/leading_sectors_rs.sql 전이면 열을 빼고, 판정(leading)만 따른다
   ncol:    12,      // 표 열 수 — 펼친 차트 행의 colspan
 };
 
@@ -54,8 +57,10 @@ const _SL_REGIME = {
 };
 
 const _SL_TOP = 10;   // collect_leading LEAD_MOM_TOP·LEAD_BUY_TOP과 같게 — 바꾸면 둘 다
+const _SL_RS  = 70;   // collect_leading SEC_RS_MIN과 같게
 const _SL_TAG = {
-  lead: { txt: '주도',   tip: `모멘텀 상위 ${_SL_TOP} ∩ 매수 상위 ${_SL_TOP} — 태린이아빠 주도 업종` },
+  lead: { txt: '주도',   tip: `모멘텀 상위 ${_SL_TOP} ∩ 매수 상위 ${_SL_TOP} ∩ 상대강도 ${_SL_RS} 이상 — 태린이아빠 주도 업종` },
+  weak: { txt: '강도 낮음', tip: `모멘텀·매수는 둘 다 상위 ${_SL_TOP}이지만 상대강도가 ${_SL_RS} 미만이라 주도 업종이 아닙니다` },
   mom:  { txt: '모멘텀', tip: `6개월 수익률 ÷ 하방 표준편차 상위 ${_SL_TOP}` },
   buy:  { txt: '매수',   tip: `사모·투신·연금·외국인 매수 상위 ${_SL_TOP} (최근 20거래일)` },
 };
@@ -90,6 +95,7 @@ async function loadSectorLead() {
     SL.rows = rows || [];
     SL.date = date;
     SL.ext = SL.rows.some(r => r.tv_now != null);
+    SL.rsOn = SL.rows.some(r => r.rs != null);
     await Promise.all([_slLoadOsc(), _slLoadMkt(), _slLoadIdx()]);
     _renderSectorLead();
   } catch (e) {
@@ -185,12 +191,14 @@ function _slContextHTML(nameOf) {
     </div>`;
 }
 
-// 순위 사다리 — 왼쪽 모멘텀 상위, 오른쪽 매수 상위. 양쪽에 다 있는 업종(= 주도)은 금색 선으로 잇는다.
+// 순위 사다리 — 왼쪽 모멘텀 상위, 오른쪽 매수 상위. 양쪽에 다 있는 업종은 선으로 잇는다:
+// 금색 = 주도, 점선 = 상대강도가 70 미만이라 빠진 업종(아래 줄에 이름과 값).
 // 선은 그린 뒤 줄 높이를 재서 _slDrawLadder가 넣는다(글자 크기 설정에 따라 줄 높이가 바뀜)
 function _slLadderHTML(topM, topB, nameBtn) {
   const idxB = new Map(topB.map((r, j) => [r.mid_code, j]));
-  const links = topM.map((r, i) => idxB.has(r.mid_code) ? `${i}-${idxB.get(r.mid_code)}` : null).filter(Boolean);
-  const nLead = links.length;
+  const both = topM.filter(r => idxB.has(r.mid_code)), weak = both.filter(r => !r.leading);
+  const links = both.map(r => `${topM.indexOf(r)}-${idxB.get(r.mid_code)}${r.leading ? '' : '-w'}`);
+  const nLead = both.length - weak.length;
   const row = (r, rank, side) => {
     const name = `<span class="sl-lad-name">${nameBtn(r)}</span>`, rk = `<span class="sl-lad-rk">${rank}</span>`;
     return `<div class="sl-lad-row${r.leading ? ' lead' : ''}">${side === 'L' ? name + rk : rk + name}</div>`;
@@ -207,7 +215,9 @@ function _slLadderHTML(topM, topB, nameBtn) {
         <svg class="sl-lad-links" data-n="${Math.max(topM.length, topB.length)}" data-links="${links.join(',')}" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="sl-lad-col R">${topB.map(r => row(r, r.buy_rank, 'R')).join('')}</div>
       </div>
-      ${nLead ? '' : '<div class="sl-ctx-note" style="text-align:center">교집합이 없는 날입니다. 두 목록을 따로 보세요.</div>'}
+      ${weak.length ? `<div class="sl-ctx-note" style="text-align:center">점선은 상대강도가 ${_SL_RS} 미만이라 빠진 업종입니다: ${
+        weak.map(r => escapeHtml(r.name) + (r.rs != null ? ` ${rsNum(r.rs)}` : '')).join(', ')}</div>` : ''}
+      ${nLead ? '' : '<div class="sl-ctx-note" style="text-align:center">주도 업종이 없는 날입니다. 두 목록을 따로 보세요.</div>'}
     </div>`;
 }
 
@@ -219,8 +229,8 @@ function _slDrawLadder(el) {
   svg.setAttribute('viewBox', `0 0 100 ${H}`);
   svg.style.height = `${H}px`;
   svg.innerHTML = (svg.dataset.links || '').split(',').filter(Boolean).map(p => {
-    const [i, j] = p.split('-').map(Number), y1 = (i + .5) * h, y2 = (j + .5) * h;
-    return `<path d="M0 ${y1} C50 ${y1} 50 ${y2} 100 ${y2}"/>`;
+    const [i, j, w] = p.split('-'), y1 = (+i + .5) * h, y2 = (+j + .5) * h;
+    return `<path${w ? ' class="weak"' : ''} d="M0 ${y1} C50 ${y1} 50 ${y2} 100 ${y2}"/>`;
   }).join('');
 }
 
@@ -255,7 +265,7 @@ function _slSparkSvg(vals, color, W = 72, H = 20, zero = false) {
 
 function _slTag(r) {
   const m = r.mom_rank != null && r.mom_rank <= _SL_TOP, b = r.buy_rank != null && r.buy_rank <= _SL_TOP;
-  return r.leading ? 'lead' : m ? 'mom' : b ? 'buy' : null;
+  return r.leading ? 'lead' : m && b ? 'weak' : m ? 'mom' : b ? 'buy' : null;
 }
 
 function _renderSectorLead() {
@@ -292,6 +302,8 @@ function _renderSectorLead() {
   const ctx = _slContextHTML(nameOf);
   const summary = `<div class="sl-top${ctx ? '' : ' solo'}">${ctx ? `<div class="sl-ctx">${ctx}</div>` : ''}${_slLadderHTML(topM, topB, nameBtn)}</div>`;
 
+  const rsCell = v => v == null ? '—' : `<span style="color:var(${v >= _SL_RS ? '--text1' : '--text3'});font-weight:${v >= _SL_RS ? 700 : 400}">${rsNum(v).toFixed(1)}</span>`;
+
   // 표 — 기본은 주도·모멘텀·매수 상위만, '전체 업종'이면 전부
   const list = (SL.showAll ? rows.slice() : rows.filter(r => r._tag)).sort(_slCmp);
   const th = (key, label, tip, align = 'right', cls = '') =>
@@ -313,6 +325,7 @@ function _renderSectorLead() {
       ${td(r.mom_rank != null ? `${r.mom_rank}<span style="color:var(--text3)">/${nM}</span>` : '—', 'right', '', 'sl-c-mom',
            `data-l="모멘텀" title="${escAttr(`수익률 ÷ 하방 표준편차 = ${r.score ?? '—'} (하방 표준편차 ${r.down_dev ?? '—'}%)`)}"`)}
       ${td(r.buy_rank != null ? `${r.buy_rank}<span style="color:var(--text3)">/${nB}</span>` : '—', 'right', '', 'sl-c-buy', 'data-l="매수"')}
+      ${SL.rsOn ? td(rsCell(r.rs)) : ''}
       ${SL.ext ? td(_slTvCell(r), 'right', '', '', `title="${escAttr(_slTvTip(r))}"`) : ''}
       ${SL.ext ? td(_slBuyCell(r), 'right', '', '', `title="${escAttr(_slBuyTip(r))}"`) : ''}
       ${td(`${ma(r.above_ma11)} ${ma(r.above_ma20)} ${ma(r.above_ma50)}`, 'center')}
@@ -324,18 +337,19 @@ function _renderSectorLead() {
     </tr>${SL.open === r.mid_code ? _slOscRow(r) : ''}`;
   }).join('');
 
-  SL.ncol = 11 + (SL.osc ? 1 : 0) + (SL.ext ? 3 : 0);
+  SL.ncol = 11 + (SL.osc ? 1 : 0) + (SL.ext ? 3 : 0) + (SL.rsOn ? 1 : 0);
   el.innerHTML = summary + (typeof invFoldBtn === 'function' ? invFoldBtn('sl', '업종 표 · 6개월 추이') : '') + `
     <div class="inv-more" style="overflow-x:auto;border-top:1px solid var(--border)">
-      <table class="sl-tbl" style="width:100%;min-width:${760 + (SL.osc ? 120 : 0) + (SL.ext ? 200 : 0)}px;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">
+      <table class="sl-tbl" style="width:100%;min-width:${760 + (SL.osc ? 120 : 0) + (SL.ext ? 200 : 0) + (SL.rsOn ? 70 : 0)}px;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">
         <thead><tr>
-          ${th('lead', '구분', `주도 = 모멘텀 상위 ${_SL_TOP} ∩ 매수 상위 ${_SL_TOP}`, 'center', 'sl-sk1')}
+          ${th('lead', '구분', `주도 = 모멘텀 상위 ${_SL_TOP} ∩ 매수 상위 ${_SL_TOP} ∩ 상대강도 ${_SL_RS} 이상`, 'center', 'sl-sk1')}
           ${th('name', '업종', 'WICS 중분류 — 누르면 기업분석 표에서 이 업종 종목', 'left', 'sl-sk2')}
           ${SL.ext ? th('_d1', SL.idx ? `${_slMD(SL.idx.d)} 등락` : '지수 등락', `WICS 중분류 지수${SL.idx ? ` ${SL.idx.d}` : ''} 전 거래일 대비 — FnGuide가 당일 지수를 저녁 늦게 올려 판정일보다 하루 앞선 날의 값일 때가 많다`) : ''}
           <th style="padding:6px 8px;font-weight:600;color:var(--text2);font-size:calc(11px*var(--m-label))">6개월 추이</th>
           ${th('ret_6m', '6개월', 'FnGuide WICS 중분류 지수 6개월 수익률')}
           ${th('mom_rank', '모멘텀', '6개월 수익률 ÷ 하방 표준편차 순위 (원본: 하방 표준편차 대비 수익률이 센 업종)')}
           ${th('buy_rank', '매수', '사모·투신·연금·외국인 매수 순위, 최근 20거래일 (원본: 장 마감 후 수급을 쪼개 보아 꾸준히 매수가 들어오는 업종)')}
+          ${SL.rsOn ? th('rs', '상대강도', `업종 지수가 코스피와 견주어 최근 126거래일 평균보다 얼마나 센지(0~100, 50이 평균 수준). ${_SL_RS} 이상이어야 주도 업종`) : ''}
           ${SL.ext ? th('_tv5', '거래대금', '관심도 — 판정일 업종 거래대금이 최근 5거래일 평균보다 얼마나 많은가 (아래 작은 글씨: 20일 평균 대비). 원본 「외국인기관수급오실레이터 (업종)」 업종비중 시트') : ''}
           ${SL.ext ? th('_buy5', '연·사·투', '관심도 — 연기금·사모·투신 매수대금 합(원본 \'1일 유동성 투여\')과 최근 5거래일 평균 대비. KIS가 전일까지만 줘 하루 늦다(원본도 전일 값)') : ''}
           <th title="지수가 11일선 · 20일선 · 50일선(10주선) 위면 ●" style="padding:6px 8px;font-weight:600;color:var(--text2);font-size:calc(11px*var(--m-label))">11·20·50일선</th>
@@ -352,8 +366,10 @@ function _renderSectorLead() {
       출처: 유튜브 <b>태린이아빠</b> 2026-09-19·09-25 영상. 국내 주도 업종은 6개월 수익률을 하방 표준편차로 나눈 값이 센 업종과,
       장 마감 후 기관·외국인 수급을 쪼개 보아 꾸준히 매수가 들어오는 업종의 교집합으로 고른다.
       '매수'는 2024-10 영상의 방식(사모·투신·연금·외국인 매수 — "이때 매수만 본다")이다.
+      여기에 업종 지수가 코스피와 견주어 센지(상대강도 ${_SL_RS} 이상)도 본다. 2026-12-28 판정부터이고, ${_SL_RS}과 재는 기간 126거래일은
+      원본의 업종 ETF 코드에서 빌린 값이다(국내 업종 규칙에는 숫자가 없다).
       업종은 WICS 중분류, 지수는 FnGuide WICS 지수이며, 상위 ${_SL_TOP}은 원본에 수치가 없어 정한 값이다.
-      당일 지수는 저녁 늦게 올라와서, 지수로 재는 칸(등락·6개월·모멘텀·이동평균선)은 보통 판정일 바로 앞 거래일까지의 값이다.
+      당일 지수는 저녁 늦게 올라와서, 지수로 재는 칸(등락·6개월·모멘텀·상대강도·이동평균선)은 보통 판정일 바로 앞 거래일까지의 값이다.
       ${SL.osc ? `'업종 수급'은 같은 채널의 「외국인기관수급오실레이터 (업종)」을 WICS 중분류로 옮긴 것이다 (${SL.oscDate} 기준, 표는 코스피+코스닥 합산).` : ''}
       ${SL.mkt ? `업종 쏠림지수는 「특정업종 쏠림지수 국내」, 업종 국면은 「업종지수 활용한 추세 및 비추세 전략」을 WI26 대신 WICS 중분류 28개로 계산한 것이다.` : ''}`)}
     </div>`;
@@ -510,7 +526,7 @@ async function _slRenderOscChart() {
 
 function _slCmp(a, b) {
   const k = SL.sortCol, dir = SL.sortDir;
-  const ord = { lead: 0, mom: 1, buy: 2 };
+  const ord = { lead: 0, weak: 1, mom: 2, buy: 3 };
   if (k === 'lead') {
     const x = a._tag ? ord[a._tag] : 9, y = b._tag ? ord[b._tag] : 9;
     return (x - y) * dir || ((a.mom_rank ?? 999) + (a.buy_rank ?? 999)) - ((b.mom_rank ?? 999) + (b.buy_rank ?? 999));

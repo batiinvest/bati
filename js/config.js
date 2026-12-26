@@ -1148,7 +1148,7 @@ const FLOW_LEVEL_NAMES = ['상위 10%', '상위 25%', '평균', '하위 25%', '�
 
 // ══════════════════════════════════════════
 //  태린이아빠 국내 전략 후보 — 2026-09-19 영상 「1년간 미장에서 52주 신고가 전략 … 업그레이드」
-//   ① 주도 업종(6개월 수익률÷하방 표준편차 상위 ∩ 사모·투신·연금·외국인 매수 상위, WICS 중분류)
+//   ① 주도 업종(6개월 수익률÷하방 표준편차 상위 ∩ 사모·투신·연금·외국인 매수 상위 ∩ 상대강도 70↑, WICS 중분류)
 //   ② 그 안에서 수급 오실레이터 빈집(수급 위치 P25 미만 — flowIsEmpty)
 //   ③ 거래대금 상위 150이면서 상승 · 컨센 상향 · 52주(250일) 신고가 · 신고가 군집 업종 중 하나 → 후보 A
 //      (09-19 회원 영상: 거래대금은 "상위이면서 주가가 플러스", 군집은 "군집 현상 있는 섹터 중 빈집")
@@ -1365,14 +1365,20 @@ async function _loadFlowVerdicts() {
     try { return await page(COLSETS[i]); }
     catch (e) { if (e?.code !== '42703' || i >= COLSETS.length - 1) throw e; return pageAny(i + 1); }
   };
+  // 주도 업종 보드(태린이아빠 ① 단계) — sql/leading_sectors.sql 실행 전이면 없음. spark(추이)는 시황 카드만 쓴다.
+  // rs(상대강도)는 sql/leading_sectors_rs.sql 실행 전이면 칸이 없어 빼고 다시 읽는다
+  const LEAD_COLS = 'mid_code,name,ret_6m,down_dev,score,mom_rank,n_sectors,above_ma11,above_ma20,'
+    + 'above_ma50,buy_rank,buy_score,flow_pos_days,flow_days,newhigh_5d,n_stocks,leading,n_empty,n_start';
+  const leadBoard = async () => {
+    const q = cols => sb.from('leading_sectors').select(cols).eq('base_date', date).order('mom_rank');
+    const r = await q(LEAD_COLS + ',rs');
+    return r.error?.code === '42703' ? q(LEAD_COLS) : r;
+  };
   const [rows, cres, sres] = await Promise.all([
     pageAny(),
     sb.from('flow_concepts').select('grp,rank,n_groups,supplied,n_stocks,score,data_from,data_to')
       .eq('base_date', date).order('rank'),
-    // 주도 업종 보드(태린이아빠 ① 단계) — sql/leading_sectors.sql 실행 전이면 없음. spark(추이)는 시황 카드만 쓴다
-    sb.from('leading_sectors').select('mid_code,name,ret_6m,down_dev,score,mom_rank,n_sectors,above_ma11,above_ma20,'
-      + 'above_ma50,buy_rank,buy_score,flow_pos_days,flow_days,newhigh_5d,n_stocks,leading,n_empty,n_start')
-      .eq('base_date', date).order('mom_rank'),
+    leadBoard(),
   ]);
   const byCode = {};
   rows.forEach(r => { byCode[r.stock_code] = r; });

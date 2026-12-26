@@ -1680,6 +1680,7 @@ small.u { font-size:max(.48em, calc(12px*var(--m-sub))); font-weight:500; color:
 .sl-lad-head .mid { text-align:center; font-size:calc(13px*var(--m-body)); font-weight:700; }
 .sl-lad-links { display:block; width:100%; overflow:visible; }
 .sl-lad-links path { fill:none; stroke:var(--lead); stroke-width:2; vector-effect:non-scaling-stroke; }
+.sl-lad-links path.weak { stroke:var(--text3); stroke-width:1.4; stroke-dasharray:4 4; }   /* 두 목록에 다 있지만 상대강도 70 미만 */
 .sl-lad-row { position:relative; display:flex; align-items:center; gap:8px; height:calc(24px*var(--m-sub));
   font-size:calc(12px*var(--m-sub)); color:var(--text2); }
 .sl-lad-col.L .sl-lad-row { justify-content:flex-end; }
