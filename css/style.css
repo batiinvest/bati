@@ -973,24 +973,38 @@ td.ctr, th.ctr { text-align:center; }
                            .inv-3col > :first-child { grid-column:1 / -1; } }
 @media(max-width:900px)  { .inv-3col { grid-template-columns:minmax(0,1fr); } }
 
-/* ── 오늘의 아이디어(태린 후보) 줄 — 넓으면 한 줄 표, 좁으면 두 줄 (taerin-picks.js) ── */
-.tp-row, .tp-head {
-  display:grid; gap:2px 12px; align-items:center; padding:6px 14px; border-bottom:1px solid var(--border);
-  grid-template-columns:minmax(150px,1.2fr) minmax(150px,1fr) minmax(130px,.9fr) minmax(0,1.6fr) 72px 72px;
-  grid-template-areas:"name sec gauge tags chg tv";
+/* ── 지켜볼 종목 (taerin-picks.js, 12-26 저녁 마감 글 그림과 같은 모양) — 이름 | 업종·이유 | 등락, 아래 칸은 이름 | 등락 두 줄 ── */
+#tp-count { font-variant-numeric:tabular-nums; }
+#tp-count .tp-date { font-size:calc(11px*var(--m-label)); font-weight:400; color:var(--text2); }
+/* 칸 나누기는 글자 크기로 잰다(em) — 글자를 크게 설정하면 알아서 한 칸·두 줄로 */
+#tp-body { container:tp / inline-size; font-size:calc(13px*var(--m-body)); }
+.tp-two { display:grid; grid-template-columns:minmax(0,1fr); gap:0 28px; padding:6px 0; align-items:start; }
+.tp-row { display:grid; grid-template-columns:minmax(0,7em) minmax(0,1fr) auto; gap:0 12px; align-items:center;
+          min-height:36px; padding:4px 14px; font-size:calc(13px*var(--m-body)); word-break:keep-all; }
+.tp-nm { font-weight:600; color:var(--text); line-height:1.3; overflow-wrap:anywhere; }
+.tp-why { font-size:calc(12px*var(--m-sub)); color:var(--text2); line-height:1.35; min-width:0; }
+.tp-why .nw, .tp-gh .nw { white-space:nowrap; }
+.tp-chg { font-weight:600; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.tp-gh { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0 12px; min-height:36px; padding:4px 14px;
+         font-size:calc(13px*var(--m-body)); color:var(--text); word-break:keep-all; }
+.tp-gh b { font-weight:600; } .tp-gh > span { font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.tp-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:0 4px; }
+.tp-g { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:36px; padding:2px 10px;
+        font-size:calc(13px*var(--m-body)); word-break:keep-all; }
+.tp-gn { min-width:0; color:var(--text1); line-height:1.3; overflow-wrap:anywhere; }
+.tp-g .tp-chg { font-weight:400; }
+@container tp (min-width:48em) {
+  .tp-two:not(.tp-one) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tp-row { grid-template-columns:minmax(0,8.4em) minmax(0,1fr) auto; }
 }
-.tp-head { padding:5px 14px; background:var(--bg2); font-size:calc(11px*var(--m-label)); font-weight:600; color:var(--text2); }
-.tp-name { grid-area:name; } .tp-sec { grid-area:sec; } .tp-gauge { grid-area:gauge; }
-.tp-tags { grid-area:tags; } .tp-chg { grid-area:chg; text-align:right; } .tp-tv { grid-area:tv; text-align:right; }
-@media(max-width:760px) {
-  .tp-row { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto; gap:2px 8px; padding:8px 12px;
-            grid-template-areas:"name sec chg" "gauge tags tv"; align-items:start; }
-  .tp-row .tp-nm, .tp-row .tp-sec, .tp-row .tp-tags, .tp-row .tp-gauge { white-space:normal !important; overflow:visible !important; word-break:keep-all; }   /* 휴대폰은 말줄임 대신 낱말 단위 줄바꿈(12-20) */
-  /* 수급 위치 칸이 120px라 '이제 …'로 잘리던 것 — 막대를 줄여 한 줄에, 글자를 키워 모자라면 단계 이름만 아랫줄로(12-22) */
-  .tp-row .tp-nm { overflow-wrap:anywhere; line-height:1.3; }   /* 이름이 칸보다 길면 옆 업종 글과 붙지 않고 두 줄로(12-24) */
-  .tp-row .tp-gauge > * { white-space:nowrap; }
-  .tp-row .tp-gauge > .fp-bar { width:2.8em !important; }
-  .tp-head { display:none; }
+@container tp (max-width:22em) {   /* 글자를 키웠거나 좁은 기기 — 이름·등락 윗줄, 업종·이유 아랫줄 */
+  .tp-row { grid-template-columns:minmax(0,1fr) auto; gap:0 10px; padding:6px 12px; }
+  .tp-why { grid-column:1 / -1; grid-row:2; }
+}
+@container tp (max-width:19em) { .tp-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:900px) {
+  .tp-row { padding-left:12px; padding-right:12px; gap:0 10px; } .tp-gh { padding:8px 12px 2px; } .tp-grid { padding:0 2px; }
+  .card-header #tp-sub { display:block; order:3; flex-basis:100%; }
 }
 /* 수급 위치(크게, config.js flowPosBlock) — 제목 줄 + 위치 자 + 구간 경계 이름. 막대가 짧으면 P10·P90 이름은 숨김. em = 눈금 글자 크기라 글자 설정을 따라감 */
 .fp-blk { max-width:420px; }

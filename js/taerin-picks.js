@@ -1,26 +1,32 @@
 /**
- * taerin-picks.js — 오늘의 시황 '오늘의 아이디어' = 태린이아빠 후보 (10-03 사용자 결정: 태린 후보로만)
+ * taerin-picks.js — 오늘의 시황 '지켜볼 종목' (12-26 이름·모양을 저녁 마감 글 그림과 같게. 옛 이름 '오늘의 아이디어')
  *
- * 원본 규칙 (태린이아빠 2026-09-19 영상 · 09-19 회원 영상 「수급 빈집 체크」)
- *   A = 주도 업종 ∧ 수급 오실레이터 빈집 ∧ (거래대금 상위이면서 상승 ∨ 컨센 상향 ∨ 250일 신고가 ∨ 신고가 군집)
- *   B = RS 70 이상 ∧ (그날 거래대금 ∨ 기관·외국인 순매수 상위 150) ∧ 수급 빈집     (일일 스크린)
- *   빈집 = 수급 위치 P25 미만(원본 가로바 파란 칸, config.js flowIsEmpty), 판정은 config.js taerinEval — 기업분석 표 '태린 후보' 열과 같다.
+ * 두 목록은 원본에서도 따로 쓰는 것이라 섞지 않고 단추로 나눈다
+ *   A 주도 업종   = 주도 업종 ∧ 수급 빈집 ∧ (거래대금 상위이면서 상승 ∨ 컨센 상향 ∨ 250일 신고가 ∨ 신고가 군집)  ← 기본, 방 글과 같은 종목
+ *   B 힘이 센 종목 = RS 70 이상 ∧ (그날 거래대금 ∨ 기관·외국인 순매수 상위 150) ∧ 수급 빈집
+ *   빈집 = 수급 위치 P25 미만(config.js flowIsEmpty), 판정은 config.js taerinEval — 기업분석 표 후보 열과 같다.
+ * A는 종목 자체에 이유가 있는 것(거래대금·전망·신고가)을 위에, '업종에 신고가가 여럿'뿐인 것을 아래 칸에 둔다.
  * 원자료: getFlowVerdicts()(수급 칸·lead_flags — 백엔드 collect_flow_empty·collect_leading, 평일 18:50)
- *         + 기업 이름(_msCompanies, investment.js) + 시세(INV.allMarketRows — 등락률·거래대금, 늦게 오면 다시 그림)
+ *         + 기업 이름(_msCompanies, investment.js) + 시세(INV.allMarketRows — 등락률, 늦게 오면 다시 그림)
  *
- * 의존: sb, escapeHtml, escAttr, escJsStr, chgColor, chgStr, fmtTV, flowGauge, flowBadge, flowGaugeTip,
- *       taerinEval, TAERIN_TAGS, getFlowVerdicts (config.js), _msCompanies·_skelList (investment.js)
+ * 의존: sb, escapeHtml, escAttr, chgColor, chgStr, secNameHTML, flowGauge, flowGaugeTip, noteFold, rsNum, RS_MEAN,
+ *       taerinEval, getFlowVerdicts (config.js), _msCompanies·_skelList·invSum (investment.js)
  */
 
 // ── 상태 네임스페이스 (window._* 금지 규약) ─────────────────────────────────
 const TP = {
   rows:   null,   // 후보 [{code, name, te, gg, gauge, sec, f}]
   date:   null,   // 판정일
-  filter: 'all',  // all | A | B
+  ready:  true,   // false = 판정 자료가 비어 있는 날(후보 0개와 다르다)
+  filter: 'A',    // A 주도 업종 | B 힘이 센 종목
   more:   false,  // 전부 보기
 };
-const _TP_SHOW = 15;          // 기본으로 보이는 줄 수
-const _TP_LEAD_TOP = 10;      // collect_leading LEAD_MOM_TOP·LEAD_BUY_TOP과 같게
+const _TP_SHOW = 6;           // 칸마다 기본으로 보이는 종목 수(그림과 같음)
+const _TP_SUB = { A: '주도 업종에서 수급이 낮은 종목', B: '코스피보다 힘이 세고 수급이 낮은 종목' };
+const _TP_OWN = ['cons', 'nh', 'tvu'];   // 종목 자체의 이유
+// 이유 이름 — [하나일 때, 둘 이상일 때]
+const _TP_WHY = { cons: ['실적 전망 상향', '전망 상향'], nh: ['250일 신고가', '신고가'], tvu: ['거래대금 상위', '거래대금'],
+                  cl: ['업종에 신고가 여럿', '업종 신고가'], tv: ['거래대금 상위', '거래대금'], nb: ['순매수 상위', '순매수'] };
 
 async function loadTaerinPicks() {
   const el = document.getElementById('tp-body');
@@ -30,28 +36,26 @@ async function loadTaerinPicks() {
     if (!fv) { el.innerHTML = _tpMsg('수급 판정이 아직 없습니다 (평일 18:50 갱신)'); return; }
     const secOf = Object.fromEntries((fv.sectors || []).map(s => [s.mid_code, s]));
     const rows = [];
+    let judged = 0;
     for (const v of Object.values(fv.byCode)) {
       const te = taerinEval(v.flow_gauge, v.lead_flags, v.flow_pctl);
+      if (te) judged++;
       if (!te || !(te.a || te.b)) continue;
       const f = v.lead_flags || {};
       rows.push({
         code: v.stock_code, name: comp?.[v.stock_code]?.name || v.stock_code,
         te, f, gauge: v.flow_gauge, gg: v.flow_gauge ? flowGauge(v.flow_gauge) : null,
         sec: f.mid ? secOf[f.mid] : null,
+        below10w: !!(f.sv?.w10 && f.sv.w_c && f.sv.w_c < f.sv.w10),   // 10주 평균 아래
       });
     }
-    // A·B → A → B, 같은 등급이면 '이제 시작' 먼저 → 칸이 덜 찬 순 → RS 높은 순
-    const grade = t => (t.a ? 2 : 0) + (t.b ? 1 : 0);
-    rows.sort((x, y) => grade(y.te) - grade(x.te)
-      || ((y.gg?.key === 'start') - (x.gg?.key === 'start'))
-      || (x.gg?.fill ?? 9) - (y.gg?.fill ?? 9)
-      || (y.f.rs ?? 0) - (x.f.rs ?? 0));
     TP.rows = rows;
+    TP.ready = judged > 0;
     TP.date = fv.date;
     renderTaerinPicks();
   } catch (e) {
-    console.warn('[태린후보]', e);
-    el.innerHTML = _tpMsg('태린 후보를 불러오지 못했습니다');
+    console.warn('[지켜볼 종목]', e);
+    el.innerHTML = _tpMsg('지켜볼 종목을 불러오지 못했습니다');
   }
 }
 
@@ -70,72 +74,69 @@ function toggleTpMore() {
   renderTaerinPicks();
 }
 
-// 업종 태그 — 주도 업종 보드와 같은 기준(주도 · 모멘텀 상위 · 매수 상위)
-function _tpSecTag(s) {
-  if (!s) return '';
-  const k = s.leading ? '주도' : (s.mom_rank != null && s.mom_rank <= _TP_LEAD_TOP) ? '모멘텀'
-    : (s.buy_rank != null && s.buy_rank <= _TP_LEAD_TOP) ? '매수' : null;
-  return `<span title="${escAttr(`중분류 ${s.name} — 모멘텀 ${s.mom_rank ?? '—'}위 · 매수 ${s.buy_rank ?? '—'}위 / ${s.n_sectors}`)}" `
-    + `class="tp-sec" style="font-size:calc(11px*var(--m-label));color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">`
-    + `${secNameHTML(s.name)}${k ? ` <span${s.leading ? ' style="color:var(--text);font-weight:600"' : ''}>${k}</span>` : ''}</span>`;
+const _tpRs = (x, y) => (y.f.rs ?? 0) - (x.f.rs ?? 0);
+/** 이유 글 — 하나면 풀어 쓰고, 둘 이상이면 짧은 말로 두 개까지 */
+function _tpWhy(keys) {
+  return keys.length === 1 ? _TP_WHY[keys[0]][0] : keys.slice(0, 2).map(k => _TP_WHY[k][1]).join('·');
 }
+const _tpKeys = r => [..._TP_OWN, 'cl'].filter(k => r.te.extra.includes(k));
 
 function renderTaerinPicks() {
   const el = document.getElementById('tp-body');
   if (!el || !TP.rows) return;
   const mkt = {};
   (INV.allMarketRows || []).forEach(r => { mkt[r.stock_code] = r; });
-  const nA = TP.rows.filter(r => r.te.a).length, nB = TP.rows.filter(r => r.te.b).length;
-  if (typeof invSum === 'function') invSum('tp', { label: '오늘의 아이디어', to: 'tp-card',
-    html: TP.rows.length ? `<span class="nw">A <b>${nA}</b>개</span> <span class="nw">B <b>${nB}</b>개</span>` : '<span class="inv-sum-none">없음</span>' });
+  const A = TP.rows.filter(r => r.te.a), isA = TP.filter === 'A';
+  if (typeof invSum === 'function') invSum('tp', { label: '지켜볼 종목', to: 'tp-card',
+    html: A.length ? `<span class="nw"><b>${A.length}</b>개</span>` : `<span class="inv-sum-none">${TP.ready ? '없음' : '판정 전'}</span>` });
+
+  const list = isA ? A : TP.rows.filter(r => r.te.b);
+  const sub = document.getElementById('tp-sub');
+  if (sub) sub.textContent = _TP_SUB[TP.filter];
   const cnt = document.getElementById('tp-count');
   if (cnt) {
     // 판정일은 페이지 기준일과 같으면 숨김(syncAsOf) — 개수만 남는다
-    cnt.innerHTML = `A ${nA} · B ${nB}` + (TP.date
-      ? `<span data-asof="${escAttr(TP.date)}"> · ${escapeHtml(TP.date)} 판정</span>` : '');
+    cnt.innerHTML = (list.length ? `${list.length}개` : '') + (TP.date
+      ? `<span data-asof="${escAttr(TP.date)}" class="tp-date"> ${escapeHtml(TP.date)} 판정</span>` : '');
     syncAsOf(cnt.lastElementChild || undefined);
   }
+  if (!list.length) { el.innerHTML = _tpMsg(TP.ready ? '조건에 맞는 종목이 없습니다' : '오늘은 수급 판정 자료가 아직 없습니다'); return; }
 
-  const list = TP.rows.filter(r => TP.filter === 'all' || (TP.filter === 'A' ? r.te.a : r.te.b));
-  if (!list.length) { el.innerHTML = _tpMsg('조건에 맞는 종목이 없습니다'); return; }
-  const shown = TP.more ? list : list.slice(0, _TP_SHOW);
+  const open = r => `data-stock-open="${r.code}" data-stock-name="${escAttr(r.name)}" data-stock-tab="market" title="${escAttr(r.gg ? flowGaugeTip(r.gauge, r.gg) : '')}"`;
+  const chg = r => { const c = mkt[r.code]?.price_change_rate;
+    return `<span class="tp-chg" style="color:${c != null ? chgColor(c) : 'var(--text3)'}">${c != null ? chgStr(c) : '—'}</span>`; };
+  const line = (r, why) => `<div class="stock-row tp-row" ${open(r)}><span class="tp-nm">${escapeHtml(r.name)}</span>`
+    + `<span class="tp-why">${r.sec ? secNameHTML(r.sec.name) + ', ' : ''}<span class="nw">${escapeHtml(why)}</span>${r.below10w ? ', <span class="nw">10주 평균 아래</span>' : ''}</span>${chg(r)}</div>`;
+  const cut = a => TP.more ? a : a.slice(0, _TP_SHOW);
 
-  const badge = t => `<span title="${escAttr(t.a && t.b ? 'A·B 둘 다' : t.a ? 'A — 주도 업종 빈집 + 확률 조건' : 'B — RS 70 일일 스크린')}" `
-    + `class="tag-q on">${t.label}</span>`;
-  const tags = r => {
-    const t = [];
-    if (r.te.a) r.te.extra.forEach(k => t.push(TAERIN_TAGS[k]));
-    if (r.f.rs != null && r.f.rs >= 70) t.push(`RS\u00a0${rsNum(r.f.rs)}`);   // 'RS'와 숫자가 줄바꿈으로 떨어지지 않게
-    if (r.te.b && !r.te.a) t.push(...['tv', 'nb'].filter(k => r.f[k]).map(k => TAERIN_TAGS[k]));
-    return t.join(' · ');
-  };
-
-  const head = `<div class="tp-head"><span class="tp-name">종목</span><span class="tp-sec">업종 (WICS 중분류)</span>`
-    + `<span class="tp-gauge">수급 위치</span><span class="tp-tags">충족 조건</span><span class="tp-chg">등락</span><span class="tp-tv">거래대금</span></div>`;
-  el.innerHTML = head + shown.map(r => {
-    const m = mkt[r.code];
-    const chg = m?.price_change_rate;
-    const tv = m?.trading_value;
-    return `
-    <div class="stock-row tp-row" data-stock-open="${r.code}" data-stock-name="${escAttr(r.name)}" data-stock-tab="market">
-      <span class="tp-name" style="display:flex;align-items:center;gap:5px;min-width:0">
-        ${badge(r.te)}
-        <span class="tp-nm" style="font-size:calc(13px*var(--m-body));font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(r.name)}</span>
-      </span>
-      ${_tpSecTag(r.sec)}
-      <span class="tp-chg" style="font-size:calc(13px*var(--m-body));font-weight:600;color:${chg != null ? chgColor(chg) : 'var(--text3)'}">${chg != null ? chgStr(chg) : '—'}</span>
-      <span class="tp-gauge" style="font-size:calc(11px*var(--m-label));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0" title="${escAttr(r.gg ? flowGaugeTip(r.gauge, r.gg) : '')}">
-        ${r.gg ? flowBadge(r.gauge, r.gg) : ''}
-      </span>
-      <span class="tp-tags" style="font-size:calc(11px*var(--m-label));color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">${escapeHtml(tags(r))}</span>
-      <span class="tp-tv" style="font-size:calc(11px*var(--m-label));color:var(--text3);white-space:nowrap">${tv ? fmtTV(tv) : ''}</span>
-    </div>`;
-  }).join('')
-  + (list.length > _TP_SHOW ? `<div style="padding:6px 12px;text-align:center">
-      <button class="chip chip-sm" onclick="toggleTpMore()">${TP.more ? '접기' : `전부 보기 (+${list.length - _TP_SHOW})`}</button></div>` : '')
-  + `<div style="padding:7px 12px;border-top:1px solid var(--border)">${noteFold('tp-rule', 'A·B 고르는 기준', `
-      <b style="color:var(--text1)">A</b> = 주도 업종 ∧ 수급 빈집(수급 위치 P25 미만) ∧ (거래대금 상위·상승 ∨ 컨센 상향 ∨ 250일 신고가 ∨ 신고가 군집) ·
-      <b style="color:var(--text1)">B</b> = RS 70 이상 ∧ (거래대금 ∨ 기관·외국인 순매수 상위 150) ∧ 수급 빈집 —
-      ${list.some(r => r.f.rsm != null) ? RS_MEAN + ' · ' : ''}유튜브 태린이아빠 09-19 영상의 방식. 기업분석 표 '태린 후보' 열과 같은 판정.`)}
+  let html, hidden;
+  if (isA) {
+    const own = list.filter(r => _TP_OWN.some(k => r.te.extra.includes(k)))
+      .sort((x, y) => y.te.extra.length - x.te.extra.length || _tpRs(x, y));
+    const grp = list.filter(r => !own.includes(r)).sort((x, y) => x.below10w - y.below10w || _tpRs(x, y));
+    const bySec = {};
+    grp.forEach(r => { const n = r.sec?.name || '기타'; bySec[n] = (bySec[n] || 0) + 1; });
+    const top = Object.entries(bySec).sort((x, y) => y[1] - x[1]).slice(0, 2);
+    hidden = Math.max(own.length - _TP_SHOW, 0) + Math.max(grp.length - _TP_SHOW, 0);
+    html = `<div class="tp-two${own.length && grp.length ? '' : ' tp-one'}">`
+      + (own.length ? `<div>${cut(own).map(r => line(r, _tpWhy(_tpKeys(r)))).join('')}</div>` : '')
+      + (grp.length ? `<div><div class="tp-gh"><b class="nw">업종에 신고가가 여럿 ${grp.length}개</b><span>${top.map(([n, c]) => `${secNameHTML(n)}\u00a0${c}`).join(', ')}</span></div>`
+        + `<div class="tp-grid">${cut(grp).map(r => `<div class="stock-row tp-g" ${open(r)}><span class="tp-gn">${escapeHtml(r.name)}</span>${chg(r)}</div>`).join('')}</div></div>` : '')
+      + '</div>';
+  } else {
+    const b = list.sort(_tpRs);
+    hidden = Math.max(b.length - _TP_SHOW * 2, 0);
+    html = `<div class="tp-two">${(TP.more ? b : b.slice(0, _TP_SHOW * 2))
+      .map(r => line(r, `RS\u00a0${rsNum(r.f.rs)}, ` + _tpWhy(['tv', 'nb'].filter(k => r.f[k])))).join('')}</div>`;
+  }
+  el.innerHTML = html
+    + (hidden ? `<div style="padding:4px 12px 8px;text-align:center">
+      <button class="chip chip-sm" onclick="toggleTpMore()">${TP.more ? '접기' : `전부 보기 (+${hidden})`}</button></div>` : '')
+    + `<div style="padding:7px 12px;border-top:1px solid var(--border)">${noteFold('tp-rule', '고르는 기준 · 매수 추천이 아닙니다', `
+      <b style="color:var(--text1)">주도 업종</b> = 6개월 흐름과 기관·외국인 매수가 모두 상위인 업종 안에서, 수급 위치가 최근 60거래일 하위 25%인 종목입니다.
+      그중 거래대금 상위 150이면서 오름, 실적 전망 상향, 250일 신고가, 같은 업종에 신고가 3개 이상 가운데 하나라도 맞아야 합니다.
+      이유가 많은 차례, 같으면 코스피보다 힘이 센 차례입니다.<br>
+      <b style="color:var(--text1)">힘이 센 종목</b> = RS 70 이상이면서 거래대금이나 기관·외국인 순매수가 상위 150이고, 수급 위치가 하위 25%인 종목입니다.
+      ${list.some(r => r.f.rsm != null) ? RS_MEAN + '.' : ''} 기업 분석 표의 후보 A·B와 같은 판정입니다.`)}
     </div>`;
 }

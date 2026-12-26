@@ -200,17 +200,15 @@ function pInvestment() {
 
   </div>
 
-      <!-- 💡 오늘의 아이디어 (전체 폭) = 태린이아빠 후보 (taerin-picks.js). 10-03 사용자 결정 '태린 후보로만' —
-           옛 탭(주도주·신고가·실적급등·급등·전망)과 그 화면 코드는 없앴다 -->
+      <!-- 지켜볼 종목 (전체 폭, taerin-picks.js) — 12-26 사용자 결정: 이름·모양을 저녁 마감 글 그림과 같게.
+           10-03 사용자 결정 '후보로만' — 옛 탭(주도주·신고가·실적급등·급등·전망)과 그 화면 코드는 없앴다 -->
       <div class="card" id="tp-card" style="margin-bottom:1rem">
         <div class="card-header card-header--wrap">
-          <span class="card-title">${_ICO.bulb}오늘의 아이디어</span>
-          <span class="card-sub">태린이아빠 후보 — 주도 업종 빈집</span>
-          <span id="tp-count" style="font-size:calc(11px*var(--m-label));color:var(--text2);margin-left:auto"></span>
-          <div style="display:flex;gap:4px">
-            <button class="chip chip-sm active" data-tp-filter="all" onclick="setTpFilter('all')">전체</button>
-            <button class="chip chip-sm"        data-tp-filter="A"   onclick="setTpFilter('A')" title="주도 업종 ∧ 수급 빈집 + 확률 조건">A</button>
-            <button class="chip chip-sm"        data-tp-filter="B"   onclick="setTpFilter('B')" title="RS 70 일일 스크린">B</button>
+          <span class="card-title">${_ICO.target}지켜볼 종목 <span id="tp-count"></span></span>
+          <span class="card-sub" id="tp-sub">주도 업종에서 수급이 낮은 종목</span>
+          <div style="display:flex;gap:4px;margin-left:auto">
+            <button class="chip chip-sm active" data-tp-filter="A" onclick="setTpFilter('A')">주도 업종</button>
+            <button class="chip chip-sm"        data-tp-filter="B" onclick="setTpFilter('B')">힘이 센 종목</button>
           </div>
         </div>
         <div id="tp-body" style="border-top:1px solid var(--border)">${_skelList(8, true)}</div>
@@ -277,7 +275,7 @@ function pInvestment() {
       </div>
     </div>
 
-    <!-- (52주 신고가 → '오늘의 아이디어' 탭으로 이동) -->
+    <!-- (52주 신고가 → '지켜볼 종목' 카드로 이동) -->
 
     <!-- ⑩ 거래대금 상위 -->
     <div class="card" style="margin-bottom:12px">
@@ -596,7 +594,7 @@ function _invSumStart() {
   INV.sum = { ...(last?.v || {}) };
   if (last && last.d !== kstToday()) _INV_SUM_DAILY.forEach(k => delete INV.sum[k]);
   // 처음 여는 기기 — 늘 나오는 네 칸은 이름과 자리부터(ph = 자리만, 끝까지 값이 안 오면 뺌)
-  if (!last) Object.entries({ lead: '주도 업종', flowF: '코스피 외국인 순매수', flowI: '코스피 기관 순매수', tp: '오늘의 아이디어' }).forEach(([k, label]) => {
+  if (!last) Object.entries({ lead: '주도 업종', flowF: '코스피 외국인 순매수', flowI: '코스피 기관 순매수', tp: '지켜볼 종목' }).forEach(([k, label]) => {
     INV.sum[k] = { label, to: '', ph: 1, html: '<span class="skeleton" style="display:inline-block;width:4.5em;height:.8em"></span>' };
   });
   INV.sumWait = new Set(_INV_SUM_ORDER);
@@ -818,7 +816,7 @@ async function loadInvestment() {
   loadTrendChart();      // 흐름 비교 차트 — macro_data 자체 조회 (loadMacroData와 독립)
   _allDiscLoaded = false;
   loadTodayDisclosures();
-  loadTaerinPicks();     // '오늘의 아이디어' = 태린이아빠 후보 (taerin-picks.js) — 판정 캐시 공유
+  loadTaerinPicks();     // '지켜볼 종목' (taerin-picks.js) — 판정 캐시 공유
 
   // 매크로(탑바 스트립 의존)는 병렬 시작 — 완료는 하단에서 대기
   const macroP = loadMacroData().catch(e => console.warn('[loadInvestment] macro', e));
@@ -1358,4 +1356,4 @@ function _renderMyStocks() {
 // market-overview.js    : loadMacroData, loadTrendChart, loadMarketOverview
 // fear-greed.js         : loadFearGreed, setFgMarket (최상단 피어앤그리드)
 // disclosure.js         : loadTodayDisclosures, loadAllDisclosures, toggleAllDisclosures
-// taerin-picks.js       : loadTaerinPicks, renderTaerinPicks, setTpFilter (오늘의 아이디어)
+// taerin-picks.js       : loadTaerinPicks, renderTaerinPicks, setTpFilter (지켜볼 종목)
