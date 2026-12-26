@@ -4,6 +4,7 @@
  * 두 목록은 원본에서도 따로 쓰는 것이라 섞지 않고 단추로 나눈다
  *   A 주도 업종   = 주도 업종 ∧ 수급 빈집 ∧ (거래대금 상위이면서 상승 ∨ 컨센 상향 ∨ 250일 신고가 ∨ 신고가 군집)  ← 기본, 방 글과 같은 종목
  *   B 힘이 센 종목 = RS 70 이상 ∧ (그날 거래대금 ∨ 기관·외국인 순매수 상위 150) ∧ 수급 빈집
+ *   둘 다 시가총액 상위 1,400종목(우선주·리츠 포함 순위) 안에서만 고른다 — 원본이 보는 범위(lead_flags.u14, 12-26)
  *   빈집 = 수급 위치 P25 미만(config.js flowIsEmpty), 판정은 config.js taerinEval — 기업분석 표 후보 열과 같다.
  * A는 종목 자체에 이유가 있는 것(거래대금·전망·신고가)을 위에, '업종에 신고가가 여럿'뿐인 것을 아래 칸에 둔다.
  * 원자료: getFlowVerdicts()(수급 칸·lead_flags — 백엔드 collect_flow_empty·collect_leading, 평일 18:50)
@@ -133,6 +134,7 @@ function renderTaerinPicks() {
     + (hidden ? `<div style="padding:4px 12px 8px;text-align:center">
       <button class="chip chip-sm" onclick="toggleTpMore()">${TP.more ? '접기' : `전부 보기 (+${hidden})`}</button></div>` : '')
     + `<div style="padding:7px 12px;border-top:1px solid var(--border)">${noteFold('tp-rule', '고르는 기준 · 매수 추천이 아닙니다', `
+      시가총액 상위 1,400종목 안에서만 고릅니다.<br>
       <b style="color:var(--text1)">주도 업종</b> = 6개월 흐름과 기관·외국인 매수가 모두 상위인 업종 안에서, 수급 위치가 최근 60거래일 하위 25%인 종목입니다.
       그중 거래대금 상위 150이면서 오름, 실적 전망 상향, 250일 신고가, 같은 업종에 신고가 3개 이상 가운데 하나라도 맞아야 합니다.
       이유가 많은 차례, 같으면 코스피보다 힘이 센 차례입니다.<br>

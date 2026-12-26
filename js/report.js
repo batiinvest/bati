@@ -526,7 +526,7 @@ function _rpFlowStageCard(v, osc = null) {
     q && row('빈집', `<b>${q.label}</b> <span style="color:var(--text2)">· 수급 위치 P25 미만이 빈집, 주도 업종 안이면 '빈집'</span>`),
     v?.lead_flags && row('주도 업종', v.lead_flags.lead ? '<b>주도 업종</b>' : '주도 업종 아님'),
     v?.lead_flags?.rs != null && row('상대강도(RS)', `<b>${rsNum(v.lead_flags.rs)}</b> <span style="color:var(--text2)">· ${escapeHtml(rsTip(v.lead_flags))}</span>`, RS_MEAN),
-    te && row('태린이아빠 후보', te.label ? `<b>${te.label}</b>` : '해당 없음'),
+    te && row('태린이아빠 후보', te.label ? `<b>${te.label}</b>` : te.small ? '해당 없음 <span style="color:var(--text2)">· 시가총액 상위 1,400종목 밖</span>' : '해당 없음'),
   ].filter(Boolean);
   const chart = osc?.ser?.length > 1 && typeof flowOscSvg === 'function'
     ? `<div style="margin-bottom:12px"><div class="rp-osc-fig" style="max-width:640px"></div>

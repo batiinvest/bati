@@ -1963,11 +1963,12 @@ function _finTaerinCell(r) {
   const flags = ['tvu', 'tv', 'nb', 'cons', 'nh', 'cl']
     .filter(k => f[k] && !(k === 'tv' && f.tvu)).map(k => TAERIN_TAGS[k]);   // 거래대금↑이면 거래대금은 생략
   const why = [
+    t.small ? '시가총액 상위 1,400종목 밖이라 후보에서 뺌' : '',
     t.lead ? '주도 업종' : '주도 업종 아님',
     `${t.empty ? '수급 빈' : '수급 차있음'}(수급 위치 P${r._fpos ? Math.round(r._fpos.p) : '—'} — P25 미만이 빈집)`,
     `RS ${rsNum(t.rs) ?? '—'}`,
     flags.length ? flags.join('·') : '거래대금·순매수·컨센·신고가·군집 해당 없음',
-  ].join(' · ');
+  ].filter(Boolean).join(' · ');
   const tip = (t.a ? 'A = 주도 업종 ∧ 수급 빈 ∧ (거래대금 상위150·상승 ∨ 컨센 상향 ∨ 52주 신고가 ∨ 신고가 군집 소분류). ' : '')
             + (t.b ? 'B = RS 70↑ ∧ (거래대금 ∨ 기관·외국인 순매수 상위150) ∧ 수급 빈. ' : '')
             + why;

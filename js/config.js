@@ -1188,10 +1188,11 @@ function taerinEval(gauge, f, pctl) {
   const empty = flowIsEmpty(gauge, pctl);
   if (!f || empty == null) return null;
   const lead  = !!f.lead;
+  const small = f.u14 === false;   // 시가총액 상위 1,400 밖 — 원본이 보는 범위가 아니라 후보에서 뺀다(12-26, 옛 판정 행엔 칸이 없어 거르지 않음)
   const extra = TAERIN_A_KEYS.filter(k => k === 'tvu' && !('tvu' in f) ? f.tv : f[k]);   // ③ 확률 높이기
-  const a = lead && empty && extra.length > 0;
-  const b = (f.rs || 0) >= 70 && !!(f.tv || f.nb) && empty;
-  return { empty, lead, a, b, extra, rs: f.rs ?? null,
+  const a = !small && lead && empty && extra.length > 0;
+  const b = !small && (f.rs || 0) >= 70 && !!(f.tv || f.nb) && empty;
+  return { empty, lead, small, a, b, extra, rs: f.rs ?? null,
            label: a && b ? 'A·B' : a ? 'A' : b ? 'B' : '' };
 }
 
