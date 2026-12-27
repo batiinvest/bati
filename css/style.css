@@ -2212,6 +2212,28 @@ textarea.nt-textarea-sm { min-height:240px; }
 .fr-chips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
 .fr-sep { width:1px; height:14px; background:var(--border2); margin:0 6px; }
 .fr-foot { font-size:calc(11px*var(--m-label)); color:var(--text2); line-height:1.7; }
+/* 보기 '거래대금 변화'(.frt) — 페이지와 함께 스크롤하고 두 줄 머리글을 화면 위에 붙인다. 휴대폰은 한 종목 세 줄(.ph-rows) */
+.fr-views { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:.75rem; }
+.frt-card { max-width:1080px; overflow:clip; }   /* clip — .card의 hidden은 머리글(sticky)을 카드 안에 가둠 */
+.frt-at .nw { white-space:nowrap; }
+.frt-card .frt-at { display:inline; }   /* 산 금액이 하루 전 것이라 휴대폰에서도 날짜를 보인다(.card-sub는 600px 이하에서 숨김) */
+.frt { width:100%; }
+.frt thead { position:sticky; top:var(--topbar-h); z-index:2; background:var(--bg2); }
+.frt th { position:static; vertical-align:bottom; }
+.frt th.frt-g { text-align:right; font-weight:400; border-bottom:0; padding-bottom:4px; background:linear-gradient(var(--border2), var(--border2)) 100% 100% / calc(100% - 28px) 1px no-repeat; }
+.frt th.frt-s { cursor:pointer; white-space:nowrap; }
+.frt th.frt-s.on { color:var(--text); }
+.frt td { padding-top:6px; padding-bottom:6px; }
+.frt .ae-name { max-width:none; font-weight:600; }
+.frt .frt-ind { color:var(--text2); }
+.frt .fr-key { color:var(--text); font-weight:600; }
+.frt-u { display:none; font-style:normal; }
+@media(max-width:900px) {
+  .fr-views .chip { min-height:36px; }
+  .frt-u { display:inline; }
+  .frt td.ae-num:not(.ph-1r) { color:var(--text1); }
+  .frt td.fr-key { color:var(--text); }
+}
 @media(max-width:600px) {
   .fr-tbl .fr-ind { display:none; }
   .fr-tbl .ae-name { max-width:118px; white-space:normal; overflow:visible; line-height:1.35; }

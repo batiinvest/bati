@@ -10,6 +10,10 @@
 // [원본과 다른 점] 업종 = WICS 업종(원본은 KRX 업종분류). 외국인 = 외국인 + 기타외국인(KIS와 같은 범위 —
 //   원본은 KRX '외국인'만. 11-11 금액 50위 구성 같음, 시총 대비 50위 49 / 50). 원본은 장 마감 직후(16:20) 잠정치를
 //   올리고, 우리는 다음 날 아침 6시에 받아 시간외·대량매매까지 든 값이다(12-24까지는 KRX에서 당일 저녁에 받았다).
+// [보기 '거래대금 변화' 12-28] 원본 「외국인기관수급오실레이터 (700)」의 '거래비중' 시트 — 시가총액 상위 700종목, 네 칸, 첫 칸이 큰 차례.
+//   거래대금 오늘 − 5거래일 평균 · 오늘 − 20거래일 평균 / 연기금 · 사모 · 투신이 산 금액(하루 전 거래일) · 그 금액 − 15칸(셋 × 5일) 평균.
+//   ⚠ 마지막 칸은 하루 합의 평균이 아니라 15칸 평균을 뺀다 — 원본 식 그대로이니 고치지 말 것. 백엔드 trading_change.py가
+//   저녁 · 다음 날 아침 적는다(market_snapshot kind 'stock_tv', 금액은 억원).
 // [추가 — 원본에 없음] 등락률 열, 표마다 '50위 안 업종' 한 줄(같은 표의 업종 개수를 센 것뿐), 날짜 고르기.
 // 데이터: market_data(pef/trust/pension/foreign_buy_amt 백만원, market_cap 원, price_change_rate) ·
 //   companies(name, market, wics_industry). 백엔드 collect_flow_empty.finish_day · sync_buy(KIS, 다음 날 아침).
@@ -23,6 +27,10 @@ const FR = {
   byDate: {},     // 날짜 → 계산 결과(Promise)
   who: 'pef',     // 투자자별 표: pef · trust · pension · foreign
   basis: 'cap',   // cap 시총 대비 · amt 매수 금액
+  view: 'buy',    // buy 많이 산 종목 · tv 거래대금 변화
+  tv: null,       // 거래대금 변화 {date, buy_date, rows: [[코드, 5일, 20일, 산 금액, 평균 뺀 값, 등락률] …]}
+  tvSort: ['d5', -1],
+  tvShow: 0,      // 보이는 줄 수(0 = 처음)
 };
 const FR_WHO = {
   pef:     { label: '사모',   col: 'pef_buy_amt' },
@@ -40,7 +48,23 @@ const FR_PREF = /\d*우(?:B|C)?(?:\(전환\))?$/;                               
 const FR_LEDE = `그날 사모·투신·연기금·외국인이 <b>산 금액</b>을 시가총액과 견줘, 돈이 세게 들어온 종목을 봅니다. 판 금액은 빼지 않으므로 순매수가 아닙니다.
       기관 표의 평균은 사모·투신·연기금 세 순위를 평균한 값이라, 작을수록 세 곳이 고르게 많이 샀다는 뜻입니다.`;
 
-function pFlowRank() {
+const FR_TV_LEDE = `거래대금이 평소보다 얼마나 늘었는지를 종목마다 봅니다. 시가총액 상위 700종목을 <b>오늘 거래대금에서 5거래일 평균을 뺀 값</b>이 큰 차례로 놓았습니다.
+      오른 날과 내린 날 모두 거래대금은 늘 수 있으니 등락률과 함께 보세요.`;
+
+const pFlowRank = () => `
+  <div class="fr-views" role="group" aria-label="보기">
+    <button class="chip" data-fr-view="buy" onclick="setFrView('buy')">많이 산 종목</button>
+    <button class="chip" data-fr-view="tv" onclick="setFrView('tv')">거래대금 변화</button>
+  </div>
+  <div id="fr-main">${_frMain()}</div>`;
+
+function _frMain() {
+  if (FR.view === 'tv') return `
+  <div class="u5-head">
+    <div class="u5-lede m-fold-src">${FR_TV_LEDE}</div>
+    <div class="m-fold">${noteFold('fr-tv-lede', '이 화면 보는 법', FR_TV_LEDE)}</div>
+  </div>
+  <div id="fr-body">${loadingHTML('불러오는 중...')}</div>`;
   return `
   <div class="u5-head">
     <div class="u5-lede m-fold-src">${FR_LEDE}</div>
@@ -54,9 +78,18 @@ function pFlowRank() {
   <div id="fr-body">${loadingHTML('불러오는 중...')}</div>`;
 }
 
+function setFrView(v) {
+  if (v === FR.view) return;
+  FR.view = v;
+  const main = document.getElementById('fr-main');
+  if (main) main.innerHTML = _frMain();
+  loadFlowRank();
+}
+
 async function loadFlowRank() {
-  const body = document.getElementById('fr-body');
+  const body = document.getElementById('fr-body'), view = FR.view;
   if (!body) return;
+  chipOn('fr-view', view);
   try {
     if (!FR.comp) {
       const [ds, comp] = await Promise.all([
@@ -70,17 +103,19 @@ async function loadFlowRank() {
       FR.dates = (ds.data || []).map(r => r.base_date);
       FR.comp = Object.fromEntries(comp.map(c => [c.code, { name: c.name, market: c.market, ind: c.wics_industry || '' }]));
     }
+    if (view !== FR.view) return;                      // 그사이 다른 보기를 눌렀음
+    if (view === 'tv') { await _frLoadTv(); return; }
     if (!FR.dates.length) { body.innerHTML = emptyHTML('매수대금 데이터가 아직 없습니다'); return; }
     if (!FR.dates.includes(FR.date)) FR.date = FR.dates[0];
     _frDateUi();
     const date = FR.date;
     body.innerHTML = loadingHTML('불러오는 중...');
     const res = await _frLoadDate(date);
-    if (date !== FR.date || !document.getElementById('fr-body')) return;   // 그사이 다른 날짜를 골랐거나 페이지를 떠남
+    if (date !== FR.date || view !== FR.view || !document.getElementById('fr-body')) return;   // 그사이 다른 날짜를 골랐거나 페이지를 떠남
     _frRender(res);
   } catch (e) {
     console.warn('[일별 수급]', e);
-    body.innerHTML = errorHTML(e.message || '조회 실패');
+    if (view === FR.view) body.innerHTML = errorHTML(e.message || '조회 실패');
   }
 }
 
@@ -260,4 +295,80 @@ function _frRenderBy() {
     </table></div>`)}
   </div>`;
   tblFoldFit();
+}
+
+// ── 거래대금 변화 ────────────────────────────────────────────────────────────
+const FR_TV_COL = { d5: 1, d20: 2, b: 3, b5: 4, chg: 5 };   // 줄 안의 자리
+const _frTvStep = () => window.innerWidth <= 900 ? 20 : 50;
+// 억원, 부호 붙임 — 10억 아래는 소수 한 자리
+const _frTvNum = (v, sign = true) => {
+  if (v == null) return '—';
+  const a = Math.abs(v), t = a.toLocaleString('ko-KR', { maximumFractionDigits: a >= 10 ? 0 : 1 });
+  return t === '0' ? '0' : (v < 0 ? '−' : sign ? '+' : '') + t;
+};
+
+async function _frLoadTv() {
+  const { data, error } = await sb.from('market_snapshot').select('payload').eq('kind', 'stock_tv')
+    .order('base_date', { ascending: false }).limit(1);
+  if (error) throw error;
+  if (FR.view !== 'tv') return;
+  FR.tv = data?.[0]?.payload || null;
+  _frTvRender();
+}
+
+function setFrTvSort(k) {
+  const [now, dir] = FR.tvSort;
+  FR.tvSort = [k, now === k ? -dir : -1];
+  FR.tvShow = 0;
+  const top = document.querySelector('.frt thead')?.getBoundingClientRect().top;
+  _frTvRender();
+  const th = document.querySelector(`[data-frt-sort="${k}"]`);
+  if (th?.offsetParent) {                                       // 머리글이 보이는 넓은 화면 — 누른 자리 그대로
+    th.focus({ preventScroll: true });
+    if (top != null) window.scrollBy({ top: document.querySelector('.frt thead').getBoundingClientRect().top - top, behavior: 'instant' });
+  }
+}
+
+function moreFrTv() {
+  FR.tvShow = (FR.tvShow || _frTvStep()) + _frTvStep();
+  const y = window.scrollY;
+  _frTvRender();
+  window.scrollTo({ top: y, behavior: 'instant' });
+}
+
+function _frTvRender() {
+  const body = document.getElementById('fr-body'), t = FR.tv;
+  if (!body) return;
+  if (!t?.rows?.length) { body.innerHTML = emptyHTML('거래대금 변화 표가 아직 없습니다 (평일 저녁 7시쯤 갱신)'); return; }
+  const [key, dir] = FR.tvSort, i = FR_TV_COL[key];
+  // 값이 없는 줄은 어느 방향이든 맨 뒤
+  const list = [...t.rows].sort((a, b) => a[i] == null || b[i] == null ? (a[i] == null) - (b[i] == null) : (a[i] - b[i]) * dir || b[1] - a[1]);
+  const shown = list.slice(0, FR.tvShow || _frTvStep()), left = list.length - shown.length;
+  const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+  const th = (k, l, tip) => `<th class="ae-num frt-s${k === key ? ' on' : ''}" data-frt-sort="${k}" data-kb tabindex="0" role="button" onclick="setFrTvSort('${k}')" title="${tip}">${l}${k === key ? (dir < 0 ? ' ↓' : ' ↑') : ''}</th>`;
+  body.innerHTML = `<div class="card frt-card">
+    <div class="card-header card-header--wrap"><span class="card-title">거래대금 변화</span><span class="card-sub frt-at"><span class="nw">시가총액 상위 700종목,</span> <span class="nw">${md(t.date)} 기준${t.buy_date ? `(산 금액은 ${md(t.buy_date)})` : ''}</span></span></div>
+    ${phSort([['d5', '5일 평균보다'], ['d20', '20일 평균보다'], ['b', '연기금·사모·투신'], ['b5', '연기금·사모·투신, 평균 빼면'], ['chg', '등락률']], key, dir > 0, 'setFrTvSort')}
+    <table class="ae-tbl frt tg-stack ph-rows"><thead>
+      <tr><th rowspan="2">종목명</th><th rowspan="2">업종</th>${th('chg', '등락률', '그날 등락률').replace('<th ', '<th rowspan="2" ')}
+        <th colspan="2" class="frt-g">거래대금 (억)</th><th colspan="2" class="frt-g">연기금·사모·투신이 산 금액 (억)</th></tr>
+      <tr>${th('d5', '5일 평균보다', '오늘 − 최근 5거래일 평균')}${th('d20', '20일 평균보다', '오늘 − 최근 20거래일 평균')}${th('b', '하루', '세 곳이 산 금액의 합')}${th('b5', '평균 뺀 값', '산 금액 − 세 곳 × 5거래일 15칸의 평균')}</tr>
+    </thead><tbody>${shown.map(([c, d5, d20, b, b5, chg]) => {
+      const s = FR.comp[c] || { name: c, ind: '' };
+      return _frTr({ code: c, name: s.name }, `<td class="ae-name ph-1 ph-grow">${escapeHtml(s.name)}${wlBadge(c)}</td>
+        <td class="frt-ind ph-x">${escapeHtml(s.ind || '—')}</td>
+        ${_frChg(chg).replace('ae-num', 'ae-num ph-1r')}
+        <td class="ae-num fr-key ph-2" data-label="5일 평균보다">${_frTvNum(d5)}<i class="frt-u">억</i></td>
+        <td class="ae-num ph-2r" data-label="20일 평균보다">${_frTvNum(d20)}${d20 == null ? '' : '<i class="frt-u">억</i>'}</td>
+        <td class="ae-num ph-3" data-label="연기금·사모·투신">${_frTvNum(b, false)}${b == null ? '' : '<i class="frt-u">억</i>'}</td>
+        <td class="ae-num ph-3r" data-label="평균 빼면">${_frTvNum(b5)}${b5 == null ? '' : '<i class="frt-u">억</i>'}</td>`);
+    }).join('')}</tbody></table>
+    ${left > 0 ? `<div class="uf-more"><button class="chip" onclick="moreFrTv()">${Math.min(_frTvStep(), left)}종목 더 보기 (남은 ${left})</button></div>` : ''}
+  </div>
+  <div class="fr-foot">${noteFold('fr-tv', '계산 방법', `
+    <b>거래대금</b> — 오늘 거래대금에서 최근 5거래일, 20거래일 평균(오늘 포함)을 뺀 값입니다. 오늘은 장 마감 때 값이라 시간외 거래가 빠져 있고 지난 날은 확정값입니다. 거래가 멈춘 날은 0으로 셉니다.<br>
+    <b>연기금·사모·투신</b> — 세 곳이 하루에 산 금액의 합입니다. 판 금액은 빼지 않습니다. 그날 값은 다음 날 나와서 하루 전 거래일 것을 씁니다.
+    '평균 뺀 값'에서 빼는 평균은 최근 5거래일을 세 곳으로 나눠 센 15칸의 평균입니다. 하루 합의 평균보다 작아서 대부분 0보다 크게 나오니, 종목끼리 견줄 때만 쓰세요.<br>
+    <b>대상</b> — 시가총액 상위 700종목입니다(스팩·리츠·우선주 제외, 날마다 새로 고름). 상장한 지 5거래일이 안 된 종목은 빠지고, 20거래일이 안 되면 20일 칸이 비어 있습니다.<br>
+    계산은 원본의 '거래비중' 표와 같습니다. 매수 추천이 아닙니다.`)}</div>`;
 }
