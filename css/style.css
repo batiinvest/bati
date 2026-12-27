@@ -993,9 +993,17 @@ td.ctr, th.ctr { text-align:center; }
         font-size:calc(13px*var(--m-body)); word-break:keep-all; }
 .tp-gn { min-width:0; color:var(--text1); line-height:1.3; overflow-wrap:anywhere; }
 .tp-g .tp-chg { font-weight:400; }
+/* 많이 산 종목 — 목록 단추 네 개 | 무엇을 몇 개 | 전체 보기 */
+.tp-pick { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:8px 14px; border-bottom:1px solid var(--border); word-break:keep-all; }
+.tp-srcs { display:flex; flex-wrap:wrap; gap:4px; }
+/* 업종 | 수급 위치 — 좁으면 두 줄, 넓으면 한 줄. 막대와 숫자의 시작 자리를 줄마다 같게 */
+.tp-sec, .tp-pos { display:block; } .tp-pos { white-space:nowrap; font-variant-numeric:tabular-nums; min-width:8.6em; }
+.tp-src-t { flex:1 1 12em; min-width:0; font-size:calc(12px*var(--m-sub)); color:var(--text2); line-height:1.4; }
 @container tp (min-width:48em) {
   .tp-two:not(.tp-one) { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .tp-row { grid-template-columns:minmax(0,8.4em) minmax(0,1fr) auto; }
+  .tp-why:has(.tp-pos) { display:flex; align-items:center; justify-content:space-between; gap:0 10px; }
+  .tp-why:has(.tp-pos) + .tp-chg { min-width:5.4em; }
 }
 @container tp (max-width:22em) {   /* 글자를 키웠거나 좁은 기기 — 이름·등락 윗줄, 업종·이유 아랫줄 */
   .tp-row { grid-template-columns:minmax(0,1fr) auto; gap:0 10px; padding:6px 12px; }
@@ -1005,6 +1013,7 @@ td.ctr, th.ctr { text-align:center; }
 @media(max-width:900px) {
   .tp-row { padding-left:12px; padding-right:12px; gap:0 10px; } .tp-gh { padding:8px 12px 2px; } .tp-grid { padding:0 2px; }
   .card-header #tp-sub { display:block; order:3; flex-basis:100%; }
+  .card-header #tp-sub[hidden] { display:none; }
 }
 /* 수급 위치(크게, config.js flowPosBlock) — 제목 줄 + 위치 자 + 구간 경계 이름. 막대가 짧으면 P10·P90 이름은 숨김. em = 눈금 글자 크기라 글자 설정을 따라감 */
 .fp-blk { max-width:420px; }

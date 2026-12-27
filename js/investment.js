@@ -206,9 +206,10 @@ function pInvestment() {
         <div class="card-header card-header--wrap">
           <span class="card-title">${_ICO.target}지켜볼 종목 <span id="tp-count"></span></span>
           <span class="card-sub" id="tp-sub">주도 업종에서 수급이 낮은 종목</span>
-          <div style="display:flex;gap:4px;margin-left:auto">
+          <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-left:auto">
             <button class="chip chip-sm active" data-tp-filter="A" onclick="setTpFilter('A')">주도 업종</button>
             <button class="chip chip-sm"        data-tp-filter="B" onclick="setTpFilter('B')">힘이 센 종목</button>
+            <button class="chip chip-sm"        data-tp-filter="C" onclick="setTpFilter('C')">많이 산 종목</button>
           </div>
         </div>
         <div id="tp-body" style="border-top:1px solid var(--border)">${_skelList(8, true)}</div>
