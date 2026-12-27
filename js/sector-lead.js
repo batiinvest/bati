@@ -14,8 +14,9 @@
  *
  * 09-29 업종 보드 통일(WICS 중분류 28개) — 옛 '산업별 수급동향'(자체 산업 분류·4사분면) 카드를 없애고
  * 태린이아빠 자료로 대체한 줄·열을 이 카드에 모았다.
- *   머리: 업종 국면(120일선 위 업종 비율 — 「업종지수 활용한 추세 및 비추세 전략」, 28칸 띠) ·
+ *   머리: 업종 국면(120일선 위 업종 비율 — 「업종지수 활용한 추세 및 비추세 전략」, 업종 하나가 한 칸인 띠) ·
  *         업종 쏠림지수(「특정업종 쏠림지수 국내」)  ← sector_market_daily (collect_sector_market.py)
+ *         이 둘은 아래 표(WICS 중분류 28개)와 달리 원본의 업종지수 26개로 잰다 — 숫자와 이름이 원본 엑셀과 같다(12-27)
  *         + 순위 사다리(11-08): 왼쪽 모멘텀 상위·오른쪽 매수 상위, 양쪽에 다 있는 업종(= 주도)을 금색 선으로 잇는다
  *   열: 오늘(WICS 지수 등락) · 거래대금·연·사·투(「외국인기관수급오실레이터 (업종)」 업종비중 = 관심도)
  *       ← leading_sectors 확장 컬럼 (collect_leading.py)
@@ -125,19 +126,19 @@ async function _slLoadMkt() {
 const _SL_REGIME_BANDS = [['contra', 0, 30], ['recover', 30, 40], ['range', 40, 60], ['trend', 60, 100]];
 const _slRegimeOf = f => f >= .6 ? 'trend' : f >= .4 ? 'range' : f >= .3 ? 'recover' : 'contra';
 
-// 카드 머리 왼쪽 — 업종 국면(28칸 띠: 업종 하나 = 한 칸, 120일선 위 업종만 채움) · 업종 쏠림지수
-function _slContextHTML(nameOf) {
+// 카드 머리 왼쪽 — 업종 국면(업종지수 26칸 띠: 업종 하나 = 한 칸, 120일선 위 업종만 채움) · 업종 쏠림지수
+function _slContextHTML() {
   const rows = (SL.mkt || []).filter(r => r.osc != null);
   if (!rows.length) return '';
   const last = rows[rows.length - 1], prev = rows[rows.length - 2];
   const up = prev && last.osc > prev.osc;
   const spColor = up ? '#f59e0b' : '#2AABEE';
   const sign = v => (v >= 0 ? '+' : '') + Number(v).toFixed(2);
-  const spTip = '원본 「특정업종 쏠림지수 국내」: 매일 업종 등락률 1~5위 합 − 나머지 합을 누적한 선의 MACD − 시그널. '
+  const spTip = '원본 「특정업종 쏠림지수 국내」: 업종지수 26개의 등락률 1~5위 합 − 나머지 합을 날마다 더한 선의 MACD − 시그널. '
     + '선이 오르면 특정 업종으로 자금이 쏠리는 것, 내리면 여러 업종이 돌아가며 오르는 장(수익 내기 쉬운 장). '
     + '지나치게 내려가면 다시 특정 업종 쏠림 가능성을, 시장이 빠지는데 일부 업종만 버텨도 오른다.'
-    + (last.corr30 != null ? ` 업종·시장(코스피200 동일가중) 30일 상관 평균 ${Number(last.corr30).toFixed(2)}.` : '');
-  const top = (last.top5 || []).map(c => nameOf[c] || c).join(', ');
+    + (last.corr30 != null ? ` 업종끼리의 30일 상관 평균 ${Number(last.corr30).toFixed(2)}(1에 가까우면 업종들이 함께 움직임).` : '');
+  const top = (last.top5 || []).join(' · ');   // 이름에 쉼표가 든 업종이 있다(화장품,의류,완구)
   const rg = _SL_REGIME[last.regime];
   const n = last.n_sectors || 0, k = last.n_above || 0;
   const regime = rg && n ? `
@@ -251,13 +252,12 @@ function _renderSectorLead() {
   const topB  = rows.filter(r => r.buy_rank != null && r.buy_rank <= _SL_TOP).sort((a, b) => a.buy_rank - b.buy_rank);
   const nameBtn = r => `<span style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" `
     + `onclick="goSectorStocks('${escJsStr(r.name)}')" title="기업분석 표에서 이 업종 종목 보기">${secNameHTML(r.name)}</span>`;
-  const nameOf = Object.fromEntries(rows.map(r => [r.mid_code, r.name]));
   rows.forEach(r => {
     r._d1   = SL.idx ? SL.idx.chg[r.mid_code] ?? null : r.ret_1d;
     r._tv5  = r.tv_now != null && r.tv_avg5 ? r.tv_now / r.tv_avg5 - 1 : null;
     r._buy5 = r.buy3_now != null && r.buy3_avg5 ? r.buy3_now / r.buy3_avg5 - 1 : null;
   });
-  const ctx = _slContextHTML(nameOf);
+  const ctx = _slContextHTML();
   const summary = `<div class="sl-top${ctx ? '' : ' solo'}">${ctx ? `<div class="sl-ctx">${ctx}</div>` : ''}${_slLadderHTML(topM, topB, nameBtn)}</div>`;
 
   // 표 — 기본은 주도·모멘텀·매수 상위만, '전체 업종'이면 전부
@@ -320,7 +320,7 @@ function _renderSectorLead() {
       목록과 50위는 원본, 5거래일을 더해 순위를 매기는 것은 눈으로 견주던 일을 숫자로 옮긴 것이다. 기관 매수대금은 하루 늦게 나와 보통 판정일 바로 앞 거래일까지 센다.
       업종은 WICS 중분류, 지수는 FnGuide WICS 지수이며, 상위 ${_SL_TOP}은 원본에 수치가 없어 정한 값이다.
       당일 지수는 저녁 늦게 올라와서, 지수로 재는 칸(등락·6개월·모멘텀·이동평균선)은 보통 판정일 바로 앞 거래일까지의 값이다.
-      ${SL.mkt ? `업종 쏠림지수는 「특정업종 쏠림지수 국내」, 업종 국면은 「업종지수 활용한 추세 및 비추세 전략」을 WI26 대신 WICS 중분류 28개로 계산한 것이다.` : ''}`)}
+      ${SL.mkt ? `업종 쏠림지수는 「특정업종 쏠림지수 국내」, 업종 국면은 「업종지수 활용한 추세 및 비추세 전략」과 같은 계산이다. 이 둘은 표의 업종 28개가 아니라 원본의 FnGuide 업종지수 26개로 잰다.` : ''}`)}
     </div>`;
   _slDrawLadder(el);
   _slStickCols(el);

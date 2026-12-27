@@ -22,14 +22,14 @@ create table if not exists sector_market_daily (
   spread      numeric,    -- 롱숏: (등락률 1~5위 업종 합 − 나머지 합) ÷ 업종 수 (%p)
   spread_idx  numeric,    -- 지수화: 전일 + (1 + 롱숏)
   macd        numeric,    -- EMA12 − EMA26
-  sig         numeric,    -- MACD 9일 단순평균
+  sig         numeric,    -- MACD의 9일 지수평균(첫 칸은 단순평균)
   osc         numeric,    -- 업종 쏠림지수 = MACD − 시그널 (원본 차트의 선)
-  corr30      numeric,    -- 업종 수익률과 코스피200 동일가중의 30일 상관 평균
+  corr30      numeric,    -- 업종끼리 짝지은 30일 상관의 평균
   breadth     numeric,    -- 120일선 위 업종 비율(0~1)
   n_above     smallint,
   n_sectors   smallint,
   regime      text,       -- trend(≥60%) · range(40~60%) · recover(30~40%) · contra(<30%)
-  top5        jsonb       -- 그날 등락률 상위 5개 업종 코드
+  top5        jsonb       -- 그날 등락률 상위 5개 업종 이름
 );
 
 -- ③ 주도 업종 보드 확장 — 오늘 등락 · 관심도(거래대금 · 연기금·사모·투신 매수)
