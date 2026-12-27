@@ -1514,7 +1514,8 @@ document.addEventListener('keydown', e => {
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-stock-open]');
   if (!el) return;
-  if (e.target.closest('a,button,[data-no-detail]')) return;
+  const own = e.target.closest('a,button,[data-no-detail]');
+  if (own && own !== el) return;   // 칸 자체가 단추면(종목 칩) 그 단추가 곧 종목 — 12-27까지 눌러도 안 열렸음
   if (typeof openStockDetail !== 'function') return;
   openStockDetail(el.dataset.stockOpen, el.dataset.stockName || '', el.dataset.stockTab || 'overview');
 });

@@ -1707,7 +1707,7 @@ small.u { font-size:max(.48em, calc(12px*var(--m-sub))); font-weight:500; color:
 .sl-tbl tr.sl-lead td.sl-sk1, .sl-tbl tr.sl-lead td.sl-sk2 { background:linear-gradient(color-mix(in srgb, var(--text) 3%, transparent),color-mix(in srgb, var(--text) 3%, transparent)), var(--bg2); }
 .sl-tbl tr:hover td.sl-sk1, .sl-tbl tr:hover td.sl-sk2 { background:linear-gradient(color-mix(in srgb, var(--text) 4%, transparent),color-mix(in srgb, var(--text) 4%, transparent)), var(--bg2); }
 /* 휴대폰 시황: 주도 업종 표 → 두 줄 카드(12-20, 같은 표 행을 CSS로 — 기업 분석 .fin-cards와 같은 방식)
-   1줄 구분·업종 … 오늘 / 2줄 6개월 추이·6개월·업종 수급. 모멘텀·매수 순위는 바로 위 사다리가 보여 주니 빼서 두 줄에 맞춤(넣으면 세 줄 107px).
+   1줄 구분·업종 … 오늘 / 2줄 6개월 추이·6개월. 모멘텀·매수 순위는 바로 위 사다리가 보여 주니 뺌.
    나머지 칸·머리 줄(정렬)은 넓은 화면에서만 */
 @media(max-width:900px){
   #content.inv-page .sl-tbl { display:block; min-width:0 !important; }
@@ -1721,20 +1721,17 @@ small.u { font-size:max(.48em, calc(12px*var(--m-sub))); font-weight:500; color:
   #content.inv-page .sl-tbl td.sl-c-tag:empty { display:none; }
   #content.inv-page .sl-tbl td.sl-c-name { flex:1 1 0; min-width:0; white-space:normal !important; word-break:keep-all; font-size:calc(15px*var(--m-title)); }
   #content.inv-page .sl-tbl td.sl-c-d1 { order:2; font-size:calc(15px*var(--m-title)); font-weight:700; }
-  #content.inv-page .sl-tbl td:is(.sl-c-spark, .sl-c-6m, .sl-c-flow) { display:block; order:4; font-size:calc(12px*var(--m-sub)); }
+  #content.inv-page .sl-tbl td:is(.sl-c-spark, .sl-c-6m) { display:block; order:4; font-size:calc(12px*var(--m-sub)); }
   #content.inv-page .sl-tbl td[data-l]::before { content:attr(data-l) ' '; color:var(--text3); }
   #content.inv-page .sl-tbl td.sl-c-d1::before { font-size:calc(11px*var(--m-label)); font-weight:400; }   /* 값의 날짜 */
-  /* 업종명(→ 기업 분석)·업종 수급(→ 차트) 누르는 자리 16px → 36px — 위아래 여백을 넣고 같은 만큼 당겨 줄 높이는 그대로 */
-  #content.inv-page .sl-tbl :is(td.sl-c-name, td.sl-c-flow) > span[onclick] { display:inline-block; padding:10px 0; margin:-10px 0; }
+  /* 업종명(→ 기업 분석) 누르는 자리 16px → 36px — 위아래 여백을 넣고 같은 만큼 당겨 줄 높이는 그대로 */
+  #content.inv-page .sl-tbl td.sl-c-name > span[onclick] { display:inline-block; padding:10px 0; margin:-10px 0; }
   /* 사다리 줄 27px → 36px, 줄 어디를 눌러도 그 업종(이름 단추의 ::after가 줄을 덮음 — 이름 칸 overflow에 안 잘리게 줄이 기준) */
   #content.inv-page .sl-lad-row { height:max(36px, calc(28px*var(--m-sub))); }   /* 글자를 키우면 두 줄 이름이 들어가게 */
   /* 업종 이름은 '…' 대신 두 줄까지('소프트웨어와/서비스' — 꺾는 자리는 secNameHTML) */
   #content.inv-page .sl-lad-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; line-height:1.2; }
   #content.inv-page .sl-lad-col.L .sl-lad-name { text-align:right; }
   #content.inv-page .sl-lad-name > span[onclick]::after { content:''; position:absolute; inset:0; }
-  #content.inv-page .sl-tbl tr.sl-osc-tr { display:block; padding:0; }
-  #content.inv-page .sl-tbl tr.sl-osc-tr::after { display:none; }
-  #content.inv-page .sl-tbl tr.sl-osc-tr > td { display:block; padding:8px 14px 12px !important; white-space:normal; word-break:keep-all; }   /* 표에서 물려받은 nowrap — 칸 설명이 986px로 잘렸음 */
 }
 @media(max-width:900px) {
   .sl-top { grid-template-columns:minmax(0,1fr); }
@@ -2263,9 +2260,9 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .so-bar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:10px; }
 .so-chips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
 .so-lbl { font-size:calc(11px*var(--m-label)); color:var(--text2); margin-right:4px; }
-.so-gap { width:10px; }
 .so-stk { padding:0 16px 14px; }
 .so-stk .so-lbl { margin:0 0 6px; }
+.so-out { padding:0 6px; font-size:calc(12px*var(--m-sub)); color:var(--text2); }   /* 앱에 종목 화면이 없는 스팩 · 리츠 — 이름만 */
 .so-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; grid-auto-flow:dense; overflow-anchor:none; }
 .so-big { grid-column:1 / -1; min-width:0; }   /* 누른 카드 다음 줄 전체 — 같은 줄의 남은 칸은 dense가 뒤 카드로 채움 */
 .so-key { display:flex; flex-wrap:wrap; gap:2px 14px; margin-bottom:8px; font-size:calc(11px*var(--m-label)); color:var(--text2); }
@@ -2275,7 +2272,7 @@ html[data-theme="light"] #sio-card { --sio-os:var(--down); --sio-ob:var(--up); -
 .so-card { cursor:pointer; padding:10px 12px 8px; min-width:0; }
 .so-card.open { box-shadow:0 0 0 1.5px var(--accent); }
 .so-h { display:flex; align-items:baseline; gap:6px; min-width:0; }
-.so-h b { font-size:calc(13px*var(--m-body)); color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.so-h b { font-size:calc(13px*var(--m-body)); color:var(--text); min-width:0; word-break:keep-all; }
 .so-h small { font-size:calc(11px*var(--m-label)); color:var(--text3); }
 .so-v { margin-left:auto; font-size:calc(12px*var(--m-sub)); font-weight:700; font-variant-numeric:tabular-nums; }
 .so-c { position:relative; height:110px; margin:4px 0 2px; }

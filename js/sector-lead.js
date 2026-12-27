@@ -9,10 +9,8 @@
  * 계산은 백엔드(collect_leading.py, 평일 18:50)가 하고 leading_sectors에 적는다. 이 카드는 읽기만 한다.
  * 기업분석 표의 '주도 업종' 보드·'빈집' 열과 같은 데이터다.
  *
- * '업종 수급' 열 = 업종 수급 오실레이터(collect_sector_flow.py → sector_flow_osc) — 원본 「외국인기관수급
- *   오실레이터 (업종)」: 업종 5일 (외국인+기관) 순매수 ÷ 시가총액의 MACD − 시그널. 최근 60거래일 안 위치 P
- *   (10-28 원본 1400종목 퍼센타일 가로바와 같은 계산) + 그 구간으로 부르는 단계 이름.
- *   누르면 10-28 원본 「업종_시가총액_오실레이터」 차트처럼 업종 시가총액 선 + 오실레이터 선 + 위치 가로바.
+ * '업종 수급' 열은 12-27에 뺐다 — 원본의 업종 수급은 업종지수 68개 · 세부 업종 34개로 재는데 이 표는 WICS 중분류라 원본에 없는 값이었다.
+ *   업종 수급은 '업종 수급' 페이지(sector-osc.js)에 원본 묶음으로 있다. 그 그림 함수 slOscChart는 여기 남아 있다.
  *
  * 09-29 업종 보드 통일(WICS 중분류 28개) — 옛 '산업별 수급동향'(자체 산업 분류·4사분면) 카드를 없애고
  * 태린이아빠 자료로 대체한 줄·열을 이 카드에 모았다.
@@ -22,8 +20,7 @@
  *   열: 오늘(WICS 지수 등락) · 거래대금·연·사·투(「외국인기관수급오실레이터 (업종)」 업종비중 = 관심도)
  *       ← leading_sectors 확장 컬럼 (collect_leading.py)
  *
- * 의존: sb, chgColor, escapeHtml, escAttr, escJsStr, loadingHTML, _ICO, fmtTV, flowGauge·flowGaugeBar·
- *       flowGaugeTip·flowPos·flowPosOf·flowPosBlock·flowBadge·FLOW_LEVEL_NAMES·SERIES_PAL·chartTheme (config.js), Chart.js
+ * 의존: sb, chgColor, escapeHtml, escAttr, escJsStr, loadingHTML, _ICO, fmtTV, chartTheme (config.js), Chart.js
  *       FIN (financials.js — 업종 클릭 시 기업분석 표를 그 중분류로 걸러 연다)
  */
 
@@ -34,15 +31,9 @@ const SL = {
   showAll: false,   // 전체 업종 보기
   sortCol: 'lead',  // 정렬 기준
   sortDir: 1,
-  osc:     null,    // 업종 수급 오실레이터 {mid_code: {ALL|KOSPI|KOSDAQ: sector_flow_osc 행}} (최신일)
-  oscDate: null,
-  open:    null,    // 차트를 펼친 중분류 코드
-  oscMkt:  'ALL',   // 펼친 차트의 시장
-  chart:   null,
   idx:     null,    // WICS 지수 최신일 등락 {d: 날짜, chg: {mid_code: %}} — 값과 날짜를 같은 줄에서 읽는다
   mkt:     null,    // sector_market_daily 최근 행들(오름차순) — 쏠림지수·국면
   ext:     false,   // leading_sectors 확장 컬럼(오늘·관심도)이 채워져 있나
-  ncol:    12,      // 표 열 수 — 펼친 차트 행의 colspan
 };
 
 // 업종 국면 — 120일선 위 업종 비율 (원본 전략 v2.1의 Breadth 구간)
@@ -90,28 +81,12 @@ async function loadSectorLead() {
     SL.rows = rows || [];
     SL.date = date;
     SL.ext = SL.rows.some(r => r.tv_now != null);
-    await Promise.all([_slLoadOsc(), _slLoadMkt(), _slLoadIdx()]);
+    await Promise.all([_slLoadMkt(), _slLoadIdx()]);
     _renderSectorLead();
   } catch (e) {
     console.warn('[주도업종]', e);
     el.innerHTML = _slMsg('주도 업종을 불러오지 못했습니다');
   }
-}
-
-// 업종 수급 오실레이터 — 최신일 전 업종·시장. 표가 없으면(sql/sector_flow.sql 전) 열만 비운다
-async function _slLoadOsc() {
-  SL.osc = null;
-  try {
-    const { data: d, error } = await sb.from('sector_flow_osc').select('base_date')
-      .order('base_date', { ascending: false }).limit(1);
-    if (error || !d?.[0]) return;
-    const { data: rows, error: e2 } = await sb.from('sector_flow_osc')
-      .select('mid_code,market,osc,pct,gauge,stage,cover').eq('base_date', d[0].base_date);
-    if (e2) return;
-    SL.osc = {};
-    (rows || []).forEach(r => { (SL.osc[r.mid_code] ||= {})[r.market] = r; });
-    SL.oscDate = d[0].base_date;
-  } catch (e) { console.warn('[업종수급]', e); }
 }
 
 // WICS 지수의 최신일 등락. FnGuide가 당일 지수를 저녁 7시 넘어 올려서 18:50 판정(leading_sectors.ret_1d)에는
@@ -230,13 +205,6 @@ function _slStickCols(el) {
   if (th) tbl.style.setProperty('--sl-c1', `${th.offsetWidth}px`);
 }
 
-const _SL_MKT = { ALL: '합산', KOSPI: '코스피', KOSDAQ: '코스닥' };
-
-function _slGauge(mid, mkt = 'ALL') {
-  const o = SL.osc?.[mid]?.[mkt];
-  return o?.gauge ? { o, gg: flowGauge(o.gauge) } : null;
-}
-
 const _slMsg = msg =>
   `<div style="padding:1.5rem 1rem;text-align:center;color:var(--text2);font-size:calc(13px*var(--m-body))">${escapeHtml(msg)}</div>`;
 
@@ -318,16 +286,14 @@ function _renderSectorLead() {
       ${td(`${ma(r.above_ma11)} ${ma(r.above_ma20)} ${ma(r.above_ma50)}`, 'center')}
       ${td(r.flow_pos_days != null ? `${r.flow_pos_days}<span style="color:var(--text3)">/${r.flow_days ?? 20}일</span>` : '—')}
       ${td(r.newhigh_5d ?? 0)}
-      ${SL.osc ? td(_slFlowCell(r), 'left', '', 'sl-c-flow') : ''}
       ${td(`${r.n_empty ?? '—'}<span style="color:var(--text3)"> · </span><span style="color:var(--text)">${r.n_start ?? '—'}</span>`, 'right', '', '', 'title="빈집 종목 · 이제 시작 종목"')}
       ${td(r.n_stocks ?? '—', 'right', 'color:var(--text3)')}
-    </tr>${SL.open === r.mid_code ? _slOscRow(r) : ''}`;
+    </tr>`;
   }).join('');
 
-  SL.ncol = 11 + (SL.osc ? 1 : 0) + (SL.ext ? 3 : 0);
   el.innerHTML = summary + (typeof invFoldBtn === 'function' ? invFoldBtn('sl', '업종 표 · 6개월 추이') : '') + `
     <div class="inv-more" style="overflow-x:auto;border-top:1px solid var(--border)">
-      <table class="sl-tbl" style="width:100%;min-width:${760 + (SL.osc ? 120 : 0) + (SL.ext ? 200 : 0)}px;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">
+      <table class="sl-tbl" style="width:100%;min-width:${760 + (SL.ext ? 200 : 0)}px;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">
         <thead><tr>
           ${th('lead', '구분', `주도 = 모멘텀 상위 ${_SL_TOP} ∩ 매수 상위 ${_SL_TOP}`, 'center', 'sl-sk1')}
           ${th('name', '업종', 'WICS 중분류 — 누르면 기업분석 표에서 이 업종 종목', 'left', 'sl-sk2')}
@@ -341,7 +307,6 @@ function _renderSectorLead() {
           <th title="지수가 11일선 · 20일선 · 50일선(10주선) 위면 ●" style="padding:6px 8px;font-weight:600;color:var(--text2);font-size:calc(11px*var(--m-label))">11·20·50일선</th>
           ${th('flow_pos_days', '순매수일', '참고 — 최근 20거래일 중 업종 전체 기관+외국인이 순매수한 날')}
           ${th('newhigh_5d', '신고가', '최근 5거래일 52주 신고가 종목 수 (군집)')}
-          ${SL.osc ? th('fstage', '업종 수급', '업종 수급 오실레이터(외국인+기관 5일 순매수 ÷ 시가총액의 MACD − 시그널)의 최근 60거래일 안 위치 P(원본 1400종목 퍼센타일 가로바, 정렬도 P) + 단계 이름(가로바 구간 기준) — 원본 「외국인기관수급오실레이터 (업종)」. 누르면 차트', 'left') : ''}
           ${th('n_empty', '빈집·시작', '이 업종에서 수급 빈집(수급 위치 P25 미만 — 현재 오실레이터가 최근 60거래일 하위 25%)인 종목 수 · 수급 단계 \'이제 시작\' 종목 수')}
           ${th('n_stocks', '종목', '업종 종목 수')}
         </tr></thead>
@@ -355,13 +320,11 @@ function _renderSectorLead() {
       목록과 50위는 원본, 5거래일을 더해 순위를 매기는 것은 눈으로 견주던 일을 숫자로 옮긴 것이다. 기관 매수대금은 하루 늦게 나와 보통 판정일 바로 앞 거래일까지 센다.
       업종은 WICS 중분류, 지수는 FnGuide WICS 지수이며, 상위 ${_SL_TOP}은 원본에 수치가 없어 정한 값이다.
       당일 지수는 저녁 늦게 올라와서, 지수로 재는 칸(등락·6개월·모멘텀·이동평균선)은 보통 판정일 바로 앞 거래일까지의 값이다.
-      ${SL.osc ? `'업종 수급'은 같은 채널의 「외국인기관수급오실레이터 (업종)」을 WICS 중분류로 옮긴 것이다 (${SL.oscDate} 기준, 표는 코스피+코스닥 합산).` : ''}
       ${SL.mkt ? `업종 쏠림지수는 「특정업종 쏠림지수 국내」, 업종 국면은 「업종지수 활용한 추세 및 비추세 전략」을 WI26 대신 WICS 중분류 28개로 계산한 것이다.` : ''}`)}
     </div>`;
   _slDrawLadder(el);
   _slStickCols(el);
   syncAsOf();   // 업종 국면 날짜(data-asof) — 페이지 기준일과 같으면 숨김
-  if (SL.open) _slRenderOscChart();
 }
 
 // 관심도 칸 — 평균 대비 %(굵게 = 30% 이상 증가). 원본은 '최근일 − 평균'(억원)을 본다 → 툴팁에 금액 차
@@ -386,47 +349,9 @@ function _slBuyTip(r) {
   return `연기금·사모·투신 매수대금 ${fmtTV(r.buy3_now)} (${r.buy_date} 하루) · 최근 5거래일 평균 ${r.buy3_avg5 != null ? fmtTV(r.buy3_avg5) : '—'}`;
 }
 
-// 표의 '업종 수급' 칸 — 수급 위치 막대·P + 단계, 누르면 차트
-function _slFlowCell(r) {
-  const g = _slGauge(r.mid_code);
-  if (!g?.gg) return '<span style="color:var(--text3)">—</span>';
-  return `<span onclick="toggleSlOsc('${escJsStr(r.mid_code)}')" style="cursor:pointer;white-space:nowrap" `
-    + `title="${escAttr(flowGaugeTip(g.o.gauge, g.gg) + ' — 누르면 차트')}">${flowBadge(g.o.gauge, g.gg)}</span>`;
-}
-
-// 펼친 행 — 시장 전환 + 차트 캔버스 + 원본 '그래프뽑기' 칸 표
-function _slOscRow(r) {
-  const chips = Object.entries(_SL_MKT).map(([k, lbl]) => {
-    const g = _slGauge(r.mid_code, k);
-    const pos = g ? flowPos(g.o.gauge) : null;
-    const st = g?.gg ? `${pos ? ` P${Math.round(pos.p)}` : ''} <span style="${flowStageCss(g.gg)}">${g.gg.label}</span>` : '';
-    return `<button class="chip chip-sm ${SL.oscMkt === k ? 'active' : ''}" onclick="setSlOscMkt('${k}')">${lbl}${st}</button>`;
-  }).join('');
-  return `<tr class="sl-osc-tr"><td colspan="${SL.ncol}" style="padding:8px 12px 12px;background:var(--bg2);border-top:1px solid var(--border)">
-    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
-      <b style="color:var(--text1);font-size:calc(12px*var(--m-sub))">${escapeHtml(r.name)} · 업종 수급 오실레이터</b>
-      <span style="display:flex;gap:4px;flex-wrap:wrap">${chips}</span>
-      <span id="sl-osc-info" style="margin-left:auto;color:var(--text2);font-size:calc(11px*var(--m-label))"></span>
-    </div>
-    <div style="position:relative;height:230px"><canvas id="sl-osc-chart" role="img" aria-label="업종 쏠림지수 최근 60거래일 추이 차트"></canvas></div>
-    <div id="sl-osc-pos" style="margin-top:8px"></div>
-    <div id="sl-osc-levels" style="margin-top:6px;font-size:calc(11px*var(--m-label));color:var(--text2);line-height:1.6"></div>
-  </td></tr>`;
-}
-
-function toggleSlOsc(mid) {
-  SL.open = SL.open === mid ? null : mid;
-  _renderSectorLead();
-}
-
-function setSlOscMkt(m) {
-  SL.oscMkt = m;
-  _renderSectorLead();
-}
-
 // 업종 수급 오실레이터 그림 — 원본 「업종_시가총액_오실레이터」(2026-10-28): 업종 시가총액 선(좌) + 오실레이터 선(우, 빨강).
-// 주도 업종 카드 펼침과 DISCOVER '업종 수급'(sector-osc.js) 페이지가 함께 쓴다.
-// rows: sector_flow_osc 행(base_date 오름차순, osc 있는 것) · cap: {날짜: 시가총액(원)} 또는 null(시가총액 선 없음) · 0선은 늘 그림 · small: 작은 그림
+// '업종 수급' 페이지(sector-osc.js)가 쓴다.
+// rows: {base_date, osc} 오름차순(osc 있는 것) · cap: {날짜: 시가총액(원)} 또는 null(시가총액 선 없음) · 0선은 늘 그림 · small: 작은 그림
 function slOscChart(canvas, rows, cap, small = false) {
   const t = chartTheme();
   // 오실레이터 = 0 위 빨강 · 아래 파랑(12-24, 잠깐 보기 창 막대와 같은 뜻. 원본은 늘 빨간 선). 화면 색을 바꾸면 _recolorCharts가 sign을 고침
@@ -466,49 +391,6 @@ function slOscChart(canvas, rows, cap, small = false) {
   });
 }
 
-// 주도 업종 카드 — 펼친 업종의 그림 + '최근 OSC', 아래에 수급 위치 가로바(종목 퍼센타일 파일과 같은 계산). 칸은 아래 글줄로만
-async function _slRenderOscChart() {
-  const mid = SL.open, mkt = SL.oscMkt;
-  if (!mid || !document.getElementById('sl-osc-chart')) return;
-  if (SL.chart) { SL.chart.destroy(); SL.chart = null; }
-  const info = document.getElementById('sl-osc-info');
-  try {
-    const qo = sb.from('sector_flow_osc').select('base_date,osc,gauge,pct')
-      .eq('mid_code', mid).eq('market', mkt).order('base_date').limit(1000);
-    let qd = sb.from('sector_flow_daily').select('base_date,cap')
-      .like('wics_code', `${mid}%`).order('base_date').limit(5000);
-    if (mkt !== 'ALL') qd = qd.eq('market', mkt);
-    const [{ data: orows, error: e1 }, { data: drows, error: e2 }] = await Promise.all([qo, qd]);
-    if (e1 || e2) throw (e1 || e2);
-    const canvas = document.getElementById('sl-osc-chart');
-    if (SL.open !== mid || SL.oscMkt !== mkt || !canvas) return;   // 그새 바뀜
-    const cap = {};
-    (drows || []).forEach(r => { cap[r.base_date] = (cap[r.base_date] || 0) + (r.cap || 0); });
-    const rows = (orows || []).filter(r => r.osc != null);
-    if (!rows.length) { if (info) info.textContent = '이력이 아직 없습니다'; return; }
-    const last = rows[rows.length - 1];
-    const lv = last.gauge?.lv || [];
-    SL.chart = slOscChart(canvas, rows, cap);
-    const f = v => (v >= 0 ? '+' : '') + v.toFixed(4) + '%';
-    if (info) info.innerHTML = `<span style="color:var(--text1)">— 시가총액</span> · <span style="color:var(--up)">—</span><span style="color:var(--down)">—</span> 오실레이터(0 위·아래)`
-      + ` · ${last.base_date} 최근 OSC <b style="color:${chgColor(last.osc)}">${f(last.osc)}</b>`;
-    // 수급 위치 — 백엔드 값(gauge.p), 없으면 받은 이력으로 같은 계산
-    const pos = flowPos(last.gauge) || flowPos(flowPosOf(rows.map(r => r.osc)));
-    const posEl = document.getElementById('sl-osc-pos');
-    if (posEl) posEl.innerHTML = flowPosBlock(pos);
-    const g = last.gauge ? flowGauge(last.gauge) : null;
-    const lvEl = document.getElementById('sl-osc-levels');
-    if (lvEl && g) lvEl.innerHTML = `<span style="color:var(--text1)">수급 칸(최근 63거래일)</span> `
-      + FLOW_LEVEL_NAMES.map((n, i) => `${n} ${f(lv[i])}${last.gauge.cur >= lv[i] ? '■' : '□'}`).join(' · ')
-      + ` · <b style="color:var(--text1)">현재 ${f(last.gauge.cur)}</b>`
-      + ` ${flowGaugeBar(g)} <span style="${flowStageCss(g)}">${g.label}</span>`
-      + `<br><span style="color:var(--text2)">흰 선 = 업종 시가총액(원본처럼 지수 대신) · 빨강·파랑 선 = 수급 오실레이터(0 위·아래) · 가로바 = 최근 60거래일 안 현재 위치(원본 1400종목 퍼센타일과 같은 계산) · 단계 이름은 가로바 구간 기준(칸은 참고)</span>`;
-  } catch (e) {
-    console.warn('[업종수급] 차트', e);
-    if (info) info.textContent = '차트를 불러오지 못했습니다';
-  }
-}
-
 function _slCmp(a, b) {
   const k = SL.sortCol, dir = SL.sortDir;
   const ord = { lead: 0, mom: 1, buy: 2 };
@@ -517,13 +399,6 @@ function _slCmp(a, b) {
     return (x - y) * dir || ((a.mom_rank ?? 999) + (a.buy_rank ?? 999)) - ((b.mom_rank ?? 999) + (b.buy_rank ?? 999));
   }
   if (k === 'name') return (a.name || '').localeCompare(b.name || '', 'ko') * dir;
-  if (k === 'fstage') {   // 수급 위치 P 낮은(빈) 쪽부터. 위치가 없으면 이제 시작 → … → 꺾임, 같은 단계면 칸 수 적은 쪽
-    const oa = _slGauge(a.mid_code), ob = _slGauge(b.mid_code);
-    if (!oa?.gg || !ob?.gg) return oa?.gg ? -1 : ob?.gg ? 1 : 0;
-    const pa = flowPos(oa.o.gauge), pb = flowPos(ob.o.gauge);
-    if (pa && pb) return (pa.p - pb.p) * dir;
-    return ((ob.gg.prio - oa.gg.prio) || (oa.gg.fill - ob.gg.fill)) * dir;
-  }
   const va = a[k], vb = b[k];
   if (va == null && vb == null) return 0;
   if (va == null) return 1;
