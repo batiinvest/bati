@@ -1,8 +1,9 @@
 /**
  * taerin-picks.js — 오늘의 시황 '지켜볼 종목' (12-26 이름·모양을 저녁 마감 글 그림과 같게. 옛 이름 '오늘의 아이디어')
  *
- * 두 목록은 원본에서도 따로 쓰는 것이라 섞지 않고 단추로 나눈다
- *   A 주도 업종   = 주도 업종 ∧ 수급 빈집 ∧ (오른 종목 중 거래대금 상위 100 ∨ 컨센 상향 ∨ 250일 신고가 ∨ 신고가 군집)  ← 기본, 방 글과 같은 종목
+ * 첫 화면 = A와 B를 함께(12-27 사용자 결정). 원저자가 고른 종목이 10-28은 A, 12-23은 B에서 나와 A만 먼저 보이면 놓친다
+ * 두 목록은 원본에서도 따로 쓰는 것이라 섞지 않고 칸을 나눈다 — 둘 다 드는 종목은 양쪽에 나오고 몇 개인지 B 머리에 적는다
+ *   A 주도 업종   = 주도 업종 ∧ 수급 빈집 ∧ (오른 종목 중 거래대금 상위 100 ∨ 컨센 상향 ∨ 250일 신고가 ∨ 신고가 군집)
  *   B 힘이 센 종목 = RS 70 이상 ∧ 그날 기관·외국인 매수 상위 150 ∧ 수급 빈집
  *   C 많이 산 종목 = 외국인 금액 · 기관 시총 대비 · 기관 금액 각 상위 50, 오른 종목 중 거래대금 상위 100 (12-27)
  *     목록과 차례는 원본 그대로(lead_flags.br · tvr = 목록 안 순위)이고, 목록을 섞지 않고 하나씩 본다.
@@ -23,13 +24,12 @@ const TP = {
   date:   null,   // 판정일
   lists:  null,   // 많이 산 종목의 원자료 [{…, br, tvr}] — 목록에 든 종목만
   ready:  true,   // false = 판정 자료가 비어 있는 날(후보 0개와 다르다)
-  filter: 'A',    // A 주도 업종 | B 힘이 센 종목 | C 많이 산 종목
+  filter: 'AB',   // AB 고른 종목(주도 업종 + 힘이 센 종목) | C 많이 산 종목
   src:    'f',    // C의 목록 — f 외국인 금액 | c 기관 시총 대비 | a 기관 금액 | t 거래대금
   whole:  false,  // C에서 목록 전체를 보나(false = 수급이 낮은 것만)
-  more:   false,  // 전부 보기
+  more:   {},     // 전부 보기 — 목록마다 따로 {A, B, C}
 };
 const _TP_SHOW = 6;           // 칸마다 기본으로 보이는 종목 수(그림과 같음)
-const _TP_SUB = { A: '주도 업종에서 수급이 낮은 종목', B: '코스피보다 힘이 세고 수급이 낮은 종목' };   // C는 목록 단추 아래 줄이 대신한다
 // C의 목록 — [단추, 설명, 순위 읽기]
 const _TP_LISTS = {
   f: ['외국인', '외국인이 산 금액 상위 50', f => f.br?.f],
@@ -81,25 +81,24 @@ const _tpMsg = msg =>
 
 function setTpFilter(f) {
   TP.filter = f;
-  TP.more = false;
-  document.querySelectorAll('[data-tp-filter]').forEach(b => b.classList.toggle('active', b.dataset.tpFilter === f));
+  TP.more = {};
   renderTaerinPicks();
 }
 
 function setTpList(k) {
   TP.src = k;
-  TP.more = false;
+  TP.more = {};
   renderTaerinPicks();
 }
 
 function toggleTpWhole() {
   TP.whole = !TP.whole;
-  TP.more = false;
+  TP.more = {};
   renderTaerinPicks();
 }
 
-function toggleTpMore() {
-  TP.more = !TP.more;
+function toggleTpMore(k) {
+  TP.more[k] = !TP.more[k];
   renderTaerinPicks();
 }
 
@@ -113,17 +112,18 @@ const _tpKeys = r => [..._TP_OWN, 'cl'].filter(k => r.te.extra.includes(k));
 function renderTaerinPicks() {
   const el = document.getElementById('tp-body');
   if (!el || !TP.rows) return;
+  document.querySelectorAll('[data-tp-filter]').forEach(b => b.classList.toggle('active', b.dataset.tpFilter === TP.filter));   // 다른 화면에 다녀와도 단추와 내용이 같게
   const mkt = {};
   (INV.allMarketRows || []).forEach(r => { mkt[r.stock_code] = r; });
-  const A = TP.rows.filter(r => r.te.a), isA = TP.filter === 'A';
-  if (typeof invSum === 'function') invSum('tp', { label: '지켜볼 종목', to: 'tp-card',
-    html: A.length ? `<span class="nw"><b>${A.length}</b>개</span>` : `<span class="inv-sum-none">${TP.ready ? '없음' : '판정 전'}</span>` });
+  const A = TP.rows.filter(r => r.te.a), B = TP.rows.filter(r => r.te.b), isC = TP.filter === 'C';
+  if (typeof invSum === 'function') invSum('tp', { label: '지켜볼 종목', to: 'tp-card',   // 둘 다 드는 종목은 한 번만 센다
+    html: TP.rows.length ? `<span class="nw"><b>${TP.rows.length}</b>개</span>` : `<span class="inv-sum-none">${TP.ready ? '없음' : '판정 전'}</span>` });
 
-  const isC = TP.filter === 'C', [, srcTxt, rankOf] = _TP_LISTS[TP.src];
+  const [, srcTxt, rankOf] = _TP_LISTS[TP.src];
   const full = isC ? TP.lists.filter(r => rankOf(r.f)).sort((x, y) => rankOf(x.f) - rankOf(y.f)) : null;
-  const list = isA ? A : isC ? (TP.whole ? full : full.filter(r => r.te?.empty)) : TP.rows.filter(r => r.te.b);
+  const list = !isC ? TP.rows : TP.whole ? full : full.filter(r => r.te?.empty);
   const sub = document.getElementById('tp-sub');
-  if (sub) { sub.textContent = _TP_SUB[TP.filter] || ''; sub.hidden = isC; }
+  if (sub) sub.hidden = isC;   // C는 목록 단추 아래 줄이 대신한다
   const cnt = document.getElementById('tp-count');
   if (cnt) {
     // 판정일은 페이지 기준일과 같으면 숨김(syncAsOf) — 개수만 남는다
@@ -138,51 +138,56 @@ function renderTaerinPicks() {
     return `<span class="tp-chg" style="color:${c != null ? chgColor(c) : 'var(--text3)'}">${c != null ? chgStr(c) : '—'}</span>`; };
   const rowHTML = (r, why) => `<div class="stock-row tp-row" ${open(r)}><span class="tp-nm">${escapeHtml(r.name)}</span>`
     + `<span class="tp-why">${why}</span>${chg(r)}</div>`;
-  const line = (r, why) => rowHTML(r, `${r.sec ? secNameHTML(r.sec.name) + ', ' : ''}<span class="nw">${escapeHtml(why)}</span>${r.below10w ? ', <span class="nw">10주 평균 아래</span>' : ''}`);
-  const cut = a => TP.more ? a : a.slice(0, _TP_SHOW);
+  const line = (r, ...why) => rowHTML(r, [r.sec ? secNameHTML(r.sec.name) : '',
+    ...[...why, r.below10w ? '10주 평균 아래' : ''].map(w => w && `<span class="nw">${escapeHtml(w)}</span>`)].filter(Boolean).join(', '));
+  const cut = (a, k, n = _TP_SHOW) => TP.more[k] ? a : a.slice(0, n);
+  const moreBtn = (k, n) => n > 0 ? `<div class="tp-more"><button class="chip chip-sm" onclick="toggleTpMore('${k}')">${TP.more[k] ? '접기' : `전부 보기 (+${n})`}</button></div>` : '';
 
-  let html, hidden;
-  if (isA) {
-    const own = list.filter(r => _TP_OWN.some(k => r.te.extra.includes(k)))
+  let html;
+  if (!isC) {
+    const own = A.filter(r => _TP_OWN.some(k => r.te.extra.includes(k)))
       .sort((x, y) => y.te.extra.length - x.te.extra.length || _tpRs(x, y));
-    const grp = list.filter(r => !own.includes(r)).sort((x, y) => x.below10w - y.below10w || _tpRs(x, y));
+    const grp = A.filter(r => !own.includes(r)).sort((x, y) => x.below10w - y.below10w || _tpRs(x, y));
     const bySec = {};
     grp.forEach(r => { const n = r.sec?.name || '기타'; bySec[n] = (bySec[n] || 0) + 1; });
     const top = Object.entries(bySec).sort((x, y) => y[1] - x[1]).slice(0, 2);
-    hidden = Math.max(own.length - _TP_SHOW, 0) + Math.max(grp.length - _TP_SHOW, 0);
-    html = `<div class="tp-two${own.length && grp.length ? '' : ' tp-one'}">`
-      + (own.length ? `<div>${cut(own).map(r => line(r, _tpWhy(_tpKeys(r)))).join('')}</div>` : '')
-      + (grp.length ? `<div><div class="tp-gh"><b class="nw">업종에 신고가가 여럿 ${grp.length}개</b><span>${top.map(([n, c]) => `${secNameHTML(n)}\u00a0${c}`).join(', ')}</span></div>`
-        + `<div class="tp-grid">${cut(grp).map(r => `<div class="stock-row tp-g" ${open(r)}><span class="tp-gn">${escapeHtml(r.name)}</span>${chg(r)}</div>`).join('')}</div></div>` : '')
-      + '</div>';
-  } else if (isC) {
+    const head = (nm, n, note) => `<div class="tp-hd"><b class="nw">${nm} ${n}개</b>${note ? `<span>${note}</span>` : ''}</div>`;
+    const none = '<div class="tp-none">오늘은 맞는 종목이 없습니다</div>';
+    const colA = head('주도 업종', A.length)
+      + cut(own, 'A').map(r => line(r, _tpWhy(_tpKeys(r)))).join('')
+      + (grp.length ? `<div class="tp-gh"><b class="nw">업종에 신고가가 여럿 ${grp.length}개</b><span>${top.map(([n, c]) => `${secNameHTML(n)}\u00a0${c}`).join(', ')}</span></div>`
+        + `<div class="tp-grid">${cut(grp, 'A').map(r => `<div class="stock-row tp-g" ${open(r)}><span class="tp-gn">${escapeHtml(r.name)}</span>${chg(r)}</div>`).join('')}</div>` : '')
+      + (A.length ? '' : none)
+      + moreBtn('A', Math.max(own.length - _TP_SHOW, 0) + Math.max(grp.length - _TP_SHOW, 0));
+    // 두 칸으로 나란히 놓이는 폭(아래 CSS의 48em과 같은 기준)이면 B를 A 칸 높이만큼 채운다
+    const wide = el.clientWidth >= 48 * parseFloat(getComputedStyle(el).fontSize);
+    const nB = wide ? Math.max(_TP_SHOW, Math.min(own.length, _TP_SHOW) + (grp.length ? 1 + Math.ceil(Math.min(grp.length, _TP_SHOW) / 2) : 0)) : _TP_SHOW;
+    const both = B.filter(r => r.te.a).length;
+    const colB = head('힘이 센 종목', B.length, both ? `${both}개는 주도 업종에도 있음` : '')
+      + cut(B.sort(_tpRs), 'B', nB).map(r => line(r, `RS\u00a0${rsNum(r.f.rs)}`,
+        r.f.bl ? `${buyListWho(r.f.bl)} 매수` : _tpWhy(['tv', 'nb'].filter(k => r.f[k])))).join('')
+      + (B.length ? '' : none) + moreBtn('B', B.length - nB);
+    html = `<div class="tp-two tp-ab"><div>${colA}</div><div>${colB}</div></div>`;
+  } else {
     // 목록 단추 + 한 줄(무엇을 몇 개) — 매수 목록은 판정일보다 하루 앞선 날이 많아 날짜를 붙인다
     const d = TP.src !== 't' ? full.find(r => r.f.br?.d)?.f.br.d : null;
     const when = d && d !== TP.date ? ` <span class="nw">(${+d.slice(5, 7)}/${+d.slice(8, 10)} 기준)</span>` : '';
     const pos = r => { const p = flowPos(r.gauge);
       return `<span class="tp-sec">${r.sec ? secNameHTML(r.sec.name) : ''}</span><span class="tp-pos">수급 ${p ? `${flowPosBar(p)} P${Math.floor(p.p)}` : '—'}</span>`; };
-    hidden = Math.max(list.length - _TP_SHOW * 2, 0);
     html = `<div class="tp-pick"><div class="tp-srcs">${Object.entries(_TP_LISTS).map(([k, [nm, tip]]) =>
         `<button class="chip chip-sm${k === TP.src ? ' active' : ''}" onclick="setTpList('${k}')" title="${escAttr(tip)}">${nm}</button>`).join('')}</div>
       <span class="tp-src-t">${srcTxt}${when}${TP.whole ? '' : ` 중 <span class="nw">수급이 낮은 곳</span>`}</span>
       <button class="chip chip-sm" onclick="toggleTpWhole()">${TP.whole ? '낮은 곳만' : '전체 보기'}</button></div>`
-      + (list.length ? `<div class="tp-two">${(TP.more ? list : list.slice(0, _TP_SHOW * 2)).map(r => rowHTML(r, pos(r))).join('')}</div>`
+      + (list.length ? `<div class="tp-two">${cut(list, 'C', _TP_SHOW * 2).map(r => rowHTML(r, pos(r))).join('')}</div>` + moreBtn('C', list.length - _TP_SHOW * 2)
         : _tpMsg('이 목록에는 수급이 낮은 종목이 없습니다'));
-  } else {
-    const b = list.sort(_tpRs);
-    hidden = Math.max(b.length - _TP_SHOW * 2, 0);
-    html = `<div class="tp-two">${(TP.more ? b : b.slice(0, _TP_SHOW * 2))
-      .map(r => line(r, `RS\u00a0${rsNum(r.f.rs)}, ` + (r.f.bl ? `${buyListWho(r.f.bl)} 매수` : _tpWhy(['tv', 'nb'].filter(k => r.f[k]))))).join('')}</div>`;
   }
   el.innerHTML = html
-    + (hidden ? `<div style="padding:4px 12px 8px;text-align:center">
-      <button class="chip chip-sm" onclick="toggleTpMore()">${TP.more ? '접기' : `전부 보기 (+${hidden})`}</button></div>` : '')
     + `<div style="padding:7px 12px;border-top:1px solid var(--border)">${noteFold('tp-rule', '고르는 기준 · 매수 추천이 아닙니다', `
       시가총액 상위 1,400종목 안에서만 고릅니다.<br>
       <b style="color:var(--text1)">주도 업종</b> = 6개월 흐름과 기관·외국인 매수가 모두 상위인 업종 안에서, 수급 위치가 최근 60거래일 하위 25%인 종목입니다.
       그중 오른 종목 가운데 거래대금 상위 100, 실적 전망 상향, 250일 신고가, 같은 업종에 신고가 3개 이상 가운데 하나라도 맞아야 합니다.
       이유가 많은 차례, 같으면 코스피보다 힘이 센 차례입니다.<br>
-      <b style="color:var(--text1)">힘이 센 종목</b> = RS 70 이상이면서 기관이나 외국인 매수가 상위 150이고, 수급 위치가 하위 25%인 종목입니다. 매수 목록은 하루 늦게 나와 보통 전 거래일 값입니다.<br>
+      <b style="color:var(--text1)">힘이 센 종목</b> = RS 70 이상이면서 기관이나 외국인 매수가 상위 150이고, 수급 위치가 하위 25%인 종목입니다. RS가 높은 차례입니다. 매수 목록은 하루 늦게 나와 보통 전 거래일 값입니다.<br>
       <b style="color:var(--text1)">많이 산 종목</b> = 매수나 거래대금이 많은 차례입니다. 기관은 사모펀드, 투자신탁, 연기금을 합친 순위이고, '기관 시총 대비'는 산 금액을 시가총액으로 나눠 봅니다.
       P는 최근 60거래일 안에서 수급의 위치입니다(0이 가장 낮고 100이 가장 높음). 처음에는 하위 25%만 보이고 '전체 보기'를 누르면 목록이 다 나옵니다. 종목을 누르면 수급 차트를 볼 수 있습니다.<br>
       ${list.some(r => r.f.rsm != null) ? RS_MEAN + '.' : ''} 기업 분석 표의 후보 A·B와 같은 판정입니다.`)}

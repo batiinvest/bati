@@ -201,15 +201,15 @@ function pInvestment() {
   </div>
 
       <!-- 지켜볼 종목 (전체 폭, taerin-picks.js) — 12-26 사용자 결정: 이름·모양을 저녁 마감 글 그림과 같게.
+           12-27 사용자 결정: 첫 화면에 주도 업종과 힘이 센 종목을 함께.
            10-03 사용자 결정 '후보로만' — 옛 탭(주도주·신고가·실적급등·급등·전망)과 그 화면 코드는 없앴다 -->
       <div class="card" id="tp-card" style="margin-bottom:1rem">
         <div class="card-header card-header--wrap">
           <span class="card-title">${_ICO.target}지켜볼 종목 <span id="tp-count"></span></span>
-          <span class="card-sub" id="tp-sub">주도 업종에서 수급이 낮은 종목</span>
+          <span class="card-sub" id="tp-sub">수급이 낮은 종목만 골랐습니다</span>
           <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-left:auto">
-            <button class="chip chip-sm active" data-tp-filter="A" onclick="setTpFilter('A')">주도 업종</button>
-            <button class="chip chip-sm"        data-tp-filter="B" onclick="setTpFilter('B')">힘이 센 종목</button>
-            <button class="chip chip-sm"        data-tp-filter="C" onclick="setTpFilter('C')">많이 산 종목</button>
+            <button class="chip chip-sm active" data-tp-filter="AB" onclick="setTpFilter('AB')">고른 종목</button>
+            <button class="chip chip-sm"        data-tp-filter="C"  onclick="setTpFilter('C')">많이 산 종목</button>
           </div>
         </div>
         <div id="tp-body" style="border-top:1px solid var(--border)">${_skelList(8, true)}</div>
