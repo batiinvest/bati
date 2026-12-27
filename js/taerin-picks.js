@@ -8,8 +8,9 @@
  *   C 많이 산 종목 = 외국인 금액 · 기관 시총 대비 · 기관 금액 각 상위 50, 오른 종목 중 거래대금 상위 100 (12-27)
  *     목록과 차례는 원본 그대로(lead_flags.br · tvr = 목록 안 순위)이고, 목록을 섞지 않고 하나씩 본다.
  *     수급이 낮은 것만 먼저 보이고 '전체 보기'로 목록을 다 본다 — 원본은 거르지 않고 종목마다 수급 차트를 연다
- *   D 꾸준히 오른 종목 = 매수 상위 150 목록 셋마다, 하루 수익률 평균 ÷ 표준편차(63·126·252일의 평균)가 큰 20개 (12-27)
- *     원본 「한국 개별종목 상대강도」의 'Momentum (risk-adjusted)' 표. 백엔드 stock_momentum.py가 저녁 · 다음 날 아침에 적는다
+ *   D 주가 흐름 = 매수 상위 150 목록 셋마다 표 다섯 (12-27). 원본 「한국 개별종목 상대강도」의 표 그대로
+ *     백엔드 stock_momentum.py · stock_tables.py가 저녁 · 다음 날 아침에 적는다(market_snapshot kind 'stock_mom')
+ *       mom 꾸준히 오른 20 | pull 오르다 눌린 30(Pullback Rebound) | align 정배열 | vol 한 주 변동 폭 30 | pair 짝과 벌어진 30(Pair Divergence)
  *   A·B·C는 시가총액 상위 1,400종목(우선주·리츠 포함 순위) 안에서만 고른다 — 원본이 보는 범위(lead_flags.u14, 12-26)
  *   빈집 = 수급 위치 P25 미만(config.js flowIsEmpty), 판정은 config.js taerinEval — 기업분석 표 후보 열과 같다.
  * A는 종목 자체에 이유가 있는 것(거래대금·전망·신고가)을 위에, '업종에 신고가가 여럿'뿐인 것을 아래 칸에 둔다.
@@ -26,9 +27,10 @@ const TP = {
   date:   null,   // 판정일
   lists:  null,   // 많이 산 종목의 원자료 [{…, br, tvr}] — 목록에 든 종목만
   ready:  true,   // false = 판정 자료가 비어 있는 날(후보 0개와 다르다)
-  mom:    null,   // 꾸준히 오른 종목 {days, list_date, top: {f|c|a: [날마다 상위 20 코드]}}
+  mom:    null,   // 주가 흐름 {days, span, list_date, top: {f|c|a: [날마다 상위 20 코드]}, pull·align·vol·pair: {f|c|a: 표}}
   names:  null,   // 종목 이름 — D의 목록은 판정 자료에 없는 종목도 있을 수 있다
-  filter: 'AB',   // AB 고른 종목(주도 업종 + 힘이 센 종목) | C 많이 산 종목 | D 꾸준히 오른 종목
+  filter: 'AB',   // AB 고른 종목(주도 업종 + 힘이 센 종목) | C 많이 산 종목 | D 주가 흐름
+  view:   'mom',  // D의 표 — mom | pull | align | vol | pair
   src:    'f',    // C의 목록 — f 외국인 금액 | c 기관 시총 대비 | a 기관 금액 | t 거래대금
   msrc:   'f',    // D의 목록 — f | c | a
   whole:  false,  // C에서 목록 전체를 보나(false = 수급이 낮은 것만)
@@ -44,6 +46,14 @@ const _TP_LISTS = {
 };
 // D의 목록 — 매수 상위 150 셋
 const _TP_MOM = { f: ['외국인', '외국인이 산 금액 상위 150'], c: ['기관 시총 대비', '기관이 시가총액에 비해 많이 산 상위 150'], a: ['기관 금액', '기관이 산 금액 상위 150'] };
+// D의 표 — [단추, 단추 설명, 목록 줄 끝에 붙는 말]
+const _TP_VIEWS = {
+  mom:   ['꾸준함', '덜 흔들리면서 오른 차례', n => `꾸준히 오른 ${n}개`],
+  pull:  ['눌림', '코스피보다 힘이 센데 최근 고점에서 내려온 종목', n => `오르다 눌린 ${n}개`],
+  align: ['정배열', '짧은 이동평균이 긴 이동평균보다 차례로 위에 있는 종목', n => `정배열 ${n}개`],
+  vol:   ['변동 폭', '이번 주 고가와 저가의 차이가 큰 종목', n => `이번 주 많이 움직인 ${n}개`],
+  pair:  ['짝 차이', '늘 비슷하게 움직이던 두 종목의 가격 차이가 벌어진 것', n => `짝과 벌어진 ${n}개`],
+};
 const _TP_OWN = ['cons', 'nh', 'tvu'];   // 종목 자체의 이유
 // 이유 이름 — [하나일 때, 둘 이상일 때]
 const _TP_WHY = { cons: ['실적 전망 상향', '전망 상향'], nh: ['250일 신고가', '신고가'], tvu: ['거래대금 상위', '거래대금'],
@@ -71,7 +81,10 @@ async function loadTaerinPicks() {
     TP.lists = lists;
     TP.mom = mom && {
       ...mom,
-      rows: Object.fromEntries([...new Set(Object.values(mom.top).flatMap(t => t[t.length - 1]))]
+      rows: Object.fromEntries([...new Set([
+        ...Object.values(mom.top).flatMap(t => t[t.length - 1]),
+        ...['pull', 'align', 'vol'].flatMap(k => Object.values(mom[k] || {}).flatMap(t => t.map(r => r[0]))),
+        ...Object.values(mom.pair || {}).flatMap(t => t.flatMap(r => [r[0], r[1]]))])]
         .map(c => [c, _tpRow(fv.byCode[c] || { stock_code: c }, null, comp, secOf)])),
     };
     TP.ready = judged > 0;
@@ -93,14 +106,14 @@ const _tpRow = (v, te, comp, secOf) => {
   };
 };
 
-/** 꾸준히 오른 종목 — 없거나 못 받으면 null(다른 목록은 그대로 보인다) */
+/** 주가 흐름의 표 다섯 — 없거나 못 받으면 null(다른 목록은 그대로 보인다) */
 async function _tpMomentum() {
   try {
     const { data, error } = await sb.from('market_snapshot').select('payload')
       .eq('kind', 'stock_mom').order('base_date', { ascending: false }).limit(1);
     if (error) throw error;
     return data?.[0]?.payload || null;
-  } catch (e) { console.warn('[꾸준히 오른 종목]', e); return null; }
+  } catch (e) { console.warn('[주가 흐름]', e); return null; }
 }
 
 const _tpMsg = msg =>
@@ -124,6 +137,12 @@ function setTpMom(k) {
   renderTaerinPicks();
 }
 
+function setTpView(k) {
+  TP.view = k;
+  TP.more = {};
+  renderTaerinPicks();
+}
+
 function toggleTpWhole() {
   TP.whole = !TP.whole;
   TP.more = {};
@@ -142,6 +161,31 @@ function _tpWhy(keys) {
 }
 const _tpKeys = r => [..._TP_OWN, 'cl'].filter(k => r.te.extra.includes(k));
 
+/** 접는 설명 — 지금 보고 있는 표의 기준만 */
+const _tpRule = k => {
+  const b = t => `<b style="color:var(--text1)">${t}</b>`, base = '매수 상위 150종목 가운데 ';
+  return {
+    AB: `시가총액 상위 1,400종목 안에서만 고릅니다.<br>
+      ${b('주도 업종')} = 6개월 흐름과 기관·외국인 매수가 모두 상위인 업종 안에서, 수급 위치가 최근 60거래일 하위 25%인 종목입니다.
+      그중 오른 종목 가운데 거래대금 상위 100, 실적 전망 상향, 250일 신고가, 같은 업종에 신고가 3개 이상 가운데 하나라도 맞아야 합니다.
+      이유가 많은 차례, 같으면 코스피보다 힘이 센 차례입니다.<br>
+      ${b('힘이 센 종목')} = RS 70 이상이면서 기관이나 외국인 매수가 상위 150이고, 수급 위치가 하위 25%인 종목입니다. RS가 높은 차례입니다. 매수 목록은 하루 늦게 나와 보통 전 거래일 값입니다.<br>
+      두 가지는 기업 분석 표의 후보 A·B와 같은 판정입니다.`,
+    C: `시가총액 상위 1,400종목 안에서 매수나 거래대금이 많은 차례입니다. 기관은 사모펀드, 투자신탁, 연기금을 합친 순위이고, '기관 시총 대비'는 산 금액을 시가총액으로 나눠 봅니다.
+      P는 최근 60거래일 안에서 수급의 위치입니다(0이 가장 낮고 100이 가장 높음). 처음에는 하위 25%만 보이고 '전체 보기'를 누르면 목록이 다 나옵니다. 종목을 누르면 수급 차트를 볼 수 있습니다.`,
+    mom: `${base}덜 흔들리면서 오른 차례로 20개입니다. 하루 수익률의 평균을 표준편차로 나눈 값을 3개월, 6개월, 1년으로 재서 평균합니다.
+      상장한 지 1년이 안 된 종목은 빠집니다. 업종 옆의 '새로 듦'과 '며칠째'는 이 20개에 이어서 든 거래일 수이고, 열흘 내내 든 종목에는 적지 않습니다. 이미 많이 오른 종목이 많아 수급 위치와 함께 보세요.`,
+    pull: `${base}RS 65 이상인 것을 점수가 높은 차례로 30개까지 보입니다. 점수는 RS 45%, 최근 20일 고점에서 내려온 폭 20%(10%일 때 가장 높음),
+      60일선과의 거리 15%(2% 위일 때 가장 높음), RSI 15%(55보다 낮을수록 높음), 한 주 변동 폭 5%(작을수록 높음)입니다. 한 주 변동 폭이 상위 5%인 종목은 뺍니다.
+      업종 옆에 '보다 싸짐'이 붙은 것은 '짝 차이' 목록에도 있는 종목입니다. 다시 오른다는 뜻은 아닙니다.`,
+    align: `정배열은 20일선, 65일선, 130일선, 260일선이 위에서부터 차례로 놓인 상태입니다(4주, 13주, 26주, 52주). 이어진 거래일이 긴 차례, 같으면 선 사이가 넓은 차례입니다.
+      상장한 지 260거래일이 안 된 종목은 잴 수 없어 빠집니다.`,
+    vol: `${base}이번 주 고가와 저가의 차이를 종가로 나눈 값이 큰 30개입니다. 크게 오른 종목과 크게 내린 종목이 함께 나오고, 이번 주에 상장한 종목은 첫날 폭 때문에 위에 옵니다.`,
+    pair: `짝은 같은 매수 상위 150종목 안에서 최근 1년 하루 등락이 가장 비슷한 종목입니다(상관 0.6 이상). 두 종목의 가격 차이가 최근 60일 평균에서 표준편차의 2배 넘게 벌어진 것을
+      많이 벌어진 차례로 보입니다. '싸짐'과 '비싸짐'은 짝과 견준 평소 가격 차이에 비해서입니다. 차이가 다시 좁혀진다는 뜻은 아닙니다.`,
+  }[k];
+};
+
 function renderTaerinPicks() {
   const el = document.getElementById('tp-body');
   if (!el || !TP.rows) return;
@@ -155,7 +199,8 @@ function renderTaerinPicks() {
   const [, srcTxt, rankOf] = _TP_LISTS[TP.src];
   const full = isC ? TP.lists.filter(r => rankOf(r.f)).sort((x, y) => rankOf(x.f) - rankOf(y.f)) : null;
   const mTab = isD ? TP.mom?.top[TP.msrc] || [] : null;   // 날마다 상위 20 — 마지막 줄이 오늘
-  const list = isD ? (mTab[mTab.length - 1] || []).map(c => TP.mom.rows[c]) : !isC ? TP.rows : TP.whole ? full : full.filter(r => r.te?.empty);
+  const vTab = isD && TP.view !== 'mom' ? TP.mom?.[TP.view]?.[TP.msrc] || [] : null;   // 눌린 · 정배열 · 변동 · 짝 — 줄마다 [코드, …]
+  const list = isD ? (vTab ? vTab.map(r => r[0]) : mTab[mTab.length - 1] || []).map(c => TP.mom.rows[c]) : !isC ? TP.rows : TP.whole ? full : full.filter(r => r.te?.empty);
   const sub = document.getElementById('tp-sub');
   if (sub) sub.hidden = isC || isD;   // C·D는 목록 단추 아래 줄이 대신한다
   const cnt = document.getElementById('tp-count');
@@ -184,17 +229,36 @@ function renderTaerinPicks() {
     `<button class="chip chip-sm${k === now ? ' active' : ''}" onclick="${fn}('${k}')" title="${escAttr(tip)}">${nm}</button>`).join('')}</div>`;
   const pos = (r, more = '') => { const p = flowPos(r.gauge);
     return `<span class="tp-sec">${r.sec ? secNameHTML(r.sec.name) : ''}${more}</span><span class="tp-pos">수급 ${p ? `${flowPosBar(p)} P${Math.floor(p.p)}` : '—'}</span>`; };
+  const head = (nm, n, note) => `<div class="tp-hd"><b class="nw">${nm} ${n}개</b>${note ? `<span>${note}</span>` : ''}</div>`;
+  const none = '<div class="tp-none">오늘은 맞는 종목이 없습니다</div>';
   let html;
   if (isD) {
+    const at = i => list[i], fact = (r, left, right) => rowHTML(r, `<span class="tp-sec">${left}</span><span class="tp-pos">${right}</span>`);
+    const secOf = r => r.sec ? secNameHTML(r.sec.name) : '';
+    const two = rows => rows.length ? `<div class="tp-two">${cut(rows, 'D', _TP_SHOW * 2).join('')}</div>` + moreBtn('D', rows.length - _TP_SHOW * 2)
+      : _tpMsg('이 목록에는 맞는 종목이 없습니다');
     // 업종 옆 말 = 상위 20에 며칠째 이어서 드나(원본 표는 날마다 20칸을 나란히 둔다)
     const n = mTab.length;
     const run = c => { let i = n - 1; while (i >= 0 && mTab[i].includes(c)) i--; return n - 1 - i; };
-    const days = c => { const k = run(c); return k === n ? '' : `, <span class="nw">${k === 1 ? '새로 듦' : `${k}일째`}</span>`; };   // 내내 들어 있는 종목이 대부분이라 그때는 적지 않는다
-    html = `<div class="tp-pick">${chips(_TP_MOM, TP.msrc, 'setTpMom')}
-      <span class="tp-src-t">${_TP_MOM[TP.msrc][1]}${whenOf(TP.mom.list_date, TP.mom.date)} 중 <span class="nw">꾸준히 오른 20개</span></span></div>`
-      + (list.length ? `<div class="tp-two">${cut(list, 'D', _TP_SHOW * 2).map(r => rowHTML(r,
-        pos(r, days(r.code)))).join('')}</div>`
-        + moreBtn('D', list.length - _TP_SHOW * 2) : _tpMsg('이 목록에는 맞는 종목이 없습니다'));
+    const daysIn = c => { const k = run(c); return k === n ? '' : `, <span class="nw">${k === 1 ? '새로 듦' : `${k}일째`}</span>`; };   // 내내 들어 있는 종목이 대부분이라 그때는 적지 않는다
+    let body;
+    if (TP.view === 'mom') body = two(list.map(r => rowHTML(r, pos(r, daysIn(r.code)))));
+    else if (TP.view === 'pull') {
+      // 짝과 벌어진 표에서 '싸진 쪽'으로도 나오는 종목은 짝을 함께 적는다(원본의 두 표를 겹친 표)
+      const twin = Object.fromEntries((TP.mom.pair?.[TP.msrc] || []).filter(p => p[3] < 0).map(p => [p[0], TP.mom.rows[p[1]].name]));
+      body = two(vTab.map(([c, , down], i) => fact(at(i), secOf(at(i)) + (twin[c] ? `, <span class="nw">${escapeHtml(twin[c])}보다 싸짐</span>` : ''),
+        down >= 0.05 ? `고점보다 ${down.toFixed(1)}% 낮음` : '20일 고점')));
+    } else if (TP.view === 'align') {
+      const cap = TP.mom.span - 259;   // 260일선이 있는 날수 — 여기까지만 셀 수 있다
+      const run = k => k >= cap ? `${cap}일 넘게` : `${k}일째`;
+      const full = vTab.map((r, i) => r[1] ? fact(at(i), secOf(at(i)), run(r[1])) : '').filter(Boolean);
+      const part = vTab.map((r, i) => r[1] ? '' : fact(at(i), secOf(at(i)), run(r[2]))).filter(Boolean);
+      const col = (nm, rows, note, k) => `<div>${head(nm, rows.length, note)}${rows.length ? cut(rows, k).join('') : none}${moreBtn(k, rows.length - _TP_SHOW)}</div>`;
+      body = `<div class="tp-two tp-ab">${col('완전 정배열', full, '종가 &gt; 20 &gt; 65 &gt; 130 &gt; 260일선', 'A')}${col('이평 정배열', part, '종가만 20일선 아래', 'B')}</div>`;
+    } else if (TP.view === 'vol') body = two(vTab.map((r, i) => fact(at(i), secOf(at(i)), `한 주 폭 ${r[1].toFixed(1)}%`)));
+    else body = two(vTab.map((r, i) => fact(at(i), `짝 <span class="nw">${escapeHtml(TP.mom.rows[r[1]].name)}</span>`, r[3] < 0 ? '짝보다 싸짐' : '짝보다 비싸짐')));
+    html = `<div class="tp-pick">${chips(_TP_VIEWS, TP.view, 'setTpView')}${chips(_TP_MOM, TP.msrc, 'setTpMom')}
+      <span class="tp-src-t">${_TP_MOM[TP.msrc][1]}${whenOf(TP.mom.list_date, TP.mom.date)} 중 <span class="nw">${_TP_VIEWS[TP.view][2](list.length)}</span></span></div>` + body;
   } else if (!isC) {
     const own = A.filter(r => _TP_OWN.some(k => r.te.extra.includes(k)))
       .sort((x, y) => y.te.extra.length - x.te.extra.length || _tpRs(x, y));
@@ -202,8 +266,6 @@ function renderTaerinPicks() {
     const bySec = {};
     grp.forEach(r => { const n = r.sec?.name || '기타'; bySec[n] = (bySec[n] || 0) + 1; });
     const top = Object.entries(bySec).sort((x, y) => y[1] - x[1]).slice(0, 2);
-    const head = (nm, n, note) => `<div class="tp-hd"><b class="nw">${nm} ${n}개</b>${note ? `<span>${note}</span>` : ''}</div>`;
-    const none = '<div class="tp-none">오늘은 맞는 종목이 없습니다</div>';
     const colA = head('주도 업종', A.length)
       + cut(own, 'A').map(r => line(r, _tpWhy(_tpKeys(r)))).join('')
       + (grp.length ? `<div class="tp-gh"><b class="nw">업종에 신고가가 여럿 ${grp.length}개</b><span>${top.map(([n, c]) => `${secNameHTML(n)}\u00a0${c}`).join(', ')}</span></div>`
@@ -229,16 +291,7 @@ function renderTaerinPicks() {
         : _tpMsg('이 목록에는 수급이 낮은 종목이 없습니다'));
   }
   el.innerHTML = html
-    + `<div style="padding:7px 12px;border-top:1px solid var(--border)">${noteFold('tp-rule', '고르는 기준 · 매수 추천이 아닙니다', `
-      앞의 세 가지는 시가총액 상위 1,400종목 안에서만 고릅니다.<br>
-      <b style="color:var(--text1)">주도 업종</b> = 6개월 흐름과 기관·외국인 매수가 모두 상위인 업종 안에서, 수급 위치가 최근 60거래일 하위 25%인 종목입니다.
-      그중 오른 종목 가운데 거래대금 상위 100, 실적 전망 상향, 250일 신고가, 같은 업종에 신고가 3개 이상 가운데 하나라도 맞아야 합니다.
-      이유가 많은 차례, 같으면 코스피보다 힘이 센 차례입니다.<br>
-      <b style="color:var(--text1)">힘이 센 종목</b> = RS 70 이상이면서 기관이나 외국인 매수가 상위 150이고, 수급 위치가 하위 25%인 종목입니다. RS가 높은 차례입니다. 매수 목록은 하루 늦게 나와 보통 전 거래일 값입니다.<br>
-      <b style="color:var(--text1)">많이 산 종목</b> = 매수나 거래대금이 많은 차례입니다. 기관은 사모펀드, 투자신탁, 연기금을 합친 순위이고, '기관 시총 대비'는 산 금액을 시가총액으로 나눠 봅니다.
-      P는 최근 60거래일 안에서 수급의 위치입니다(0이 가장 낮고 100이 가장 높음). 처음에는 하위 25%만 보이고 '전체 보기'를 누르면 목록이 다 나옵니다. 종목을 누르면 수급 차트를 볼 수 있습니다.<br>
-      <b style="color:var(--text1)">꾸준히 오른 종목</b> = 매수 상위 150종목 가운데 덜 흔들리면서 오른 차례로 20개입니다. 하루 수익률의 평균을 표준편차로 나눈 값을 3개월, 6개월, 1년으로 재서 평균합니다.
-      상장한 지 1년이 안 된 종목은 빠집니다. 업종 옆의 '새로 듦'과 '며칠째'는 이 20개에 이어서 든 거래일 수이고, 열흘 내내 든 종목에는 적지 않습니다. 이미 많이 오른 종목이 많아 수급 위치와 함께 보세요.<br>
-      ${list.some(r => r?.f.rsm != null) ? RS_MEAN + '.' : ''} 주도 업종과 힘이 센 종목은 기업 분석 표의 후보 A·B와 같은 판정입니다.`)}
+    + `<div style="padding:7px 12px;border-top:1px solid var(--border)">${noteFold('tp-rule', '고르는 기준 · 매수 추천이 아닙니다',
+      _tpRule(isD ? TP.view : TP.filter) + (list.some(r => r?.f.rsm != null) && TP.filter !== 'C' && !(isD && TP.view !== 'pull') ? ` ${RS_MEAN}.` : ''))}
     </div>`;
 }

@@ -210,7 +210,7 @@ function pInvestment() {
           <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-left:auto">
             <button class="chip chip-sm active" data-tp-filter="AB" onclick="setTpFilter('AB')">고른 종목</button>
             <button class="chip chip-sm"        data-tp-filter="C"  onclick="setTpFilter('C')">많이 산 종목</button>
-            <button class="chip chip-sm"        data-tp-filter="D"  onclick="setTpFilter('D')">꾸준히 오른 종목</button>
+            <button class="chip chip-sm"        data-tp-filter="D"  onclick="setTpFilter('D')">주가 흐름</button>
           </div>
         </div>
         <div id="tp-body" style="border-top:1px solid var(--border)">${_skelList(8, true)}</div>
