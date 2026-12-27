@@ -62,7 +62,7 @@ const _SL_TAG = {
   lead: { txt: '주도',   tip: `모멘텀 상위 ${_SL_TOP} ∩ 매수 상위 ${_SL_TOP} ∩ 상대강도 ${_SL_RS} 이상 — 태린이아빠 주도 업종` },
   weak: { txt: '강도 낮음', tip: `모멘텀·매수는 둘 다 상위 ${_SL_TOP}이지만 상대강도가 ${_SL_RS} 미만이라 주도 업종이 아닙니다` },
   mom:  { txt: '모멘텀', tip: `6개월 수익률 ÷ 하방 표준편차 상위 ${_SL_TOP}` },
-  buy:  { txt: '매수',   tip: `사모·투신·연금·외국인 매수 상위 ${_SL_TOP} (최근 20거래일)` },
+  buy:  { txt: '매수',   tip: `기관·외국인 매수 상위 종목이 많은 업종 ${_SL_TOP} (최근 5거래일)` },
 };
 
 function pSectorLead() {
@@ -208,7 +208,7 @@ function _slLadderHTML(topM, topB, nameBtn) {
       <div class="sl-lad-head">
         <div title="${escAttr(_SL_TAG.mom.tip)}"><b style="color:${_SL_TAG.mom.color}">모멘텀 상위 ${topM.length}</b><small>6개월 수익률 ÷ 하방 표준편차</small></div>
         <div class="mid" title="${escAttr(_SL_TAG.lead.tip)}" style="color:${nLead ? _SL_TAG.lead.color : 'var(--text3)'}">${nLead ? `주도 ${nLead}` : '주도 없음'}</div>
-        <div title="${escAttr(_SL_TAG.buy.tip)}"><b style="color:${_SL_TAG.buy.color}">매수 상위 ${topB.length}</b><small>사모·투신·연금·외국인, 20거래일</small></div>
+        <div title="${escAttr(_SL_TAG.buy.tip)}"><b style="color:${_SL_TAG.buy.color}">매수 상위 ${topB.length}</b><small>기관·외국인, 5거래일</small></div>
       </div>
       <div class="sl-lad-body">
         <div class="sl-lad-col L">${topM.map(r => row(r, r.mom_rank, 'L')).join('')}</div>
@@ -347,8 +347,8 @@ function _renderSectorLead() {
           ${SL.ext ? th('_d1', SL.idx ? `${_slMD(SL.idx.d)} 등락` : '지수 등락', `WICS 중분류 지수${SL.idx ? ` ${SL.idx.d}` : ''} 전 거래일 대비 — FnGuide가 당일 지수를 저녁 늦게 올려 판정일보다 하루 앞선 날의 값일 때가 많다`) : ''}
           <th style="padding:6px 8px;font-weight:600;color:var(--text2);font-size:calc(11px*var(--m-label))">6개월 추이</th>
           ${th('ret_6m', '6개월', 'FnGuide WICS 중분류 지수 6개월 수익률')}
-          ${th('mom_rank', '모멘텀', '6개월 수익률 ÷ 하방 표준편차 순위 (원본: 하방 표준편차 대비 수익률이 센 업종)')}
-          ${th('buy_rank', '매수', '사모·투신·연금·외국인 매수 순위, 최근 20거래일 (원본: 장 마감 후 수급을 쪼개 보아 꾸준히 매수가 들어오는 업종)')}
+          ${th('mom_rank', '모멘텀', '최근 126거래일 하루 평균 수익률 ÷ 내린 날의 표준편차 순위')}
+          ${th('buy_rank', '매수', '기관(사모·투신·연금)과 외국인이 그날 가장 많이 산 50종목에 이 업종 종목이 몇 개 드는지, 최근 5거래일 합의 순위')}
           ${SL.rsOn ? th('rs', '상대강도', `업종 지수가 코스피와 견주어 최근 126거래일 평균보다 얼마나 센지(0~100, 50이 평균 수준). ${_SL_RS} 이상이어야 주도 업종`) : ''}
           ${SL.ext ? th('_tv5', '거래대금', '관심도 — 판정일 업종 거래대금이 최근 5거래일 평균보다 얼마나 많은가 (아래 작은 글씨: 20일 평균 대비). 원본 「외국인기관수급오실레이터 (업종)」 업종비중 시트') : ''}
           ${SL.ext ? th('_buy5', '연·사·투', '관심도 — 연기금·사모·투신 매수대금 합(원본 \'1일 유동성 투여\')과 최근 5거래일 평균 대비. KIS가 전일까지만 줘 하루 늦다(원본도 전일 값)') : ''}
@@ -365,9 +365,10 @@ function _renderSectorLead() {
     <div class="inv-more" style="padding:7px 12px;border-top:1px solid var(--border)">${noteFold('sl-src', '고르는 방법·출처', `
       출처: 유튜브 <b>태린이아빠</b> 2026-09-19·09-25 영상. 국내 주도 업종은 6개월 수익률을 하방 표준편차로 나눈 값이 센 업종과,
       장 마감 후 기관·외국인 수급을 쪼개 보아 꾸준히 매수가 들어오는 업종의 교집합으로 고른다.
-      '매수'는 2024-10 영상의 방식(사모·투신·연금·외국인 매수 — "이때 매수만 본다")이다.
-      여기에 업종 지수가 코스피와 견주어 센지(상대강도 ${_SL_RS} 이상)도 본다. 2026-12-28 판정부터이고, ${_SL_RS}과 재는 기간 126거래일은
-      원본의 업종 ETF 코드에서 빌린 값이다(국내 업종 규칙에는 숫자가 없다).
+      '매수'는 그날 매수대금으로 만든 목록 셋(기관 시가총액 대비, 기관 금액, 외국인 금액)의 상위 50종목이 어느 업종에 많은지를 최근 5거래일 더한 순위다.
+      목록과 50위는 원본, 5거래일을 더해 순위를 매기는 것은 눈으로 견주던 일을 숫자로 옮긴 것이다. 기관 매수대금은 하루 늦게 나와 보통 판정일 바로 앞 거래일까지 센다.
+      여기에 업종 지수가 코스피와 견주어 센지(상대강도 ${_SL_RS} 이상)도 본다. 원본의 주도 업종 조건에는 없는 것을 더한 것이고,
+      ${_SL_RS}과 재는 기간 126거래일은 원본의 업종 ETF 코드에서 빌린 값이다.
       업종은 WICS 중분류, 지수는 FnGuide WICS 지수이며, 상위 ${_SL_TOP}은 원본에 수치가 없어 정한 값이다.
       당일 지수는 저녁 늦게 올라와서, 지수로 재는 칸(등락·6개월·모멘텀·상대강도·이동평균선)은 보통 판정일 바로 앞 거래일까지의 값이다.
       ${SL.osc ? `'업종 수급'은 같은 채널의 「외국인기관수급오실레이터 (업종)」을 WICS 중분류로 옮긴 것이다 (${SL.oscDate} 기준, 표는 코스피+코스닥 합산).` : ''}

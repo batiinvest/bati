@@ -2,15 +2,15 @@
  * taerin-picks.js — 오늘의 시황 '지켜볼 종목' (12-26 이름·모양을 저녁 마감 글 그림과 같게. 옛 이름 '오늘의 아이디어')
  *
  * 두 목록은 원본에서도 따로 쓰는 것이라 섞지 않고 단추로 나눈다
- *   A 주도 업종   = 주도 업종 ∧ 수급 빈집 ∧ (거래대금 상위이면서 상승 ∨ 컨센 상향 ∨ 250일 신고가 ∨ 신고가 군집)  ← 기본, 방 글과 같은 종목
- *   B 힘이 센 종목 = RS 70 이상 ∧ (그날 거래대금 ∨ 기관·외국인 순매수 상위 150) ∧ 수급 빈집
+ *   A 주도 업종   = 주도 업종 ∧ 수급 빈집 ∧ (오른 종목 중 거래대금 상위 100 ∨ 컨센 상향 ∨ 250일 신고가 ∨ 신고가 군집)  ← 기본, 방 글과 같은 종목
+ *   B 힘이 센 종목 = RS 70 이상 ∧ 그날 기관·외국인 매수 상위 150 ∧ 수급 빈집
  *   둘 다 시가총액 상위 1,400종목(우선주·리츠 포함 순위) 안에서만 고른다 — 원본이 보는 범위(lead_flags.u14, 12-26)
  *   빈집 = 수급 위치 P25 미만(config.js flowIsEmpty), 판정은 config.js taerinEval — 기업분석 표 후보 열과 같다.
  * A는 종목 자체에 이유가 있는 것(거래대금·전망·신고가)을 위에, '업종에 신고가가 여럿'뿐인 것을 아래 칸에 둔다.
  * 원자료: getFlowVerdicts()(수급 칸·lead_flags — 백엔드 collect_flow_empty·collect_leading, 평일 18:50)
  *         + 기업 이름(_msCompanies, investment.js) + 시세(INV.allMarketRows — 등락률, 늦게 오면 다시 그림)
  *
- * 의존: sb, escapeHtml, escAttr, chgColor, chgStr, secNameHTML, flowGauge, flowGaugeTip, noteFold, rsNum, RS_MEAN,
+ * 의존: sb, escapeHtml, escAttr, chgColor, chgStr, secNameHTML, flowGauge, flowGaugeTip, noteFold, rsNum, RS_MEAN, buyListWho,
  *       taerinEval, getFlowVerdicts (config.js), _msCompanies·_skelList·invSum (investment.js)
  */
 
@@ -128,7 +128,7 @@ function renderTaerinPicks() {
     const b = list.sort(_tpRs);
     hidden = Math.max(b.length - _TP_SHOW * 2, 0);
     html = `<div class="tp-two">${(TP.more ? b : b.slice(0, _TP_SHOW * 2))
-      .map(r => line(r, `RS\u00a0${rsNum(r.f.rs)}, ` + _tpWhy(['tv', 'nb'].filter(k => r.f[k])))).join('')}</div>`;
+      .map(r => line(r, `RS\u00a0${rsNum(r.f.rs)}, ` + (r.f.bl ? `${buyListWho(r.f.bl)} 매수` : _tpWhy(['tv', 'nb'].filter(k => r.f[k]))))).join('')}</div>`;
   }
   el.innerHTML = html
     + (hidden ? `<div style="padding:4px 12px 8px;text-align:center">
@@ -136,9 +136,9 @@ function renderTaerinPicks() {
     + `<div style="padding:7px 12px;border-top:1px solid var(--border)">${noteFold('tp-rule', '고르는 기준 · 매수 추천이 아닙니다', `
       시가총액 상위 1,400종목 안에서만 고릅니다.<br>
       <b style="color:var(--text1)">주도 업종</b> = 6개월 흐름과 기관·외국인 매수가 모두 상위인 업종 안에서, 수급 위치가 최근 60거래일 하위 25%인 종목입니다.
-      그중 거래대금 상위 150이면서 오름, 실적 전망 상향, 250일 신고가, 같은 업종에 신고가 3개 이상 가운데 하나라도 맞아야 합니다.
+      그중 오른 종목 가운데 거래대금 상위 100, 실적 전망 상향, 250일 신고가, 같은 업종에 신고가 3개 이상 가운데 하나라도 맞아야 합니다.
       이유가 많은 차례, 같으면 코스피보다 힘이 센 차례입니다.<br>
-      <b style="color:var(--text1)">힘이 센 종목</b> = RS 70 이상이면서 거래대금이나 기관·외국인 순매수가 상위 150이고, 수급 위치가 하위 25%인 종목입니다.
+      <b style="color:var(--text1)">힘이 센 종목</b> = RS 70 이상이면서 기관이나 외국인 매수가 상위 150이고, 수급 위치가 하위 25%인 종목입니다. 매수 목록은 하루 늦게 나와 보통 전 거래일 값입니다.
       ${list.some(r => r.f.rsm != null) ? RS_MEAN + '.' : ''} 기업 분석 표의 후보 A·B와 같은 판정입니다.`)}
     </div>`;
 }

@@ -927,7 +927,7 @@ const FIN_CHIP_FILTER = {
   w52:   { col: 'hgpr_cls', val: '신고가', tip: '52주 컬럼을 열고 신고가 종목만 남깁니다' },
   flow:  { col: '_flowQ',   val: '빈집',   tip: '수급 컬럼을 열고 주도 업종의 빈집(수급 위치 P25 미만) 종목만 남깁니다' },
   taerin:{ col: '_taerin',  val: ['A·B', 'A', 'B'],
-           tip: '태린이아빠 후보만 남깁니다 — A: 주도 업종 빈집 + 거래대금·컨센·신고가 중 하나 · B: RS70 + 거래대금/순매수 상위 + 수급 빈' },
+           tip: '태린이아빠 후보만 남깁니다 — A: 주도 업종 빈집 + 거래대금·컨센·신고가 중 하나 · B: RS70 + 기관·외국인 매수 상위 + 수급 빈' },
 };
 
 // ── 헤더 '+' 로 펼치는 상세 컬럼 ────────────────────────────────────────────
@@ -1960,17 +1960,17 @@ function _finStageCell(r) {
 function _finTaerinCell(r) {
   const t = r._te, f = r.lead_flags;
   if (!t) return `<td style="color:var(--text3)">—</td>`;
-  const flags = ['tvu', 'tv', 'nb', 'cons', 'nh', 'cl']
+  const flags = ('bl' in f ? ['tvu', 'bl', 'cons', 'nh', 'cl'] : ['tvu', 'tv', 'nb', 'cons', 'nh', 'cl'])
     .filter(k => f[k] && !(k === 'tv' && f.tvu)).map(k => TAERIN_TAGS[k]);   // 거래대금↑이면 거래대금은 생략
   const why = [
     t.small ? '시가총액 상위 1,400종목 밖이라 후보에서 뺌' : '',
     t.lead ? '주도 업종' : '주도 업종 아님',
     `${t.empty ? '수급 빈' : '수급 차있음'}(수급 위치 P${r._fpos ? Math.round(r._fpos.p) : '—'} — P25 미만이 빈집)`,
     `RS ${rsNum(t.rs) ?? '—'}`,
-    flags.length ? flags.join('·') : '거래대금·순매수·컨센·신고가·군집 해당 없음',
+    flags.length ? flags.join('·') : '거래대금·매수 상위·컨센·신고가·군집 해당 없음',
   ].filter(Boolean).join(' · ');
-  const tip = (t.a ? 'A = 주도 업종 ∧ 수급 빈 ∧ (거래대금 상위150·상승 ∨ 컨센 상향 ∨ 52주 신고가 ∨ 신고가 군집 소분류). ' : '')
-            + (t.b ? 'B = RS 70↑ ∧ (거래대금 ∨ 기관·외국인 순매수 상위150) ∧ 수급 빈. ' : '')
+  const tip = (t.a ? 'A = 주도 업종 ∧ 수급 빈 ∧ (오른 종목 중 거래대금 상위 100 ∨ 컨센 상향 ∨ 52주 신고가 ∨ 신고가 군집 소분류). ' : '')
+            + (t.b ? 'B = RS 70↑ ∧ 기관·외국인 매수 상위 150 ∧ 수급 빈. ' : '')
             + why;
   const badge = txt => `<span class="tag-q on" style="margin-right:4px">${txt}</span>`;
   return `<td style="font-size:calc(11px*var(--m-label));white-space:nowrap" title="${escAttr(tip)}">`

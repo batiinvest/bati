@@ -1148,17 +1148,19 @@ const FLOW_LEVEL_NAMES = ['상위 10%', '상위 25%', '평균', '하위 25%', '�
 
 // ══════════════════════════════════════════
 //  태린이아빠 국내 전략 후보 — 2026-09-19 영상 「1년간 미장에서 52주 신고가 전략 … 업그레이드」
-//   ① 주도 업종(6개월 수익률÷하방 표준편차 상위 ∩ 사모·투신·연금·외국인 매수 상위 ∩ 상대강도 70↑, WICS 중분류)
+//   ① 주도 업종(6개월 수익률÷하방 표준편차 상위 ∩ 기관·외국인 매수 상위 ∩ 업종 상대강도 70↑, WICS 중분류)
 //   ② 그 안에서 수급 오실레이터 빈집(수급 위치 P25 미만 — flowIsEmpty)
-//   ③ 거래대금 상위 150이면서 상승 · 컨센 상향 · 52주(250일) 신고가 · 신고가 군집 업종 중 하나 → 후보 A
+//   ③ 오른 종목 중 거래대금 상위 100 · 컨센 상향 · 52주(250일) 신고가 · 신고가 군집 업종 중 하나 → 후보 A
 //      (09-19 회원 영상: 거래대금은 "상위이면서 주가가 플러스", 군집은 "군집 현상 있는 섹터 중 빈집")
-//   일일 스크린: RS 70 이상 · 그날 거래대금 또는 기관·외국인 순매수 상위 150 · 수급 빈  → 후보 B
-//  f = market_data.lead_flags {lead, mid, rs, rsm, tv, tvu, nb, cons, nh, cl} (collect_leading.py)
-//      rs = 상대강도 0~100(원저자 한국 종목 코드 — 코스피 대비 52거래일 맨스필드), rsm = 평균보다 몇 % 위인지.
-//      rsm이 없는 행(12-24 전)은 옛 식(3·6·9·12개월 수익률의 전 종목 순위 1~99)
+//   매일 보는 목록: RS 70 이상 · 그날 기관·외국인 매수 상위 150 · 수급 빈  → 후보 B
+//  식과 근거는 백엔드 docs/original_logic.md가 기준 — 새 원본은 더 받지 않는다(12-27)
+//  f = market_data.lead_flags {lead, mid, rs, rsm, bl, tv, tvu, nb, cons, nh, cl} (collect_leading.py)
+//      rs = 상대강도 0~100(코스피와 견준 힘의 60·120·250거래일 평균), rsm = 그 평균들보다 몇 % 위인지.
+//      bl = 든 매수 목록(c 기관 시총대비 · a 기관 금액 · f 외국인 금액, 각 150위). bl이 없는 옛 행은
+//      tv·nb(거래대금·순매수 150위)로 대신하고 rs도 옛 식(52거래일, rsm까지 없으면 수익률 순위)이다
 //      tvu·cl이 없는 옛 판정일 행은 tv로 대신한다(09-29 이전)
 // ══════════════════════════════════════════
-const TAERIN_TAGS = { tv: '거래대금', tvu: '거래대금↑', nb: '순매수', cons: '컨센↑', nh: '신고가', cl: '군집' };
+const TAERIN_TAGS = { tv: '거래대금', tvu: '거래대금↑', nb: '순매수', bl: '매수 상위', cons: '컨센↑', nh: '신고가', cl: '군집' };
 const TAERIN_A_KEYS = ['tvu', 'cons', 'nh', 'cl'];   // 후보 A ③ 확률 높이기(OR)
 
 // 빈집 = 수급 위치 P25 미만 — 현재 오실레이터가 최근 60거래일 하위 25% 안(원본 가로바의 파란 두 칸).
@@ -1177,12 +1179,15 @@ function flowIsEmpty(gauge, pctl) {
 
 // 상대강도 표시 — 소수 한 자리에서 버림(69.96이 '70'으로 보이면 후보가 아닌 이유를 알 수 없다)
 const rsNum = v => v == null ? null : Math.floor(v * 10) / 10;
-const RS_MEAN = 'RS = 코스피와 견준 힘이 최근 52거래일 평균보다 얼마나 센지(0~100, 50이 평균 수준 · 70은 평균보다 약 10% 위)';
+const RS_MEAN = 'RS = 코스피와 견준 힘이 60·120·250거래일 평균보다 얼마나 센지(0~100, 50이 평균 수준 · 70은 평균보다 약 10% 위)';
 function rsTip(f) {
-  if (f?.rs == null) return 'RS 없음 — 코스피와 함께 거래된 날이 52일이 안 됩니다';
+  if (f?.rs == null) return 'RS 없음 — 코스피와 함께 거래된 날이 63일이 안 됩니다';
   if (f.rsm == null) return `RS ${rsNum(f.rs)} — 최근 1년 수익률의 전 종목 순위(1~99)`;
-  return `코스피와 견준 힘이 최근 52거래일 평균보다 ${f.rsm > 0 ? '+' : ''}${f.rsm.toFixed(1)}%`;
+  return `코스피와 견준 힘이 ${'bl' in f ? '60·120·250거래일' : '최근 52거래일'} 평균보다 ${f.rsm > 0 ? '+' : ''}${f.rsm.toFixed(1)}%`;
 }
+
+/** 든 매수 목록 → '기관·외국인' */
+const buyListWho = bl => [/[ca]/.test(bl) && '기관', /f/.test(bl) && '외국인'].filter(Boolean).join('·');
 
 function taerinEval(gauge, f, pctl) {
   const empty = flowIsEmpty(gauge, pctl);
@@ -1191,7 +1196,7 @@ function taerinEval(gauge, f, pctl) {
   const small = f.u14 === false;   // 시가총액 상위 1,400 밖 — 원본이 보는 범위가 아니라 후보에서 뺀다(12-26, 옛 판정 행엔 칸이 없어 거르지 않음)
   const extra = TAERIN_A_KEYS.filter(k => k === 'tvu' && !('tvu' in f) ? f.tv : f[k]);   // ③ 확률 높이기
   const a = !small && lead && empty && extra.length > 0;
-  const b = !small && (f.rs || 0) >= 70 && !!(f.tv || f.nb) && empty;
+  const b = !small && (f.rs || 0) >= 70 && !!('bl' in f ? f.bl : f.tv || f.nb) && empty;
   return { empty, lead, small, a, b, extra, rs: f.rs ?? null,
            label: a && b ? 'A·B' : a ? 'A' : b ? 'B' : '' };
 }
