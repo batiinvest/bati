@@ -1889,6 +1889,7 @@ textarea.nt-textarea-sm { min-height:240px; }
 .ae-tbl .ae-mkt { color:var(--text3); font-size:calc(11px*var(--m-label)); width:22px; padding-right:2px; }
 .ae-tbl .ae-name { max-width:150px; overflow:hidden; text-overflow:ellipsis; color:var(--text1); }
 .ae-tbl .ae-new { color:var(--up); font-weight:600; }
+.ae-tbl .ae-out { color:var(--text3); }
 @media(max-width:500px) { .ae-tbl td, .ae-tbl th { padding:4px 5px; } .ae-tbl .ae-name { max-width:96px; white-space:normal; overflow:visible; line-height:1.35; } }   /* 휴대폰은 이름을 '…' 대신 줄바꿈(12-22) */
 /* 표 셋이 나란한 넓은 화면(12-23) — 1440px에서 30개 중 15개의 증가율 열이 4~48px 잘렸음 → 칸 여백을 줄이고 긴 이름은 두 줄로 */
 @media(min-width:1201px) {

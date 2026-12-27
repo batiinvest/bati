@@ -13,7 +13,10 @@
 //     기준선 없이 늘린(줄인) 것 전부를 크기 순으로 늘어놓는다. 신규편입은 증가에서 빼고(증가율이 없다),
 //     비교 날짜 뒤 빠진 종목(편출)은 원본 표처럼 나오지 않는다.
 //   공통: 현금(KRD…)과 비교 날짜에 상장 전이던 ETF는 뺀다(상장 전 ETF는 표에서 전 종목이 신규편입으로 찍힌다).
-// 데이터: active_etfs, active_etf_holdings (백엔드 collect_active_etf.py, 평일 19:35)
+// [2026-12-28부터 — 출처가 KRX에서 KIS로] 비중이 큰 30종목까지만 온다. 종목이 더 많은 ETF(15개)는 나머지가 한 줄(item_code REST, '그 밖 N종목')이다.
+//   · 표에는 그 줄을 비중만 적고, 비교 날짜가 그런 날이면 거기 없던 종목을 '신규편입'이라 하지 않는다(30위 밖에 있었을 수 있다) — '30위 밖'.
+//   · 모아보기 신규편입에서도 같은 까닭으로 뺀다.
+// 데이터: active_etfs, active_etf_holdings (백엔드 collect_active_etf.py, 평일 19:35 · 21:20 · 다음 날 07:05)
 //   두 날짜의 30개 ETF 전체를 한 번 받아(AE.byDate) 탭 표와 모아보기가 같이 쓴다.
 // 의존: config.js (sb, fetchAllPages, escapeHtml, escAttr, escJsStr, loadingHTML, emptyHTML, errorHTML)
 
@@ -35,6 +38,7 @@ const AE_NEW_SHOW = 12;   // 모아보기 기본 줄 수
 const AE_PAST_GAP = 3;          // 기본 비교 = 3거래일 전 (원본 예시)
 const AE_DATE_PROBE = '438740'; // 가장 오래 상장된 ETF — 저장된 날짜 목록용
 const AE_SCALE = ['#63BE7B', '#FFEB84', '#F8696B'];   // 원본 3색 단계: 최소 · 중앙값(50%) · 최대
+const AE_REST = 'REST';          // 30종목 밖을 묶은 줄 — 백엔드 collect_active_etf.REST와 같은 이름
 const AE_MKT = { STK: 'KS', KSQ: 'KQ', KNX: 'KN' };   // 원본 시장 표기
 
 // 휴대폰은 다섯 줄 설명이 첫 카드를 420px까지 밀어서 접어 둠(.m-fold, 12-22 재평가) — 넓은 화면은 문단 그대로
@@ -43,7 +47,8 @@ function _aeDesc() {
     비중차이 = 현재 − 비교(%p) · 증가율 = 현재 ÷ 비교 − 1 (비교 날짜에 없으면 신규편입) ·
     색 = ETF마다 그 열 안에서 낮음 <span class="ae-sw" style="background:${AE_SCALE[0]}"></span>
     중간 <span class="ae-sw" style="background:${AE_SCALE[1]}"></span>
-    높음 <span class="ae-sw" style="background:${AE_SCALE[2]}"></span>. 출처: KRX ETF PDF.`;
+    높음 <span class="ae-sw" style="background:${AE_SCALE[2]}"></span>.
+    종목이 30개를 넘는 ETF는 12월 28일 자료부터 비중이 큰 30종목과 나머지 합계만 나옵니다. 출처: 한국투자증권(12월 24일까지는 KRX).`;
 }
 
 // 순서: 날짜(둘 다에 적용) → 모아보기(30개 전체, 탭과 무관) → 묶음 탭 → 탭이 바꾸는 표.
@@ -219,13 +224,15 @@ async function _aeRenderNew() {
 
   // ETF×종목 한 줄씩 — 현재 비중 c, 비교 비중 p
   const pairs = [], skipped = [];
+  let hidden = 0;   // 비교 날짜에 30위 밖이었을 수 있어 신규편입인지 모르는 줄
   AE.etfs.forEach(e => {
     if (!cur[e.code]?.length) return;
     if (!past[e.code]?.length) { skipped.push(e.name); return; }   // 비교 날짜에 상장 전
-    const pw = Object.fromEntries(past[e.code].map(r => [r.item_code, r.weight]));
+    const pw = Object.fromEntries(past[e.code].map(r => [r.item_code, r.weight])), part = AE_REST in pw;
     cur[e.code].forEach(r => {
-      if (r.item_code.startsWith('KRD') || !(r.weight > 0)) return;   // 현금 · 비중 0
+      if (r.item_code === AE_REST || r.item_code.startsWith('KRD') || !(r.weight > 0)) return;   // 나머지 합계 · 현금 · 비중 0
       const p = pw[r.item_code] || 0;
+      if (part && !(r.item_code in pw)) { hidden++; return; }
       pairs.push({ code: r.item_code, name: r.item_name, mkt: r.mkt, etf: e.code, etfName: e.name,
                    c: r.weight, p, diff: Math.round((r.weight - p) * 100) / 100, rate: p ? r.weight / p - 1 : null });
     });
@@ -294,6 +301,7 @@ async function _aeRenderNew() {
     ${list.length > AE_NEW_SHOW ? `<div style="padding:6px 12px;text-align:center"><button class="chip chip-sm" id="ae-new-more" onclick="toggleAeNewMore()">${AE.newMore ? '접기' : `전부 보기 (+${list.length - AE_NEW_SHOW})`}</button></div>` : ''}`}
     <div style="padding:6px 12px 8px;${fs};color:var(--text3);line-height:1.5;border-top:1px solid var(--border)">
       ${note} ETF 칩을 누르면 그 ETF 표로 갑니다.
+      ${AE.view === 'new' && hidden ? `<br>비교 날짜에 비중 30위 밖이라 새로 담은 것인지 알 수 없는 ${hidden}건은 뺐습니다.` : ''}
       ${skipped.length ? `<br>비교 날짜에 상장 전이라 뺀 ETF: ${escapeHtml(skipped.join(', '))}` : ''}
     </div>
   </div>`;
@@ -324,9 +332,11 @@ function _aeScale(vals) {
 }
 
 function _aeTable(code, name, cur, past) {
-  const pw = Object.fromEntries(past.map(r => [r.item_code, r.weight]));
+  const pw = Object.fromEntries(past.map(r => [r.item_code, r.weight])), part = AE_REST in pw;
   const rows = cur.map(r => {
     const p = pw[r.item_code];
+    // 나머지 합계는 날마다 드는 종목이 달라 견주지 않는다 · 비교 날짜에 30위 밖이면 비중을 모른다
+    if (r.item_code === AE_REST || (part && p == null)) return { ...r, past: null, diff: null, rate: null, out: r.item_code !== AE_REST };
     const has = p != null && p !== 0;   // 원본: 과거 비중 = IFERROR(VLOOKUP, 0), 증가율 = IFERROR(현재/과거−1, "신규편입")
     return { ...r, past: p ?? 0, diff: r.weight != null ? r.weight - (p ?? 0) : null,
              rate: has && r.weight != null ? r.weight / p - 1 : null, isNew: !has };
@@ -337,10 +347,12 @@ function _aeTable(code, name, cur, past) {
   const pc = v => (v > 0 ? '+' : '') + Math.round(v * 100) + '%';
   const cell = (bg, txt) => `<td class="ae-num" ${bg ? `style="background:${bg};color:#1a1a1a"` : ''}>${txt}</td>`;
   const md = d => d.slice(5).replace('-', '/');
+  const rest = cur.find(r => r.item_code === AE_REST), nTop = cur.filter(r => r.item_code !== AE_REST && !r.item_code.startsWith('KRD')).length;
+  const count = rest ? `${nTop + (parseInt(rest.item_name.replace(/\D/g, ''), 10) || 0)}종목 중 상위 ${nTop}` : `${cur.length}종목`;
   return `
   <div class="card ae-card" id="ae-etf-${escAttr(code)}">
     <div class="card-header"><span class="card-title">${escapeHtml(name)}</span>
-      <span class="card-sub">${escapeHtml(code)} · ${cur.length}종목</span></div>
+      <span class="card-sub">${escapeHtml(code)} · ${count}</span></div>
     ${!cur.length ? emptyHTML('이 날짜 구성종목 없음', '상장 전이거나 아직 수집되지 않았습니다') : `
     ${tblFold('ae-' + code, rows.length, `<div class="ae-scroll"><table class="ae-tbl">
       <thead><tr><th></th><th>종목명</th><th class="ae-num">${md(AE.cur)}</th><th class="ae-num">${md(AE.past)}</th>
@@ -352,7 +364,7 @@ function _aeTable(code, name, cur, past) {
           <td class="ae-name" title="${escAttr(r.item_name || '')}">${escapeHtml(r.item_name || r.item_code)}</td>
           <td class="ae-num">${f2(r.weight)}</td><td class="ae-num">${f2(r.past)}</td>
           ${cell(cDiff(r.diff), sg(r.diff))}
-          ${r.isNew ? '<td class="ae-num ae-new">신규편입</td>' : cell(cRate(r.rate), r.rate == null ? '' : pc(r.rate))}
+          ${r.isNew ? '<td class="ae-num ae-new">신규편입</td>' : r.out ? '<td class="ae-num ae-out">30위 밖</td>' : cell(cRate(r.rate), r.rate == null ? '' : pc(r.rate))}
         </tr>`;
       }).join('')}</tbody>
     </table></div>`)}`}

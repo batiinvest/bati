@@ -9,10 +9,10 @@
 //   표 10개: ① 외국인 금액 ② 기관 시총 대비 평균 ③ 기관 금액 평균 / 사모·투신·연기금·외국인 시총 대비 4 + 사모·투신·연기금 금액 3.
 // [원본과 다른 점] 업종 = WICS 업종(원본은 KRX 업종분류). 외국인 = 외국인 + 기타외국인(KIS와 같은 범위 —
 //   원본은 KRX '외국인'만. 11-11 금액 50위 구성 같음, 시총 대비 50위 49 / 50). 원본은 장 마감 직후(16:20) 잠정치를
-//   올리고, 우리는 18:42 · 20:40에 받아 시간외·대량매매까지 든 값이다.
+//   올리고, 우리는 다음 날 아침 6시에 받아 시간외·대량매매까지 든 값이다(12-24까지는 KRX에서 당일 저녁에 받았다).
 // [추가 — 원본에 없음] 등락률 열, 표마다 '50위 안 업종' 한 줄(같은 표의 업종 개수를 센 것뿐), 날짜 고르기.
 // 데이터: market_data(pef/trust/pension/foreign_buy_amt 백만원, market_cap 원, price_change_rate) ·
-//   companies(name, market, wics_industry). 당일분 = 백엔드 collect_krx_buy.py(KRX), 전일까지 = collect_flow_empty.sync_buy(KIS).
+//   companies(name, market, wics_industry). 백엔드 collect_flow_empty.finish_day · sync_buy(KIS, 다음 날 아침).
 // 의존: config.js (sb, fetchAllPages, escapeHtml, escAttr, loadingHTML, emptyHTML, errorHTML, fmtCap, chgColor,
 //   wlBadge, loadWatchlistCodes, setAsOf)
 
@@ -228,7 +228,7 @@ function _frRender(res) {
       매수대금 = 그날 그 투자자가 산 금액(판 금액은 빼지 않음). 시총 대비 = 매수대금 ÷ 시가총액. 순위는 코스피·코스닥 보통주
       ${res.n.toLocaleString()}종목(스팩·리츠·우선주 제외) 전체에서 매기고, 같은 값은 같은 순위입니다.
       기관 평균 순위는 사모·투신·연기금 세 순위를 그대로 평균한 값이라 소수가 나옵니다. 순위 칸은 1위에 가까울수록 진합니다.
-      외국인 = 외국인 + 기타외국인. 출처 KRX — 당일분은 18:42·20:40에 들어오고, 이후 거래소가 고친 값은 다음 날 반영됩니다.
+      외국인 = 외국인 + 기타외국인. 출처 한국투자증권. 그날 값은 다음 날 아침 6시쯤 들어오고, 이후 거래소가 고친 값은 날마다 다시 맞춥니다.
       계산은 태린이아빠 대시보드 '한국 일별 수급 동향 점검'과 같습니다(업종만 WICS 분류).
     </div>`;
   _frRenderBy();
