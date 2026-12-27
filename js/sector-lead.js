@@ -14,9 +14,10 @@
  *
  * 09-29 업종 보드 통일(WICS 중분류 28개) — 옛 '산업별 수급동향'(자체 산업 분류·4사분면) 카드를 없애고
  * 태린이아빠 자료로 대체한 줄·열을 이 카드에 모았다.
- *   머리: 업종 국면(120일선 위 업종 비율 — 「업종지수 활용한 추세 및 비추세 전략」, 업종 하나가 한 칸인 띠) ·
- *         업종 쏠림지수(「특정업종 쏠림지수 국내」)  ← sector_market_daily (collect_sector_market.py)
- *         이 둘은 아래 표(WICS 중분류 28개)와 달리 원본의 업종지수 26개로 잰다 — 숫자와 이름이 원본 엑셀과 같다(12-27)
+ *   머리: 업종 국면 — '국내 월 리밸런싱' 화면(kr-monthly.js)과 같은 값을 읽는다: 업종 ETF 26개의 120일선 위 비율로 매달 마지막 거래일에
+ *         정한 이번 달 국면과, 최신 종가를 월말로 친 다음 달 예상. 날마다 국면을 매기던 줄은 원본에 없어 12-27에 바꿨다
+ *         업종 쏠림지수(「특정업종 쏠림지수 국내」) ← sector_market_daily (collect_sector_market.py)
+ *         쏠림지수는 아래 표(WICS 중분류 28개)와 달리 원본의 업종지수 26개로 잰다 — 숫자와 이름이 원본 엑셀과 같다(12-27)
  *         + 순위 사다리(11-08): 왼쪽 모멘텀 상위·오른쪽 매수 상위, 양쪽에 다 있는 업종(= 주도)을 금색 선으로 잇는다
  *   열: 오늘(WICS 지수 등락) · 거래대금·연·사·투(「외국인기관수급오실레이터 (업종)」 업종비중 = 관심도)
  *       ← leading_sectors 확장 컬럼 (collect_leading.py)
@@ -33,16 +34,9 @@ const SL = {
   sortCol: 'lead',  // 정렬 기준
   sortDir: 1,
   idx:     null,    // WICS 지수 최신일 등락 {d: 날짜, chg: {mid_code: %}} — 값과 날짜를 같은 줄에서 읽는다
-  mkt:     null,    // sector_market_daily 최근 행들(오름차순) — 쏠림지수·국면
+  mkt:     null,    // sector_market_daily 최근 행들(오름차순) — 쏠림지수
+  km:      null,    // 국내 월 리밸런싱의 확정·예상 신호 {asof, confirmed, preview} — 업종 국면 줄
   ext:     false,   // leading_sectors 확장 컬럼(오늘·관심도)이 채워져 있나
-};
-
-// 업종 국면 — 120일선 위 업종 비율 (원본 전략 v2.1의 Breadth 구간)
-const _SL_REGIME = {
-  trend:   { label: '추세',   color: '#f5365c', tip: '120일선 위 업종 60% 이상 — 원본 전략: 6개월 상대강도 상위 업종을 따라가는 국면' },
-  range:   { label: '비추세', color: '#fb6340', tip: '40~60% — 원본 전략: 상대강도 상위 업종의 강도에 따라 비중을 나누는 국면' },
-  recover: { label: '회복',   color: '#2AABEE', tip: '30~40% — 원본 전략: 과거 주도 업종 중 120일선 위로 올라와 눌린 업종을 보는 국면' },
-  contra:  { label: '역추세', color: '#4a9eff', tip: '30% 미만 — 원본 전략: 과매도 반등을 보는 국면' },
 };
 
 const _SL_TOP = 10;   // collect_leading LEAD_MOM_TOP·LEAD_BUY_TOP과 같게 — 바꾸면 둘 다
@@ -82,7 +76,7 @@ async function loadSectorLead() {
     SL.rows = rows || [];
     SL.date = date;
     SL.ext = SL.rows.some(r => r.tv_now != null);
-    await Promise.all([_slLoadMkt(), _slLoadIdx()]);
+    await Promise.all([_slLoadMkt(), _slLoadKm(), _slLoadIdx()]);
     _renderSectorLead();
   } catch (e) {
     console.warn('[주도업종]', e);
@@ -110,24 +104,56 @@ async function _slLoadIdx() {
 }
 const _slMD = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 
-// 업종 쏠림지수·국면 — 최근 60거래일(스파크라인·방향). 표가 없으면(sql/sector_board.sql 전) 줄만 뺀다
+// 업종 쏠림지수 — 최근 60거래일(스파크라인·방향). 표가 없으면(sql/sector_board.sql 전) 줄만 뺀다
 async function _slLoadMkt() {
   SL.mkt = null;
   try {
     const { data, error } = await sb.from('sector_market_daily')
-      .select('base_date,osc,corr30,breadth,n_above,n_sectors,regime,top5')
+      .select('base_date,osc,corr30,top5')
       .order('base_date', { ascending: false }).limit(60);
     if (error || !data?.length) return;
     SL.mkt = data.reverse();
   } catch (e) { console.warn('[업종쏠림]', e); }
 }
 
-// 국면 구간 — 120일선 위 업종 비율 30·40·60% (원본 전략 v2.1)
-const _SL_REGIME_BANDS = [['contra', 0, 30], ['recover', 30, 40], ['range', 40, 60], ['trend', 60, 100]];
-const _slRegimeOf = f => f >= .6 ? 'trend' : f >= .4 ? 'range' : f >= .3 ? 'recover' : 'contra';
+// 업종 국면 — '국내 월 리밸런싱' 화면이 읽는 것과 같은 줄(market_snapshot kr_monthly)에서 확정·예상 신호만
+async function _slLoadKm() {
+  SL.km = null;
+  try {
+    const { data, error } = await sb.from('market_snapshot')
+      .select('base_date,confirmed:payload->confirmed,preview:payload->preview')
+      .eq('kind', 'kr_monthly').order('base_date', { ascending: false }).limit(1);
+    if (error || !data?.[0]?.confirmed) return;
+    const { base_date: asof, confirmed, preview } = data[0];
+    SL.km = { asof, confirmed, preview };
+  } catch (e) { console.warn('[업종국면]', e); }
+}
 
-// 카드 머리 왼쪽 — 업종 국면(업종지수 26칸 띠: 업종 하나 = 한 칸, 120일선 위 업종만 채움) · 업종 쏠림지수
+// 카드 머리 왼쪽 위 — 이번 달 업종 국면과 다음 달 예상. 비율 띠는 국내 월 화면 것을 그대로 쓴다
+// 좁은 칸이라 띠 안에는 이름만 왼쪽에 — 가운데 두면 표시 선이 글자를 가른다
+const _SL_ZONES = [[30, 'z0', '역추세'], [10, 'z1', '회복'], [20, 'z2', '비추세'], [40, 'z3', '추세']];
+function _slRegimeHTML() {
+  const c = SL.km?.confirmed, v = SL.km?.preview;
+  const rc = _kmRegime(c?.breadth), rv = _kmRegime(v?.breadth);
+  if (!rc) return '';
+  const month = ym => ym.split(' ')[1];
+  return `
+    <div class="sl-ctx-blk">
+      <div class="sl-ctx-h sl-ctx-go">업종 국면 <span>매달 마지막 거래일에 정함</span>
+        <a class="sth-go" onclick="go('krmonth')">자세히 →</a></div>
+      <div class="sl-ctx-main"><span>${month(_kmYM(c.ed || c.sd))}</span><b class="${rc[1]}">${rc[0]}</b>
+        ${rv ? `<span class="sl-next">${month(_kmNextYM(v.sd))} 예상</span><b class="${rv[1]}">${rv[0]}</b>` : ''}</div>
+      ${_kmBand(c.breadth, v?.breadth, _SL_ZONES)}
+      <div class="sl-ctx-note">120일선 위에 있는 업종 ETF의 비율. 30 · 40 · 60%에서 나뉨${rv ? `<span data-asof="${escAttr(SL.km.asof)}"> · 예상은 ${_slMD(SL.km.asof)} 종가 기준</span>` : ''}</div>
+    </div>`;
+}
+
+// 카드 머리 왼쪽 — 업종 국면(위) · 업종 쏠림지수(아래)
 function _slContextHTML() {
+  return _slRegimeHTML() + _slCrowdHTML();
+}
+
+function _slCrowdHTML() {
   const rows = (SL.mkt || []).filter(r => r.osc != null);
   if (!rows.length) return '';
   const last = rows[rows.length - 1], prev = rows[rows.length - 2];
@@ -139,19 +165,7 @@ function _slContextHTML() {
     + '지나치게 내려가면 다시 특정 업종 쏠림 가능성을, 시장이 빠지는데 일부 업종만 버텨도 오른다.'
     + (last.corr30 != null ? ` 업종끼리의 30일 상관 평균 ${Number(last.corr30).toFixed(2)}(1에 가까우면 업종들이 함께 움직임).` : '');
   const top = (last.top5 || []).join(' · ');   // 이름에 쉼표가 든 업종이 있다(화장품,의류,완구)
-  const rg = _SL_REGIME[last.regime];
-  const n = last.n_sectors || 0, k = last.n_above || 0;
-  const regime = rg && n ? `
-    <div class="sl-ctx-blk" title="${escAttr(rg.tip + ' (원본 「업종지수 활용한 추세 및 비추세 전략」, 구간 30·40·60%)')}">
-      <div class="sl-ctx-h">업종 국면 <span data-asof="${escAttr(last.base_date)}">${last.base_date} 기준</span></div>
-      <div class="sl-ctx-main"><b style="color:${rg.color}">${rg.label}</b>
-        <span>120일선 위 업종 <b>${k}</b>/${n} (${Math.round(k / n * 100)}%)</span></div>
-      <div class="sl-cells">${Array.from({ length: n }, (_, i) =>
-        `<i class="${i < k ? 'on' : ''}" style="background:${_SL_REGIME[_slRegimeOf((i + .5) / n)].color}"></i>`).join('')}</div>
-      <div class="sl-bands">${_SL_REGIME_BANDS.map(([key, lo, hi]) =>
-        `<span class="${key === last.regime ? 'on' : ''}" style="flex:${hi - lo}${key === last.regime ? `;color:${_SL_REGIME[key].color}` : ''}"><small>${lo}%</small>${_SL_REGIME[key].label}</span>`).join('')}</div>
-    </div>` : '';
-  return `${regime}
+  return `
     <div class="sl-ctx-blk" title="${escAttr(spTip)}">
       <div class="sl-ctx-h">업종 쏠림지수 <span>최근 ${rows.length}거래일</span></div>
       <div class="sl-ctx-main"><b style="color:${spColor}">${sign(last.osc)} ${up ? '↑' : '↓'}</b>
@@ -320,11 +334,12 @@ function _renderSectorLead() {
       목록과 50위는 원본, 5거래일을 더해 순위를 매기는 것은 눈으로 견주던 일을 숫자로 옮긴 것이다. 기관 매수대금은 하루 늦게 나와 보통 판정일 바로 앞 거래일까지 센다.
       업종은 WICS 중분류, 지수는 FnGuide WICS 지수이며, 상위 ${_SL_TOP}은 원본에 수치가 없어 정한 값이다.
       당일 지수는 저녁 늦게 올라와서, 지수로 재는 칸(등락·6개월·모멘텀·이동평균선)은 보통 판정일 바로 앞 거래일까지의 값이다.
-      ${SL.mkt ? `업종 쏠림지수는 「특정업종 쏠림지수 국내」, 업종 국면은 「업종지수 활용한 추세 및 비추세 전략」과 같은 계산이다. 이 둘은 표의 업종 28개가 아니라 원본의 FnGuide 업종지수 26개로 잰다.` : ''}`)}
+      ${SL.mkt ? `업종 쏠림지수는 「특정업종 쏠림지수 국내」와 같은 계산으로, 표의 업종 28개가 아니라 원본의 FnGuide 업종지수 26개로 잰다.` : ''}
+      ${SL.km ? `업종 국면은 '국내 월 리밸런싱' 화면과 같은 값이다. 업종 ETF 26개로 매달 마지막 거래일에 한 번 정하고, 예상은 최신 종가를 월말로 친 값이라 월말까지 바뀔 수 있다.` : ''}`)}
     </div>`;
   _slDrawLadder(el);
   _slStickCols(el);
-  syncAsOf();   // 업종 국면 날짜(data-asof) — 페이지 기준일과 같으면 숨김
+  syncAsOf();   // 업종 국면 예상의 종가 날짜(data-asof) — 페이지 기준일과 같으면 숨김
 }
 
 // 관심도 칸 — 평균 대비 %(굵게 = 30% 이상 증가). 원본은 '최근일 − 평균'(억원)을 본다 → 툴팁에 금액 차

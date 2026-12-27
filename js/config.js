@@ -900,7 +900,7 @@ function setAsOf(elId, date) {
 }
 
 // 페이지 기준일과 같은 카드 날짜는 숨긴다 — 페이지가 기준일(data-asof-ref, 시황 = 최신 거래일)을 밝혀 두면,
-// data-asof가 그와 같은 요소에 .asof-same(숨김)을 붙인다. 다른 날짜(신용잔고·업종 국면처럼 하루 늦은 것)만 남아 눈에 띈다.
+// data-asof가 그와 같은 요소에 .asof-same(숨김)을 붙인다. 다른 날짜(신용잔고처럼 하루 늦은 것)만 남아 눈에 띈다.
 // 같은 날짜가 시황 카드마다 12번 찍혀 정작 늦은 카드가 묻히던 것(11-10). 기준일이 없는 페이지에선 늘 보인다.
 // setAsOf를 안 쓰는 날짜(판정일 등)는 markAsOf(el, date)로, 템플릿에 data-asof를 직접 쓴 것은 그린 뒤 syncAsOf()로.
 function markAsOf(el, date) {

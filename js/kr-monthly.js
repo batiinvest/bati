@@ -83,6 +83,8 @@ const _kmMode = m => KM_MODE[m] || [m || '—', '', ''];
 const _kmHold = s => (s.hold || []).length ? s.hold.map(h => `<b class="km-chip${h === 'KOSPI' ? ' kospi' : ''}">${h === 'KOSPI' ? '코스피' : escapeHtml(h)}</b>`).join('') : '<em>없음 — 현금</em>';
 const _kmList = a => (a || []).length ? a.map(escapeHtml).join(' · ') : '—';
 
+// 비율 → 국면 [이름, 색 클래스]. 경계는 원본 60 · 40 · 30% — 시황 '업종 국면' 줄(sector-lead.js)도 이것을 쓴다
+const _kmRegime = b => b == null ? null : b >= .6 ? ['추세', 'up'] : b >= .4 ? ['비추세', ''] : b >= .3 ? ['회복', ''] : ['역추세', 'down'];
 // Breadth 띠 — 0 ~ 100%에 구간과 확정 · 예상 값을 표시. zones = [[폭 %, 색 클래스, 이름], …] (국내 · 미국 공용)
 const KM_ZONES = [[30, 'z0', '역추세 &lt;30'], [10, 'z1', '회복'], [20, 'z2', '비추세 40~60'], [40, 'z3', '추세 ≥60']];
 function _kmBand(conf, prev, zones = KM_ZONES) {

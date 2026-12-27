@@ -113,7 +113,7 @@ function pInvestment() {
     <div id="ms-body" style="border-top:1px solid var(--border)">${_skelList(3, true)}</div>
   </div>
 
-  <!-- 업종 보드 — 주도 업종·관심도(WICS 중분류 28개) · 쏠림지수·국면(업종지수 26개), sector-lead.js.
+  <!-- 업종 보드 — 주도 업종·관심도(WICS 중분류 28개) · 쏠림지수(업종지수 26개) · 업종 국면(국내 월 화면과 같은 값), sector-lead.js.
        09-29 옛 '산업별 수급동향'(자체 산업 분류·4사분면, sector-rotation.js)을 이 카드로 대체 -->
   ${typeof pSectorLead === 'function' ? pSectorLead() : ''}
 
