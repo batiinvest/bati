@@ -76,7 +76,7 @@ async function loadSectorLead() {
     SL.rows = rows || [];
     SL.date = date;
     SL.ext = SL.rows.some(r => r.tv_now != null);
-    await Promise.all([_slLoadMkt(), _slLoadKm(), _slLoadIdx()]);
+    await Promise.all([_slLoadMkt(), _slLoadKq(), _slLoadKm(), _slLoadIdx()]);
     _renderSectorLead();
   } catch (e) {
     console.warn('[주도업종]', e);
@@ -116,6 +116,17 @@ async function _slLoadMkt() {
   } catch (e) { console.warn('[업종쏠림]', e); }
 }
 
+// 코스닥 업종끼리의 상관관계 — 원본 '코스닥 30일' 시트(백엔드 kosdaq_corr.py). 없으면 그 줄만 뺀다
+async function _slLoadKq() {
+  SL.kq = null;
+  try {
+    const { data, error } = await sb.from('market_snapshot').select('dates:payload->dates,corr:payload->corr')
+      .eq('kind', 'kosdaq_corr').order('base_date', { ascending: false }).limit(1);
+    if (error || !data?.[0]?.corr) return;
+    SL.kq = data[0].dates.map((d, i) => [d, data[0].corr[i]]).filter(x => x[1] != null).slice(-60);
+  } catch (e) { console.warn('[코스닥 상관]', e); }
+}
+
 // 업종 국면 — '국내 월 리밸런싱' 화면이 읽는 것과 같은 줄(market_snapshot kr_monthly)에서 확정·예상 신호만
 async function _slLoadKm() {
   SL.km = null;
@@ -148,9 +159,25 @@ function _slRegimeHTML() {
     </div>`;
 }
 
-// 카드 머리 왼쪽 — 업종 국면(위) · 업종 쏠림지수(아래)
+// 카드 머리 왼쪽 — 업종 국면(위) · 업종 쏠림지수 · 업종 상관관계(아래)
 function _slContextHTML() {
-  return _slRegimeHTML() + _slCrowdHTML();
+  return _slRegimeHTML() + _slCrowdHTML() + _slCorrHTML();
+}
+
+// 업종끼리의 30일 상관 평균 — 원본 「특정업종 쏠림지수 국내」의 '코스피 30일'(업종지수 26개 전체) · '코스닥 30일'
+function _slCorrHTML() {
+  const all = (SL.mkt || []).filter(r => r.corr30 != null).map(r => [r.base_date, Number(r.corr30)]);
+  const rows = [['전체', all], ['코스닥', SL.kq || []]].filter(([, v]) => v.length > 1);
+  if (!rows.length) return '';
+  const tip = '업종지수 26개를 둘씩 짝지어 최근 30거래일 하루 수익률의 상관계수를 재고 평균한 값. 코스닥은 업종마다 코스닥 종목만 모아 잰다(보험은 전체).';
+  return `
+    <div class="sl-ctx-blk" title="${escAttr(tip)}">
+      <div class="sl-ctx-h">업종 상관관계 <span>1에 가까울수록 업종이 함께 움직임</span></div>
+      <div class="sl-corr">${rows.map(([nm, v]) => {
+        const now = v[v.length - 1], ago = v[Math.max(0, v.length - 21)];
+        return `<span>${nm}</span><b title="${escAttr(now[0])}">${now[1].toFixed(2)}</b><small>한 달 전 ${ago[1].toFixed(2)}</small><i>${_slSparkSvg(v.map(x => x[1]), 'var(--text2)', 120, 22).replace(/width="120" height="22"/, 'width="100%" height="22" preserveAspectRatio="none"')}</i>`;
+      }).join('')}</div>
+    </div>`;
 }
 
 function _slCrowdHTML() {
@@ -162,8 +189,7 @@ function _slCrowdHTML() {
   const sign = v => (v >= 0 ? '+' : '') + Number(v).toFixed(2);
   const spTip = '원본 「특정업종 쏠림지수 국내」: 업종지수 26개의 등락률 1~5위 합 − 나머지 합을 날마다 더한 선의 MACD − 시그널. '
     + '선이 오르면 특정 업종으로 자금이 쏠리는 것, 내리면 여러 업종이 돌아가며 오르는 장(수익 내기 쉬운 장). '
-    + '지나치게 내려가면 다시 특정 업종 쏠림 가능성을, 시장이 빠지는데 일부 업종만 버텨도 오른다.'
-    + (last.corr30 != null ? ` 업종끼리의 30일 상관 평균 ${Number(last.corr30).toFixed(2)}(1에 가까우면 업종들이 함께 움직임).` : '');
+    + '지나치게 내려가면 다시 특정 업종 쏠림 가능성을, 시장이 빠지는데 일부 업종만 버텨도 오른다.';
   const top = (last.top5 || []).join(' · ');   // 이름에 쉼표가 든 업종이 있다(화장품,의류,완구)
   return `
     <div class="sl-ctx-blk" title="${escAttr(spTip)}">
@@ -334,7 +360,7 @@ function _renderSectorLead() {
       목록과 50위는 원본, 5거래일을 더해 순위를 매기는 것은 눈으로 견주던 일을 숫자로 옮긴 것이다. 기관 매수대금은 하루 늦게 나와 보통 판정일 바로 앞 거래일까지 센다.
       업종은 WICS 중분류, 지수는 FnGuide WICS 지수이며, 상위 ${_SL_TOP}은 원본에 수치가 없어 정한 값이다.
       당일 지수는 저녁 늦게 올라와서, 지수로 재는 칸(등락·6개월·모멘텀·이동평균선)은 보통 판정일 바로 앞 거래일까지의 값이다.
-      ${SL.mkt ? `업종 쏠림지수는 「특정업종 쏠림지수 국내」와 같은 계산으로, 표의 업종 28개가 아니라 원본의 FnGuide 업종지수 26개로 잰다.` : ''}
+      ${SL.mkt ? `업종 쏠림지수는 「특정업종 쏠림지수 국내」와 같은 계산으로, 표의 업종 28개가 아니라 원본의 FnGuide 업종지수 26개로 잰다. 업종 상관관계의 코스닥 값은 지수 회사가 코스닥 업종지수를 주지 않아 구성종목으로 만들어 잰다(원본과 차이 약 0.001).` : ''}
       ${SL.km ? `업종 국면은 '국내 월 리밸런싱' 화면과 같은 값이다. 업종 ETF 26개로 매달 마지막 거래일에 한 번 정하고, 예상은 최신 종가를 월말로 친 값이라 월말까지 바뀔 수 있다.` : ''}`)}
     </div>`;
   _slDrawLadder(el);

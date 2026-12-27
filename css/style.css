@@ -1683,6 +1683,10 @@ small.u { font-size:max(.48em, calc(12px*var(--m-sub))); font-weight:500; color:
 .sl-ctx .km-band { margin:4px 0 0; }
 .sl-ctx .km-band-bar span { justify-content:flex-start; padding-left:5px; }
 .sl-ctx-spark { margin-top:6px; }
+.sl-corr { display:grid; grid-template-columns:auto auto auto minmax(0,1fr); gap:4px 10px; align-items:center; margin-top:4px; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.sl-corr b { font-size:var(--fs-value); font-weight:700; color:var(--text1); font-variant-numeric:tabular-nums; }
+.sl-corr small { font-size:calc(11px*var(--m-label)); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.sl-corr i { display:block; min-width:0; }
 .sl-ctx-note { margin-top:6px; font-size:calc(11px*var(--m-label)); color:var(--text2); line-height:1.5; word-break:keep-all; }
 .sl-lad { padding:10px 16px 12px; }
 .sl-lad-head, .sl-lad-body { display:grid; grid-template-columns:minmax(0,1fr) 88px minmax(0,1fr); }
