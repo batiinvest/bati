@@ -7,17 +7,20 @@
 //     KRX 구성비중(COMPST_RTO)은 음수 현금·원화예금까지 분모에 넣어 4개 ETF가 원본과 달랐다(10-04 대조:
 //     PLUS AI반도체소부장·WON 반도체밸류체인·RISE 비메모리·PLUS K제조업). 이 규칙으로 30개 999행 중 999행 일치.
 // 날짜: 현재 = 저장된 최신 거래일, 과거 = 그보다 3거래일 전(원본 예시 09-28 vs 09-23) — 둘 다 고를 수 있다(10-04 사용자 결정)
-// [추가 — 원본에 없음, 10-04 사용자 요청] '구성 변화 모아보기': 고른 두 날짜 사이 30개 ETF의 변화를 한 표로.
-//   신규편입 = 표와 같은 기준(비교 날짜 비중 0 또는 없음 → 현재 비중 > 0), 종목별로 묶어 담은 ETF 수 → 비중 합 순.
-//   비중 증가·감소 = 아래 표들의 비중차이·증가율을 ETF×종목 한 줄씩 모아 큰 순(증가율 순 / 비중차이 순 선택).
-//     기준선 없이 늘린(줄인) 것 전부를 크기 순으로 늘어놓는다. 신규편입은 증가에서 빼고(증가율이 없다),
-//     비교 날짜 뒤 빠진 종목(편출)은 원본 표처럼 나오지 않는다.
-//   공통: 현금(KRD…)과 비교 날짜에 상장 전이던 ETF는 뺀다(상장 전 ETF는 표에서 전 종목이 신규편입으로 찍힌다).
-// [2026-12-28부터 — 출처가 KRX에서 KIS로] 비중이 큰 30종목까지만 온다. 종목이 더 많은 ETF(15개)는 나머지가 한 줄(item_code REST, '그 밖 N종목')이다.
+// [원본 2] 「ETF 편입변화 결과분석」(12-24) — '구성 변화 모아보기'. 비중이 아니라 CU당 보유 수량으로 본다(12-27, 예전엔 우리가 정한 비중 기준).
+//   ETF×종목 판정: 비교 날짜 수량 0 → 신규 · 기준일 수량 0 → 편출 · 늘면 증가 · 줄면 감소 · 같으면 유지.
+//   종목별 = 원본 시트 '최종 공통변화': 보유 ETF 수 · 신규 · 편출 · 증가(신규 포함) · 감소(편출 포함) · 증가−감소 ·
+//     평균 비중(안 담은 ETF는 0%로 세어 단순 평균).
+//     차례 = 증가−감소 큰 순 → 증가 많은 순 → 종목코드. 비중은 표와 달리 현금까지 넣은 값(저장된 weight 그대로).
+//     원본 파일의 32개 ETF를 이 계산에 넣으면 '최종 공통변화' 413종목이 차례까지 그대로 나온다.
+//     원본 파일은 코드에 영문이 든 새 상장 종목(12개)을 '현금·기타'로 잘못 넣어 뺐다 — 우리는 종목이므로 센다.
+//   대상 = 원본 2의 32개. 우리 표 30개 가운데 MIDAS 중소형 · PLUS 코리아HBM반도체는 원본 2의 합계에 없어 뺀다(AE_SUM_SKIP).
+//   현금(KRD…)과 두 날짜 가운데 하루라도 자료가 없는 ETF는 뺀다.
+// [2026-12-28부터 — 출처가 KRX에서 KIS로] 비중이 큰 30종목까지만 온다. 종목이 더 많은 ETF는 나머지가 한 줄(item_code REST, '그 밖 N종목')이다.
 //   · 표에는 그 줄을 비중만 적고, 비교 날짜가 그런 날이면 거기 없던 종목을 '신규편입'이라 하지 않는다(30위 밖에 있었을 수 있다) — '30위 밖'.
-//   · 모아보기 신규편입에서도 같은 까닭으로 뺀다.
+//   · 모아보기도 같다 — 한쪽 날에만 보이는 종목은 신규·편출인지 알 수 없어 세지 않는다.
 // 데이터: active_etfs, active_etf_holdings (백엔드 collect_active_etf.py, 평일 19:35 · 21:20 · 다음 날 07:05)
-//   두 날짜의 30개 ETF 전체를 한 번 받아(AE.byDate) 탭 표와 모아보기가 같이 쓴다.
+//   두 날짜의 ETF 전체를 한 번 받아(AE.byDate) 탭 표와 모아보기가 같이 쓴다.
 // 의존: config.js (sb, fetchAllPages, escapeHtml, escAttr, escJsStr, loadingHTML, emptyHTML, errorHTML)
 
 const AE = {
@@ -30,20 +33,22 @@ const AE = {
   missing: false, // 테이블 없음(sql/active_etf.sql 실행 전)
   byDate: {},     // 날짜 → { etf_code: [원본 비중 붙인 행] } (Promise)
   newMore: false, // 모아보기 전부 보기
-  view: 'new',    // 모아보기: new 신규편입 · up 비중 증가 · down 비중 감소
-  sort: 'rate',   // 증가·감소 정렬: rate 증가율(감소율) · diff 비중차이
+  view: 'sum',    // 모아보기: sum 종목별 · new 신규편입 · out 편출 · up 수량 증가 · down 수량 감소
+  dir: 1,         // 종목별 차례: 1 늘린 ETF가 많은 순 · -1 줄인 ETF가 많은 순
   jump: null,     // 다른 화면에서 이 ETF 표로 바로 오는 중(openAeEtf)
 };
 const AE_NEW_SHOW = 12;   // 모아보기 기본 줄 수
 const AE_PAST_GAP = 3;          // 기본 비교 = 3거래일 전 (원본 예시)
 const AE_DATE_PROBE = '438740'; // 가장 오래 상장된 ETF — 저장된 날짜 목록용
 const AE_SCALE = ['#63BE7B', '#FFEB84', '#F8696B'];   // 원본 3색 단계: 최소 · 중앙값(50%) · 최대
+const AE_SUM_SKIP = ['438740', '0239Y0'];   // 원본 2의 합계에 없는 ETF — 모아보기에서 뺀다
 const AE_REST = 'REST';          // 30종목 밖을 묶은 줄 — 백엔드 collect_active_etf.REST와 같은 이름
 const AE_MKT = { STK: 'KS', KSQ: 'KQ', KNX: 'KN' };   // 원본 시장 표기
 
 // 휴대폰은 다섯 줄 설명이 첫 카드를 420px까지 밀어서 접어 둠(.m-fold, 12-22 재평가) — 넓은 화면은 문단 그대로
 function _aeDesc() {
-  return `태린이아빠 「액티브ETF를 관찰하자」 — 액티브 ETF 30개의 CU당 구성비중(금액 기준)을 두 날짜로 비교합니다.
+  return `태린이아빠 「액티브ETF를 관찰하자」 — 액티브 ETF의 CU당 구성비중(금액 기준)을 두 날짜로 비교합니다.
+    모아보기는 비중이 아니라 <b>보유 수량</b>이 바뀐 것만 셉니다.
     비중차이 = 현재 − 비교(%p) · 증가율 = 현재 ÷ 비교 − 1 (비교 날짜에 없으면 신규편입) ·
     색 = ETF마다 그 열 안에서 낮음 <span class="ae-sw" style="background:${AE_SCALE[0]}"></span>
     중간 <span class="ae-sw" style="background:${AE_SCALE[1]}"></span>
@@ -51,7 +56,7 @@ function _aeDesc() {
     종목이 30개를 넘는 ETF는 12월 28일 자료부터 비중이 큰 30종목과 나머지 합계만 나옵니다. 출처: 한국투자증권(12월 24일까지는 KRX).`;
 }
 
-// 순서: 날짜(둘 다에 적용) → 모아보기(30개 전체, 탭과 무관) → 묶음 탭 → 탭이 바꾸는 표.
+// 순서: 날짜(둘 다에 적용) → 모아보기(ETF 전체, 탭과 무관) → 묶음 탭 → 탭이 바꾸는 표.
 // 탭이 맨 위에 있을 땐 휴대폰에서 표가 첫 화면 아래(995px)라 눌러도 안 바뀌는 것처럼 보였다(12-23) — 탭은 늘 표 바로 위에
 function pActiveEtf() {
   return `
@@ -156,17 +161,17 @@ function setAeView(v) {
   _aeRenderNew();
 }
 
-function setAeSort(v) {
-  AE.sort = v;
+function setAeDir(v) {
+  AE.dir = v;
   AE.newMore = false;
   _aeRenderNew();
 }
 
-// 그날 30개 ETF 전체 → { etf_code: [원본 비중 붙인 행] } (한 번 받아 둔다)
+// 그날 ETF 전체 → { etf_code: [원본 비중 붙인 행] } (한 번 받아 둔다)
 function _aeLoad(d) {
   if (!AE.byDate[d]) {
     AE.byDate[d] = fetchAllPages((a, b) => sb.from('active_etf_holdings')
-      .select('etf_code,item_code,item_name,mkt,amount,seq').eq('base_date', d)
+      .select('etf_code,item_code,item_name,mkt,shares,amount,weight,seq').eq('base_date', d)
       .order('etf_code').order('seq').range(a, b))
       .then(rows => {
         const by = {};
@@ -213,7 +218,46 @@ async function _aeRenderTab() {
   tblFoldFit();
 }
 
-// 구성 변화 모아보기 (원본에 없는 추가 — 머리말 참고)
+// 두 날짜의 ETF×종목 수량 변화(원본 2) → { moves: [{code, name, mkt, etf, etfName, qp, qc, wp, wc, kind}], used, skipped, hidden }
+function _aeMoves(cur, past, etfs) {
+  const moves = [], used = [], skipped = [];
+  let hidden = 0;   // 30위 밖일 수 있어 신규·편출인지 모르는 것
+  etfs.forEach(e => {
+    const c = cur[e.code], p = past[e.code];
+    if (!c?.length || !p?.length) { skipped.push(e.name); return; }
+    used.push(e.code);
+    const by = rows => Object.fromEntries(rows.filter(r => r.item_code !== AE_REST && !r.item_code.startsWith('KRD')).map(r => [r.item_code, r]));
+    const C = by(c), Q = by(p), cutC = c.some(r => r.item_code === AE_REST), cutP = p.some(r => r.item_code === AE_REST);
+    new Set([...Object.keys(C), ...Object.keys(Q)]).forEach(k => {
+      const a = Q[k], b = C[k];
+      if ((!a && cutP) || (!b && cutC)) { hidden++; return; }
+      const qp = a?.shares || 0, qc = b?.shares || 0;
+      if (!qp && !qc) return;
+      moves.push({ code: k, name: (b || a).item_name, mkt: (b || a).mkt, etf: e.code, etfName: e.name, qp, qc, wp: a?.kw || 0, wc: b?.kw || 0,
+                   kind: !qp ? 'new' : !qc ? 'out' : qc > qp ? 'up' : qc < qp ? 'down' : 'same' });
+    });
+  });
+  return { moves, used, skipped, hidden };
+}
+
+// 종목별 합계 — 원본 2 '최종 공통변화' 한 줄. n = 견준 ETF 수(평균 비중을 나누는 수)
+function _aeByItem(moves, n) {
+  const m = {};
+  moves.forEach(x => {
+    const it = m[x.code] = m[x.code] || { code: x.code, name: x.name, mkt: x.mkt, held0: 0, held1: 0, new: 0, out: 0, up: 0, down: 0, w0: 0, w1: 0, etfs: [] };
+    if (x.kind !== 'same') { it[x.kind]++; it.etfs.push(x); }
+    if (x.kind === 'new') it.up++;      // 원본처럼 새로 담은 것은 증가에, 모두 뺀 것은 감소에 함께 센다
+    if (x.kind === 'out') it.down++;
+    it.held0 += x.qp > 0; it.held1 += x.qc > 0;
+    it.w0 += x.wp / n; it.w1 += x.wc / n;
+  });
+  return Object.values(m).map(it => ({ ...it, net: it.up - it.down }))
+    .sort((a, b) => b.net - a.net || b.up - a.up || (a.code < b.code ? -1 : 1));
+}
+
+const _AE_KIND = { new: '신규편입', out: '편출', up: '수량 증가', down: '수량 감소' };
+
+// 구성 변화 모아보기 (원본 2 — 머리말 참고)
 async function _aeRenderNew() {
   const el = document.getElementById('ae-new');
   if (!el) return;
@@ -221,97 +265,89 @@ async function _aeRenderNew() {
   const md = d => d.slice(5).replace('-', '/');
   const tabOf = {};
   AE.groups.forEach((g, i) => g.codes.forEach(c => { tabOf[c] = i; }));
-
-  // ETF×종목 한 줄씩 — 현재 비중 c, 비교 비중 p
-  const pairs = [], skipped = [];
-  let hidden = 0;   // 비교 날짜에 30위 밖이었을 수 있어 신규편입인지 모르는 줄
-  AE.etfs.forEach(e => {
-    if (!cur[e.code]?.length) return;
-    if (!past[e.code]?.length) { skipped.push(e.name); return; }   // 비교 날짜에 상장 전
-    const pw = Object.fromEntries(past[e.code].map(r => [r.item_code, r.weight])), part = AE_REST in pw;
-    cur[e.code].forEach(r => {
-      if (r.item_code === AE_REST || r.item_code.startsWith('KRD') || !(r.weight > 0)) return;   // 나머지 합계 · 현금 · 비중 0
-      const p = pw[r.item_code] || 0;
-      if (part && !(r.item_code in pw)) { hidden++; return; }
-      pairs.push({ code: r.item_code, name: r.item_name, mkt: r.mkt, etf: e.code, etfName: e.name,
-                   c: r.weight, p, diff: Math.round((r.weight - p) * 100) / 100, rate: p ? r.weight / p - 1 : null });
-    });
-  });
+  const { moves, used, skipped, hidden } = _aeMoves(cur, past, AE.etfs.filter(e => !AE_SUM_SKIP.includes(e.code)));
+  const v = AE.view, sum = v === 'sum';
+  const rate = x => x.qc / x.qp - 1;
 
   let list, count;
-  if (AE.view === 'new') {
-    const items = {};
-    pairs.filter(x => !x.p).forEach(x => {
-      const it = items[x.code] = items[x.code] || { code: x.code, name: x.name, mkt: x.mkt, etfs: [] };
-      it.etfs.push(x);
-    });
-    list = Object.values(items)
-      .map(it => ({ ...it, sum: it.etfs.reduce((s, x) => s + x.c, 0), etfs: it.etfs.sort((a, b) => b.c - a.c) }))
-      .sort((a, b) => b.etfs.length - a.etfs.length || b.sum - a.sum);
-    count = `30개 ETF가 새로 담은 종목 ${list.length}개`;
+  if (sum) {
+    list = _aeByItem(moves, used.length).filter(it => it.etfs.length);
+    if (AE.dir < 0) list.sort((a, b) => a.net - b.net || b.down - a.down || (a.code < b.code ? -1 : 1));
+    count = `수량이 바뀐 종목 ${list.length}개`;
   } else {
-    const up = AE.view === 'up', k = AE.sort;
-    list = pairs.filter(x => x.p && (up ? x.diff > 0 : x.diff < 0))
-      .sort((a, b) => up ? b[k] - a[k] : a[k] - b[k]);
-    count = `비중을 ${up ? '늘린' : '줄인'} 경우 ${list.length}건 (ETF×종목)`;
+    list = moves.filter(x => x.kind === v);
+    if (v === 'up') list.sort((a, b) => rate(b) - rate(a));
+    else if (v === 'down') list.sort((a, b) => rate(a) - rate(b));
+    else list.sort((a, b) => (b.wc + b.wp) - (a.wc + a.wp));
+    count = `${_AE_KIND[v]} ${list.length}건 (ETF×종목)`;
   }
   const shown = AE.newMore ? list : list.slice(0, AE_NEW_SHOW);
   const fs = 'font-size:calc(11px*var(--m-label))';
-  const chip = (v, label, fn, cur) => `<button class="chip chip-sm ${cur === v ? 'active' : ''}" onclick="${fn}('${v}')">${label}</button>`;
-  const etfBtn = (code, name, txt) => `<button class="chip chip-sm" data-no-detail title="${escAttr(name + ' 표로 이동')}"
-      onclick="setAeTab(${tabOf[code]}, '${escJsStr(code)}')">${escapeHtml(txt)}</button>`;
+  const chip = (k, label, fn, on) => `<button class="chip chip-sm ${on === k ? 'active' : ''}" onclick="${fn}(${typeof k === 'number' ? k : `'${k}'`})">${label}</button>`;
+  const etfBtn = (x, tail = '') => `<button class="chip chip-sm" data-no-detail title="${escAttr(x.etfName + ' 표로 이동')}"
+      onclick="setAeTab(${tabOf[x.etf]}, '${escJsStr(x.etf)}')">${escapeHtml(x.etfName)}${tail}</button>`;
   const rowAttr = it => /^[0-9A-Z]{6}$/.test(it.code)
     ? `class="stock-row" data-stock-open="${escAttr(it.code)}" data-stock-name="${escAttr(it.name || '')}" data-stock-tab="market"` : '';
-  const sgn = (v, f) => `<span style="color:${v > 0 ? 'var(--up)' : v < 0 ? 'var(--down)' : 'var(--text2)'}">${f(v)}</span>`;
-  const head = AE.view === 'new'
-    ? '<th></th><th>종목명</th><th class="ae-num">ETF 수</th><th class="ae-etfs"><span class="ae-etf-rows"><span class="ae-num">비중</span><span>담은 ETF</span></span></th>'
-    : `<th></th><th>종목명</th><th class="ae-etfs">ETF</th><th class="ae-num">${md(AE.cur)}</th><th class="ae-num">${md(AE.past)}</th>
-       <th class="ae-num">비중차이</th><th class="ae-num">${AE.view === 'up' ? '증가율' : '감소율'}</th>`;
-  const row = AE.view === 'new'
-    ? it => `<tr ${rowAttr(it)}><td class="ae-mkt">${AE_MKT[it.mkt] || ''}</td>
-        <td class="ae-name" title="${escAttr(it.name || '')}">${escapeHtml(it.name || it.code)}</td>
-        <td class="ae-num"><b>${it.etfs.length}</b></td>
-        <td class="ae-etfs"><div class="ae-etf-rows">${it.etfs.map(x => `<span class="ae-num">${x.c.toFixed(2)}%</span>${etfBtn(x.etf, x.etfName, x.etfName)}`).join('')}</div></td></tr>`
-    : x => `<tr ${rowAttr(x)}><td class="ae-mkt">${AE_MKT[x.mkt] || ''}</td>
-        <td class="ae-name" title="${escAttr(x.name || '')}">${escapeHtml(x.name || x.code)}</td>
-        <td class="ae-etfs">${etfBtn(x.etf, x.etfName, x.etfName)}</td>
-        <td class="ae-num">${x.c.toFixed(2)}</td><td class="ae-num">${x.p.toFixed(2)}</td>
-        <td class="ae-num">${sgn(x.diff, v => (v > 0 ? '+' : '') + v.toFixed(2))}</td>
-        <td class="ae-num">${sgn(x.rate, v => (v > 0 ? '+' : '') + Math.round(v * 100) + '%')}</td></tr>`;
-  const note = AE.view === 'new'
-    ? "아래 표의 '신규편입'(비교 날짜에 없거나 비중 0)을 30개 ETF에서 종목별로 모은 것 — 담은 ETF 수 → 비중 합 순."
-    : `아래 표들의 비중차이·${AE.view === 'up' ? '증가율' : '증가율(마이너스 = 감소율)'}을 ETF×종목 한 줄씩 모아 ${AE.sort === 'rate' ? (AE.view === 'up' ? '증가율' : '감소율') : '비중차이'}이 큰 순.
-       비중은 주가가 오르내려도 바뀝니다(운용사가 사고팔지 않아도). ${AE.view === 'up' ? '신규편입은 증가율이 없어 신규편입 보기에.' : '비교 날짜 뒤 빠진 종목(편출)은 나오지 않습니다.'}`;
+  const sgn = (n, f) => `<span style="color:${n > 0 ? 'var(--up)' : n < 0 ? 'var(--down)' : 'var(--text2)'}">${f(n)}</span>`;
+  const qty = n => n ? n.toLocaleString() : '0';
+  const pp = n => (n > 0 ? '+' : '') + n.toFixed(2), pct = n => (n > 0 ? '+' : '') + (Math.abs(n) < .1 ? (n * 100).toFixed(1) : Math.round(n * 100)) + '%';
+  const name = it => `<td class="ae-mkt">${AE_MKT[it.mkt] || ''}</td><td class="ae-name" title="${escAttr(it.name || '')}">${escapeHtml(it.name || it.code)}</td>`;
+
+  // 종목별 줄 아래 — 어느 ETF가 어떻게 바꿨는지(접어 둠)
+  const who = it => ['new', 'up', 'down', 'out'].map(k => [k, it.etfs.filter(x => x.kind === k)]).filter(([, xs]) => xs.length).map(([k, xs]) =>
+    `<div class="ae-who"><span>${_AE_KIND[k]}</span>${xs.sort((a, b) => (b.wc + b.wp) - (a.wc + a.wp))
+      .map(x => etfBtn(x, k === 'up' || k === 'down' ? ` ${pct(rate(x))}` : '')).join('')}</div>`).join('');
+  const parts = it => ['new', 'out'].filter(k => it[k]).map(k => `${k === 'new' ? '신규' : '편출'} ${it[k]}`).join(' · ');
+  const head = sum
+    ? `<th></th><th>종목명</th><th class="ae-num">담은 ETF</th><th class="ae-num">증가</th><th class="ae-num">감소</th><th class="ae-num">차이</th><th class="ae-num">평균비중</th><th class="ae-etfs">ETF</th>`
+    : `<th></th><th>종목명</th><th class="ae-num">수량</th><th class="ae-num">변화율</th><th class="ae-num">비중차이</th><th class="ae-etfs">ETF</th>`;
+  const row = sum
+    ? it => `<tr ${rowAttr(it)}>${name(it)}
+        <td class="ae-num" title="${md(AE.past)} ${it.held0}개 → ${md(AE.cur)} ${it.held1}개">${it.held0 === it.held1 ? it.held1 : `${it.held0}→${it.held1}`}</td>
+        <td class="ae-num">${it.up}</td><td class="ae-num">${it.down}</td>
+        <td class="ae-num"><b>${sgn(it.net, n => (n > 0 ? '+' : '') + n)}</b></td>
+        <td class="ae-num" title="${md(AE.past)} ${it.w0.toFixed(3)}% → ${md(AE.cur)} ${it.w1.toFixed(3)}%">${it.w1.toFixed(2)}<small>${pp(it.w1 - it.w0)}</small></td>
+        <td class="ae-etfs"><details data-no-detail><summary>${['ETF 보기', parts(it)].filter(Boolean).join(' · ')}</summary>${who(it)}</details></td></tr>`
+    : x => `<tr ${rowAttr(x)}>${name(x)}
+        <td class="ae-num">${qty(x.qp)}→<wbr>${qty(x.qc)}</td>
+        <td class="ae-num">${v === 'new' ? '신규' : v === 'out' ? '편출' : sgn(rate(x), pct)}</td>
+        <td class="ae-num" title="${x.wp.toFixed(2)}% → ${x.wc.toFixed(2)}%">${sgn(x.wc - x.wp, pp)}</td>
+        <td class="ae-etfs">${etfBtn(x)}</td></tr>`;
+  const note = sum
+    ? `증가 · 감소는 그 종목의 <b>보유 수량</b>을 늘리거나 줄인 ETF 수이고, 차이는 증가 − 감소입니다. 새로 담은 ETF(신규)는 증가에, 모두 뺀 ETF(편출)는 감소에 들어갑니다.
+       평균비중은 견준 ${used.length}개 ETF의 단순 평균(안 담은 ETF는 0%)이고 작은 글씨는 그 변화(%p)입니다.`
+    : v === 'new' ? `${md(AE.past)}에는 없던 종목입니다. 비중이 큰 순.` : v === 'out' ? `${md(AE.past)}에는 있었는데 ${md(AE.cur)}에 없는 종목입니다. 비중이 컸던 순.`
+    : `보유 수량이 바뀐 비율이 큰 순입니다. 주가가 올라 비중만 바뀐 것은 나오지 않습니다. ${v === 'up' ? '신규편입' : '편출'}은 따로 보세요.`;
   el.innerHTML = `
   <div class="card ae-new-card">
     <div class="card-header card-header--wrap">
       <span class="card-title">구성 변화 모아보기</span>
-      <span class="card-sub" style="margin-right:auto">${md(AE.past)} → ${md(AE.cur)} · ${count} (현금 제외)</span>
+      <span class="card-sub" style="margin-right:auto">${md(AE.past)} → ${md(AE.cur)} · ETF ${used.length}개 · ${count}</span>
       <div style="display:flex;gap:4px;flex-wrap:wrap">
-        ${chip('new', '신규편입', 'setAeView', AE.view)}${chip('up', '비중 증가', 'setAeView', AE.view)}${chip('down', '비중 감소', 'setAeView', AE.view)}
-        ${AE.view === 'new' ? '' : `<span style="width:1px;background:var(--border);margin:0 2px"></span>
-          ${chip('rate', AE.view === 'up' ? '증가율 순' : '감소율 순', 'setAeSort', AE.sort)}${chip('diff', '비중차이 순', 'setAeSort', AE.sort)}`}
+        ${chip('sum', '종목별', 'setAeView', v)}${Object.entries(_AE_KIND).map(([k, l]) => chip(k, l, 'setAeView', v)).join('')}
+        ${sum ? `<span style="width:1px;background:var(--border);margin:0 2px"></span>${chip(1, '많이 늘린 순', 'setAeDir', AE.dir)}${chip(-1, '많이 줄인 순', 'setAeDir', AE.dir)}` : ''}
       </div>
     </div>
     ${!list.length ? `<div style="padding:12px;${fs};color:var(--text2)">이 기간에 해당하는 종목이 없습니다</div>` : `
-    <div class="table-wrap"><table class="ae-tbl ae-new-tbl${AE.view === 'new' ? '' : ' ae-chg-tbl'}">
+    <div class="table-wrap"><table class="ae-tbl ae-new-tbl ${sum ? 'ae-sum-tbl' : 'ae-chg-tbl'}">
       <thead><tr>${head}</tr></thead>
       <tbody>${shown.map(row).join('')}</tbody>
     </table></div>
     ${list.length > AE_NEW_SHOW ? `<div style="padding:6px 12px;text-align:center"><button class="chip chip-sm" id="ae-new-more" onclick="toggleAeNewMore()">${AE.newMore ? '접기' : `전부 보기 (+${list.length - AE_NEW_SHOW})`}</button></div>` : ''}`}
     <div style="padding:6px 12px 8px;${fs};color:var(--text3);line-height:1.5;border-top:1px solid var(--border)">
-      ${note} ETF 칩을 누르면 그 ETF 표로 갑니다.
-      ${AE.view === 'new' && hidden ? `<br>비교 날짜에 비중 30위 밖이라 새로 담은 것인지 알 수 없는 ${hidden}건은 뺐습니다.` : ''}
-      ${skipped.length ? `<br>비교 날짜에 상장 전이라 뺀 ETF: ${escapeHtml(skipped.join(', '))}` : ''}
+      ${note} 공시된 CU당 수량이라 실제 순매수와 다를 수 있습니다. ETF 이름을 누르면 그 ETF 표로 갑니다.
+      ${hidden ? `<br>비중 30위 밖에 있을 수 있어 신규 · 편출인지 알 수 없는 ${hidden}건은 뺐습니다.` : ''}
+      ${skipped.length ? `<br>두 날짜의 자료가 다 있지 않아 뺀 ETF: ${escapeHtml(skipped.join(', '))}` : ''}
     </div>
   </div>`;
 }
 
-// 원본 비중 — 금액이 플러스인 행(원화예금 제외)으로 나눈다. 빠진 행(음수 현금·원화예금)은 원본처럼 0
+// 원본 비중 — 금액이 플러스인 행(원화예금 제외)으로 나눈다. 빠진 행(음수 현금·원화예금)은 원본처럼 0.
+// kw = 저장된 비중(현금까지 넣은 값) — 모아보기가 쓴다
 function _aeWeights(rows) {
   const counted = r => (r.amount || 0) > 0 && r.item_name !== '원화예금';
   const tot = rows.reduce((s, r) => s + (counted(r) ? r.amount : 0), 0);
-  return rows.map(r => ({ ...r, weight: counted(r) && tot ? Math.round(r.amount / tot * 10000) / 100 : 0 }));
+  return rows.map(r => ({ ...r, kw: r.weight, weight: counted(r) && tot ? Math.round(r.amount / tot * 10000) / 100 : 0 }));
 }
 
 // 원본 3색 단계 — 최소·중앙값·최대 사이를 선형 보간
