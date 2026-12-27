@@ -266,10 +266,10 @@ function pInvestment() {
 
     <div id="inv-zonec" style="display:none">
 
-    <!-- ③-b 수급 지도 (찬집/빈집 사분면 — 종목별 누적 순매수÷시총, 지연 로드) -->
+    <!-- ③-b 수급 지도 (종목별 수급 위치 × 5거래일 변화, 지연 로드) -->
     <div class="card" style="margin-bottom:12px">
       <div class="card-header card-header--wrap">
-        <span class="card-title">${_ICO.bank}수급 지도 <span class="card-sub">(찬집·빈집 사분면 · 누적 순매수÷시총)</span></span>
+        <span class="card-title">${_ICO.bank}수급 지도 <span class="card-sub">(수급 위치와 5거래일 변화)</span></span>
       </div>
       <div style="padding:.75rem 1rem 0">
         ${typeof pFlowMap === 'function' ? pFlowMap() : ''}
@@ -838,7 +838,7 @@ async function loadInvestment() {
   // 종목 데이터만 필요한 위젯 (INV.allMarketRows 재활용)
   renderVolumeLeaders();
   renderTaerinPicks();   // 시세(등락률·거래대금)가 들어왔으니 태린 후보 다시 그림
-  // 수급 지도(종목별 찬집/빈집)는 Zone C를 펼칠 때만 지연 로드 — toggleZoneC 참조.
+  // 수급 지도는 Zone C를 펼칠 때만 지연 로드 — toggleZoneC 참조.
   // 단 새로고침 경로(refreshInvestment→finish→loadInvestment)는 셸을 다시 그리지 않아
   // 펼쳐둔 지도가 캐시(FM.raw)에 묶인 채 남는다 → 캐시를 버리고 열려 있으면 재조회.
   if (typeof resetFlowMap === 'function') resetFlowMap(true);

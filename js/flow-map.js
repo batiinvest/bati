@@ -1,52 +1,21 @@
 /**
- * flow-map.js — 수급 지도 (Accumulation / Distribution Map)
- *
- * 종목별 "찬집 / 빈집" 사분면 지도. 참고: DAOL 커버리지 대시보드 #flowmap.
- *   ├ 가로축(X) = 이전 구간 누적 순매수 ÷ 시가총액 → 얼마나 "찼나"(찬집) / "비었나"(빈집)
- *   └ 세로축(Y) = 최근 구간 순매수 ÷ 시가총액      → 지금 담나 / 비우나
- *
- *   ⚠ 두 축의 기간은 겹치지 않는다. 가로 = 창 전체에서 세로(최근) 구간을 뺀 앞부분.
- *     겹치면 y ⊂ x 가 되어 실측 corr +0.55 — 우상/좌하 대각선으로 구조적 쏠림이 생기고,
- *     "최근 20일에만 담긴" 종목이 '이전부터 찬 집'으로 둔갑한다(반도체 67종 중 14종은
- *     |y| > |x|였다). 비중첩으로 바꾸면 corr -0.02, 75종 중 15종이 사분면을 옮겼다.
- *
- *   4사분면:
- *     · 우상 찬집·계속 담는 중  (이전 유입 + 최근도 매수)
- *     · 우하 찬집·비우기 시작    (이전 유입 but 최근 매도 전환 — 차익실현 경계)
- *     · 좌상 빈집·담기 시작      (이전 유출 but 최근 매수 전환 — 저점 매집 관찰)
- *     · 좌하 빈집·계속 비우는 중 (이전 유출 + 최근도 매도 — 소외)
- *
- * 값 = Σ(일별 순매수 주식수 × 일별 종가) ÷ 시총.
- *   market_data.foreign_net_buy / institution_net_buy 는 **주식수** 단위라 종가를 곱해
- *   원화로 환산한 뒤 시총으로 정규화(참고 사이트와 동일 방식, 확정대금과 소수 오차 존재).
- *   분모는 gap 모드=현재 시총, empty 모드=당일 시총(기간 중 주가 급변 왜곡 제거).
- *   ⚠ 순매수는 is_monitored 종목만 수집되고, 서버 job_cleanup_market_data 가
- *     KEEP_MON=90일로 롤링 삭제한다 → 보유 이력은 영구히 61~63거래일이 천장.
- *     따라서 _FM_WINS 의 6M(th=80)·12M(th=170) 칩은 **절대 열리지 않는다**(실측 확인).
- *     살리려면 순매수 전용 경량 장기 테이블을 따로 보존해야 한다.
- *
- * 산업 필터(기본 반도체) 단위로 ~20~60종목만 찍어 사분면이 또렷하게 읽히도록 한다.
+ * flow-map.js — 수급 지도. 테마(기본 반도체) 하나의 종목을 지도와 표로 본다.
  *
  * ── 모드 2종 ────────────────────────────────────────────────────────────────
- *  ① empty(빈집)  — 유튜브 '태린이아빠'(@Taerins_Dad) "수급빈집" 로직
- *     https://www.youtube.com/watch?v=AvXIhX7VlH4
- *     원 정의(영상 육성 + 엑셀 시트):
- *       1. 유동성 공급이 되는 컨셉(업종)을 분류한다 — 이때 매수만 본다.
- *       2. 수출데이터·미국시장·선행지표·컨센서스로 공급이 약해질지 본다(하자 있으면 매도압력↑).
- *       3. 하자가 없는데 수급 강도가 "비워져" 있으면 금방 채워질 가능성에 베팅한다.
- *          (모멘텀 로테이션=덜 오른 종목 사기 와 달리, 주도주도 잡히는 게 장점)
- *     수급오실레이터 = 외국인+기관 **순매수 금액**의 5일 롤링 합 ÷ 시가총액 × 100(%).
- *     ⚠ 영상 자막(ASR)만 보면 "매수(총매수)·투신·연금"으로 들리지만, 화면 실물로 반증된다:
- *       ① 오실레이터가 음수로 내려간다 — 알테오젠 -0.13%, 유한양행 -0.38%(우축 +0.4~-0.5%).
- *          총매수라면 부호가 항상 +라 불가능 → **순매수**가 맞다.
- *       ② 워크북 시트 탭이 `외인 / 기관 / 외국인매수데이터 / 기관매수데이터 / 기외 / 시기외`
- *          — 투자자 분류가 **외인+기관 2종**이고 투신·연금 분리가 없다. '기외'=기관+외인,
- *          '시기외'=시총 대비 기관+외인. 우리 구성과 동일.
- *       ③ 스케일도 순매수급 — 5일 총매수는 시총의 수 %가 나와야 하는데 실제는 ±0.4%.
- *     → 투자자 분류·부호·5일 롤링·÷시가총액·% 변환·자기 이력 대비 위치가 모두 원본과 같다.
- *       남은 차이는 **금액 산출** 하나: 원본은 거래소 순매수 '금액'(시트 헤더 '외국인금액')을
- *       직접 쓰는 것으로 보이고, 우리는 KIS가 수량만 주므로 순매수 수량 × 종가로 환산한다.
- *  ② gap(전환)   — 이전 구간 누적 vs 최근 구간. 기존 사분면 지도(위 설명).
+ *  ① empty(빈집) — 원본 「1400종목 수급오실레이터 퍼센타일」 가로바의 두 값을 그대로 두 축으로 놓는다.
+ *       세로 = 수급 위치 P(오늘 오실레이터가 최근 60거래일 가운데 놓인 자리, 0~100)
+ *       가로 = 5거래일 전 위치와의 차(%p) — 오른쪽이면 채워지는 중, 왼쪽이면 비워지는 중
+ *     빈집 = P25 미만(config.js flowIsEmpty). 주도 업종 안이면 '빈집', 밖이면 '빈집·비주도'(financials.js _finFlowKey와 같다).
+ *     수급 오실레이터 = 외국인+기관 순매수 금액 5일 합 ÷ 그날 시가총액(%)의 MACD − 시그널, 늘 최근 77거래일 자료로.
+ *     남은 차이는 금액 산출 하나 — 원본은 거래소 순매수 '금액', 우리는 KIS가 주는 순매수 수량 × 종가.
+ *     ⚠ 12-27까지는 '업종 안 공급강도 순위 × 자기 이력 중앙값' 사분면에 하위 30%를 빈집권으로 불렀다. 원본에 없는
+ *       기준이라 빈집이 다른 화면과 달랐다(12-24 지도 630 · P25 미만 554, 겹침 274). 다시 넣지 말 것.
+ *  ② gap(전환) — 이전 구간 누적 순매수 vs 최근 구간. 원본에 없는 참고 화면(다른 사이트를 본떴다).
+ *       값 = Σ(일별 순매수 주식수 × 일별 종가) ÷ 현재 시총. 두 축의 기간은 겹치지 않는다 — 겹치면 y ⊂ x 가 되어
+ *       실측 corr +0.55로 대각선 쏠림이 생긴다(비중첩이면 −0.02).
+ *       이 모드에서는 '빈집'이라는 말을 쓰지 않는다 — 앱에서 빈집은 P25 미만 하나뿐이다.
+ *
+ * 시세 보관이 120일(거래일 약 83개)이라 전환 모드의 6M(th=80)·12M(th=170) 칩은 사실상 열리지 않는다.
  *
  * 의존: sb, INDUSTRIES, IND_COLORS, getIndustryMap, getLatestMarketDate, fetchAllPages, getFlowVerdicts,
  *       fmtCap, fmtWon, fmtPct, wlBadge, escapeHtml, escAttr, loadingHTML (config.js)
@@ -60,10 +29,10 @@ const FM = {
   win:     '3M',       // 기간 창 (1M | 3M | 6M | 12M)
   inv:     'both',     // 투자자 (both | foreign | inst)
   sortCol: 'quad',     // 표 정렬 컬럼 (기본 모드가 empty라 빈집이 위로 — switchFmMode가 모드별로 재설정)
-  sel:     null,       // 빈집 모드 추이 차트에 띄울 종목코드 (null이면 가장 비워진 빈집)
+  sel:     null,       // 빈집 모드 추이 차트에 띄울 종목코드 (null이면 위치가 가장 낮은 빈집)
   sortDir: -1,         // -1 내림차순, 1 오름차순
   raw:     {},         // 산업별 원자료 캐시 { ind: { dates, byCode } }
-  fv:      null,       // 백엔드 빈집 판정(getFlowVerdicts) — 종목별 업종 공급 여부·공급 업종 목록
+  fv:      null,       // 백엔드 판정(getFlowVerdicts) — 종목별 주도 업종 여부·업종 순위
   latest:  null,       // 최신 거래일
 };
 
@@ -78,19 +47,16 @@ const _FM_WINS = [
 
 // 사분면 정의 (색 언어: 가격 빨/파와 분리 — 수급 전용 팔레트)
 const _FM_Q = {
-  ff: { key: 'ff', label: '찬집 · 계속 담는 중',  short: '찬집·담는중', color: '#2dce89', bg: 'rgba(45,206,137,.14)', prio: 3, tip: '이전 구간 순유입 + 최근도 매수 지속 — 강한 축적' },
-  fe: { key: 'fe', label: '찬집 · 비우기 시작',    short: '찬집·비우기', color: '#fb6340', bg: 'rgba(251,99,64,.13)',  prio: 2, tip: '이전 구간 순유입했지만 최근 순매도 전환 — 차익실현 경계' },
-  ef: { key: 'ef', label: '빈집 · 담기 시작',      short: '빈집·담기',   color: '#f59e0b', bg: 'rgba(245,158,11,.13)', prio: 1, tip: '이전 구간 순유출이나 최근 매수 전환 — 저점 매집 관찰' },
-  ee: { key: 'ee', label: '빈집 · 계속 비우는 중', short: '빈집·비우기', color: '#8898aa', bg: 'rgba(136,152,170,.12)', prio: 0, tip: '이전 구간 순유출 + 최근도 매도 지속 — 소외·회피' },
+  ff: { key: 'ff', label: '계속 사는 중',   short: '계속 사는 중',   color: '#2dce89', bg: 'rgba(45,206,137,.14)', prio: 3, tip: '이전 구간에도 순매수, 최근에도 순매수' },
+  fe: { key: 'fe', label: '사다가 파는 중', short: '사다가 파는 중', color: '#fb6340', bg: 'rgba(251,99,64,.13)',  prio: 2, tip: '이전 구간은 순매수였는데 최근 순매도로 바뀜' },
+  ef: { key: 'ef', label: '팔다가 사는 중', short: '팔다가 사는 중', color: '#f59e0b', bg: 'rgba(245,158,11,.13)', prio: 1, tip: '이전 구간은 순매도였는데 최근 순매수로 바뀜' },
+  ee: { key: 'ee', label: '계속 파는 중',   short: '계속 파는 중',   color: '#8898aa', bg: 'rgba(136,152,170,.12)', prio: 0, tip: '이전 구간에도 순매도, 최근에도 순매도' },
 };
 const _fmQuad = (x, y) => x >= 0 ? (y >= 0 ? _FM_Q.ff : _FM_Q.fe) : (y >= 0 ? _FM_Q.ef : _FM_Q.ee);
 
 // ── 빈집 모드 ───────────────────────────────────────────────────────────────
 // 수급오실레이터 롤링 창 — 태린이아빠 원 정의 5거래일 고정("5일 롤로 하루씩 이연되면서 합산").
 const _FM_OSC_N = 5;
-// ★(진짜 비었다) 기준 백분위 — 사분면은 중앙값으로 가르되, 이 선 아래만 강조한다.
-// 중앙값 바로 아래(하위 46% 등)까지 '빈집'으로 부르면 과장이라 표/차트에서 눈에 띄게 분리.
-const _FM_EMPTY_TH = 30;
 // 수급 오실레이터 = 5일 수급 비율의 MACD − 시그널 (백엔드 collect_flow_empty와 같은 값 — 바꾸면 둘 다).
 // 원본 값이 5일 합계보다 약 10배 작고 평균 0 대칭이었다(삼성전자 원본 칸 ±0.03% = MACD−시그널).
 // 워크북 '오실'·'MACD' 시트, "비중을 만들고 변환을 했을 때". 시그널 = 9일(국내 원본 두 워크북 모두 =2/10,
@@ -113,17 +79,17 @@ function _fmMacdHist(ser) {
   });
 }
 
-// 빈집 사분면 — 가로=유동성 공급 강도(오실레이터 평균), 세로=자기 이력 대비 현재 위치
-const _FM_QE = {
-  fill: { key: 'fill', label: '빈집 · 채워질 자리', short: '빈집',     color: '#f59e0b', bg: 'rgba(245,158,11,.16)', prio: 4, tip: '유동성 공급 업종의 종목인데 최근 5일 수급 강도가 자기 이력 하위 — 태린이아빠가 말하는 빈집' },
-  // 원본 1단계: 빈집은 '유동성이 공급되는 컨셉' 안에서만 찾는다. 업종이 공급 업종 밖이면 따로 부른다
-  filln: { key: 'filln', label: '빈집 · 비주도 업종', short: '빈집·비주도', color: '#a88f63', bg: 'rgba(168,143,99,.13)', prio: 3, tip: '수급은 비었지만 소속 업종(WICS 중분류)이 주도 업종(6개월 수익률÷하방σ 상위 ∩ 기관·외국인 매수 상위) 밖 — 태린이아빠 기준으론 빈집을 찾지 않는 곳' },
-  fillx: { key: 'fillx', label: '빈집 · 비공급 업종', short: '빈집·비공급', color: '#a88f63', bg: 'rgba(168,143,99,.13)', prio: 3, tip: '수급은 비었지만 소속 업종이 유동성 공급 업종(사모·투신·연금·외국인 매수 상위 25%) 밖 — 원본 기준으론 빈집을 찾지 않는 곳' },
-  full: { key: 'full', label: '이미 채워짐',        short: '채워짐',   color: '#2dce89', bg: 'rgba(45,206,137,.13)', prio: 2, tip: '유동성 공급 + 현재 수급 강도도 상위 — 이미 붐비는 집' },
-  bnce: { key: 'bnce', label: '유출 중 일시 유입',  short: '일시유입', color: '#fb6340', bg: 'rgba(251,99,64,.13)',  prio: 1, tip: '기간 평균은 유출인데 최근만 상위 — 공급 컨셉인지 확인 필요' },
-  cold: { key: 'cold', label: '소외 · 공급 없음',   short: '소외',     color: '#8898aa', bg: 'rgba(136,152,170,.12)', prio: 0, tip: '기간 평균 유출 + 현재도 하위 — 유동성 공급 컨셉이 아님(빈집 아님)' },
+// 빈집 모드 구분 — 수급 위치 P의 구간(원본 가로바). 앞 둘의 이름은 기업분석 표(financials.js _FIN_FLOWQ)와 같다
+const _FM_ZE = {
+  fill:  { key: 'fill',  short: '빈집',        color: '#f59e0b', bg: 'rgba(245,158,11,.16)',  prio: 4, tip: `수급 위치 P${FLOW_EMPTY_P} 미만이고 주도 업종에 든 종목` },
+  filln: { key: 'filln', short: '빈집·비주도', color: '#a88f63', bg: 'rgba(168,143,99,.13)',  prio: 3, tip: `수급 위치 P${FLOW_EMPTY_P} 미만이지만 주도 업종 밖인 종목` },
+  mid:   { key: 'mid',   short: `P${FLOW_EMPTY_P}~${FLOW_TURN_P}`, color: '#8898aa', bg: 'rgba(136,152,170,.12)', prio: 2, tip: '비지도 차지도 않은 가운데 구간' },
+  high:  { key: 'high',  short: `P${FLOW_TURN_P}~${FLOW_TOP_P}`,   color: '#7fb8a0', bg: 'rgba(127,184,160,.12)', prio: 1, tip: '많이 채워진 구간' },
+  top:   { key: 'top',   short: `P${FLOW_TOP_P} 이상`,             color: '#2dce89', bg: 'rgba(45,206,137,.13)',  prio: 0, tip: '거의 다 채워진 구간' },
 };
-const _fmQuadE = (x, y) => x >= 0 ? (y < 0 ? _FM_QE.fill : _FM_QE.full) : (y < 0 ? _FM_QE.cold : _FM_QE.bnce);
+/** lead = 주도 업종 소속(true·false), 판정이 없으면 null — 거르지 않고 '빈집'으로 둔다 */
+const _fmZone = (gauge, lead) => flowIsEmpty(gauge) ? (lead === false ? _FM_ZE.filln : _FM_ZE.fill)
+  : gauge.p < FLOW_TURN_P ? _FM_ZE.mid : gauge.p < FLOW_TOP_P ? _FM_ZE.high : _FM_ZE.top;
 
 /**
  * 종목의 수급오실레이터 시계열 — osc(d) = Σ(d-4..d) 순매수대금 ÷ 당일 시가총액 × 100(%)
@@ -167,12 +133,12 @@ function pFlowMap() {
   <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:.75rem">
     <div style="display:flex;gap:4px;align-items:center">
       <span style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-right:2px">지도</span>
-      ${[['empty','빈집','유동성은 공급되는데 최근 5일 수급 강도가 비워진 종목 (태린이아빠 로직)'],
-         ['gap','전환','이전 구간 누적 vs 최근 구간 — 담다가 비우기 시작한 전환 포착']].map(([k,l,t]) =>
+      ${[['empty','빈집','수급 위치(최근 60거래일 가운데 지금 자리)와 5거래일 변화'],
+         ['gap','전환','이전 구간 누적과 최근 구간 순매수 비교 — 사다가 팔기 시작한 종목, 팔다가 사기 시작한 종목']].map(([k,l,t]) =>
         `<button class="chip${FM.mode === k ? ' active' : ''}" data-fm-mode="${k}" title="${t}" onclick="switchFmMode('${k}')">${l}</button>`).join('')}
     </div>
-    <div style="display:flex;gap:4px;align-items:center">
-      <span id="fm-win-label" style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-right:2px">기간</span>
+    <div id="fm-win" style="display:${FM.mode === 'empty' ? 'none' : 'flex'};gap:4px;align-items:center">
+      <span style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-right:2px">기간</span>
       <span id="fm-win-chips" style="display:flex;gap:4px"></span>
     </div>
     <div style="display:flex;gap:4px;align-items:center">
@@ -218,7 +184,7 @@ function switchFmWin(k) {
 }
 function _fmSort(col) {
   if (FM.sortCol === col) FM.sortDir *= -1;
-  else { FM.sortCol = col; FM.sortDir = (col === 'name') ? 1 : -1; }
+  else { FM.sortCol = col; FM.sortDir = -1; }
   _fmRender();
 }
 
@@ -271,7 +237,7 @@ async function loadFlowMap() {
     const dates = [...dateSet].sort();                  // asc
 
     FM.raw[FM.ind] = { dates, byCode };
-    FM.fv = FM.fv || await getFlowVerdicts();   // 업종 공급 여부(원본 1단계) — 없으면 거르지 않는다
+    FM.fv = FM.fv || await getFlowVerdicts();   // 주도 업종 여부 — 없으면 나누지 않는다
     _fmRender();
   } catch (e) {
     console.error('[FlowMap]', e);
@@ -306,27 +272,11 @@ function _fmRender() {
 
   const availDays = raw.dates.length;
 
-  // 창 칩 재구성 (데이터가 받쳐주는 것만)
-  // 빈집 모드의 오실레이터는 최근 _FM_OSC_DAYS거래일로만 계산하므로 그보다 긴 비교 창(6M)은 의미가 없다
-  const wins = _fmVisibleWins(FM.mode === 'empty' ? Math.min(availDays, _FM_OSC_DAYS) : availDays);
-  if (!wins.some(w => w.k === FM.win)) FM.win = wins.length ? wins[wins.length - 1].k : '1M';
-  const winChips = document.getElementById('fm-win-chips');
-  if (winChips) winChips.innerHTML = wins.map(w =>
-    `<button class="chip${w.k === FM.win ? ' active' : ''}" data-fm-win="${w.k}" onclick="switchFmWin('${w.k}')">${w.k}</button>`).join('');
-  const winLbl = document.getElementById('fm-win-label');
-  if (winLbl) winLbl.textContent = (FM.mode === 'empty') ? '비교이력' : '기간';
+  // 기간 칩은 전환 모드에만 — 빈집의 수급 위치는 늘 최근 60거래일로 잰다
+  const winBox = document.getElementById('fm-win');
+  if (winBox) winBox.style.display = FM.mode === 'empty' ? 'none' : 'flex';
 
   if (availDays < 2) { el.innerHTML = _fmEmpty(`${FM.ind} — 수급 이력이 2거래일 미만입니다`); return; }
-
-  // 창 전체(spanN)에서 최근 구간(shN)을 떼어내 가로축 구간(preN)을 만든다 — 두 축 비중첩.
-  // shN은 창을 넘을 수 없고, 가로가 0일이 되지 않도록 최소 1거래일은 남긴다.
-  const winDef = _FM_WINS.find(w => w.k === FM.win) || _FM_WINS[1];
-  const spanN = Math.min(winDef.med, availDays);
-  const shN   = Math.min(winDef.sh, Math.max(1, spanN - 1));
-  const preN  = spanN - shN;
-  const preDates = raw.dates.slice(-spanN, -shN);   // 가로축 — 이전 구간
-  const shDates  = raw.dates.slice(-shN);           // 세로축 — 최근 구간
-  const startDate = preDates[0];
 
   // 투자자별 순매수 주식수 선택
   const netOf = d => {
@@ -338,7 +288,24 @@ function _fmRender() {
     return (f || 0) + (i || 0);
   };
 
-  if (FM.mode === 'empty') { _fmRenderEmpty(el, raw, availDays, spanN, netOf); return; }
+  if (FM.mode === 'empty') { _fmRenderEmpty(el, raw, availDays, netOf); return; }
+
+  // 창 칩 (데이터가 받쳐주는 것만)
+  const wins = _fmVisibleWins(availDays);
+  if (!wins.some(w => w.k === FM.win)) FM.win = wins.length ? wins[wins.length - 1].k : '1M';
+  const winChips = document.getElementById('fm-win-chips');
+  if (winChips) winChips.innerHTML = wins.map(w =>
+    `<button class="chip${w.k === FM.win ? ' active' : ''}" data-fm-win="${w.k}" onclick="switchFmWin('${w.k}')">${w.k}</button>`).join('');
+
+  // 창 전체(spanN)에서 최근 구간(shN)을 떼어내 가로축 구간(preN)을 만든다 — 두 축 비중첩.
+  // shN은 창을 넘을 수 없고, 가로가 0일이 되지 않도록 최소 1거래일은 남긴다.
+  const winDef = _FM_WINS.find(w => w.k === FM.win) || _FM_WINS[1];
+  const spanN = Math.min(winDef.med, availDays);
+  const shN   = Math.min(winDef.sh, Math.max(1, spanN - 1));
+  const preN  = spanN - shN;
+  const preDates = raw.dates.slice(-spanN, -shN);   // 가로축 — 이전 구간
+  const shDates  = raw.dates.slice(-shN);           // 세로축 — 최근 구간
+  const startDate = preDates[0];
 
   const pts = [];
   for (const s of Object.values(raw.byCode)) {
@@ -386,49 +353,48 @@ function _fmRender() {
   const topOut = pts.slice().sort((a, b) => a.x - b.x)[0];
   const hi = [];
   if (topIn && topIn.x > 0)
-    hi.push(`<span style="color:var(--text2)">가장 많이 담긴</span> <b style="color:var(--text1)">${escapeHtml(topIn.name)}</b> <span style="color:#2dce89;font-weight:700">${fmtPct(topIn.x)}</span>`);
+    hi.push(`<span style="color:var(--text2)">가장 많이 산 종목</span> <b style="color:var(--text1)">${escapeHtml(topIn.name)}</b> <span style="color:#2dce89;font-weight:700">${fmtPct(topIn.x)}</span>`);
   if (topOut && topOut.x < 0)
-    hi.push(`<span style="color:var(--text2)">가장 많이 비워진</span> <b style="color:var(--text1)">${escapeHtml(topOut.name)}</b> <span style="color:#f5365c;font-weight:700">${fmtPct(topOut.x)}</span>`);
+    hi.push(`<span style="color:var(--text2)">가장 많이 판 종목</span> <b style="color:var(--text1)">${escapeHtml(topOut.name)}</b> <span style="color:#f5365c;font-weight:700">${fmtPct(topOut.x)}</span>`);
 
   const L = {
     quads: [_FM_Q.ff, _FM_Q.fe, _FM_Q.ef, _FM_Q.ee],
     hi,
     sub:   `가로=이전 ${preN}일 누적÷시총(최근 ${shN}일 제외) · 세로=최근 ${shN}일 · 버블=시총 · 클릭→종목 상세`,
-    xAxis: `← 빈집 (순유출)   ·   이전 ${preN}일 누적 ÷ 시총   ·   (순유입) 찬집 →`,
-    yAxis: `← 비우기   최근 ${shN}일   담기 →`,
+    xAxis: `← 순매도   ·   이전 ${preN}일 누적 ÷ 시총   ·   순매수 →`,
+    yAxis: `← 순매도   최근 ${shN}일   순매수 →`,
     corners: [
-      { txt: '찬집·담는중 ▲', color: _FM_Q.ff.color },   // 우상
-      { txt: '찬집·비우기 ▼', color: _FM_Q.fe.color },   // 우하
-      { txt: '▲ 빈집·담기',   color: _FM_Q.ef.color },   // 좌상
-      { txt: '▼ 빈집·비우기', color: _FM_Q.ee.color },   // 좌하
+      { txt: '계속 사는 중', color: _FM_Q.ff.color },   // 우상
+      { txt: '사다가 파는 중', color: _FM_Q.fe.color },   // 우하
+      { txt: '팔다가 사는 중', color: _FM_Q.ef.color },   // 좌상
+      { txt: '계속 파는 중', color: _FM_Q.ee.color },   // 좌하
     ],
     tipOf: p => `${p.name} · 이전 ${preN}일 ${fmtPct(p.x)} (${fmtWon(p.preWon, true)}) · 최근 ${shN}일 ${fmtPct(p.y)} · ${p.q.short}`,
     cols: [
-      { key: 'name', label: '종목', align: 'left', w: 'minmax(96px,1.3fr)', val: p => p.name, cell: _fmNameCell },
-      { key: 'cap', label: '시총', align: 'right', w: 'minmax(64px,0.8fr)', val: p => p.cap,
-        cell: p => `<div style="text-align:right;font-size:calc(11px*var(--m-label));color:var(--text2)">${fmtCap(p.cap)}</div>` },
-      { key: 'med', label: `이전 ${preN}일 ÷시총`, align: 'right', w: 'minmax(96px,1.15fr)', val: p => p.x,
+      { key: 'name', label: '종목 · 시총', align: 'left', w: 'minmax(0,1.3fr)', val: p => p.cap, cell: p => _fmNameCell(p) },
+      { key: 'med', label: `이전 ${preN}일 ÷시총`, align: 'right', w: 'minmax(0,1fr)', val: p => p.x,
         cell: p => `<div style="text-align:right">
             <div style="font-size:calc(13px*var(--m-body));font-weight:700;color:${_fmFlowColor(p.x)}">${fmtPct(p.x)}</div>
             <div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${fmtWon(p.preWon, true)}</div>
           </div>` },
-      { key: 'sh', label: `최근 ${shN}일 ÷시총`, align: 'right', w: 'minmax(96px,1.15fr)', val: p => p.y,
+      { key: 'sh', label: `최근 ${shN}일 ÷시총`, align: 'right', w: 'minmax(0,1fr)', val: p => p.y,
         cell: p => `<div style="text-align:right">
             <div style="font-size:calc(13px*var(--m-body));font-weight:700;color:${_fmFlowColor(p.y)}">${fmtPct(p.y)}</div>
             <div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${fmtWon(p.shWon, true)}</div>
           </div>` },
       // 같은 사분면 안에서는 누적이 큰 종목이 위로 (prio 간격 1000 > |x| 범위)
-      { key: 'quad', label: '구분', align: 'center', w: 'minmax(88px,1.05fr)', val: p => p.q.prio * 1000 + p.x,
+      { key: 'quad', label: '구분', align: 'center', w: 'minmax(84px,1.05fr)', val: p => p.q.prio * 1000 + p.x,
         cell: p => `<div style="text-align:center">
             <span title="${escAttr(p.q.tip)}" style="font-size:calc(11px*var(--m-label));font-weight:700;color:${p.q.color};background:${p.q.bg};border-radius:var(--radius-tag);padding:2px 6px;white-space:nowrap">${p.q.short}</span>
           </div>` },
     ],
     notes: [
       `순매매 <b>수량 × 종가</b> 환산이라 확정 대금과 소수 % 오차가 있습니다. 시총 대비 비율(순위)로만 씁니다.`,
-      `분모는 <b>현재 시총</b> — 기간 중 크게 오른 종목은 비율이 과소평가됩니다. (빈집 모드는 당일 시총을 씁니다)`,
-      `가로=<b>이전 ${preN}거래일</b>(${spanN}일 창에서 최근 ${shN}일을 뺀 구간) 누적, 세로=<b>최근 ${shN}거래일</b>. 두 축은 기간이 겹치지 않아 "이전에 찼는데 지금 비운다"가 독립적으로 읽힙니다.`,
+      `분모는 <b>현재 시총</b>이라 기간 중 크게 오른 종목은 비율이 작게 나옵니다. (빈집 모드는 그날 시총을 씁니다)`,
+      `가로=<b>이전 ${preN}거래일</b>(${spanN}일 창에서 최근 ${shN}일을 뺀 구간) 누적, 세로=<b>최근 ${shN}거래일</b>. 두 축은 기간이 겹치지 않아 "이전에는 샀는데 지금은 판다"를 따로 읽을 수 있습니다.`,
       `원점 근처 종목은 이름표가 겹쳐 생략됩니다 — 점에 올리면 뜨고, 표에는 전부 있습니다. 이름 옆 <b>nd</b> 는 데이터가 가로 구간보다 짧다는 표시.`,
-      `순매수는 <b>모니터링 종목</b>만 수집되고 market_data 보존이 <b>90일</b>이라 창은 최대 ${availDays}거래일입니다.`,
+      `전환은 참고용으로 더한 화면입니다. 원본의 빈집 판정과는 상관이 없습니다.`,
+      `시세를 120일만 보관해 볼 수 있는 기간은 최대 ${availDays}거래일입니다.`,
     ],
   };
 
@@ -447,18 +413,18 @@ function _fmRender() {
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  렌더 공통부 — 모드는 라벨 묶음(L)만 갈아끼우고 요약·산점도·표는 공유한다.
-//  L = { quads, hi, sub, xAxis, yAxis, corners, yMax, tipOf, cols, notes }
+//  L = { quads, hi, sub, xAxis, yAxis, corners, xMax, yMax, bands, guides, tipOf, cols, notes }
 // ══════════════════════════════════════════════════════════════════════════════
 
-// 오실레이터는 ±0.5% 스케일이라 fmtPct(소수1)로는 전부 0.0%로 뭉갠다 → 소수 2자리 전용
-const _fmPct2 = v => (v == null || isNaN(v)) ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
+// 휴대폰처럼 좁은 칸 — 그림을 좁게 그려 글자가 화면 크기 그대로 나오게
+const _fmNarrow = () => (document.getElementById('fm-body')?.clientWidth || 999) < 480;
 
-// 표 첫 칸(종목명 + 보유/관심 배지 + 데이터 짧음 표시) — 모드 공용
-const _fmNameCell = p => `
-  <div style="min-width:0;display:flex;align-items:center;gap:5px">
-    <span style="font-size:calc(12px*var(--m-sub));font-weight:600;color:var(--text1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(p.name)}</span>
-    ${typeof wlBadge === 'function' ? wlBadge(p.code) : ''}
-    ${p.short ? `<span title="데이터 ${p.hit}거래일 — 비교 구간보다 짧음" style="font-size:calc(11px*var(--m-label));color:#f5a623;flex-shrink:0">${p.hit}d</span>` : ''}
+// 표 첫 칸 — 이름(+ 보유/관심 배지 + 자료 짧음 표시), 아랫줄에 시총. btn = 시총 앞에 놓을 단추
+const _fmNameCell = (p, btn = '') => `
+  <div style="min-width:0">
+    <div style="font-size:calc(12px*var(--m-sub));font-weight:600;color:var(--text1);word-break:keep-all;overflow-wrap:anywhere">${escapeHtml(p.name)}
+      ${typeof wlBadge === 'function' ? wlBadge(p.code) : ''}${p.short ? `<span title="자료가 ${p.hit}거래일뿐입니다" style="font-size:calc(11px*var(--m-label));color:#f5a623">${p.hit}d</span>` : ''}</div>
+    <div style="display:flex;align-items:center;gap:5px;margin-top:2px;font-size:calc(11px*var(--m-label));color:var(--text3);white-space:nowrap">${btn}${fmtCap(p.cap)}</div>
   </div>`;
 
 // ── ① 요약 타일 (사분면 분포 + 하이라이트) ───────────────────────────────────
@@ -467,7 +433,7 @@ function _fmSummary(pts, L) {
   pts.forEach(p => { cnt[p.q.key] = (cnt[p.q.key] || 0) + 1; });
 
   const tile = q => `
-    <div style="flex:1 1 120px;min-width:112px;padding:8px 10px;border-radius:var(--radius-sm);background:${q.bg};border:1px solid ${q.color}33" title="${escAttr(q.tip)}">
+    <div style="flex:1 1 ${L.quads.length > 4 ? 92 : 120}px;min-width:${L.quads.length > 4 ? 92 : 112}px;padding:8px 10px;border-radius:var(--radius-sm);background:${q.bg};border:1px solid ${q.color}33" title="${escAttr(q.tip)}">
       <div style="font-size:calc(11px*var(--m-label));color:${q.color};font-weight:700;margin-bottom:1px">${q.short}</div>
       <div style="font-size:var(--fs-big);font-weight:700;color:var(--text1);line-height:1.1">${cnt[q.key] || 0}<span style="font-size:calc(11px*var(--m-label));color:var(--text3);font-weight:400">종목</span></div>
     </div>`;
@@ -489,7 +455,8 @@ function _fmAxisMax(vals) {
 }
 
 function _fmScatter(pts, L) {
-  const W = 470, H = 360, ML = 30, MR = 30, MT = 30, MB = 34;
+  const narrow = _fmNarrow();
+  const W = narrow ? 340 : 470, H = narrow ? 330 : 360, ML = 30, MR = 30, MT = 30, MB = 34;
   const pw = W - ML - MR, ph = H - MT - MB;
   const x0 = ML, x1 = W - MR, y0 = MT, y1 = H - MB;
   const cx = x0 + pw / 2, cy = y0 + ph / 2;
@@ -503,10 +470,10 @@ function _fmScatter(pts, L) {
   const capMax = Math.max(...pts.map(p => p.cap || 0), 1);
   const rOf = c => 3 + Math.sqrt((c || 0) / capMax) * 9;
 
-  // 사분면 배경 틴트 — corners(우상·우하·좌상·좌하) 색을 그대로 옅게 깐다
+  // 배경 — bands(세로 구간 [{lo, hi, color}])가 있으면 그것, 없으면 corners(우상·우하·좌상·좌하) 색을 옅게 깐다
   const [TR, BR, TL, BL] = L.corners;
   const q = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" fill-opacity=".055"/>`;
-  const bg =
+  const bg = L.bands ? L.bands.map(b => q(x0, mapY(b.hi), x1 - x0, mapY(b.lo) - mapY(b.hi), b.color)).join('') :
     q(cx, y0, x1 - cx, cy - y0, TR.color) +
     q(cx, cy, x1 - cx, y1 - cy, BR.color) +
     q(x0, y0, cx - x0, cy - y0, TL.color) +
@@ -543,7 +510,7 @@ function _fmScatter(pts, L) {
   });
   const cand = pts.slice().sort((a, b) => b._d2 - a._d2);
   const occ = { L: [], R: [] };
-  const SLOT = 12, maxLbl = Math.min(18, cand.length);
+  const SLOT = 12, maxLbl = Math.min(narrow ? 11 : 18, cand.length);
   let placed = 0;
   // 이름표는 버블 바깥쪽에 붙인다. 다만 가장자리 점은 그쪽에 자리가 없어 잘리므로
   // (순위 축은 점이 양끝까지 고르게 퍼져 특히 자주 발생) 폭을 재고 반대쪽으로 넘긴다.
@@ -632,13 +599,13 @@ const _fmFootnotes = notes =>
 // 예전 칸 기준선·칸 표는 원본이 가로바로 바꿔 뺐다 — 칸은 참고용 한 줄로만 남긴다(단계·빈집은 가로바 구간).
 // 그림(flowOscSvg)은 종목 리포트 수급흐름 탭도 같이 씀(12-22)
 function _fmOscChart(p) {
-  const svg = flowOscSvg(p.ser, { name: p.name });
+  const svg = flowOscSvg(p.ser, _fmNarrow() ? { name: p.name, w: 340, h: 190, fs: 11 } : { name: p.name });
   if (!svg) return '';
   const pos  = flowPos(p.gauge);
   const gaugeLine = p.gg
     ? `<div style="margin-top:6px;font-size:calc(11px*var(--m-label));color:var(--text2)" title="${escAttr(flowGaugeTip(p.gauge, p.gg))}">`
       + `단계 <b style="color:${p.gg.color}">${p.gg.label}</b> · 수급 칸 ${flowGaugeBar(p.gg)} ${p.gg.fill}/5`
-      + ` <span>— 참고: 비교 창 안 상위10·25%·평균·하위25·10% 중 넘어선 칸</span></div>`
+      + ` <span>— 참고: 상위10·25%·평균·하위25·10% 중 넘어선 칸</span></div>`
     : '';
   return `<div style="font-size:calc(11px*var(--m-label));font-weight:600;color:var(--text1);padding:8px 2px 2px;border-top:1px solid var(--border);margin-top:6px">
       ${escapeHtml(p.name)} 추이 <span style="font-weight:400;color:var(--text2)">시가총액(좌) · 수급오실레이터(우)</span>
@@ -729,6 +696,19 @@ function flowOscSvg(ser, opt = {}) {
 const FLOW_OSC_COLS = 'base_date,price,market_cap,foreign_net_buy,institution_net_buy';
 const flowOscFmt = v => `${v >= 0 ? '+' : ''}${v.toFixed(3)}%`;   // 수급 지도와 같은 소수 셋째 자리
 
+/** 종목 하나의 오실레이터 — dates의 최근 _FM_OSC_DAYS거래일 자료로 계산하고 그림에서는 앞 워밍업을 버린다.
+ *  수급 위치(p·n·d5)는 원본처럼 버리지 않은 최근 60개로. 이력이 모자라면 null */
+function _fmOscOf(s, dates, netOf) {
+  const oscIdx = Math.max(0, dates.length - _FM_OSC_DAYS) + _FM_OSC_N - 1;
+  const oscFrom = dates[Math.min(oscIdx, dates.length - 1)];
+  const full = _fmMacdHist(_fmOscSeries(s, dates, netOf).filter(o => o.d >= oscFrom));
+  const ser = full.slice(_FM_MACD.warmup);
+  if (ser.length < 2) return null;
+  const cur = ser[ser.length - 1].v, prev = ser[ser.length - 2].v;
+  const gauge = Object.assign({ lv: flowLevels(ser.map(o => o.v)), cur, prev }, flowPosOf(full.map(o => o.v)) || {});
+  return { ser, cur, prev, d: ser[ser.length - 1].d, gauge };
+}
+
 /** market_data 행(FLOW_OSC_COLS, 순서 무관) → { ser: [{d, v, cap}], cur, prev, d, gauge } · 이력이 모자라면 null.
  *  upTo = 이 날짜까지만 — 판정(flow_gauge) 기준일에 맞춰 그림 끝과 가로바가 같은 날을 보게 */
 function flowOscOf(rows, upTo) {
@@ -742,15 +722,7 @@ function flowOscOf(rows, upTo) {
   if (dates.length < _FM_OSC_N + _FM_MACD.warmup + 2) return null;
   dates.sort();
   const netOf = d => d ? (d.f || 0) + (d.i || 0) : null;   // 투자자 = 외국인+기관(수급 지도 기본·백엔드 판정과 같음)
-  const base5 = _fmOscSeries(s, dates, netOf);
-  const oscIdx = Math.max(0, dates.length - _FM_OSC_DAYS) + _FM_OSC_N - 1;
-  const oscFrom = dates[Math.min(oscIdx, dates.length - 1)];
-  const full = _fmMacdHist(base5.filter(o => o.d >= oscFrom));
-  const ser = full.slice(_FM_MACD.warmup);
-  if (ser.length < 2) return null;
-  const cur = ser[ser.length - 1].v, prev = ser[ser.length - 2].v;
-  const gauge = Object.assign({ lv: flowLevels(ser.map(o => o.v)), cur, prev }, flowPosOf(full.map(o => o.v)) || {});
-  return { ser, cur, prev, d: ser[ser.length - 1].d, gauge };
+  return _fmOscOf(s, dates, netOf);
 }
 
 /** 종목 하나의 오실레이터 원자료 — 시세 보관(120일, 거래일 약 83개)이 다 들어오게 */
@@ -768,112 +740,41 @@ function switchFmSel(code) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-//  빈집 모드 — 태린이아빠 "수급빈집" 로직
-//    가로(X) = 유동성 공급 강도 : 비교 이력 구간의 수급오실레이터 평균(%)
-//              → 이 종목에 평소 돈이 들어오는가 (그의 1단계 '유동성 공급 컨셉')
-//    세로(Y) = 현재 채움도      : 오늘 오실레이터가 자기 이력에서 놓인 백분위 − 50
-//              → 0 아래면 "비워져 있다"(3단계). 절대값이 아니라 자기 과거 대비로 본다.
-//    ★ 우하(공급 O · 지금 빔) = 빈집. 하자만 없으면 채워질 자리.
+//  빈집 모드 — 원본 가로바의 두 값을 두 축으로(머리말 ①)
 // ══════════════════════════════════════════════════════════════════════════════
-function _fmRenderEmpty(el, raw, availDays, spanN, netOf) {
-  if (availDays < _FM_OSC_N + 3) {
-    el.innerHTML = _fmEmpty(`${FM.ind} — ${_FM_OSC_N}일 오실레이터를 만들 이력이 부족합니다 (보유 ${availDays}거래일)`);
-    return;
-  }
-  const cutIdx  = Math.max(0, raw.dates.length - spanN);
-  const cutDate = raw.dates[cutIdx];
-  // 오실레이터는 원본처럼 최근 _FM_OSC_DAYS거래일 자료로만 — 그 창의 5번째 날(첫 5일 합)부터 EMA 시작
-  const oscIdx  = Math.max(0, raw.dates.length - _FM_OSC_DAYS) + _FM_OSC_N - 1;
-  const oscFrom = raw.dates[Math.min(oscIdx, raw.dates.length - 1)];
-  // 이 구간에서 기대되는 오실레이터 점 수 — 계산 창의 앞쪽 4일은 5일 합이 덜 차고, 그다음 warmup개는
-  // EMA가 막 시작해 0 근처로 쏠려 버린다
-  const expect  = raw.dates.length - Math.max(cutIdx, oscIdx + _FM_MACD.warmup);
-
-  // ── 1차: 종목별 오실레이터 시계열 → 현재값 / 평균 / 자기 이력 백분위 ──
-  const base = [];
+function _fmRenderEmpty(el, raw, availDays, netOf) {
+  const pts = [], thin = [], last = raw.dates[raw.dates.length - 1];
   for (const s of Object.values(raw.byCode)) {
-    const base5 = _fmOscSeries(s, raw.dates, netOf);                    // 5일 수급 비율(입력)
-    const full = _fmMacdHist(base5.filter(o => o.d >= oscFrom));        // 수급 오실레이터(최근 77거래일로 계산)
-    const ser = full.slice(_FM_MACD.warmup).filter(o => o.d >= cutDate);
-    if (ser.length < 8) continue;                                      // 백분위를 말할 표본이 안 됨
-    const cur = ser[ser.length - 1].v;
-    // 가로축 '공급강도' = 5일 비율의 평균(평소 돈을 받는 편인가). 오실레이터는 평균이 0에 붙어 못 쓴다
-    const xs  = base5.filter(o => o.d >= cutDate);
-    const avg = xs.reduce((a, o) => a + o.v, 0) / (xs.length || 1);
-    const pct = ser.filter(o => o.v < cur).length / ser.length * 100;   // 0~100
-    // 수급 칸(원본 엑셀의 여러 칸) — 이 지도의 비교 창 안 자기 이력으로 기준선 5개.
-    // 수급 위치(p·n·d5, 10-28 원본 퍼센타일)는 원본처럼 워밍업을 빼지 않은 최근 60개로 — 기업분석 표와 같은 값
-    const gauge = Object.assign({ lv: flowLevels(ser.map(o => o.v)), cur, prev: ser[ser.length - 2].v },
-                                flowPosOf(full.map(o => o.v)) || {});
-    base.push({
-      code: s.code, name: s.name, cap: s.cap, ser, cur, avg, pct, gauge, gg: flowGauge(gauge),
-      short: ser.length < expect * 0.9,
-      hit: ser.length,
+    const o = _fmOscOf(s, raw.dates, netOf);
+    const pos = o?.d === last ? flowPos(o.gauge) : null;
+    if (!pos) { thin.push(s.name); continue; }      // 관측치 20개가 안 되거나(원본과 같게) 거래정지로 기준일 값이 없다
+    const lf = FM.fv?.byCode?.[s.code]?.lead_flags;
+    const lead = lf ? !!lf.lead : null;
+    pts.push({
+      code: s.code, name: s.name, cap: s.cap, ...o, pos, lead, gg: flowGauge(o.gauge),
+      x: pos.d5 ?? 0, y: pos.p - 50, q: _fmZone(o.gauge, lead),
+      short: pos.n < FLOW_POS.win, hit: pos.n,
     });
   }
 
-  // ── 2차: 가로축을 '업종 내 공급강도 순위'로 환산 ──
-  // 평균 오실레이터의 절대 부호로 가르면 |평균| < 0.02%p 구간에 전 종목의 18%가 몰려(실측)
-  // 좌/우 배치가 사실상 잡음으로 갈린다. 원저자도 컨셉(업종)을 먼저 고른 뒤 그 안에서
-  // 비교하므로 업종 내 상대 순위가 의도에 가깝다. 절대 수준은 아래 요약줄이 그대로 노출.
-  const nB = base.length;
-  const pts = base.map(p => {
-    const supPct = nB > 1 ? base.filter(o => o.avg < p.avg).length / nB * 100 : 50;
-    const x = supPct - 50;
-    const y = p.pct - 50;
-    return Object.assign({}, p, { x, y, supPct, q: _fmQuadE(x, y) });
-  });
-
-  // 원본 1단계 — 소속 업종이 유동성 공급 업종인가(백엔드 flow_supplied, WICS 업종 기준).
-  // 판정이 없으면(null) 거르지 않는다. 테마가 아니라 종목의 업종 기준이라 같은 테마 안에서도 갈린다
-  // 태린이아빠 ① 주도 업종(lead_flags, WICS 중분류)이 있으면 그것으로, 없으면 이전 공급 업종으로 거른다
-  const useLead = pts.some(p => FM.fv?.byCode?.[p.code]?.lead_flags);
-  pts.forEach(p => {
-    const v = FM.fv?.byCode?.[p.code];
-    p.lead     = v?.lead_flags ? !!v.lead_flags.lead : null;
-    p.mid      = v?.lead_flags?.mid || null;
-    p.supplied = useLead ? p.lead : (v?.flow_supplied ?? null);
-    p.supRank  = v?.flow_supply_rank ?? null;
-    if (p.q.key === 'fill' && p.supplied === false) p.q = useLead ? _FM_QE.filln : _FM_QE.fillx;
-  });
-
   // 기준일 배지 — 수급이 실제로 있는 마지막 날 (FM.latest는 장중 오늘을 가리켜 하루 앞섬)
-  const lastFlow = raw.dates[raw.dates.length - 1];
   const dEl = document.getElementById('fm-date');
-  if (dEl) dEl.innerHTML =
-    `<span style="color:var(--text3)">${cutDate} ~ ${lastFlow}</span> · ${_FM_OSC_N}일 롤링 · 오실레이터 최근 ${_FM_OSC_DAYS}거래일로 계산 · 비교이력 ${Math.min(spanN, availDays)}거래일 · <span style="color:var(--text2)">보유 ${availDays}거래일</span>`;
+  if (dEl) dEl.innerHTML = `${last} <span style="color:var(--text3)">기준 · 최근 ${FLOW_POS.win}거래일과 비교</span>`;
 
   if (!pts.length) { el.innerHTML = _fmEmpty(`${FM.ind} — 선택 조건에 표시할 종목이 없습니다`); return; }
 
-  // 업종 단위 유동성 공급 여부 (그의 1단계) — 업종 평균 오실레이터의 부호(절대값)
-  const indAvg   = pts.reduce((a, p) => a + p.avg, 0) / pts.length;
-  const supplied = indAvg >= 0;
-  const hi = [
-    `<span style="color:var(--text2)">${escapeHtml(FM.ind)} 순매수 흐름</span> <b style="color:${supplied ? '#2dce89' : '#f5365c'}">${supplied ? '유입' : '유출'}</b> <span style="color:var(--text3)">(테마 평균 오실레이터 ${_fmPct2(indAvg)})</span>`,
-  ];
-  // 원본 1단계 결과 — 지금 돈이 들어오는 업종(사모·투신·연금·외국인 매수 상위 25%)
-  const leadSecs = (FM.fv?.sectors || []).filter(x => x.leading);
-  if (useLead && (FM.fv?.sectors || []).length) {
-    const inTheme = pts.filter(p => p.lead === true).length;
-    hi.push(`<span style="color:var(--text2)">주도 업종 ${leadSecs.length}/${FM.fv.sectors[0].n_sectors}</span> `
-      + `<span style="color:var(--text1)" title="${escAttr(FM.fv.sectors.filter(x => x.leading).map(x => `${x.name}: 모멘텀 ${x.mom_rank}위·매수 ${x.buy_rank}위`).join(' · '))}">`
-      + `${leadSecs.map(x => escapeHtml(x.name)).join(' · ') || '해당 없음'}</span> `
-      + `<span style="color:var(--text3)">(이 테마 ${inTheme}/${pts.length}종목 소속 · 태린이아빠 ①)</span>`);
+  const hi = [];
+  const secs = FM.fv?.sectors || [];
+  if (secs.length && pts.some(p => p.lead != null)) {
+    const leads = secs.filter(x => x.leading);
+    hi.push(`<span style="color:var(--text2)">주도 업종</span> `
+      + `<span style="color:var(--text1)" title="${escAttr(leads.map(x => `${x.name}: 모멘텀 ${x.mom_rank}위·매수 ${x.buy_rank}위`).join(' · '))}">`
+      + `${leads.map(x => escapeHtml(x.name)).join(' · ') || '없음'}</span> `
+      + `<span style="color:var(--text3)">(이 테마 ${pts.filter(p => p.lead).length}/${pts.length}종목 소속)</span>`);
   }
-  const sup = useLead ? [] : (FM.fv?.concepts || []).filter(c => c.supplied);
-  if (sup.length) {
-    const nm = c => escapeHtml(c.grp.split(':').pop());
-    const inTheme = pts.filter(p => p.supplied === true).length;
-    hi.push(`<span style="color:var(--text2)">유동성 공급 업종 ${sup.length}/${sup[0].n_groups}</span> `
-      + `<span style="color:var(--text1)" title="${escAttr(sup.map(c => c.rank + '. ' + c.grp.split(':').pop()).join(' · '))}">`
-      + `${sup.slice(0, 6).map(nm).join(' · ')}${sup.length > 6 ? ` 외 ${sup.length - 6}` : ''}</span> `
-      + `<span style="color:var(--text3)">(이 테마 ${inTheme}/${pts.length}종목 소속 · 매수 ${sup[0].data_from.slice(5)}~${sup[0].data_to.slice(5)})</span>`);
-  }
-  const best = pts.filter(p => p.q.key === 'fill').sort((a, b) => a.y - b.y)[0];
-  if (best)
-    hi.push(`<span style="color:var(--text2)">가장 비어 있는 빈집</span> <b style="color:var(--text1)">${escapeHtml(best.name)}</b> <span style="color:#f59e0b;font-weight:700">하위 ${Math.round(best.pct)}%</span>`);
-
-  // 수급 단계(칸) 분포 — 원본이 '다 찼다 / 이제 시작'을 가르는 기준
+  const byP  = pts.slice().sort((a, b) => a.pos.p - b.pos.p);
+  const best = byP.find(p => p.q.key === 'fill') || byP[0];
+  hi.push(`<span style="color:var(--text2)">위치가 가장 낮은 ${best.q.key === 'fill' ? '빈집' : '종목'}</span> <b style="color:var(--text1)">${escapeHtml(best.name)}</b> <span style="color:${best.q.color};font-weight:700">${_flowPosP(best.pos)}</span>`);
   const stN = {};
   pts.forEach(p => { if (p.gg) stN[p.gg.key] = (stN[p.gg.key] || 0) + 1; });
   const stOrder = ['start', 'fill', 'drain', 'top', 'turn'].filter(k => stN[k]);
@@ -881,83 +782,58 @@ function _fmRenderEmpty(el, raw, availDays, spanN, netOf) {
     hi.push(`<span style="color:var(--text2)">수급 단계</span> `
       + stOrder.map(k => `<b style="color:${FLOW_STAGE[k].color}" title="${escAttr(FLOW_STAGE[k].tip)}">${FLOW_STAGE[k].label} ${stN[k]}</b>`).join(' · '));
 
-  // 추이 차트 대상 — 사용자가 고른 종목, 없으면 가장 비어 있는 빈집(없으면 첫 행)
-  const selPt   = pts.find(p => p.code === FM.sel) || best || pts[0];
-  const selCode = selPt ? selPt.code : null;
+  // 추이 차트 대상 — 사용자가 고른 종목, 없으면 위치가 가장 낮은 빈집(없으면 가장 낮은 종목)
+  const selPt   = pts.find(p => p.code === FM.sel) || best;
+  const selCode = selPt.code;
+  const who = { foreign: '외국인', inst: '기관' }[FM.inv];
 
   const L = {
-    quads: [_FM_QE.fill, useLead ? _FM_QE.filln : _FM_QE.fillx, _FM_QE.full, _FM_QE.bnce, _FM_QE.cold],
+    quads: Object.values(_FM_ZE),
     hi,
-    sub:   `가로=업종 내 공급강도 순위 · 세로=자기 이력 대비 현재 채움도 · 버블=시총 · 클릭→종목 상세`,
-    xAxis: `← 업종 내 하위   ·   유동성 공급 강도 (${_FM_OSC_N}일 수급 비율 평균, 업종 내 순위)   ·   상위 →`,
-    yAxis: `← 비어있음   자기 이력 대비   꽉참 →`,
-    xMax:  50,
+    sub:   `세로=수급 위치 · 가로=5거래일 변화 · 버블=시총 · 클릭→종목 상세`,
+    xAxis: `← 비워지는 중   ·   5거래일 전 위치와의 차(%p)   ·   채워지는 중 →`,
+    yAxis: `← 낮음   수급 위치   높음 →`,
     yMax:  50,
-    guides: [{ y: _FM_EMPTY_TH - 50, txt: `하위 ${_FM_EMPTY_TH}% — 빈집권`, color: _FM_QE.fill.color }],
+    bands: [{ lo: -50, hi: FLOW_EMPTY_P - 50, color: _FM_ZE.fill.color }, { lo: FLOW_TURN_P - 50, hi: 50, color: _FM_ZE.top.color }],
+    guides: [{ y: FLOW_EMPTY_P - 50, txt: `P${FLOW_EMPTY_P} — 아래가 빈집`, color: _FM_ZE.fill.color },
+             { y: FLOW_TURN_P - 50, txt: `P${FLOW_TURN_P}`, color: _FM_ZE.high.color }],
     corners: [
-      { txt: '채워짐 ▲',   color: _FM_QE.full.color },   // 우상
-      { txt: '빈집 ▼',      color: _FM_QE.fill.color },   // 우하
-      { txt: '▲ 일시유입', color: _FM_QE.bnce.color },   // 좌상
-      { txt: '▼ 소외',     color: _FM_QE.cold.color },   // 좌하
+      { txt: '많이 찼고 더 차는 중', color: _FM_ZE.top.color },    // 우상
+      { txt: '비었다가 차는 중',     color: _FM_ZE.fill.color },   // 우하
+      { txt: '많이 찼다가 비는 중',  color: _FM_ZE.top.color },    // 좌상
+      { txt: '비었고 더 비는 중',    color: _FM_ZE.fill.color },   // 좌하
     ],
-    tipOf: p => `${p.name} · 공급강도 업종 상위 ${Math.round(100 - p.supPct)}% (${_fmPct2(p.avg)}) · 현재 ${_fmPct2(p.cur)} (이력 하위 ${Math.round(p.pct)}%)`
-      + (p.supplied == null ? '' : useLead ? (p.lead ? ' · 주도 업종' : ' · 주도 업종 밖')
-                                        : ` · 업종 공급 ${p.supRank ?? '—'}위${p.supplied ? '' : '(공급 업종 밖)'}`) + ` · ${p.q.short}`,
+    tipOf: p => `${p.name} · ${flowPosTip(p.pos)}${p.gg ? ` · ${p.gg.label}` : ''}`
+      + (p.lead == null ? '' : p.lead ? ' · 주도 업종' : ' · 주도 업종 밖'),
     cols: [
-      { key: 'name', label: '종목', align: 'left', w: 'minmax(104px,1.35fr)', val: p => p.name,
-        // 행 클릭은 종목 상세(위임). 추이 버튼은 <button>이라 위임에서 제외된다.
-        cell: p => `<div style="min-width:0;display:flex;align-items:center;gap:5px">
-            <button onclick="switchFmSel('${p.code}')" title="추이 차트 보기"
+      // 행 클릭은 종목 상세(위임). 추이 버튼은 <button>이라 위임에서 제외된다. 정렬은 시총 차례
+      { key: 'name', label: '종목 · 시총', align: 'left', w: 'minmax(0,1.35fr)', val: p => p.cap,
+        cell: p => _fmNameCell(p, `<button onclick="switchFmSel('${p.code}')" title="추이 차트 보기"
               style="flex-shrink:0;border:none;cursor:pointer;border-radius:var(--radius-tag);padding:1px 4px;line-height:1.2;font-size:calc(11px*var(--m-label));
-              background:${p.code === selCode ? _FM_QE.fill.color : 'var(--bg2)'};color:${p.code === selCode ? '#141414' : 'var(--text2)'}">추이</button>
-            ${_fmNameCell(p)}
-          </div>` },
-      { key: 'cap', label: '시총', align: 'right', w: 'minmax(56px,0.7fr)', val: p => p.cap,
-        cell: p => `<div style="text-align:right;font-size:calc(11px*var(--m-label));color:var(--text2)">${fmtCap(p.cap)}</div>` },
-      { key: 'med', label: '공급강도', align: 'right', w: 'minmax(88px,1.05fr)', val: p => p.x,
-        tip: `${_FM_OSC_N}일 수급 비율(순매수 합÷시총) 평균의 업종 내 순위 — 이 업종 안에서 평소 돈을 더 받는 편인가 (절대 부호로 가르면 0 근처 18%가 잡음으로 갈려 순위로 바꿈)`,
-        cell: p => `<div style="text-align:right">
-            <div style="font-size:calc(13px*var(--m-body));font-weight:700;color:${p.x >= 0 ? '#2dce89' : 'var(--text2)'}">업종 상위 ${Math.round(100 - p.supPct)}%</div>
-            <div style="font-size:calc(11px*var(--m-label));color:${_fmFlowColor(p.avg)}">${_fmPct2(p.avg)}</div>
-          </div>` },
-      { key: 'sh', label: '현재 채움도', align: 'right', w: 'minmax(96px,1.15fr)', val: p => p.y,
-        tip: '오늘 오실레이터가 자기 이력에서 놓인 위치 — 하위일수록 빈집',
-        cell: p => {
-          const deep = p.pct <= _FM_EMPTY_TH && p.q.key !== 'fillx' && p.q.key !== 'filln';   // ★ — 주도/공급 업종 밖은 제외
-          return `<div style="text-align:right">
-            <div style="font-size:calc(13px*var(--m-body));font-weight:${deep ? 800 : 700};color:${p.y < 0 ? '#f59e0b' : '#2dce89'}">${deep ? '★ ' : ''}하위 ${Math.round(p.pct)}%</div>
-            <div style="font-size:calc(11px*var(--m-label));color:var(--text3)">${_fmPct2(p.cur)}</div>
-          </div>`;
-        } },
-      { key: 'stage', label: '수급 단계', align: 'center', w: 'minmax(92px,1.05fr)',
-        val: p => { const ps = flowPos(p.gauge); return ps ? ps.p : p.gg ? p.gg.fill * 20 : -1; },
-        tip: '막대·P = 현재 오실레이터의 최근 60거래일 안 위치(10-28 원본 1400종목 퍼센타일, 정렬도 P). 단계 이름도 이 구간으로 — P90 이상=다 찼다, P75 이상에서 ↓=꺾임, P25 미만(빈집)에서 ↑=이제 시작. 칸(상위10·25%·평균·하위25·10%)은 툴팁에 참고로',
-        cell: p => {
-          if (!p.gg) return `<div style="text-align:center;color:var(--text3)">—</div>`;
-          const ps = flowPos(p.gauge);
-          return `<div style="text-align:center;font-size:calc(11px*var(--m-label));white-space:nowrap" title="${escAttr(flowGaugeTip(p.gauge, p.gg))}">
-               ${ps ? `${flowPosBar(ps)} <b style="color:var(--text1)">P${Math.round(ps.p)}</b>` : flowGaugeBar(p.gg)}<div style="color:${p.gg.color};font-weight:700">${p.gg.label}</div></div>`;
-        } },
-      // 같은 사분면 안에서는 더 비워진 종목이 위로 (prio 간격 1000 > |y| 최대 50)
-      { key: 'quad', label: '구분', align: 'center', w: 'minmax(84px,1fr)', val: p => p.q.prio * 1000 - p.y,
-        cell: p => `<div style="text-align:center">
-            <span title="${escAttr(p.q.tip)}" style="font-size:calc(11px*var(--m-label));font-weight:700;color:${p.q.color};background:${p.q.bg};border-radius:var(--radius-tag);padding:2px 6px;white-space:nowrap">${p.q.short}</span>
+              background:${p.code === selCode ? _FM_ZE.fill.color : 'var(--bg2)'};color:${p.code === selCode ? '#141414' : 'var(--text2)'}">추이</button>`) },
+      { key: 'sh', label: '수급 위치', align: 'right', w: 'minmax(64px,1fr)', val: p => p.pos.p,
+        tip: `오늘 오실레이터가 최근 ${FLOW_POS.win}거래일 가운데 놓인 자리 — 0이 가장 낮고 100이 가장 높다`,
+        cell: p => `<div style="text-align:right;white-space:nowrap" title="${escAttr(flowGaugeTip(p.gauge, p.gg))}">
+            <div style="font-size:calc(13px*var(--m-body));font-weight:700;color:var(--text1)">${_flowPosP(p.pos)}</div>${flowPosBar(p.pos)}</div>` },
+      { key: 'med', label: '5거래일 변화', align: 'right', w: 'minmax(56px,0.8fr)', val: p => p.pos.d5 ?? -999,
+        tip: '5거래일 전 수급 위치와의 차',
+        cell: p => `<div style="text-align:right;font-size:calc(12px*var(--m-sub));color:var(--text1)">${_flowPosD5(p.pos) || '—'}</div>` },
+      // 같은 구간 안에서는 위치가 낮은 종목이 위로 (prio 간격 1000 > P 최대 100)
+      { key: 'quad', label: '구분 · 단계', align: 'center', w: 'minmax(80px,1fr)', val: p => p.q.prio * 1000 - p.pos.p,
+        tip: `P${FLOW_TOP_P} 이상이면 다 찼다, P${FLOW_TURN_P} 이상에서 내려오면 꺾임, 빈집에서 오르면 이제 시작`,
+        cell: p => `<div style="text-align:center;font-size:calc(11px*var(--m-label));white-space:nowrap">
+            <span title="${escAttr(p.q.tip)}" style="font-weight:700;color:${p.q.color};background:${p.q.bg};border-radius:var(--radius-tag);padding:2px 6px">${p.q.short}</span>
+            <div style="margin-top:3px;color:var(--text2)">${p.gg ? p.gg.label : '—'}</div>
           </div>` },
     ],
     notes: [
-      `<b>출처</b> — 유튜브 <b>태린이아빠</b> '수급빈집'. ① 유동성이 공급되는 컨셉을 고르고(<b>이때 매수만 본다</b>) ② 수출데이터·미국시장·선행지표·컨센서스에 하자가 없는지 보고 ③ 그런데도 수급이 비워져 있으면 채워질 자리로 본다. ②는 사람이 판단할 몫이라 ①③만 계산합니다.`,
-      `<b>① 주도 업종(2026-09 방식)</b> — 원저자 설명대로 <b>6개월 수익률 ÷ 하방 표준편차</b> 순위(FnGuide WICS 중분류 지수) 상위 10 ∩ 장 마감 후 수급을 쪼개 본 <b>기관·외국인 매수</b> 상위 종목이 많은 업종 10개(최근 5거래일)를 주도 업종으로 봅니다. 공급 여부는 종목의 WICS 중분류 기준이라 같은 테마 안에서도 갈립니다. 이 판정이 있으면 아래 '공급 업종' 대신 이것으로 빈집을 거릅니다(주도 업종 밖은 <b>빈집·비주도</b>).`,
-      `<b>① 이전 방식(2024-10, 공급 업종)</b> — 원본 표는 종목별 <b>사모·투신·연금·외국인</b>의 시가총액 대비 매수 순위와 매수대금 순위이고, 컨셉 기준은 "외국인 금액대비·기관 시총대비·기관 금액대비"입니다. 같은 7개 지표(사모·투신·연금 시총대비, 사모·투신·연금·외국인 매수대금)를 <b>WICS 업종</b>별 최근 20거래일로 합산해 백분위 평균으로 순위를 매기고 <b>상위 25%</b>(원본: 26개 업종 중 컨셉 7개)를 공급 업종으로 봅니다. 공급 업종 밖의 빈집은 <b>빈집·비공급</b>으로 따로 표시합니다. 업종은 테마가 아니라 종목 기준이라 같은 테마 안에서도 갈립니다. 매수대금은 전일까지 반영됩니다(KIS가 당일분을 저녁에 주지 않음).`,
-      `<b>③ 수급 오실레이터 = ${_FM_OSC_N}일 수급 비율의 MACD − 시그널</b> — 외인+기관 <b>순매수</b>의 ${_FM_OSC_N}일 합 ÷ 당일 시가총액(%)을 만든 뒤 EMA${_FM_MACD.fast} − EMA${_FM_MACD.slow}에서 시그널(EMA${_FM_MACD.sig})을 뺍니다. 근거: 원본 값이 5일 합계보다 약 10배 작고 평균이 0에 붙는 대칭형(삼성전자 원본 칸 +0.03/+0.02/0.00/−0.02/−0.03% ≈ MACD−시그널 +0.031/+0.023/+0.001/−0.023/−0.034%), 워크북의 '오실'·'MACD' 시트, 원저자의 "비중을 만들고 변환을 했을 때", 국내 파일을 바탕으로 만든 미국판의 같은 단계. 시그널은 9일(국내 원본 워크북의 계수 2/10)입니다. 원본처럼 <b>최근 ${_FM_OSC_DAYS}거래일 자료로만</b> 계산합니다 — 원본 파일은 늘 77거래일을 담고 그 첫 5일 합에서 EMA를 시작해서, 더 긴 이력으로 시작하면 값이 달라집니다(이력 긴 종목 위치 구간 일치 91% → 시작점을 맞추면 100%). 칸·사분면은 앞쪽 ${_FM_MACD.warmup}개 점(EMA 초기값)을 빼고 보고, 수급 위치는 원본처럼 빼지 않습니다. 가로축 공급강도는 변환 전 5일 비율의 평균입니다.`,
-      `<b>남은 차이 한 가지</b> — 금액 산출입니다. 원본은 거래소 <b>순매수 금액</b>을 직접 쓰고, 우리 원천(KIS inquire-investor)은 수량만 주므로 <b>순매수 수량 × 종가</b>로 환산합니다 — 확정 대금과 소수 % 오차가 납니다.`,
-      `<b>수급 위치(P)</b> — 원본 「1400종목 수급오실레이터 퍼센타일」(2026-10-28)은 칸 표 대신 차트 아래 <b>가로바</b> 하나로 봅니다: 현재 오실레이터가 <b>최근 60개 관측치(60거래일)</b> 안에서 놓인 자리 P0~P100(엑셀 PERCENTRANK.INC, 관측치 20개부터)과 <b>5거래일 변화(%p)</b>, 색 구간 P0~10·10~25·25~75·75~90·90~100. 표의 막대·P와 추이 차트 아래 가로바가 이것이고, 원본 종목별데이터 73,269점을 같은 계산으로 재현해 모두 일치했습니다. 이력이 60거래일보다 짧은 종목은 관측치 수가 그만큼 적게 표시됩니다.`,
-      `<b>수급 단계(칸)</b> — 원본 수급오실레이터 엑셀(2026-09-25 영상)의 <b>상위10%·상위25%·평균·하위25%·하위10%·현재</b> 칸을 옮겼습니다. 현재값이 넘어선 칸이 채워지고(원본은 분홍색, 삼성전자 예: 현재 0.02% → 평균·하위25%·하위10% 3칸) <b>10-29부터 단계 이름과 빈집은 칸이 아니라 수급 위치의 가로바 구간으로 부릅니다</b>(사용자 결정) — P90 이상 <b>다 찼다</b>, P75 이상에서 내려오면 <b>꺾임</b>, 빈집(P25 미만, 파란 칸)에서 오르면 <b>이제 시작</b>. 단계 이름은 원저자 설명을 옮긴 것입니다 — "과열권에서 떨어질 때는 한 턴 기다린다", "수급오실레이터가 꺾이면 비중을 줄인다", "바닥에서 변곡이 나오면 수급이 본격적으로 채워진다". 칸 값의 크기도 이제 원본과 같은 자릿수입니다(MACD − 시그널).`,
-      `사분면은 <b>중앙값(하위 50%)</b>으로 가르지만, 실제로 "비었다"고 부를 만한 건 <b>하위 ${_FM_EMPTY_TH}% 이하</b>입니다 — 표의 <b>★</b>와 차트 점선이 그 선입니다. 중앙값 바로 아래는 빈집권일 뿐 신호가 약합니다.`,
-      `<b>두 축 모두 순위입니다.</b> 가로는 오실레이터 평균의 <b>업종 내</b> 순위, 세로는 <b>그 종목 자신의 이력</b> 백분위. 가로를 평균값의 부호(0 기준)로 가르던 방식은 |평균| &lt; 0.02%p 구간에 전 종목의 18%가 몰려(실측) 좌/우가 잡음으로 갈려서 순위로 바꿨습니다. 절대 수준은 위 <b>업종 평균</b>이 말해 줍니다.`,
-      `종목 간 <b>절대값 비교는 의미가 없습니다</b> — 대형주일수록 시총 대비 수급 비중이 작습니다(실측 10조+ 중앙 0.11% vs 2~10조 0.26%).`,
-      `분모가 <b>당일 시가총액</b>이라 기간 중 주가가 크게 오른 종목도 왜곡되지 않습니다(전환 모드와 다른 점).`,
-      `빈집은 <b>채워질 가능성에 거는 것</b>이지 확정이 아닙니다. 원저자도 시장 리스크는 업종쏠림지수·코스닥 3/5/10일선 이탈로 따로 관리하라고 말합니다.`,
-      `수급은 전종목을 매일 정산하고(사후 수정 반영) market_data는 <b>120일</b> 보존합니다. 이 지도의 비교 이력은 ${availDays}거래일입니다.`,
+      ...(who ? [`지금은 <b>${who}만</b> 따로 본 위치입니다. 앱의 다른 화면은 외국인과 기관을 합쳐 빈집을 정하므로 다를 수 있습니다.`] : []),
+      `<b>수급 위치(P)</b>는 오늘 수급 오실레이터가 최근 ${FLOW_POS.win}거래일 가운데 어디쯤인지입니다. P0이 가장 낮고 P100이 가장 높습니다. 원본 차트 아래 가로바의 값이고, 구간도 P10 · P25 · P75 · P90으로 원본과 같습니다.`,
+      `<b>빈집</b>은 P${FLOW_EMPTY_P} 미만입니다. 기업분석 표 · 지켜볼 종목 · 주도 업종 카드와 같은 기준입니다. 주도 업종(모멘텀 상위와 매수 상위에 모두 든 업종) 밖이면 <b>빈집·비주도</b>로 따로 적습니다.`,
+      `<b>수급 오실레이터</b>는 외국인과 기관 순매수의 ${_FM_OSC_N}일 합 ÷ 그날 시가총액(%)을 EMA${_FM_MACD.fast} − EMA${_FM_MACD.slow}로 바꾸고 시그널(EMA${_FM_MACD.sig})을 뺀 값입니다. 원본처럼 늘 최근 ${_FM_OSC_DAYS}거래일 자료로 계산합니다.`,
+      `원본은 거래소의 순매수 <b>금액</b>을 쓰고 우리는 <b>순매수 수량 × 종가</b>로 셉니다. 확정 대금과 소수점 아래에서 다를 수 있습니다.`,
+      `빈집은 채워질 <b>가능성</b>이 있는 자리일 뿐 확정이 아닙니다. 매수 추천이 아닙니다.`,
+      ...(thin.length ? [`이력이 짧거나 거래가 멈춰 위치를 잴 수 없는 ${thin.length}종목은 뺐습니다: ${escapeHtml(thin.slice(0, 6).join(' · '))}${thin.length > 6 ? ' 외' : ''}`] : []),
     ],
   };
 
@@ -966,7 +842,7 @@ function _fmRenderEmpty(el, raw, availDays, spanN, netOf) {
     `<div style="display:flex;flex-wrap:wrap;gap:0;align-items:stretch">
        <div style="flex:2 1 380px;min-width:320px;padding:4px 8px 8px;box-sizing:border-box">
          ${_fmScatter(pts, L)}
-         ${selPt ? _fmOscChart(selPt) : ''}
+         ${_fmOscChart(selPt)}
        </div>
        <div style="flex:3 1 460px;min-width:330px;border-left:1px solid var(--border);box-sizing:border-box">
          ${_fmTable(pts, L)}
