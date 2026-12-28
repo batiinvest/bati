@@ -637,6 +637,8 @@ a:hover { text-decoration:underline; }
   .sd-kpis { container-type:inline-size; }   /* 네 칸이 한 줄에 들어가는 크기에서 숫자 글자만 멈춤 — 글자를 키우면 ROE 칸이 창 밖으로 나가 창이 옆으로 밀렸음(12-22) */
   .sd-kpi-v { font-size:min(calc(15px*var(--m-title)), calc((100cqw - 58px)/14.4)); }
   .sd-flow { padding:10px 12px; }
+  .sd-flow-n { grid-template-columns:fit-content(5.4em) 1fr; }   /* '연기금·사모·투신'은 두 줄로 — 숫자 자리를 넓힘 */
+  .sd-flow-n .sd-k { white-space:normal; word-break:keep-all; }
   /* 휴대폰은 그림 둘을 조금 낮게(주가 190→150·수급 막대 56→44) — 주가 그림 높이는 report-fnguide.js 안 글자 속성이라 !important */
   .sd-chart svg { height:150px !important; }
   .sd-osc-svg { height:44px; }
@@ -2236,6 +2238,7 @@ textarea.nt-textarea-sm { min-height:240px; }
 .frt .frt-ind { color:var(--text2); }
 .frt .fr-key { color:var(--text); font-weight:600; }
 .frt-u { display:none; font-style:normal; }
+.frt-ph { display:inline-block; }                  /* 종목 화면의 네 칸(frTvLines) — 구절마다 한 덩어리 */
 .st-tabs { margin-bottom:.75rem; }                 /* 업종 수급 '거래대금 변화'(sector-tv.js) — 같은 표에 '분류' 칸 */
 .st-tbl .st-kind { white-space:nowrap; }
 @media(max-width:900px) {

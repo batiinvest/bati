@@ -511,7 +511,8 @@ function _rpFlowVerdict(code) {
 // 수급 위치(그 아래 원본 가로바)·수급 칸(바닥→상단 5칸·방향·단계 이름)·빈집·태린이아빠 후보. 이름·기준은 기업분석 표와 같음.
 // osc = flow-map.js flowOscOf 결과(판정 기준일까지 — 그림 끝과 가로바가 같은 날). 그림은 자리(.rp-osc-fig)만 두고
 // 카드가 놓인 뒤 그 폭으로 그림(rpFlowCardsFill — 휴대폰에서 글자가 줄거나 범례가 잘리지 않게)
-function _rpFlowStageCard(v, osc = null) {
+// tv = 거래대금 변화 네 칸(flow-rank.js frTvLines — 시가총액 상위 700종목만, 잠깐 보기 창과 같은 글)
+function _rpFlowStageCard(v, osc = null, tv = null) {
   const gg = v?.flow_gauge && typeof flowGauge === 'function' ? flowGauge(v.flow_gauge) : null;
   const pos = v?.flow_gauge && typeof flowPos === 'function' ? flowPos(v.flow_gauge) : null;
   const q  = v && typeof _finFlowQ === 'function' ? _finFlowQ(v) : null;
@@ -523,6 +524,8 @@ function _rpFlowStageCard(v, osc = null) {
     pos && row('수급 위치', flowPosBlock(pos), flowPosTip(pos) + ' — 현재 수급 오실레이터가 최근 60거래일 안에서 놓인 자리'),
     gg && row('수급 칸', `${flowGaugeBar(gg)} <b style="${flowStageCss(gg)}">${gg.label}</b> <span style="color:var(--text2)">· ${gg.fill}/5칸 — ${escapeHtml(gg.tip)}</span>`,
       flowGaugeTip(v.flow_gauge, gg)),
+    tv && row('거래대금', tv.tv, tv.tvTip),
+    tv?.buy && row('연기금·사모·투신', tv.buy, tv.buyTip),
     q && row('빈집', `<b>${q.label}</b> <span style="color:var(--text2)">· 수급 위치 P25 미만이 빈집, 주도 업종 안이면 '빈집'</span>`),
     v?.lead_flags && row('주도 업종', v.lead_flags.lead ? '<b>주도 업종</b>' : '주도 업종 아님'),
     v?.lead_flags?.rs != null && row('상대강도(RS)', `<b>${rsNum(v.lead_flags.rs)}</b> <span style="color:var(--text2)">· ${escapeHtml(rsTip(v.lead_flags))}</span>`, RS_MEAN),
@@ -550,13 +553,15 @@ async function _rpLoadAndRenderFlow(body) {
 // 종목 리포트 수급흐름 탭·기업 분석 검색(12-21, financials.js _finFlowSearch) 공용. getVerdict = 판정 한 줄을 주는 함수
 async function rpFlowCardsFill(body, code, name, midHTML = '', getVerdict = c => _flowVerdictQ(c).then(r => r.data)) {
   // 오실레이터 그림 원자료(flow-map.js — 수급 지도·잠깐 보기 창과 같은 계산)를 판정과 함께 받음
-  const [v, oscRows] = await Promise.all([
-    getVerdict(code).catch(() => null),
+  const vP = getVerdict(code).catch(() => null);
+  const [v, tv, oscRows] = await Promise.all([
+    vP,
+    typeof frTvLines === 'function' ? frTvLines(code, vP.then(x => x?.base_date)).catch(() => null) : null,
     typeof flowOscRowsQ === 'function' ? flowOscRowsQ(code).catch(() => null) : null,
   ]);
   const osc = oscRows && typeof flowOscOf === 'function' ? flowOscOf(oscRows, v?.base_date) : null;
   body.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">
-    ${_rpFlowStageCard(v, osc)}
+    ${_rpFlowStageCard(v, osc, tv)}
     ${midHTML}
     <div data-capture style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px">
       ${_rpSecT('외국인 · 기관 · 프로그램 수급', '단위 주 · 종목 상세 창 수급 탭과 같음')}

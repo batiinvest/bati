@@ -225,7 +225,8 @@ async function _sdPeek(body, code, name, opt = {}) {
   try {
     const ciP = sb.from('companies').select('industry,sub_industry,market,product,corp_code')
       .or(`code.eq.${code},code.eq.${code}.KS,code.eq.${code}.KQ`).limit(1).maybeSingle();
-    const [{ data: ci }, { data: md }, { data: fins }, { data: opinions }, { data: hist }, fv, { data: es }, news, wl] = await Promise.all([
+    const fvP = typeof _flowVerdictQ === 'function' ? _flowVerdictQ(code).then(r => r.data).catch(() => null) : Promise.resolve(null);
+    const [{ data: ci }, { data: md }, { data: fins }, { data: opinions }, { data: hist }, fv, { data: es }, news, wl, tv] = await Promise.all([
       ciP,
       sb.from('market_data').select('*').eq('stock_code', code)
         .order('base_date', { ascending: false }).limit(1).maybeSingle(),
@@ -235,11 +236,12 @@ async function _sdPeek(body, code, name, opt = {}) {
       // 90일 주가 그림 + 외국인·기관 누적 + 수급오실레이터(시세 보관 120일 = 거래일 약 83개라 90행이면 다 들어옴)
       sb.from('market_data').select('base_date,price,price_change_rate,volume,market_cap,foreign_net_buy,institution_net_buy,week_return,month_return,quarter_return,year_return')
         .eq('stock_code', code).order('base_date', { ascending: false }).limit(90),
-      typeof _flowVerdictQ === 'function' ? _flowVerdictQ(code).then(r => r.data).catch(() => null) : null,
+      fvP,
       sb.from('earnings_stage').select('period,stage,prev_stage,sales_yoy,op_yoy,revenue,op')
         .eq('stock_code', code).order('period', { ascending: false }).limit(1).maybeSingle(),
       ciP.then(({ data }) => _sdNewsQ(code, data?.corp_code)).catch(() => []),   // 공시는 corp_code로 찾음
       wlP || null,
+      typeof frTvLines === 'function' ? frTvLines(code, fvP.then(v => v?.base_date)).catch(() => null) : null,   // 거래대금 변화 네 칸
     ]);
     if (!document.body.contains(body)) return;   // 받는 사이 창을 닫았거나 다른 종목을 열었음
 
@@ -276,7 +278,7 @@ async function _sdPeek(body, code, name, opt = {}) {
     if (r.hgpr_cls) chips.push(`<span class="sd-tag" style="color:${/저/.test(r.hgpr_cls) ? 'var(--down)' : 'var(--up)'}">${escapeHtml(r.hgpr_cls)}</span>`);
     const chipHTML = chips.filter(Boolean).join(' ');
 
-    const blocks = { lines: _sdLines(es, fins, cs), flow: _sdFlow(fv, osc, hist, r) };
+    const blocks = { lines: _sdLines(es, fins, cs), flow: _sdFlow(fv, osc, hist, r, tv) };
     body.innerHTML = `
       ${chipHTML ? `<div class="sd-tags">${chipHTML}</div>` : ''}
       <div class="sd-kpis">
@@ -338,8 +340,9 @@ function _sdLines(es, fins, cs) {
 }
 
 /** 수급 — 단계·빈집·주도 업종·태린 후보(판정 행, 기업 분석 표·리포트와 같은 값) · 수급오실레이터 값과 막대(최근 3달) ·
- *  수급 위치 가로바(원본 「1400종목 수급오실레이터 퍼센타일」) · 외국인·기관 순매수(주)와 외국인 보유 */
-function _sdFlow(fv, osc, hist, r) {
+ *  수급 위치 가로바(원본 「1400종목 수급오실레이터 퍼센타일」) · 거래대금 변화 네 칸(tv = frTvLines, 시가총액 상위 700종목) ·
+ *  외국인·기관 순매수(주)와 외국인 보유 */
+function _sdFlow(fv, osc, hist, r, tv = null) {
   const g   = fv?.flow_gauge || osc?.gauge || null;
   const gg  = g && typeof flowGauge === 'function' ? flowGauge(g) : null;
   const pos = g && typeof flowPos === 'function' ? flowPos(g) : null;
@@ -380,6 +383,8 @@ function _sdFlow(fv, osc, hist, r) {
     ${pos ? `<div class="sd-pos">${flowPosBlock(pos)}</div>` : ''}
     ${!gg && !osc ? '<div class="sd-none">수급 판정 없음(수급 수집 대상 밖이거나 이력 부족)</div>' : ''}
     <div class="sd-flow-n">
+      ${tv ? `<span class="sd-k" title="${escAttr(tv.tvTip)}">거래대금</span><span>${tv.tv}</span>` : ''}
+      ${tv?.buy ? `<span class="sd-k" title="${escAttr(tv.buyTip)}">연기금·사모·투신</span><span>${tv.buy}</span>` : ''}
       <span class="sd-k">외국인</span><span>5일 ${net(5, 'foreign_net_buy')} · 20일 ${net(20, 'foreign_net_buy')}${r.foreign_hold_rate != null ? ` · 보유 ${r.foreign_hold_rate.toFixed(1)}%` : ''}</span>
       <span class="sd-k">기관</span><span>5일 ${net(5, 'institution_net_buy')} · 20일 ${net(20, 'institution_net_buy')}</span>
     </div>

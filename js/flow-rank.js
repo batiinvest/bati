@@ -307,13 +307,42 @@ const _frTvNum = (v, sign = true) => {
   return t === '0' ? '0' : (v < 0 ? '−' : sign ? '+' : '') + t;
 };
 
+// 표 한 벌 — 종목 화면도 같은 것을 읽으므로 10분은 다시 묻지 않는다. 못 받으면 기억하지 않음
+let _frTvKept = null;
+function _frTvQ() {
+  if (_frTvKept && Date.now() - _frTvKept.at < 6e5) return _frTvKept.q;
+  const kept = { at: Date.now() };
+  kept.q = (async () => {
+    const { data, error } = await sb.from('market_snapshot').select('payload').eq('kind', 'stock_tv')
+      .order('base_date', { ascending: false }).limit(1);
+    if (error) throw error;
+    return data?.[0]?.payload || null;
+  })();
+  kept.q.catch(() => { if (_frTvKept === kept) _frTvKept = null; });
+  return (_frTvKept = kept).q;
+}
+
 async function _frLoadTv() {
-  const { data, error } = await sb.from('market_snapshot').select('payload').eq('kind', 'stock_tv')
-    .order('base_date', { ascending: false }).limit(1);
-  if (error) throw error;
+  const t = await _frTvQ();
   if (FR.view !== 'tv') return;
-  FR.tv = data?.[0]?.payload || null;
+  FR.tv = t;
   _frTvRender();
+}
+
+/** 종목 하나의 네 칸 — 종목 잠깐 보기(stock-detail.js) · 종목 리포트 수급 단계 카드(report.js)가 함께 쓴다.
+ *  원본 「외국인기관수급오실레이터 (700)」 '수급오실레이터' 시트가 고른 종목의 네 칸을 오실레이터 그림 위에 놓는 것과 같다(12-28).
+ *  표에 없는 종목(시가총액 상위 700 밖)은 null. dayP = 그 화면의 판정일(Promise도 됨 — 표와 함께 받는다). 표의 날짜와 다를 때만 날짜를 적는다 */
+async function frTvLines(code, dayP) {
+  const [t, day] = await Promise.all([_frTvQ(), dayP]), r = t?.rows?.find(x => x[0] === code);
+  if (!r) return null;
+  const [, d5, d20, b, b5] = r, eok = (v, sign) => `<b>${_frTvNum(v, sign)}억</b>`;
+  const line = parts => parts.filter(Boolean).map((p, i, l) => `<span class="frt-ph">${p}${i < l.length - 1 ? ' ·' : ''}</span>`).join(' ');   // 좁으면 구절 사이에서만 줄이 바뀐다
+  return {
+    tv: line([`${day && day !== t.date ? `${frtMd(t.date)} ` : ''}5일 평균보다 ${eok(d5)}`, d20 != null && `20일 평균보다 ${eok(d20)}`]),
+    buy: b == null ? '' : line([`${frtMd(t.buy_date)} 하루 ${eok(b, false)} 매수`, b5 != null && `평균 빼면 ${eok(b5)}`]),
+    tvTip: '그날 거래대금 − 최근 5거래일 · 20거래일 평균(그날 포함). 일별 수급의 거래대금 변화 표와 같은 값',
+    buyTip: '연기금 · 사모 · 투신이 하루에 산 금액의 합(판 금액은 빼지 않음). 평균은 세 곳 × 5거래일 15칸의 평균이라 대부분 0보다 큼',
+  };
 }
 
 function setFrTvSort(k) {
