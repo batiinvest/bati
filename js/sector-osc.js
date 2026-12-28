@@ -8,11 +8,12 @@
 //   전에는 WICS 중분류 28개였는데 원본과 묶음이 달라 바꿨다.
 // 두 묶음은 저장 모양이 같아 같은 함수로 그린다. 그림은 slOscChart(sector-lead.js) — 시가총액 선 + 오실레이터 선 + 0선.
 //   수급 위치(가로바) · 단계 이름은 종목 수급과 같은 공용 함수(config.js flowPos · flowGauge).
+// 셋째 보기 '거래대금 변화'(12-28)는 그림이 아니라 표라서 sector-tv.js에 있다.
 // 데이터: market_snapshot(kind='sector_theme' | 'sector_index') 한 줄
 // 의존: config.js (sb, escapeHtml, escAttr, chartTheme, flowPos · flowPosBar · flowGauge), sector-lead.js(slOscChart), Chart.js
 
 const SO = {
-  set: 'theme',      // theme(세부 업종 34) | index(업종지수 68 + 코스피 · 코스닥)
+  set: 'theme',      // theme(세부 업종 34) | index(업종지수 68 + 코스피 · 코스닥) | tv(거래대금 변화 — sector-tv.js)
   rows: null,        // {묶음 코드: [행 …]} 오름차순. 묶음 코드 = ETF 코드(보안은 이름) | 지수 코드
   theme: null,       // {묶음 코드: {name, from, fixed, n, stocks, cap:{날짜: 원}}}
   order: [],         // 원본에 놓인 순서
@@ -25,7 +26,7 @@ const SO = {
   big: null,
 };
 const SO_DAYS = 190;                 // 그림 기간(달력일) — 약 6개월 = 거래일 약 125일
-const SO_SETS = [['theme', '세부 업종'], ['index', '업종지수']];
+const SO_SETS = [['theme', '세부 업종'], ['index', '업종지수'], ['tv', '거래대금 변화']];
 const SO_KIND = { theme: 'sector_theme', index: 'sector_index' };   // market_snapshot.kind
 const SO_SORTS = [['osc', '오실레이터'], ['pos', '수급 위치'], ['name', '이름'], ['base', '기본 순서']];
 
@@ -47,6 +48,7 @@ function pSectorOsc() { return `<div id="so-page">${_soPage()}</div>`; }
 function _soPage() {
   const chips = (list, cur, attr, fn) => list.map(([k, n]) =>
     `<button class="chip chip-sm${cur === k ? ' active' : ''}" data-so-${attr}="${k}" onclick="${fn}('${k}')">${n}</button>`).join('');
+  if (SO.set === 'tv') return stPage(chips(SO_SETS, SO.set, 'set', 'setSoSet'));
   return `
   <div class="u5-head">
     <div class="u5-lede m-fold-src">${_soLede()}</div>
@@ -98,6 +100,7 @@ async function _soLoad(set) {
 }
 
 async function loadSectorOsc() {
+  if (SO.set === 'tv') return loadSectorTv();
   const grid = document.getElementById('so-grid');
   if (!grid) return;
   const set = SO.set;

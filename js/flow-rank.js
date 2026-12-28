@@ -320,14 +320,33 @@ function setFrTvSort(k) {
   const [now, dir] = FR.tvSort;
   FR.tvSort = [k, now === k ? -dir : -1];
   FR.tvShow = 0;
+  frtResort(k, _frTvRender);
+}
+
+// ── 업종 수급의 '거래대금 변화'(sector-tv.js)와 함께 쓰는 표 조각 ──
+function frtResort(k, render) {
   const top = document.querySelector('.frt thead')?.getBoundingClientRect().top;
-  _frTvRender();
+  render();
   const th = document.querySelector(`[data-frt-sort="${k}"]`);
   if (th?.offsetParent) {                                       // 머리글이 보이는 넓은 화면 — 누른 자리 그대로
     th.focus({ preventScroll: true });
     if (top != null) window.scrollBy({ top: document.querySelector('.frt thead').getBoundingClientRect().top - top, behavior: 'instant' });
   }
 }
+
+const frtMd = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+const frtTh = (k, l, tip, [key, dir], fn) => `<th class="ae-num frt-s${k === key ? ' on' : ''}" data-frt-sort="${k}" data-kb tabindex="0" role="button" onclick="${fn}('${k}')" title="${tip}">${l}${k === key ? (dir < 0 ? ' ↓' : ' ↑') : ''}</th>`;
+// 두 줄 머리글 — lead는 네 칸 앞에 서는 칸들(rowspan=2)
+const frtHead = (lead, sort, fn) => `<thead>
+      <tr>${lead}<th colspan="2" class="frt-g">거래대금 (억)</th><th colspan="2" class="frt-g">연기금·사모·투신이 산 금액 (억)</th></tr>
+      <tr>${frtTh('d5', '5일 평균보다', '오늘 − 최근 5거래일 평균', sort, fn)}${frtTh('d20', '20일 평균보다', '오늘 − 최근 20거래일 평균', sort, fn)}${frtTh('b', '하루', '세 곳이 산 금액의 합', sort, fn)}${frtTh('b5', '평균 뺀 값', '산 금액 − 세 곳 × 5거래일 15칸의 평균', sort, fn)}</tr>
+    </thead>`;
+const frtCells = (d5, d20, b, b5) => {
+  const td = (cls, label, v, sign) => `<td class="ae-num ${cls}" data-label="${label}">${_frTvNum(v, sign)}${v == null ? '' : '<i class="frt-u">억</i>'}</td>`;
+  return td('fr-key ph-2', '5일 평균보다', d5) + td('ph-2r', '20일 평균보다', d20) + td('ph-3', '연기금·사모·투신', b, false) + td('ph-3r', '평균 빼면', b5);
+};
+// 값이 없는 줄은 어느 방향이든 맨 뒤. 같은 값이면 5일 차이(tie 칸) 큰 차례
+const frtSort = (rows, i, dir, tie) => [...rows].sort((a, b) => a[i] == null || b[i] == null ? (a[i] == null) - (b[i] == null) : (a[i] - b[i]) * dir || b[tie] - a[tie]);
 
 function moreFrTv() {
   FR.tvShow = (FR.tvShow || _frTvStep()) + _frTvStep();
@@ -341,27 +360,17 @@ function _frTvRender() {
   if (!body) return;
   if (!t?.rows?.length) { body.innerHTML = emptyHTML('거래대금 변화 표가 아직 없습니다 (평일 저녁 7시쯤 갱신)'); return; }
   const [key, dir] = FR.tvSort, i = FR_TV_COL[key];
-  // 값이 없는 줄은 어느 방향이든 맨 뒤
-  const list = [...t.rows].sort((a, b) => a[i] == null || b[i] == null ? (a[i] == null) - (b[i] == null) : (a[i] - b[i]) * dir || b[1] - a[1]);
+  const list = frtSort(t.rows, i, dir, 1);
   const shown = list.slice(0, FR.tvShow || _frTvStep()), left = list.length - shown.length;
-  const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
-  const th = (k, l, tip) => `<th class="ae-num frt-s${k === key ? ' on' : ''}" data-frt-sort="${k}" data-kb tabindex="0" role="button" onclick="setFrTvSort('${k}')" title="${tip}">${l}${k === key ? (dir < 0 ? ' ↓' : ' ↑') : ''}</th>`;
   body.innerHTML = `<div class="card frt-card">
-    <div class="card-header card-header--wrap"><span class="card-title">거래대금 변화</span><span class="card-sub frt-at"><span class="nw">시가총액 상위 700종목,</span> <span class="nw">${md(t.date)} 기준${t.buy_date ? `(산 금액은 ${md(t.buy_date)})` : ''}</span></span></div>
+    <div class="card-header card-header--wrap"><span class="card-title">거래대금 변화</span><span class="card-sub frt-at"><span class="nw">시가총액 상위 700종목,</span> <span class="nw">${frtMd(t.date)} 기준${t.buy_date ? `(산 금액은 ${frtMd(t.buy_date)})` : ''}</span></span></div>
     ${phSort([['d5', '5일 평균보다'], ['d20', '20일 평균보다'], ['b', '연기금·사모·투신'], ['b5', '연기금·사모·투신, 평균 빼면'], ['chg', '등락률']], key, dir > 0, 'setFrTvSort')}
-    <table class="ae-tbl frt tg-stack ph-rows"><thead>
-      <tr><th rowspan="2">종목명</th><th rowspan="2">업종</th>${th('chg', '등락률', '그날 등락률').replace('<th ', '<th rowspan="2" ')}
-        <th colspan="2" class="frt-g">거래대금 (억)</th><th colspan="2" class="frt-g">연기금·사모·투신이 산 금액 (억)</th></tr>
-      <tr>${th('d5', '5일 평균보다', '오늘 − 최근 5거래일 평균')}${th('d20', '20일 평균보다', '오늘 − 최근 20거래일 평균')}${th('b', '하루', '세 곳이 산 금액의 합')}${th('b5', '평균 뺀 값', '산 금액 − 세 곳 × 5거래일 15칸의 평균')}</tr>
-    </thead><tbody>${shown.map(([c, d5, d20, b, b5, chg]) => {
+    <table class="ae-tbl frt tg-stack ph-rows">${frtHead(`<th rowspan="2">종목명</th><th rowspan="2">업종</th>${frtTh('chg', '등락률', '그날 등락률', FR.tvSort, 'setFrTvSort').replace('<th ', '<th rowspan="2" ')}`, FR.tvSort, 'setFrTvSort')}<tbody>${shown.map(([c, d5, d20, b, b5, chg]) => {
       const s = FR.comp[c] || { name: c, ind: '' };
       return _frTr({ code: c, name: s.name }, `<td class="ae-name ph-1 ph-grow">${escapeHtml(s.name)}${wlBadge(c)}</td>
         <td class="frt-ind ph-x">${escapeHtml(s.ind || '—')}</td>
         ${_frChg(chg).replace('ae-num', 'ae-num ph-1r')}
-        <td class="ae-num fr-key ph-2" data-label="5일 평균보다">${_frTvNum(d5)}<i class="frt-u">억</i></td>
-        <td class="ae-num ph-2r" data-label="20일 평균보다">${_frTvNum(d20)}${d20 == null ? '' : '<i class="frt-u">억</i>'}</td>
-        <td class="ae-num ph-3" data-label="연기금·사모·투신">${_frTvNum(b, false)}${b == null ? '' : '<i class="frt-u">억</i>'}</td>
-        <td class="ae-num ph-3r" data-label="평균 빼면">${_frTvNum(b5)}${b5 == null ? '' : '<i class="frt-u">억</i>'}</td>`);
+        ${frtCells(d5, d20, b, b5)}`);
     }).join('')}</tbody></table>
     ${left > 0 ? `<div class="uf-more"><button class="chip" onclick="moreFrTv()">${Math.min(_frTvStep(), left)}종목 더 보기 (남은 ${left})</button></div>` : ''}
   </div>

@@ -2236,8 +2236,11 @@ textarea.nt-textarea-sm { min-height:240px; }
 .frt .frt-ind { color:var(--text2); }
 .frt .fr-key { color:var(--text); font-weight:600; }
 .frt-u { display:none; font-style:normal; }
+.st-tabs { margin-bottom:.75rem; }                 /* 업종 수급 '거래대금 변화'(sector-tv.js) — 같은 표에 '분류' 칸 */
+.st-tbl .st-kind { white-space:nowrap; }
 @media(max-width:900px) {
-  .fr-views .chip { min-height:36px; }
+  .fr-views .chip, .st-tabs .chip { min-height:36px; }
+  .tg-stack.ph-rows.st-tbl td.st-kind { font-size:calc(12px*var(--m-sub)); font-weight:400; }
   .frt-u { display:inline; }
   .frt td.ae-num:not(.ph-1r) { color:var(--text1); }
   .frt td.fr-key { color:var(--text); }
