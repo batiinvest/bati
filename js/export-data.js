@@ -39,7 +39,7 @@ const EXP_DESC = `태린이아빠 「주요품목별수출정리」 — 일평�
 // 「8월 확정」 · 「9월 잠정」 500여 시트의 식을 모두 읽어 뽑았다. 그달 초 잠정치를 붙인 채 끝난 달(금액부터 다름)은 넣지 않는다.
 const _EXP_LS = ['f074', 'f080', 'f081', 'f082', 'f083', 'f084', 'f167', 'f168', 'f169', 'f170', 'f171', 'f172', 'f173', 'f174', 'f175', 'f176'];
 const EXP_DAYS = [
-  [it => it.tab === 'f' && it.orig_last >= '2025-07', { '2025-07': 19 }],                  // 공장 · 지역 201개 (실제 23일)
+  [it => it.tab === 'f' && it.orig_last >= '2025-07', { '2025-07': 19 }],                  // 공장 · 지역 202개 (실제 23일)
   [it => _EXP_LS.includes(it.id), { '2023-12': 22, '2024-02': 22, '2024-03': 22 }],          // 엘에스일렉 배전반 · 전기회로 · 부분품
   [it => it.id === 'f146', { '2024-01': 18, '2024-02': 20 }],                                // 하이로닉
   [it => ['p116', 'p252', 'p261'].includes(it.id), { '2024-02': 20 }],                       // 비행기+부품 · 결핵 진단 · OLED패널(TV)(합)
@@ -340,7 +340,7 @@ async function openExItem(id) {
   el.innerHTML = `<div class="card ex-card">${loadingHTML('불러오는 중...')}</div>`;
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   // 이 항목 계열의 전체 기간을 받는다 (목록은 최근 27개월만)
-  const need = (it.parts || []).filter(p => p.hs !== '*').map(_exKey).filter(k => !EXP.full.has(k));
+  const need = [...new Set((it.parts || []).filter(p => p.hs !== '*').map(_exKey))].filter(k => !EXP.full.has(k));   // 같은 부분을 두 번 더하는 합도 한 번만 받음
   try {
     await Promise.all(need.map(async k => {
       const [lvl, hs, area] = k.split('|');
