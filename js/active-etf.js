@@ -13,9 +13,10 @@
 //     평균 비중(안 담은 ETF는 0%로 세어 단순 평균).
 //     차례 = 증가−감소 큰 순 → 증가 많은 순 → 종목코드. 비중은 표와 달리 현금까지 넣은 값(저장된 weight 그대로).
 //     원본 파일의 32개 ETF를 이 계산에 넣으면 '최종 공통변화' 413종목이 차례까지 그대로 나온다.
-//     원본 파일은 코드에 영문이 든 새 상장 종목(12개)을 '현금·기타'로 잘못 넣어 뺐다 — 우리는 종목이므로 센다.
+//     원본 파일은 숫자 여섯 자리가 아닌 코드를 모두 '현금·기타'로 보고 뺀다 — 영문이 든 새 상장 종목(에스엔시스 등)도 빠진다.
+//     우리도 그대로 따른다(12-28 사용자 결정, 전에는 종목으로 셌다). 아래 표(원본 1)에는 그 종목들이 나온다.
 //   대상 = 원본 2의 32개. 우리 표 30개 가운데 MIDAS 중소형 · PLUS 코리아HBM반도체는 원본 2의 합계에 없어 뺀다(AE_SUM_SKIP).
-//   현금(KRD…)과 두 날짜 가운데 하루라도 자료가 없는 ETF는 뺀다.
+//   두 날짜 가운데 하루라도 자료가 없는 ETF는 뺀다.
 // [2026-12-28부터 — 출처가 KRX에서 KIS로] 비중이 큰 30종목까지만 온다. 종목이 더 많은 ETF는 나머지가 한 줄(item_code REST, '그 밖 N종목')이다.
 //   · 표에는 그 줄을 비중만 적고, 비교 날짜가 그런 날이면 거기 없던 종목을 '신규편입'이라 하지 않는다(30위 밖에 있었을 수 있다) — '30위 밖'.
 //   · 모아보기도 같다 — 한쪽 날에만 보이는 종목은 신규·편출인지 알 수 없어 세지 않는다.
@@ -218,15 +219,17 @@ async function _aeRenderTab() {
   tblFoldFit();
 }
 
-// 두 날짜의 ETF×종목 수량 변화(원본 2) → { moves: [{code, name, mkt, etf, etfName, qp, qc, wp, wc, kind}], used, skipped, hidden }
+// 두 날짜의 ETF×종목 수량 변화(원본 2) → { moves: [{code, name, mkt, etf, etfName, qp, qc, wp, wc, kind}], used, skipped, hidden, other }
 function _aeMoves(cur, past, etfs) {
   const moves = [], used = [], skipped = [];
   let hidden = 0;   // 30위 밖일 수 있어 신규·편출인지 모르는 것
+  const other = new Set();   // 코드에 영문이 들어 원본처럼 세지 않은 종목 이름
   etfs.forEach(e => {
     const c = cur[e.code], p = past[e.code];
     if (!c?.length || !p?.length) { skipped.push(e.name); return; }
     used.push(e.code);
-    const by = rows => Object.fromEntries(rows.filter(r => r.item_code !== AE_REST && !r.item_code.startsWith('KRD')).map(r => [r.item_code, r]));
+    const by = rows => Object.fromEntries(rows.filter(r => /^\d{6}$/.test(r.item_code)).map(r => [r.item_code, r]));
+    [...c, ...p].forEach(r => { if (/^(?=.*[A-Z])[0-9A-Z]{6}$/.test(r.item_code)) other.add(r.item_name); });
     const C = by(c), Q = by(p), cutC = c.some(r => r.item_code === AE_REST), cutP = p.some(r => r.item_code === AE_REST);
     new Set([...Object.keys(C), ...Object.keys(Q)]).forEach(k => {
       const a = Q[k], b = C[k];
@@ -237,7 +240,7 @@ function _aeMoves(cur, past, etfs) {
                    kind: !qp ? 'new' : !qc ? 'out' : qc > qp ? 'up' : qc < qp ? 'down' : 'same' });
     });
   });
-  return { moves, used, skipped, hidden };
+  return { moves, used, skipped, hidden, other: [...other] };
 }
 
 // 종목별 합계 — 원본 2 '최종 공통변화' 한 줄. n = 견준 ETF 수(평균 비중을 나누는 수)
@@ -265,7 +268,7 @@ async function _aeRenderNew() {
   const md = d => d.slice(5).replace('-', '/');
   const tabOf = {};
   AE.groups.forEach((g, i) => g.codes.forEach(c => { tabOf[c] = i; }));
-  const { moves, used, skipped, hidden } = _aeMoves(cur, past, AE.etfs.filter(e => !AE_SUM_SKIP.includes(e.code)));
+  const { moves, used, skipped, hidden, other } = _aeMoves(cur, past, AE.etfs.filter(e => !AE_SUM_SKIP.includes(e.code)));
   const v = AE.view, sum = v === 'sum';
   const rate = x => x.qc / x.qp - 1;
 
@@ -337,6 +340,7 @@ async function _aeRenderNew() {
     <div style="padding:6px 12px 8px;${fs};color:var(--text3);line-height:1.5;border-top:1px solid var(--border)">
       ${note} 공시된 CU당 수량이라 실제 순매수와 다를 수 있습니다. ETF 이름을 누르면 그 ETF 표로 갑니다.
       ${hidden ? `<br>비중 30위 밖에 있을 수 있어 신규 · 편출인지 알 수 없는 ${hidden}건은 뺐습니다.` : ''}
+      ${other.length ? `<br>종목 코드에 영문이 든 새 상장 종목은 세지 않습니다: ${escapeHtml(other.sort().join(', '))}` : ''}
       ${skipped.length ? `<br>두 날짜의 자료가 다 있지 않아 뺀 ETF: ${escapeHtml(skipped.join(', '))}` : ''}
     </div>
   </div>`;

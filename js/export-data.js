@@ -2,6 +2,7 @@
 // [원본] 태린이아빠 「주요품목별수출정리」 — 9월 잠정(품목·국가 270시트) · 8월 확정(공장 시군구 232시트) 워크북.
 //   시트 계산 그대로: 일평균수출 = 금액(달러) ÷ 영업일수 · MoM·YoY(일평균) · 판가 = 금액 ÷ 중량 · 판가 YoY
 //   분기 일평균 = 3달 일평균의 평균(원본 AVERAGE) · QoQ·YoY · 분기 금액 = 3달 합 · 분기 판가 = 3달 판가 평균
+//   나누는 날수도 원본 시트에 적힌 수 그대로 — 실제 영업일과 다른 달은 EXP_DAYS(12-28 사용자 결정: 원본 숫자와 같게)
 // 탭 = 원본 두 파일(품목·국가 / 공장·지역), 줄 순서 = 원본 시트 순서. 목록·원본과 다른 점은 백엔드 export_items.py 머리말.
 // 데이터: export_items · export_monthly(관세청 API 월별 확정치, 매월 15일경 전월분) · export_workdays(영업일수)
 //   관리자만: export_prelim(TRASS 잠정치 붙여넣기 — 1일 전월, 11일 1~10일, 21일 1~20일) · export_wb(원본 기록 → '원본 판가')
@@ -33,6 +34,23 @@ const EXP_PERIOD = { '10': '1~10일', '20': '1~20일', m: '한 달' };
 const EXP_DESC = `태린이아빠 「주요품목별수출정리」 — 일평균수출 = 금액(달러) ÷ 영업일수, 판가 = 금액 ÷ 중량(달러/kg), 분기 일평균 = 3달 일평균의 평균.
     출처: 관세청 품목·국가·시군구 수출입 통계(매월 15일경 전월 확정치). 공장·지역은 HS 6자리 × 시군구 금액만 공개(2026-09-01부터 지역 중량·10자리 비공개)라 판가가 없습니다.
     총수출·미국·중국은 관세청 10일 단위 통계의 한 달치(금액만)입니다. 줄을 누르면 월별·분기 표가 열립니다.`;
+
+// 원본 시트가 하루 평균을 나눈 날수가 다른 시트들과 다른 달 — 원본 숫자와 같게 그대로 쓴다(12-28 사용자 결정).
+// 「8월 확정」 · 「9월 잠정」 500여 시트의 식을 모두 읽어 뽑았다. 그달 초 잠정치를 붙인 채 끝난 달(금액부터 다름)은 넣지 않는다.
+const _EXP_LS = ['f074', 'f080', 'f081', 'f082', 'f083', 'f084', 'f167', 'f168', 'f169', 'f170', 'f171', 'f172', 'f173', 'f174', 'f175', 'f176'];
+const EXP_DAYS = [
+  [it => it.tab === 'f' && it.orig_last >= '2025-07', { '2025-07': 19 }],                  // 공장 · 지역 201개 (실제 23일)
+  [it => _EXP_LS.includes(it.id), { '2023-12': 22, '2024-02': 22, '2024-03': 22 }],          // 엘에스일렉 배전반 · 전기회로 · 부분품
+  [it => it.id === 'f146', { '2024-01': 18, '2024-02': 20 }],                                // 하이로닉
+  [it => ['p116', 'p252', 'p261'].includes(it.id), { '2024-02': 20 }],                       // 비행기+부품 · 결핵 진단 · OLED패널(TV)(합)
+  [it => ['p123', 'p124'].includes(it.id), { '2025-02': 6 }],                                // 라이신
+  [it => ['p147', 'p153'].includes(it.id), { '2023-04': 24 }],                               // HVAC 미국 · 스텐트
+];
+// 원본 시트의 하루 평균 식이 한 줄 아래(다음 달 금액)를 가리키는 달 — 첫 달, 끝 달. 이것도 원본 숫자 그대로
+const EXP_NEXT = { f094: ['2025-01', '2025-11'], p199: ['2024-09', '2024-09'] };   // 한화에어로스페이스 및 현대로템 · 타워플랜지
+// 하루 평균 식이 시트의 금액이 아니라 옆에 적어 둔 금액을 나눈 달 — 양극재(NCM+NCA)의 2023-04는 NCM 금액만
+const EXP_AMT = { p025: { '2023-04': [1064233046, 'NCM 금액만으로'] } };
+const _exDays = (it, ym) => EXP_DAYS.find(([hit, d]) => d[ym] && hit(it))?.[1][ym] || EXP.wd[ym];
 
 function pExports() {
   return `
@@ -149,14 +167,25 @@ function _exSeries(it) {
   const out = [];
   [...yms].sort().forEach(ym => {
     let usd = 0, wgt = 0, hasW = true, any = false;
-    keys.forEach(k => {
+    keys.forEach((k, i) => {
+      if (parts[i].to && ym > parts[i].to) return;   // 원본에서 그 시트가 끝난 달 뒤로는 더하지 않는다
       const r = EXP.rows[k]?.[ym];
       const u = r?.[`${f}_usd`], w = r?.[`${f}_wgt`];
       if (u != null) { usd += +u; any = true; }
       if (w == null) hasW = false; else wgt += +w;
     });
     if (!any) return;
-    out.push(_exRow(ym, usd, hasW && wgt > 0 ? wgt : null, EXP.wd[ym]));
+    out.push(_exRow(ym, usd, hasW && wgt > 0 ? wgt : null, _exDays(it, ym)));
+  });
+  const nx = EXP_NEXT[it.id];
+  if (nx) out.forEach((r, i) => {
+    if (r.ym < nx[0] || r.ym > nx[1] || out[i + 1]?.ym !== _exYm(r.ym, 1) || !r.days) return;
+    r.daily = out[i + 1].usd / r.days;
+    r.base = '다음 달 금액으로';
+  });
+  out.forEach(r => {
+    const a = EXP_AMT[it.id]?.[r.ym];
+    if (a && r.days) { r.daily = a[0] / r.days; r.base = a[1]; }
   });
   // 잠정치(관리자): 확정치 다음 달들 — 모든 부분에 같은 (달, 기간) 값이 있을 때만
   if (EXP.prelim.length && parts.every(p => !p.rg)) {
@@ -250,7 +279,7 @@ function _exPct(v) {
 }
 function _exParts(it) {
   return (it.parts || []).map(p => p.hs === '*' ? `총수출${p.cn ? ' · ' + (EXP_CNTY[p.cn] || p.cn) : ''}`
-    : `${p.hs}${p.cn ? ' · ' + (EXP_CNTY[p.cn] || p.cn) : ''}${p.rg ? ' · ' + p.rg : ''}`).join(' + ');
+    : `${p.hs}${p.cn ? ' · ' + (EXP_CNTY[p.cn] || p.cn) : ''}${p.rg ? ' · ' + p.rg : ''}${p.to ? `(${p.to.replace('-', '.')}까지)` : ''}`).join(' + ');
 }
 
 function _exRender() {
@@ -340,6 +369,8 @@ function _exDetail(it) {
   const hasW = ser.some(r => r.price != null), hasWb = wbOk && ser.some(r => r.wbPrice != null);
   const unit = it.flow === 'imp' ? '수입' : '수출';
   const rowsM = [...ser].reverse();
+  const odd = ser.filter(r => !r.prelim && EXP.wd[r.ym] && r.days !== EXP.wd[r.ym]);   // 나눈 날수가 실제 영업일과 다른 달
+  const nx = ser.filter(r => r.base);   // 나눈 금액이 그달 금액이 아닌 달
   el.innerHTML = `
   <div class="card ex-card ex-detail">
     <div class="card-header card-header--wrap">
@@ -347,7 +378,9 @@ function _exDetail(it) {
       <span class="card-sub" style="margin-right:auto">${escapeHtml(_exParts(it))} · ${unit}${it.co ? ' · ' + escapeHtml(it.co) : ''}</span>
       <button class="chip chip-sm" onclick="openExItem('${escAttr(it.id)}')">닫기</button>
     </div>
-    <div class="ex-meta">${it.note ? escapeHtml(it.note) + ' · ' : ''}원본 시트: ${escapeHtml((it.orig || []).join(', '))}${it.orig_last ? ` (원본 마지막 ${escapeHtml(it.orig_last)})` : ''}
+    <div class="ex-meta">${it.note ? escapeHtml(it.note) + ' · ' : ''}원본 시트: ${escapeHtml((it.orig || []).join(', '))}${it.orig_last ? ` (원본 마지막 ${escapeHtml(it.orig_last)})` : ''}${odd.length
+        ? ` · 하루 평균을 원본처럼 나눈 달: ${odd.map(r => `${r.ym.replace('-', '.')} ${r.days}일(영업일 ${EXP.wd[r.ym]}일)`).join(', ')}` : ''}${nx.length
+        ? ` · 하루 평균을 원본처럼 ${nx[0].base} 계산한 달: ${nx.length > 1 ? `${nx[0].ym.replace('-', '.')}~` : ''}${nx[nx.length - 1].ym.replace('-', '.')}` : ''}
       ${wb && !wbOk ? ' · 원본 금액이 관세청 값과 기준이 달라(10자리 등) 원본 판가는 생략' : ''}</div>
     ${!ser.length ? emptyHTML('아직 받은 데이터가 없습니다', (it.parts || []).some(p => p.hs === '*') ? '관세청 10일 단위 통계를 받으면 채워집니다' : '') : `
     <div class="ex-chart"><canvas id="ex-canvas"></canvas></div>
