@@ -1181,7 +1181,7 @@ function flowIsEmpty(gauge, pctl) {
 const rsNum = v => v == null ? null : Math.floor(v * 10) / 10;
 const RS_MEAN = 'RS = 코스피와 견준 힘이 60·120·250거래일 평균보다 얼마나 센지(0~100, 50이 평균 수준 · 70은 평균보다 약 10% 위)';
 function rsTip(f) {
-  if (f?.rs == null) return 'RS 없음 — 코스피와 함께 거래된 날이 63일이 안 됩니다';
+  if (f?.rs == null) return 'RS 없음 — 코스피와 함께 거래된 날이 60일이 안 됩니다';
   if (f.rsm == null) return `RS ${rsNum(f.rs)} — 최근 1년 수익률의 전 종목 순위(1~99)`;
   return `코스피와 견준 힘이 ${'bl' in f ? '60·120·250거래일' : '최근 52거래일'} 평균보다 ${f.rsm > 0 ? '+' : ''}${f.rsm.toFixed(1)}%`;
 }
