@@ -559,7 +559,7 @@ async function rpFlowCardsFill(body, code, name, midHTML = '', getVerdict = c =>
     typeof frTvLines === 'function' ? frTvLines(code, vP.then(x => x?.base_date)).catch(() => null) : null,
     typeof flowOscRowsQ === 'function' ? flowOscRowsQ(code).catch(() => null) : null,
   ]);
-  const osc = oscRows && typeof flowOscOf === 'function' ? flowOscOf(oscRows, v?.base_date) : null;
+  const osc = oscRows && typeof flowOscOf === 'function' ? flowOscOf(oscRows, v?.base_date, v?.flow_gauge) : null;
   body.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">
     ${_rpFlowStageCard(v, osc, tv)}
     ${midHTML}

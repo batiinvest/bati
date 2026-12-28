@@ -271,7 +271,7 @@ async function _sdPeek(body, code, name, opt = {}) {
     const ttm = typeof _rpTtmRatios === 'function' ? _rpTtmRatios(fins || []) : {};
     const cs  = _rpConsensusSummary(opinions || [], r.price);
     // 그림 끝을 판정 기준일에 맞춤 — 판정(평일 18:50) 전 저녁엔 오늘 수급이 먼저 들어와 하루 어긋남
-    const osc = typeof flowOscOf === 'function' ? flowOscOf(hist || [], fv?.base_date) : null;
+    const osc = typeof flowOscOf === 'function' ? flowOscOf(hist || [], fv?.base_date, fv?.flow_gauge) : null;
 
     // 경고(기업 분석 표 '경고' 칸과 같은 배지) · 신고가
     const chips = [typeof finRiskBadges === 'function' ? finRiskBadges(r) : ''];

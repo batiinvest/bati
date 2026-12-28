@@ -66,17 +66,47 @@ const _FM_MACD = { fast: 12, slow: 26, sig: 9, warmup: 10 };
 // (09-18 700종목·10-28 1400종목·업종 파일 모두). 시작점이 다르면 값이 달라진다(백엔드 OSC_DAYS와 같게).
 const _FM_OSC_DAYS = 77;
 
-/** [{d, v, cap}] 5일 수급 비율 → [{d, v: MACD − 시그널, cap}]. EMA는 첫 값에서 시작(엑셀과 같게) */
+/** EMA 한 걸음 — gap = 앞 값에서 지난 날수. 빈칸을 건넜으면 앞 값의 무게가 그만큼 준다(백엔드 _ema와 같게) */
+const _fmEma = (prev, x, k, gap = 1) => {
+  if (prev == null) return x;
+  if (gap === 1) return prev + k * (x - prev);
+  const old = Math.pow(1 - k, gap);
+  return (old * prev + k * x) / (old + k);
+};
+
+/** [{d, v, cap}] 5일 수급 비율 → [{d, v: MACD − 시그널, cap}]. EMA는 첫 값에서 시작(엑셀과 같게).
+ *  v가 null인 날(빈칸)은 MACD가 앞 값을 이어 가고 시그널만 따라붙는다 — 그날도 값이 있다 */
 function _fmMacdHist(ser) {
   const kf = 2 / (_FM_MACD.fast + 1), ks = 2 / (_FM_MACD.slow + 1), kg = 2 / (_FM_MACD.sig + 1);
-  let ef = null, es = null, sg = null;
-  return ser.map(o => {
-    ef = ef == null ? o.v : ef + kf * (o.v - ef);
-    es = es == null ? o.v : es + ks * (o.v - es);
+  let ef = null, es = null, sg = null, gap = 1;
+  const out = [];
+  for (const o of ser) {
+    if (o.v != null) {
+      ef = _fmEma(ef, o.v, kf, gap); es = _fmEma(es, o.v, ks, gap); gap = 1;
+    } else if (ef == null) continue;   // 첫 값이 나오기 전
+    else gap++;
     const macd = ef - es;
-    sg = sg == null ? macd : sg + kg * (macd - sg);
-    return { d: o.d, v: macd - sg, cap: o.cap };
-  });
+    sg = _fmEma(sg, macd, kg);
+    out.push({ d: o.d, v: macd - sg, cap: o.cap });
+  }
+  return out;
+}
+
+/** 오실레이터에 넣는 순매수 주식수. null = 빈칸(원본과 같게 — 백엔드 collect_flow_empty _net, 12-28):
+ *  거래가 멈춘 날(외국인·기관 모두 0) · 판정일에 사지도 팔지도 않은 투자자(d.b = 판정 행 flow_gauge.b, 'f'·'i'·'fi').
+ *  둘을 합칠 때는 한쪽만 없어도 빈칸이다 */
+const _fmOscNet = (inv = 'both') => d => {
+  if (!d || (!d.f && !d.i)) return null;
+  const b = d.b || '';
+  if (inv === 'foreign') return b.includes('f') ? null : d.f ?? null;
+  if (inv === 'inst')    return b.includes('i') ? null : d.i ?? null;
+  return b ? null : (d.f || 0) + (d.i || 0);
+};
+
+/** 창 내내 한쪽 투자자의 순매수가 0인 종목(SBS 외국인) — 그쪽이 늘 빈칸이라 합도 없다. 원본도 위치가 비어 있다 */
+function _fmOneSided(s, dates) {
+  const act = dates.slice(-_FM_OSC_DAYS).map(d => s.days[d]).filter(d => d && (d.f || d.i));
+  return act.length > 0 && !(act.some(d => d.f) && act.some(d => d.i));
 }
 
 // 빈집 모드 구분 — 수급 위치 P의 구간(원본 가로바). 앞 둘의 이름은 기업분석 표(financials.js _FIN_FLOWQ)와 같다
@@ -94,7 +124,7 @@ const _fmZone = (gauge, lead) => flowIsEmpty(gauge) ? (lead === false ? _FM_ZE.f
 /**
  * 종목의 수급오실레이터 시계열 — osc(d) = Σ(d-4..d) 순매수대금 ÷ 당일 시가총액 × 100(%)
  * 분모를 '당일' 시총으로 잡아 기간 중 주가가 크게 변한 종목의 왜곡을 없앤다(전환 모드의 한계 ②).
- * 창이 덜 찬 날(결측 포함)은 버려 5일 합산의 의미를 지킨다.
+ * 다섯 날 가운데 하루라도 빈칸(_fmOscNet)이면 그날의 비율은 없다 — 오실레이터는 앞 값을 이어 간다(_fmOscOf).
  */
 function _fmOscSeries(s, dates, netOf) {
   const out = [];
@@ -288,7 +318,7 @@ function _fmRender() {
     return (f || 0) + (i || 0);
   };
 
-  if (FM.mode === 'empty') { _fmRenderEmpty(el, raw, availDays, netOf); return; }
+  if (FM.mode === 'empty') { _fmRenderEmpty(el, raw, availDays); return; }
 
   // 창 칩 (데이터가 받쳐주는 것만)
   const wins = _fmVisibleWins(availDays);
@@ -697,11 +727,21 @@ const FLOW_OSC_COLS = 'base_date,price,market_cap,foreign_net_buy,institution_ne
 const flowOscFmt = v => `${v >= 0 ? '+' : ''}${v.toFixed(3)}%`;   // 수급 지도와 같은 소수 셋째 자리
 
 /** 종목 하나의 오실레이터 — dates의 최근 _FM_OSC_DAYS거래일 자료로 계산하고 그림에서는 앞 워밍업을 버린다.
- *  수급 위치(p·n·d5)는 원본처럼 버리지 않은 최근 60개로. 이력이 모자라면 null */
-function _fmOscOf(s, dates, netOf) {
+ *  수급 위치(p·n·d5)는 원본처럼 버리지 않은 최근 60개로. 이력이 모자라면 null.
+ *  blank = 판정 행의 빈칸 표시(flow_gauge.b) — dates의 마지막 날이 판정일일 때만 넘긴다. 오늘 거래가 멈춘 종목('fi')은 그날 행이 없어도 이어 간다 */
+function _fmOscOf(s, dates, inv = 'both', blank = '') {
+  const last = dates[dates.length - 1];
+  if (!s.days[last] && blank !== 'fi') return null;     // 마지막 날 자료가 없다 — 어제 값을 오늘 것처럼 보이지 않게
+  if (blank && s.days[last]) s.days[last].b = blank;
+  if (inv === 'both' && _fmOneSided(s, dates)) return null;
   const oscIdx = Math.max(0, dates.length - _FM_OSC_DAYS) + _FM_OSC_N - 1;
   const oscFrom = dates[Math.min(oscIdx, dates.length - 1)];
-  const full = _fmMacdHist(_fmOscSeries(s, dates, netOf).filter(o => o.d >= oscFrom));
+  const at = new Map(_fmOscSeries(s, dates, _fmOscNet(inv)).map(o => [o.d, o]));
+  let cap = null;
+  const full = _fmMacdHist(dates.filter(d => d >= oscFrom).map(d => {
+    cap = s.days[d]?.cap || cap;
+    return at.get(d) || { d, v: null, cap };             // 빈칸 — 시가총액 선은 앞 값을 잇는다
+  }));
   const ser = full.slice(_FM_MACD.warmup);
   if (ser.length < 2) return null;
   const cur = ser[ser.length - 1].v, prev = ser[ser.length - 2].v;
@@ -710,8 +750,9 @@ function _fmOscOf(s, dates, netOf) {
 }
 
 /** market_data 행(FLOW_OSC_COLS, 순서 무관) → { ser: [{d, v, cap}], cur, prev, d, gauge } · 이력이 모자라면 null.
- *  upTo = 이 날짜까지만 — 판정(flow_gauge) 기준일에 맞춰 그림 끝과 가로바가 같은 날을 보게 */
-function flowOscOf(rows, upTo) {
+ *  upTo = 이 날짜까지만 — 판정(flow_gauge) 기준일에 맞춰 그림 끝과 가로바가 같은 날을 보게.
+ *  gauge = 그 판정 행의 flow_gauge — 그날이 빈칸인 투자자(b)를 읽는다 */
+function flowOscOf(rows, upTo, gauge) {
   const s = { days: {} }, dates = [];
   for (const r of rows || []) {
     // 외국인 순매수가 빈 날(장중 오늘·수집 전)은 뺀다 — 수급 지도 조회(.not foreign_net_buy is null)와 같게
@@ -719,10 +760,11 @@ function flowOscOf(rows, upTo) {
     s.days[r.base_date] = { f: r.foreign_net_buy, i: r.institution_net_buy, p: r.price, cap: r.market_cap };
     dates.push(r.base_date);
   }
+  const blank = upTo && gauge?.b || '';
+  if (blank === 'fi' && !s.days[upTo]) dates.push(upTo);   // 오늘 거래가 멈춘 종목 — 그날 수급은 다음 날에야 0으로 채워진다
   if (dates.length < _FM_OSC_N + _FM_MACD.warmup + 2) return null;
   dates.sort();
-  const netOf = d => d ? (d.f || 0) + (d.i || 0) : null;   // 투자자 = 외국인+기관(수급 지도 기본·백엔드 판정과 같음)
-  return _fmOscOf(s, dates, netOf);
+  return _fmOscOf(s, dates, 'both', dates[dates.length - 1] === upTo ? blank : '');   // 투자자 = 외국인+기관(수급 지도 기본·백엔드 판정과 같음)
 }
 
 /** 종목 하나의 오실레이터 원자료 — 시세 보관(120일, 거래일 약 83개)이 다 들어오게 */
@@ -742,12 +784,13 @@ function switchFmSel(code) {
 // ══════════════════════════════════════════════════════════════════════════════
 //  빈집 모드 — 원본 가로바의 두 값을 두 축으로(머리말 ①)
 // ══════════════════════════════════════════════════════════════════════════════
-function _fmRenderEmpty(el, raw, availDays, netOf) {
+function _fmRenderEmpty(el, raw, availDays) {
   const pts = [], thin = [], last = raw.dates[raw.dates.length - 1];
   for (const s of Object.values(raw.byCode)) {
-    const o = _fmOscOf(s, raw.dates, netOf);
+    const blank = FM.fv?.date === last ? FM.fv.byCode[s.code]?.flow_gauge?.b : '';
+    const o = _fmOscOf(s, raw.dates, FM.inv, blank);
     const pos = o?.d === last ? flowPos(o.gauge) : null;
-    if (!pos) { thin.push(s.name); continue; }      // 관측치 20개가 안 되거나(원본과 같게) 거래정지로 기준일 값이 없다
+    if (!pos) { thin.push(s.name); continue; }      // 관측치 20개가 안 되거나 한쪽 투자자가 늘 비었거나 기준일 자료가 없다(원본과 같게)
     const lf = FM.fv?.byCode?.[s.code]?.lead_flags;
     const lead = lf ? !!lf.lead : null;
     pts.push({
@@ -831,9 +874,10 @@ function _fmRenderEmpty(el, raw, availDays, netOf) {
       `<b>수급 위치(P)</b>는 오늘 수급 오실레이터가 최근 ${FLOW_POS.win}거래일 가운데 어디쯤인지입니다. P0이 가장 낮고 P100이 가장 높습니다. 원본 차트 아래 가로바의 값이고, 구간도 P10 · P25 · P75 · P90으로 원본과 같습니다.`,
       `<b>빈집</b>은 P${FLOW_EMPTY_P} 미만입니다. 기업분석 표 · 지켜볼 종목 · 주도 업종 카드와 같은 기준입니다. 주도 업종(모멘텀 상위와 매수 상위에 모두 든 업종) 밖이면 <b>빈집·비주도</b>로 따로 적습니다.`,
       `<b>수급 오실레이터</b>는 외국인과 기관 순매수의 ${_FM_OSC_N}일 합 ÷ 그날 시가총액(%)을 EMA${_FM_MACD.fast} − EMA${_FM_MACD.slow}로 바꾸고 시그널(EMA${_FM_MACD.sig})을 뺀 값입니다. 원본처럼 늘 최근 ${_FM_OSC_DAYS}거래일 자료로 계산합니다.`,
+      `오늘 외국인이나 기관이 사지도 팔지도 않은 종목과 거래가 멈춘 종목은 원본처럼 그날을 <b>빈칸</b>으로 두고 앞 값을 이어 갑니다.`,
       `원본은 거래소의 순매수 <b>금액</b>을 쓰고 우리는 <b>순매수 수량 × 종가</b>로 셉니다. 확정 대금과 소수점 아래에서 다를 수 있습니다.`,
       `빈집은 채워질 <b>가능성</b>이 있는 자리일 뿐 확정이 아닙니다. 매수 추천이 아닙니다.`,
-      ...(thin.length ? [`이력이 짧거나 거래가 멈춰 위치를 잴 수 없는 ${thin.length}종목은 뺐습니다: ${escapeHtml(thin.slice(0, 6).join(' · '))}${thin.length > 6 ? ' 외' : ''}`] : []),
+      ...(thin.length ? [`이력이 짧거나 거래가 오래 멈춰 위치를 잴 수 없는 ${thin.length}종목은 뺐습니다: ${escapeHtml(thin.slice(0, 6).join(' · '))}${thin.length > 6 ? ' 외' : ''}`] : []),
     ],
   };
 
