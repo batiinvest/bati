@@ -681,7 +681,7 @@ function _invRedraw(k) {
   }
   if (k === 'sector') {
     const sl = document.getElementById('sl-body');
-    if (sl && typeof _slDrawLadder === 'function') { _slDrawLadder(sl); _slStickCols(sl); }
+    if (sl && typeof _slDrawLadder === 'function') { _slDrawLadder(sl); _slStickCols(sl); SL.charts.forEach(c => c.resize()); }
   }
 }
 

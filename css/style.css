@@ -1682,11 +1682,13 @@ small.u { font-size:max(.48em, calc(12px*var(--m-sub))); font-weight:500; color:
 .sl-ctx-go { display:flex; align-items:baseline; }
 .sl-ctx .km-band { margin:4px 0 0; }
 .sl-ctx .km-band-bar span { justify-content:flex-start; padding-left:5px; }
-.sl-ctx-spark { margin-top:6px; }
-.sl-corr { display:grid; grid-template-columns:auto auto auto minmax(0,1fr); gap:4px 10px; align-items:center; margin-top:4px; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
-.sl-corr b { font-size:var(--fs-value); font-weight:700; color:var(--text1); font-variant-numeric:tabular-nums; }
-.sl-corr small { font-size:calc(11px*var(--m-label)); white-space:nowrap; font-variant-numeric:tabular-nums; }
-.sl-corr i { display:block; min-width:0; }
+/* 쏠림지수 그림 두 장(12-28) — 넓은 화면은 카드 폭 아랫줄에 나란히, 휴대폰은 쏠림지수 글 바로 아래에 위아래로 */
+.sl-cr { grid-column:1 / -1; order:3; min-width:0; padding:10px 16px 12px; border-top:1px solid var(--border); }
+.sl-cr-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 20px; }
+.sl-cr-h { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 8px; font-size:calc(12px*var(--m-sub)); color:var(--text2); font-variant-numeric:tabular-nums; }
+.sl-cr-h b { font-size:calc(13px*var(--m-body)); font-weight:600; color:var(--text1); }
+.sl-cr-c { margin-left:auto; }
+.sl-cr-cv { position:relative; height:160px; margin-top:2px; }
 .sl-ctx-note { margin-top:6px; font-size:calc(11px*var(--m-label)); color:var(--text2); line-height:1.5; word-break:keep-all; }
 .sl-lad { padding:10px 16px 12px; }
 .sl-lad-head, .sl-lad-body { display:grid; grid-template-columns:minmax(0,1fr) 88px minmax(0,1fr); }
@@ -1746,9 +1748,12 @@ small.u { font-size:max(.48em, calc(12px*var(--m-sub))); font-weight:500; color:
 @media(max-width:900px) {
   .sl-top { grid-template-columns:minmax(0,1fr); }
   .sl-ctx { border-right:none; border-bottom:1px solid var(--border); }
+  .sl-cr { order:0; border-top:none; border-bottom:1px solid var(--border); }
 }
 @media(max-width:600px) {
-  .sl-ctx-blk, .sl-lad { padding-left:12px; padding-right:12px; }
+  .sl-ctx-blk, .sl-cr, .sl-lad { padding-left:12px; padding-right:12px; }
+  .sl-cr-grid { grid-template-columns:minmax(0,1fr); }
+  .sl-cr-cv { height:140px; }
   .sl-lad-head, .sl-lad-body { grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr); }
   .sl-lad-head small { display:none; }   /* 폰에선 '주도 N'과 붙어 읽혀 뺀다 — 기준은 표 아래 출처 글에 */
   .sl-lad-row { gap:4px; }

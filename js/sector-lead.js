@@ -18,6 +18,9 @@
  *         정한 이번 달 국면과, 최신 종가를 월말로 친 다음 달 예상. 날마다 국면을 매기던 줄은 원본에 없어 12-27에 바꿨다
  *         업종 쏠림지수(「특정업종 쏠림지수 국내」) ← sector_market_daily (collect_sector_market.py)
  *         쏠림지수는 아래 표(WICS 중분류 28개)와 달리 원본의 업종지수 26개로 잰다 — 숫자와 이름이 원본 엑셀과 같다(12-27)
+ *         그림 두 장(12-28)도 원본 그대로 — 코스피 · 코스닥마다 지수(왼쪽 눈금) + 쏠림지수 · 상관관계(오른쪽 눈금), 101거래일.
+ *         지수는 fear_greed_daily, 코스닥 상관관계는 market_snapshot kind='kosdaq_corr'. 원본 101일과 대조: 지수 차이 0,
+ *         쏠림지수 0.0004 · 상관관계 0.0001 · 코스닥 상관관계 0.003 이내
  *         + 순위 사다리(11-08): 왼쪽 모멘텀 상위·오른쪽 매수 상위, 양쪽에 다 있는 업종(= 주도)을 금색 선으로 잇는다
  *   열: 오늘(WICS 지수 등락) · 거래대금·연·사·투(「외국인기관수급오실레이터 (업종)」 업종비중 — 오늘 − 5·20일 평균, 하루 전 산 금액 − 15칸 평균, 억원)
  *       ← leading_sectors 확장 컬럼 (collect_leading.py)
@@ -34,11 +37,15 @@ const SL = {
   sortCol: 'lead',  // 정렬 기준
   sortDir: 1,
   idx:     null,    // WICS 지수 최신일 등락 {d: 날짜, chg: {mid_code: %}} — 값과 날짜를 같은 줄에서 읽는다
-  mkt:     null,    // sector_market_daily 최근 행들(오름차순) — 쏠림지수
+  mkt:     null,    // sector_market_daily 최근 행들(오름차순) — 쏠림지수 · 상관관계
+  kq:      null,    // {날짜: 코스닥 업종끼리의 상관관계}
+  px:      null,    // {날짜: {kospi, kosdaq}} — 쏠림지수 그림의 지수 선
+  charts:  [],      // 쏠림지수 그림 두 장
   km:      null,    // 국내 월 리밸런싱의 확정·예상 신호 {asof, confirmed, preview} — 업종 국면 줄
   ext:     false,   // leading_sectors 확장 컬럼(오늘·관심도)이 채워져 있나
 };
 
+const _SL_CR_DAYS = 101;   // 쏠림지수 그림 기간 — 원본 그림과 같게
 const _SL_TOP = 10;   // collect_leading LEAD_MOM_TOP·LEAD_BUY_TOP과 같게 — 바꾸면 둘 다
 const _SL_TAG = {
   lead: { txt: '주도',   tip: `모멘텀 상위 ${_SL_TOP} ∩ 매수 상위 ${_SL_TOP} — 태린이아빠 주도 업종` },
@@ -76,7 +83,7 @@ async function loadSectorLead() {
     SL.rows = rows || [];
     SL.date = date;
     SL.ext = SL.rows.some(r => r.tv_now != null);
-    await Promise.all([_slLoadMkt(), _slLoadKq(), _slLoadKm(), _slLoadIdx()]);
+    await Promise.all([_slLoadMkt(), _slLoadKq(), _slLoadPx(), _slLoadKm(), _slLoadIdx()]);
     _renderSectorLead();
   } catch (e) {
     console.warn('[주도업종]', e);
@@ -104,27 +111,38 @@ async function _slLoadIdx() {
 }
 const _slMD = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 
-// 업종 쏠림지수 — 최근 60거래일(스파크라인·방향). 표가 없으면(sql/sector_board.sql 전) 줄만 뺀다
+// 업종 쏠림지수 — 최근 101거래일. 표가 없으면(sql/sector_board.sql 전) 그 자리만 뺀다
 async function _slLoadMkt() {
   SL.mkt = null;
   try {
     const { data, error } = await sb.from('sector_market_daily')
       .select('base_date,osc,corr30,top5')
-      .order('base_date', { ascending: false }).limit(60);
+      .order('base_date', { ascending: false }).limit(_SL_CR_DAYS);
     if (error || !data?.length) return;
     SL.mkt = data.reverse();
   } catch (e) { console.warn('[업종쏠림]', e); }
 }
 
-// 코스닥 업종끼리의 상관관계 — 원본 '코스닥 30일' 시트(백엔드 kosdaq_corr.py). 없으면 그 줄만 뺀다
+// 코스닥 업종끼리의 상관관계 — 원본 '코스닥 30일' 시트(백엔드 kosdaq_corr.py). 없으면 그 선만 뺀다
 async function _slLoadKq() {
   SL.kq = null;
   try {
     const { data, error } = await sb.from('market_snapshot').select('dates:payload->dates,corr:payload->corr')
       .eq('kind', 'kosdaq_corr').order('base_date', { ascending: false }).limit(1);
     if (error || !data?.[0]?.corr) return;
-    SL.kq = data[0].dates.map((d, i) => [d, data[0].corr[i]]).filter(x => x[1] != null).slice(-60);
+    SL.kq = Object.fromEntries(data[0].dates.map((d, i) => [d, data[0].corr[i]]));
   } catch (e) { console.warn('[코스닥 상관]', e); }
+}
+
+// 코스피 · 코스닥 종가(피어앤그리드 카드와 같은 표). 쏠림지수보다 먼저 올라와서 며칠 더 받아 날짜로 맞춘다
+async function _slLoadPx() {
+  SL.px = null;
+  try {
+    const { data, error } = await sb.from('fear_greed_daily').select('base_date,kospi,kosdaq')
+      .order('base_date', { ascending: false }).limit(_SL_CR_DAYS + 9);
+    if (error || !data?.length) return;
+    SL.px = Object.fromEntries(data.map(r => [r.base_date, r]));
+  } catch (e) { console.warn('[쏠림 지수선]', e); }
 }
 
 // 업종 국면 — '국내 월 리밸런싱' 화면이 읽는 것과 같은 줄(market_snapshot kr_monthly)에서 확정·예상 신호만
@@ -159,46 +177,90 @@ function _slRegimeHTML() {
     </div>`;
 }
 
-// 카드 머리 왼쪽 — 업종 국면(위) · 업종 쏠림지수 · 업종 상관관계(아래)
+// 카드 머리 왼쪽 — 업종 국면(위) · 업종 쏠림지수(아래). 쏠림지수 그림 두 장은 그 아래 넓은 줄(_slCrowdChartsHTML)
 function _slContextHTML() {
-  return _slRegimeHTML() + _slCrowdHTML() + _slCorrHTML();
+  return _slRegimeHTML() + _slCrowdHTML();
 }
 
-// 업종끼리의 30일 상관 평균 — 원본 「특정업종 쏠림지수 국내」의 '코스피 30일'(업종지수 26개 전체) · '코스닥 30일'
-function _slCorrHTML() {
-  const all = (SL.mkt || []).filter(r => r.corr30 != null).map(r => [r.base_date, Number(r.corr30)]);
-  const rows = [['전체', all], ['코스닥', SL.kq || []]].filter(([, v]) => v.length > 1);
-  if (!rows.length) return '';
-  const tip = '업종지수 26개를 둘씩 짝지어 최근 30거래일 하루 수익률의 상관계수를 재고 평균한 값. 코스닥은 업종마다 코스닥 종목만 모아 잰다(보험은 전체).';
-  return `
-    <div class="sl-ctx-blk" title="${escAttr(tip)}">
-      <div class="sl-ctx-h">업종 상관관계 <span>1에 가까울수록 업종이 함께 움직임</span></div>
-      <div class="sl-corr">${rows.map(([nm, v]) => {
-        const now = v[v.length - 1], ago = v[Math.max(0, v.length - 21)];
-        return `<span>${nm}</span><b title="${escAttr(now[0])}">${now[1].toFixed(2)}</b><small>한 달 전 ${ago[1].toFixed(2)}</small><i>${_slSparkSvg(v.map(x => x[1]), 'var(--text2)', 120, 22).replace(/width="120" height="22"/, 'width="100%" height="22" preserveAspectRatio="none"')}</i>`;
-      }).join('')}</div>
-    </div>`;
-}
+const _slCrowdRows = () => (SL.mkt || []).filter(r => r.osc != null);
 
 function _slCrowdHTML() {
-  const rows = (SL.mkt || []).filter(r => r.osc != null);
+  const rows = _slCrowdRows();
   if (!rows.length) return '';
   const last = rows[rows.length - 1], prev = rows[rows.length - 2];
   const up = prev && last.osc > prev.osc;
-  const spColor = up ? '#f59e0b' : '#2AABEE';
-  const sign = v => (v >= 0 ? '+' : '') + Number(v).toFixed(2);
   const spTip = '원본 「특정업종 쏠림지수 국내」: 업종지수 26개의 등락률 1~5위 합 − 나머지 합을 날마다 더한 선의 MACD − 시그널. '
     + '선이 오르면 특정 업종으로 자금이 쏠리는 것, 내리면 여러 업종이 돌아가며 오르는 장(수익 내기 쉬운 장). '
     + '지나치게 내려가면 다시 특정 업종 쏠림 가능성을, 시장이 빠지는데 일부 업종만 버텨도 오른다.';
   const top = (last.top5 || []).join(' · ');   // 이름에 쉼표가 든 업종이 있다(화장품,의류,완구)
   return `
     <div class="sl-ctx-blk" title="${escAttr(spTip)}">
-      <div class="sl-ctx-h">업종 쏠림지수 <span>최근 ${rows.length}거래일</span></div>
-      <div class="sl-ctx-main"><b style="color:${spColor}">${sign(last.osc)} ${up ? '↑' : '↓'}</b>
+      <div class="sl-ctx-h">업종 쏠림지수 <span>오르면 특정 업종으로 쏠림</span></div>
+      <div class="sl-ctx-main"><b>${_slSign2(last.osc)} ${up ? '↑' : '↓'}</b>
         <span>${up ? '특정 업종으로 쏠리는 중' : '여러 업종이 돌아가며 오르는 중'}</span></div>
-      <div class="sl-ctx-spark">${_slSparkSvg(rows.map(r => Number(r.osc)), spColor, 240, 34, true)}</div>
       ${top ? `<div class="sl-ctx-note">${_slMD(last.base_date)} 등락 상위 5: ${escapeHtml(top)}</div>` : ''}
     </div>`;
+}
+const _slSign2 = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+const _slPx2 = v => Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// 쏠림지수 그림 두 장 — 원본 엑셀 첫 시트처럼 코스피 · 코스닥마다 지수 · 쏠림지수 · 상관관계를 겹친다. 쏠림지수는 두 그림이 같은 선이다.
+// 상관관계만 다르다 — 코스피 그림은 업종지수 26개 전체('코스피 30일'), 코스닥 그림은 코스닥 업종끼리('코스닥 30일')
+const _SL_CR = [
+  ['kospi', '코스피', r => r.corr30, 2000],   // 끝 숫자 = 왼쪽 눈금의 시작(원본과 같게). 지수가 더 내려가면 눈금도 내려간다
+  ['kosdaq', '코스닥', r => SL.kq?.[r.base_date], 600],
+];
+const _SL_CR_COLOR = '#d97706';   // 쏠림지수 선 — 어두운 · 밝은 화면 모두 대비 3배 이상
+function _slCrowdChartsHTML() {
+  const rows = _slCrowdRows();
+  if (rows.length < 2) return '';
+  const last = rows[rows.length - 1], ln = css => `<i style="border-top:${css}"></i>`;
+  const boxes = _SL_CR.map(([k, name, corr]) => {
+    const px = SL.px?.[last.base_date]?.[k], c = corr(last);
+    return `<div class="sl-cr-box">
+      <div class="sl-cr-h"><b>${name}</b>${px != null ? `<span>${_slPx2(px)}</span>` : ''}${c != null ? `<span class="sl-cr-c">상관관계 ${Number(c).toFixed(2)}</span>` : ''}</div>
+      <div class="sl-cr-cv"><canvas data-sl-cr="${k}" role="img" aria-label="${name} 지수와 업종 쏠림지수 · 업종 상관관계, 최근 ${rows.length}거래일"></canvas></div>
+    </div>`;
+  }).join('');
+  return `
+    <div class="sl-cr">
+      <div class="so-key"><span>${ln(`2px solid ${_SL_CR_COLOR}`)}쏠림지수(오른쪽)</span><span>${ln('2px solid var(--text1)')}지수(왼쪽)</span><span>${ln('1.5px dashed var(--text2)')}상관관계(오른쪽)</span></div>
+      <div class="sl-cr-grid">${boxes}</div>
+      <div class="sl-ctx-note">최근 ${rows.length}거래일. 상관관계가 1에 가까울수록 업종이 함께 움직입니다.</div>
+    </div>`;
+}
+
+function _slDrawCrowd(el) {
+  if (typeof Chart === 'undefined') return;
+  const rows = _slCrowdRows(), t = chartTheme(), labels = rows.map(r => r.base_date);
+  const line = (label, data, axis, color, width, order, dash) => ({ label, data, yAxisID: axis, borderColor: color, backgroundColor: color,
+    borderWidth: width, borderDash: dash || [], pointRadius: 0, pointHoverRadius: 3, tension: 0.2, spanGaps: true, order });
+  const num = v => v == null ? null : Number(v);
+  el.querySelectorAll('canvas[data-sl-cr]').forEach(cv => {
+    const [k, name, corr, min] = _SL_CR.find(x => x[0] === cv.dataset.slCr);
+    SL.charts.push(new Chart(cv.getContext('2d'), {
+      type: 'line',
+      data: { labels, datasets: [
+        line('쏠림지수', rows.map(r => num(r.osc)), 'y1', _SL_CR_COLOR, 2, 0),
+        line(name, rows.map(r => num(SL.px?.[r.base_date]?.[k])), 'y', t.body, 1.6, 1),
+        line('상관관계', rows.map(r => num(corr(r))), 'y1', t.tick, 1.3, 2, [4, 3]),
+      ] },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,   // 표를 정렬할 때마다 다시 그린다
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: c => `${c.dataset.label} ${c.dataset.label === name ? _slPx2(c.parsed.y)
+            : c.dataset.label === '쏠림지수' ? _slSign2(c.parsed.y) : c.parsed.y?.toFixed(2)}` } },
+        },
+        scales: {
+          x:  { ticks: { color: t.tick, callback: dateTick(labels), maxTicksLimit: 5, maxRotation: 0, font: { size: 10 } }, grid: { color: t.grid } },
+          y:  { position: 'left', suggestedMin: min, ticks: { color: t.body, maxTicksLimit: 4, font: { size: 10 }, callback: v => v.toLocaleString() }, grid: { drawOnChartArea: false } },
+          y1: { position: 'right', ticks: { color: t.tick, maxTicksLimit: 5, font: { size: 10 }, callback: v => v.toFixed(1) }, grid: { color: gridMark(0, 'rgba(168,173,196,.55)') } },
+        },
+      },
+    }));
+  });
 }
 
 // 순위 사다리 — 왼쪽 모멘텀 상위, 오른쪽 매수 상위. 양쪽에 다 있는 업종(= 주도)은 금색 선으로 잇는다.
@@ -249,17 +311,13 @@ function _slStickCols(el) {
 const _slMsg = msg =>
   `<div style="padding:1.5rem 1rem;text-align:center;color:var(--text2);font-size:calc(13px*var(--m-body))">${escapeHtml(msg)}</div>`;
 
-// zero = 0선(점선)도 긋는다 — 쏠림지수처럼 0 위아래가 뜻이 있는 값. 넓은 것은 칸 폭에 맞춰 늘어난다
-function _slSparkSvg(vals, color, W = 72, H = 20, zero = false) {
+// 표의 6개월 추이
+function _slSparkSvg(vals, color, W = 72, H = 20) {
   if (!Array.isArray(vals) || vals.length < 2) return '<span style="color:var(--text3)">—</span>';
-  let lo = Math.min(...vals), hi = Math.max(...vals);
-  if (zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
-  const rg = (hi - lo) || 1, y = v => (H - 1 - (v - lo) / rg * (H - 2)).toFixed(1);
-  const pts = vals.map((v, i) => `${(i / (vals.length - 1) * W).toFixed(1)},${y(v)}`).join(' ');
-  const size = zero ? `width="100%" height="${H}" preserveAspectRatio="none"` : `width="${W}" height="${H}"`;
-  return `<svg viewBox="0 0 ${W} ${H}" ${size} style="display:block" xmlns="http://www.w3.org/2000/svg">`
-    + (zero ? `<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="rgba(168,173,196,.45)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke"/>` : '')
-    + `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="${zero ? 1.6 : 1.3}"${zero ? ' vector-effect="non-scaling-stroke"' : ''}/></svg>`;
+  const lo = Math.min(...vals), rg = (Math.max(...vals) - lo) || 1;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1) * W).toFixed(1)},${(H - 1 - (v - lo) / rg * (H - 2)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block" xmlns="http://www.w3.org/2000/svg">`
+    + `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.3"/></svg>`;
 }
 
 function _slTag(r) {
@@ -299,7 +357,7 @@ function _renderSectorLead() {
     r._buy5 = r.buy3_now != null && r.buy3_avg5 != null ? r.buy3_now - r.buy3_avg5 : null;  // buy3_avg5 = 세 곳 × 5일 15칸의 평균
   });
   const ctx = _slContextHTML();
-  const summary = `<div class="sl-top${ctx ? '' : ' solo'}">${ctx ? `<div class="sl-ctx">${ctx}</div>` : ''}${_slLadderHTML(topM, topB, nameBtn)}</div>`;
+  const summary = `<div class="sl-top${ctx ? '' : ' solo'}">${ctx ? `<div class="sl-ctx">${ctx}</div>` : ''}${_slCrowdChartsHTML()}${_slLadderHTML(topM, topB, nameBtn)}</div>`;
 
   const buyDay = rows.find(r => r.buy_date)?.buy_date;
   // 표 — 기본은 주도·모멘텀·매수 상위만, '전체 업종'이면 전부
@@ -333,6 +391,8 @@ function _renderSectorLead() {
     </tr>`;
   }).join('');
 
+  SL.charts.forEach(c => c.destroy());
+  SL.charts = [];
   el.innerHTML = summary + (typeof invFoldBtn === 'function' ? invFoldBtn('sl', '업종 표 · 6개월 추이') : '') + `
     <div class="inv-more" style="overflow-x:auto;border-top:1px solid var(--border)">
       <table class="sl-tbl" style="width:100%;min-width:${760 + (SL.ext ? 200 : 0)}px;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">
@@ -367,6 +427,7 @@ function _renderSectorLead() {
       ${SL.mkt ? `업종 쏠림지수는 「특정업종 쏠림지수 국내」와 같은 계산으로, 표의 업종 28개가 아니라 원본의 FnGuide 업종지수 26개로 잰다. 업종 상관관계의 코스닥 값은 지수 회사가 코스닥 업종지수를 주지 않아 구성종목으로 만들어 잰다(원본과 차이 약 0.001).` : ''}
       ${SL.km ? `업종 국면은 '국내 월 리밸런싱' 화면과 같은 값이다. 업종 ETF 26개로 매달 마지막 거래일에 한 번 정하고, 예상은 최신 종가를 월말로 친 값이라 월말까지 바뀔 수 있다.` : ''}`)}
     </div>`;
+  _slDrawCrowd(el);
   _slDrawLadder(el);
   _slStickCols(el);
   syncAsOf();   // 업종 국면 예상의 종가 날짜(data-asof) — 페이지 기준일과 같으면 숨김
