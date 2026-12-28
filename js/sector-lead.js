@@ -323,8 +323,8 @@ function _renderSectorLead() {
       ${td(r.mom_rank != null ? `${r.mom_rank}<span style="color:var(--text3)">/${nM}</span>` : '—', 'right', '', 'sl-c-mom',
            `data-l="모멘텀" title="${escAttr(`수익률 ÷ 하방 표준편차 = ${r.score ?? '—'} (하방 표준편차 ${r.down_dev ?? '—'}%)`)}"`)}
       ${td(r.buy_rank != null ? `${r.buy_rank}<span style="color:var(--text3)">/${nB}</span>` : '—', 'right', '', 'sl-c-buy', 'data-l="매수"')}
-      ${SL.ext ? td(_slTvCell(r), 'right', '', '', `title="${escAttr(_slTvTip(r))}"`) : ''}
-      ${SL.ext ? td(_slBuyCell(r), 'right', '', '', `title="${escAttr(_slBuyTip(r))}"`) : ''}
+      ${SL.ext ? td(_slTvCell(r), 'right', '', 'sl-c-tv', `data-l="거래대금 5일 평균보다" title="${escAttr(_slTvTip(r))}"`) : ''}
+      ${SL.ext ? td(_slBuyCell(r), 'right', '', 'sl-c-b3', `data-l="연기금·사모·투신${buyDay ? `(${_slMD(buyDay)})` : ''}" title="${escAttr(_slBuyTip(r))}"`) : ''}
       ${td(`${ma(r.above_ma11)} ${ma(r.above_ma20)} ${ma(r.above_ma50)}`, 'center')}
       ${td(r.flow_pos_days != null ? `${r.flow_pos_days}<span style="color:var(--text3)">/${r.flow_days ?? 20}일</span>` : '—')}
       ${td(r.newhigh_5d ?? 0)}
@@ -360,7 +360,7 @@ function _renderSectorLead() {
       장 마감 후 기관·외국인 수급을 쪼개 보아 꾸준히 매수가 들어오는 업종의 교집합으로 고른다.
       '매수'는 그날 매수대금으로 만든 목록 셋(기관 시가총액 대비, 기관 금액, 외국인 금액)의 상위 50종목이 어느 업종에 많은지를 최근 5거래일 더한 순위다.
       목록과 50위는 원본, 5거래일을 더해 순위를 매기는 것은 눈으로 견주던 일을 숫자로 옮긴 것이다. 기관 매수대금은 하루 늦게 나와 보통 판정일 바로 앞 거래일까지 센다.
-      ${SL.ext ? `넓은 화면의 표에서 거래대금은 오늘에서 5거래일 평균(작은 글씨는 20거래일 평균)을 뺀 금액이다. 연기금·사모·투신은 세 곳이 판정일 바로 앞 거래일에 산 금액이고,
+      ${SL.ext ? `거래대금은 오늘에서 5거래일 평균('20일'은 20거래일 평균)을 뺀 금액이다. 연기금·사모·투신은 세 곳이 판정일 바로 앞 거래일에 산 금액이고,
       '평균 빼면'은 거기서 최근 5거래일을 세 곳으로 나눠 센 15칸의 평균을 뺀 값이다. 이 평균은 하루 합의 평균보다 작아 대부분 0보다 크게 나오니 업종끼리 견줄 때 쓴다.` : ''}
       업종은 WICS 중분류, 지수는 FnGuide WICS 지수이며, 상위 ${_SL_TOP}은 원본에 수치가 없어 정한 값이다.
       당일 지수는 저녁 늦게 올라와서, 지수로 재는 칸(등락·6개월·모멘텀·이동평균선)은 보통 판정일 바로 앞 거래일까지의 값이다.
@@ -378,9 +378,10 @@ const _slEok = (won, sign = true) => {
   const v = Math.round(Math.abs(won) / 1e8);
   return (v === 0 ? '' : won < 0 ? '−' : sign ? '+' : '') + v.toLocaleString();
 };
+const _slEokU = (won, sign) => _slEok(won, sign) + (won == null ? '' : '<i class="frt-u">억</i>');   // 단위는 머리글이 없는 휴대폰에서만
 
 function _slTvCell(r) {
-  return `<span style="color:var(--text1)">${_slEok(r._tv5)}</span><div class="t-faint">20일 ${_slEok(r._tv20)}</div>`;
+  return `<span style="color:var(--text1)">${_slEokU(r._tv5)}</span><div class="t-faint">20일 <span>${_slEokU(r._tv20)}</span></div>`;
 }
 function _slTvTip(r) {
   if (r.tv_now == null) return '';
@@ -389,7 +390,7 @@ function _slTvTip(r) {
 }
 function _slBuyCell(r) {
   if (r.buy3_now == null) return '—';
-  return `<span style="color:var(--text1)">${_slEok(r.buy3_now, false)}</span><div class="t-faint">평균 빼면 ${_slEok(r._buy5)}</div>`;
+  return `<span style="color:var(--text1)">${_slEokU(r.buy3_now, false)}</span><div class="t-faint">평균 빼면 <span>${_slEokU(r._buy5)}</span></div>`;
 }
 function _slBuyTip(r) {
   if (r.buy3_now == null) return '';
