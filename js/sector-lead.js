@@ -19,7 +19,7 @@
  *         업종 쏠림지수(「특정업종 쏠림지수 국내」) ← sector_market_daily (collect_sector_market.py)
  *         쏠림지수는 아래 표(WICS 중분류 28개)와 달리 원본의 업종지수 26개로 잰다 — 숫자와 이름이 원본 엑셀과 같다(12-27)
  *         + 순위 사다리(11-08): 왼쪽 모멘텀 상위·오른쪽 매수 상위, 양쪽에 다 있는 업종(= 주도)을 금색 선으로 잇는다
- *   열: 오늘(WICS 지수 등락) · 거래대금·연·사·투(「외국인기관수급오실레이터 (업종)」 업종비중 = 관심도)
+ *   열: 오늘(WICS 지수 등락) · 거래대금·연·사·투(「외국인기관수급오실레이터 (업종)」 업종비중 — 오늘 − 5·20일 평균, 하루 전 산 금액 − 15칸 평균, 억원)
  *       ← leading_sectors 확장 컬럼 (collect_leading.py)
  *
  * 의존: sb, chgColor, escapeHtml, escAttr, escJsStr, loadingHTML, _ICO, fmtTV, chartTheme (config.js), Chart.js
@@ -294,12 +294,14 @@ function _renderSectorLead() {
     + `onclick="goSectorStocks('${escJsStr(r.name)}')" title="기업분석 표에서 이 업종 종목 보기">${secNameHTML(r.name)}</span>`;
   rows.forEach(r => {
     r._d1   = SL.idx ? SL.idx.chg[r.mid_code] ?? null : r.ret_1d;
-    r._tv5  = r.tv_now != null && r.tv_avg5 ? r.tv_now / r.tv_avg5 - 1 : null;
-    r._buy5 = r.buy3_now != null && r.buy3_avg5 ? r.buy3_now / r.buy3_avg5 - 1 : null;
+    r._tv5  = r.tv_now != null && r.tv_avg5 != null ? r.tv_now - r.tv_avg5 : null;        // 원본 '업종비중' 시트처럼 금액 차이
+    r._tv20 = r.tv_now != null && r.tv_avg20 != null ? r.tv_now - r.tv_avg20 : null;
+    r._buy5 = r.buy3_now != null && r.buy3_avg5 != null ? r.buy3_now - r.buy3_avg5 : null;  // buy3_avg5 = 세 곳 × 5일 15칸의 평균
   });
   const ctx = _slContextHTML();
   const summary = `<div class="sl-top${ctx ? '' : ' solo'}">${ctx ? `<div class="sl-ctx">${ctx}</div>` : ''}${_slLadderHTML(topM, topB, nameBtn)}</div>`;
 
+  const buyDay = rows.find(r => r.buy_date)?.buy_date;
   // 표 — 기본은 주도·모멘텀·매수 상위만, '전체 업종'이면 전부
   const list = (SL.showAll ? rows.slice() : rows.filter(r => r._tag)).sort(_slCmp);
   const th = (key, label, tip, align = 'right', cls = '') =>
@@ -342,8 +344,8 @@ function _renderSectorLead() {
           ${th('ret_6m', '6개월', 'FnGuide WICS 중분류 지수 6개월 수익률')}
           ${th('mom_rank', '모멘텀', '최근 126거래일 하루 평균 수익률 ÷ 내린 날의 표준편차 순위')}
           ${th('buy_rank', '매수', '기관(사모·투신·연금)과 외국인이 그날 가장 많이 산 50종목에 이 업종 종목이 몇 개 드는지, 최근 5거래일 합의 순위')}
-          ${SL.ext ? th('_tv5', '거래대금', '관심도 — 판정일 업종 거래대금이 최근 5거래일 평균보다 얼마나 많은가 (아래 작은 글씨: 20일 평균 대비). 원본 「외국인기관수급오실레이터 (업종)」 업종비중 시트. 원본처럼 오늘은 장 마감 값, 지난 날은 시간외 거래까지 든 확정값이라 오늘이 5% 안팎 적게 잡힌다') : ''}
-          ${SL.ext ? th('_buy5', '연·사·투', '관심도 — 연기금·사모·투신 매수대금 합(원본 \'1일 유동성 투여\')과 최근 5거래일 평균 대비. KIS가 전일까지만 줘 하루 늦다(원본도 전일 값)') : ''}
+          ${SL.ext ? th('_tv5', '거래대금 (억)', '업종 거래대금 오늘 − 최근 5거래일 평균. 아래 작은 글씨는 오늘 − 20거래일 평균. 원본처럼 오늘은 장 마감 값, 지난 날은 시간외 거래까지 든 확정값이라 오늘이 5% 안팎 적게 잡힌다') : ''}
+          ${SL.ext ? th('_buy5', `연기금·사모·투신 (억${buyDay ? `, ${_slMD(buyDay)}` : ''})`, '세 곳이 하루에 산 금액에서 평균을 뺀 값의 차례. 평균은 세 곳 × 5거래일 15칸의 평균이라 하루 합의 평균보다 작다(원본 식). 판정일 바로 앞 거래일 것') : ''}
           <th title="지수가 11일선 · 20일선 · 50일선(10주선) 위면 ●" style="padding:6px 8px;font-weight:600;color:var(--text2);font-size:calc(11px*var(--m-label))">11·20·50일선</th>
           ${th('flow_pos_days', '순매수일', '참고 — 최근 20거래일 중 업종 전체 기관+외국인이 순매수한 날')}
           ${th('newhigh_5d', '신고가', '최근 5거래일 52주 신고가 종목 수 (군집)')}
@@ -358,6 +360,8 @@ function _renderSectorLead() {
       장 마감 후 기관·외국인 수급을 쪼개 보아 꾸준히 매수가 들어오는 업종의 교집합으로 고른다.
       '매수'는 그날 매수대금으로 만든 목록 셋(기관 시가총액 대비, 기관 금액, 외국인 금액)의 상위 50종목이 어느 업종에 많은지를 최근 5거래일 더한 순위다.
       목록과 50위는 원본, 5거래일을 더해 순위를 매기는 것은 눈으로 견주던 일을 숫자로 옮긴 것이다. 기관 매수대금은 하루 늦게 나와 보통 판정일 바로 앞 거래일까지 센다.
+      ${SL.ext ? `거래대금은 오늘에서 5거래일 평균(작은 글씨는 20거래일 평균)을 뺀 금액이다. 연기금·사모·투신은 세 곳이 판정일 바로 앞 거래일에 산 금액이고,
+      '평균 빼면'은 거기서 최근 5거래일을 세 곳으로 나눠 센 15칸의 평균을 뺀 값이다. 이 평균은 하루 합의 평균보다 작아 대부분 0보다 크게 나오니 업종끼리 견줄 때 쓴다.` : ''}
       업종은 WICS 중분류, 지수는 FnGuide WICS 지수이며, 상위 ${_SL_TOP}은 원본에 수치가 없어 정한 값이다.
       당일 지수는 저녁 늦게 올라와서, 지수로 재는 칸(등락·6개월·모멘텀·이동평균선)은 보통 판정일 바로 앞 거래일까지의 값이다.
       ${SL.mkt ? `업종 쏠림지수는 「특정업종 쏠림지수 국내」와 같은 계산으로, 표의 업종 28개가 아니라 원본의 FnGuide 업종지수 26개로 잰다. 업종 상관관계의 코스닥 값은 지수 회사가 코스닥 업종지수를 주지 않아 구성종목으로 만들어 잰다(원본과 차이 약 0.001).` : ''}
@@ -368,13 +372,15 @@ function _renderSectorLead() {
   syncAsOf();   // 업종 국면 예상의 종가 날짜(data-asof) — 페이지 기준일과 같으면 숨김
 }
 
-// 관심도 칸 — 평균 대비 %(굵게 = 30% 이상 증가). 원본은 '최근일 − 평균'(억원)을 본다 → 툴팁에 금액 차
-const _slRatio = (v, strong = 0.3) => v == null ? '—'
-  : `<span style="color:${v >= 0 ? 'var(--text1)' : 'var(--text3)'};font-weight:${v >= strong ? 700 : 400}">${v >= 0 ? '+' : ''}${(v * 100).toFixed(0)}%</span>`;
+// 거래대금 · 연기금·사모·투신 칸 — 원본 '업종비중' 시트의 네 칸을 그대로, 억원. 늘고 준 것은 부호로만(한 줄에 색은 등락 하나)
+const _slEok = (won, sign = true) => {
+  if (won == null) return '—';
+  const v = Math.round(Math.abs(won) / 1e8);
+  return (v === 0 ? '' : won < 0 ? '−' : sign ? '+' : '') + v.toLocaleString();
+};
 
 function _slTvCell(r) {
-  const r20 = r.tv_now != null && r.tv_avg20 ? r.tv_now / r.tv_avg20 - 1 : null;
-  return `${_slRatio(r._tv5)}<div class="t-faint">20일 ${r20 == null ? '—' : (r20 >= 0 ? '+' : '') + (r20 * 100).toFixed(0) + '%'}</div>`;
+  return `<span style="color:var(--text1)">${_slEok(r._tv5)}</span><div class="t-faint">20일 ${_slEok(r._tv20)}</div>`;
 }
 function _slTvTip(r) {
   if (r.tv_now == null) return '';
@@ -383,11 +389,11 @@ function _slTvTip(r) {
 }
 function _slBuyCell(r) {
   if (r.buy3_now == null) return '—';
-  return `${fmtTV(r.buy3_now)}<div style="font-size:calc(11px*var(--m-label))">${_slRatio(r._buy5)}</div>`;
+  return `<span style="color:var(--text1)">${_slEok(r.buy3_now, false)}</span><div class="t-faint">평균 빼면 ${_slEok(r._buy5)}</div>`;
 }
 function _slBuyTip(r) {
   if (r.buy3_now == null) return '';
-  return `연기금·사모·투신 매수대금 ${fmtTV(r.buy3_now)} (${r.buy_date} 하루) · 최근 5거래일 평균 ${r.buy3_avg5 != null ? fmtTV(r.buy3_avg5) : '—'}`;
+  return `연기금·사모·투신이 ${r.buy_date} 하루에 산 금액 ${_slEok(r.buy3_now, false)}억 · 15칸 평균 ${_slEok(r.buy3_avg5, false)}억`;
 }
 
 // 업종 수급 오실레이터 그림 — 원본 「업종_시가총액_오실레이터」(2026-10-28): 업종 시가총액 선(좌) + 오실레이터 선(우, 빨강).
