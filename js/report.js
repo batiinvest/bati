@@ -493,11 +493,17 @@ async function rpSetTab(idx) {
 
 // 판정(collect_flow_empty, 평일 18:50)이 있는 가장 최근 행 — 장중엔 오늘 행에 판정이 아직 없다(getFlowVerdicts와 같은 이유)
 // 캐시 없는 한 번 조회 → { data } (기업 분석 검색 수급이 그대로 씀)
+// 마지막 판정일에 빠진 종목(오래 멈췄거나 한쪽 투자자뿐)은 null — 지난 판정을 오늘 것처럼 보이지 않게(기업 분석 표와 같음)
 async function _flowVerdictQ(code) {
+  const lastP = sb.from('market_data').select('base_date').not('flow_quad', 'is', null)
+    .order('base_date', { ascending: false }).limit(1).maybeSingle().then(r => r.data?.base_date);
   for (const cols of ['base_date,flow_gauge,flow_pctl,lead_flags', 'base_date,flow_pctl']) {   // 칸·주도 컬럼은 SQL 실행 후 생김
     const { data, error } = await sb.from('market_data').select(cols).eq('stock_code', code)
       .not('flow_quad', 'is', null).order('base_date', { ascending: false }).limit(1).maybeSingle();
-    if (!error) return { data: data || null };
+    if (!error) {
+      const last = await lastP;
+      return { data: data && (!last || data.base_date === last) ? data : null };
+    }
     if (error.code !== '42703') throw error;
   }
   return { data: null };
@@ -540,7 +546,7 @@ function _rpFlowStageCard(v, osc = null, tv = null) {
     ${_rpSecT('수급오실레이터 · 수급 단계', v?.base_date ? `기준 ${escapeHtml(v.base_date)} · 기업분석 표와 같은 판정` : '')}
     ${chart}
     ${rows.length ? `<table style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub))">${rows.join('')}</table>`
-      : `<div style="font-size:calc(12px*var(--m-sub));color:var(--text3);padding:10px 0;text-align:center">수급 판정 없음(수급 수집 대상 밖이거나 판정 전)</div>`}
+      : `<div style="font-size:calc(12px*var(--m-sub));color:var(--text3);padding:10px 0;text-align:center">수급 판정 없음(거래가 오래 멈췄거나 한쪽 투자자만 있거나 이력이 짧은 종목)</div>`}
   </div>`;
 }
 
