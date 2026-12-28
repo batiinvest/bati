@@ -97,11 +97,11 @@ async function loadTaerinPicks() {
 }
 
 const _tpRow = (v, te, comp, secOf) => {
-  const f = v.lead_flags || {};
+  const f = v.lead_flags || {}, mid = f.mid || comp?.[v.stock_code]?.wics_code?.slice(0, 5);   // 갓 상장해 수급 판정이 없는 종목은 회사 표의 업종
   return {
     code: v.stock_code, name: comp?.[v.stock_code]?.name || v.stock_code,
     te, f, gauge: v.flow_gauge, gg: v.flow_gauge ? flowGauge(v.flow_gauge) : null,
-    sec: f.mid ? secOf[f.mid] : null,
+    sec: secOf[mid] || null,
     below10w: !!(f.sv?.w10 && f.sv.w_c && f.sv.w_c < f.sv.w10),   // 10주 평균 아래
   };
 };
