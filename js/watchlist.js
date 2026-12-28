@@ -7,8 +7,11 @@
 //   기준가 = 순자산 ÷ 원본좌수 × 1000, 수익률 = (기준가 − 1000) ÷ 1000, 편입비(위) = 주식평가액 ÷ 순자산
 //   비중 = 평가액 ÷ 순자산 · 수익률 = (현재가 − 매입가) ÷ 매입가 · 편입가능 = 순자산 × 목표비중 ÷ 현재가
 //   편입비 = 현보유 ÷ 편입가능 · 증감 = 편입가능 − 현보유 · 평가액 = 현보유 × 현재가
-//   PER(추정 연도) = 현재가 ÷ 추정 EPS · 목표PE = 컨센 목표주가 ÷ (2026E·2027E EPS 평균) · 목표PB = 컨센 목표주가 ÷ BPS
-//   추정 목표가 = (목표PE × 2027E EPS 와 목표PB × BPS 의 평균, 한쪽만 있으면 그 값) · 기대수익률 = 추정 목표가 ÷ 현재가 − 1
+//   PER(추정 연도) = 현재가 ÷ 추정 EPS · 목표PE = 컨센 목표주가 ÷ (2026E·2027E EPS 평균)
+//   PBR(최근) = 현재가 ÷ 주당 총자본 · 목표PB = 컨센 목표주가 ÷ 주당 지배지분 — 나누는 자본이 서로 다르다(원본 그대로)
+//   추정 목표가 = (목표PE × 2027E EPS 와 목표PB × 주당 총자본 의 평균, 한쪽만 있으면 그 값) · 기대수익률 = 추정 목표가 ÷ 현재가 − 1
+//     → 순자산 쪽은 목표주가 × (총자본 ÷ 지배지분)이라 비지배지분이 큰 지주사는 목표주가보다 높게 나온다. 고치지 말 것
+//       (12-29까지는 양쪽 다 KIS BPS로 나누고 곱해 목표주가 그대로였다 — 원본 301종목 중 87종목이 5% 넘게 달랐음)
 //   시총 비중 = 시가총액 ÷ 코스피·코스닥 전체 시가총액 · 거래소/코스닥 = 시장별 목표비중 합 · 현금(아래) = 100% − 목표비중 합
 // [10-04 사용자 결정]
 //   · 순자산 자동 = Σ(현보유 × 현재가) + 현금 (원본은 순자산을 손으로 고침). 좌수는 입출금 때 그때 기준가로 늘고 준다
@@ -18,7 +21,8 @@
 //   · 묶음은 종목마다 직접 이름을 적는다 · 밸류에이션 열은 원본 그대로, 데이터 없으면 빈칸
 // [데이터] 앱에 있는 것으로 채움 — 원본(데이터가이드)과 다른 점
 //   · 산업구분 = WICS 중분류(원본은 원저자 분류), 주요생산제품 = companies.product
-//   · 실적 연도 PER = KIS 추정실적표의 PER, 실적 연도 PBR = PER × ROE ÷ 100 (P/B = P/E × E/B), 최근 PBR·BPS = KIS 현재가 시세
+//   · 실적 연도 PER = KIS 추정실적표의 PER, 실적 연도 PBR = PER × ROE ÷ 100 (P/B = P/E × E/B)
+//   · 총자본·지배지분 = 우리 재무(DART)의 가장 최근 분기(연결 우선), 주식 수 = KIS 상장주식수
 //   · 추정 EPS = KIS 추정실적(2개년, 약 200종목) — 2028E는 없음 · 컨센 목표주가 = 증권사별 최근 90일 목표가의 평균
 //   · 시세 없는 종목(ETF 등 헤지 칸)의 현재가 = 최근 portfolio_nav.detail(장 마감 뒤 KIS 종가)
 // 데이터: watchlist(+target_weight·cur_port·bucket·hedge·opened_at), app_config portfolio_cash, portfolio_flows,
@@ -133,9 +137,9 @@ async function loadWatchlist() {
     const rows = rowsRes.data || [];
     const codes = [...new Set(rows.map(r => r.stock_code))];
     const none = Promise.resolve({ data: [] });
-    const [mkt, comp, est, ops, totalCap] = await Promise.all([
+    const [mkt, comp, est, ops, totalCap, eq] = await Promise.all([
       // 현재가는 종목별 가장 최근 행 — 모니터링 종목은 장중 시세, 그 밖은 전 종목 날 종가(아래에서 종목별 첫 행)
-      codes.length && date ? sb.from('market_data').select('stock_code,price,market_cap,pbr,bps,base_date').gte('base_date', date)
+      codes.length && date ? sb.from('market_data').select('stock_code,price,market_cap,listing_shares,base_date').gte('base_date', date)
         .in('stock_code', codes).order('base_date', { ascending: false }).limit(1000) : none,
       codes.length ? sb.from('companies').select('code,name,market,wics_mid,product').in('code', codes) : none,
       codes.length ? sb.from('consensus_estimates').select('stock_code,fiscal_period,is_estimate,eps,per,roe,collected_at')
@@ -143,6 +147,7 @@ async function loadWatchlist() {
       codes.length ? sb.from('analyst_opinions').select('stock_code,firm_name,target_price,opinion_date')
         .in('stock_code', codes).gte('opinion_date', offsetDate(-WL_TP_DAYS)).order('opinion_date', { ascending: false }).limit(5000) : none,
       _wlTotalCap(date).catch(() => null),
+      codes.length ? _wlEquity(codes).catch(e => { console.error('[투자노트] 재무', e); return {}; }) : {},   // 못 받으면 PBR·순자산 쪽만 빈칸
     ]);
     WL.data = {
       rows, cash, date, totalCap,
@@ -150,6 +155,9 @@ async function loadWatchlist() {
       flows: flowsRes.data || [], nav: navRes.data?.[0] || null,
       journals: jrRes.error ? null : (jrRes.data || []),
       mkt: (mkt.data || []).reduce((m, r) => { if (!m[r.stock_code]) m[r.stock_code] = r; return m; }, {}),
+      // 장중 행에는 상장주식수가 비어 있을 수 있어 값이 있는 가장 최근 행에서
+      shares: (mkt.data || []).reduce((m, r) => { if (!m[r.stock_code] && r.listing_shares > 0) m[r.stock_code] = r.listing_shares; return m; }, {}),
+      eq,
       comp: Object.fromEntries((comp.data || []).map(r => [r.code, r])),
       est: _wlEstByCode(est.data || []),
       tp: _wlTargetPrice(ops.data || []),
@@ -170,6 +178,40 @@ function _wlEstByCode(rows) {
     if (y && !m[y]) m[y] = { eps: r.eps, per: r.per, roe: r.roe, e: !!r.is_estimate };
   });
   return out;
+}
+
+// 가장 최근 분기의 총자본·지배지분(원) → {code: {total, parent, q}} — 같은 분기에 연결이 있으면 연결
+async function _wlEquity(codes) {
+  const get = cols => sb.from('financials').select('stock_code,bsns_year,quarter,fs_div,total_equity' + cols)
+    .in('stock_code', codes).gte('bsns_year', String(+kstToday().slice(0, 4) - 1)).not('total_equity', 'is', null).limit(5000);
+  let res = await get(',parent_equity');
+  const noCol = res.error?.code === '42703';   // sql/parent_equity.sql을 실행하기 전 — 지배지분을 총자본으로 봄(예전 값과 같음)
+  if (noCol) res = await get('');
+  if (res.error) throw res.error;
+  return _wlEquityByCode(res.data || [], noCol);
+}
+
+function _wlEquityByCode(rows, noCol) {
+  const ord = r => r.bsns_year + r.quarter + (r.fs_div === 'CFS' ? 1 : 0);
+  const top = {};
+  rows.forEach(r => { if (!top[r.stock_code] || ord(r) > ord(top[r.stock_code])) top[r.stock_code] = r; });
+  return Object.fromEntries(Object.entries(top).map(([c, r]) => [c, {
+    total: r.total_equity, q: `${r.bsns_year}년 ${r.quarter.slice(1)}분기`,
+    // 별도 재무제표엔 비지배지분이 없어 총자본이 곧 지배지분
+    parent: r.parent_equity ?? (r.fs_div === 'OFS' || noCol ? r.total_equity : null),
+  }]));
+}
+
+// 원본 식 그대로 — 목표PE·목표PB·최근 PBR·추정 목표가 (tp 컨센 목표주가, eps {연도: 추정 EPS}, 자본은 원)
+function _wlValuation({ tp, price, eps26, eps27, total, parent, shares }) {
+  const eps = [eps26, eps27].filter(v => v != null);
+  const avg = eps.length ? eps.reduce((s, v) => s + v, 0) / eps.length : null;
+  const tpe = tp && avg ? tp / avg : null;
+  const tpb = tp && parent && shares ? tp / (parent / shares) : null;
+  const ai = tpe != null && eps27 ? tpe * eps27 : null;
+  const aj = tpb != null && total ? tpb * (total / shares) : null;
+  return { tpe, tpb, pbrNow: price && total && shares ? price / (total / shares) : null,
+    estTp: ai != null && aj != null ? (ai + aj) / 2 : (ai ?? aj) };
 }
 
 // 컨센 목표주가 — 증권사마다 가장 최근 목표가(90일 안) → 평균
@@ -217,15 +259,11 @@ function _wlCompute() {
       if (v && !v.e) { x.per[y] = v.per; x.pbr[y] = v.per != null && v.roe != null ? v.per * v.roe / 100 : null; }
     });
     WL_YEARS_E.forEach(y => { const v = e[y]; if (v && price && v.eps) x.per[y] = price / v.eps; });
-    x.pbrNow = m.pbr || null;
-    const tp = d.tp[r.stock_code];
-    const epsE = ['2026', '2027'].map(y => e[y]?.e ? e[y].eps : null).filter(v => v != null);
-    x.tp = tp?.avg ?? null; x.tpN = tp?.n || 0;
-    x.tpe = x.tp && epsE.length ? x.tp / (epsE.reduce((s, v) => s + v, 0) / epsE.length) : null;
-    x.tpb = x.tp && m.bps ? x.tp / m.bps : null;
-    const ai = x.tpe != null && e['2027']?.e && e['2027'].eps ? x.tpe * e['2027'].eps : null;
-    const aj = x.tpb != null && m.bps ? x.tpb * m.bps : null;
-    x.estTp = ai != null && aj != null ? (ai + aj) / 2 : (ai ?? aj);
+    const tp = d.tp[r.stock_code], q = d.eq[r.stock_code] || {};
+    const epsOf = y => e[y]?.e ? e[y].eps : null;
+    x.tp = tp?.avg ?? null; x.tpN = tp?.n || 0; x.eqQ = q.q || '';
+    Object.assign(x, _wlValuation({ tp: x.tp, price, eps26: epsOf('2026'), eps27: epsOf('2027'),
+      total: q.total, parent: q.parent, shares: d.shares[r.stock_code] }));
     x.upside = x.estTp && price ? x.estTp / price - 1 : null;
     x.capW = m.market_cap && d.totalCap ? m.market_cap / d.totalCap : null;
   });
@@ -254,7 +292,8 @@ const _wlNum = (v, d = 0) => v == null || !isFinite(v) ? '' : Number(v).toLocale
 const _wlFs = 'font-size:calc(11px*var(--m-label))';
 // 원본 표 아래 설명(넓은 화면은 늘 보임, 휴대폰은 '표 계산' 접기)
 const _WL_TBL_NOTE = `편입가능 = 순자산 × 목표비중 ÷ 현재가 · 편입비 = 현보유 ÷ 편입가능 · 증감 = 편입가능 − 현보유(+ 더 살 수량, − 줄일 수량) ·
-      PER 추정 연도 = 현재가 ÷ 추정 EPS, 실적 연도 PBR = PER × ROE · 추정 목표가 = (목표PE × 2027E EPS + 목표PB × BPS) ÷ 2 ·
+      PER 추정 연도 = 현재가 ÷ 추정 EPS, 실적 연도 PBR = PER × ROE, 최근 PBR = 현재가 ÷ 주당 총자본(최근 분기) ·
+      목표PB = 컨센 목표주가 ÷ 주당 지배지분 · 추정 목표가 = (목표PE × 2027E EPS + 목표PB × 주당 총자본) ÷ 2 ·
       데이터가 없는 칸은 비웁니다(추정 EPS는 약 200종목, 2028E 없음). 색: 빨강 = 플러스, 파랑 = 마이너스.`;
 
 function _wlRender() {
@@ -394,8 +433,8 @@ function _wlBookHTML(k) {
       <td class="ae-num" title="${x.m.price ? '' : '시세 없는 종목 — 장 마감 뒤(16:30) 기록 가격'}">${_wlNum(x.price, 0)}</td>
       ${[...WL_YEARS_A, ...WL_YEARS_E].map(y => num(x.per[y], 2)).join('')}
       ${num(x.tpe, 2)}
-      ${WL_YEARS_A.map(y => num(x.pbr[y], 2)).join('')}${num(x.pbrNow, 2)}
-      ${num(x.tpb, 2)}
+      ${WL_YEARS_A.map(y => num(x.pbr[y], 2)).join('')}<td class="ae-num" title="${escAttr(x.pbrNow != null ? x.eqQ + ' 총자본 기준' : '')}">${_wlNum(x.pbrNow, 2)}</td>
+      <td class="ae-num" title="${escAttr(x.tpb != null ? x.eqQ + ' 지배지분 기준' : '')}">${_wlNum(x.tpb, 2)}</td>
       <td class="ae-num" title="${escAttr(x.tp ? `컨센 목표주가 ${_wlNum(x.tp)}원 (증권사 ${x.tpN}곳, 최근 ${WL_TP_DAYS}일)` : '')}">${_wlNum(x.estTp, 0)}</td>
       ${sg(x.upside, v => (v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%')}
       <td class="ae-num">${_wlPct(x.capW, 3)}</td>
