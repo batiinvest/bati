@@ -1,24 +1,28 @@
-// note-book.js — 투자노트의 '미국 주식' · 'IRP' 표 (12-29). 국내 표는 watchlist.js
+// note-book.js — 투자노트의 '미국 주식' · 'IRP' 표. 국내 표는 watchlist.js
 //
-// [원본] 태린이아빠 「포트폴리오 관리샘플」의 '미장' · 'IRP' 시트 — 칸과 식 그대로
-//   미장  NO · 묶음 · CODE · 종목명 · 현재가 · 선호비중 · 목표비중 · 비중 · 매입가 · 수익률 · 편입가능 · 현보유 · 편입비 · 증감(수량) · 평가액(달러) · 투자사유
-//   IRP   NO · CODE · 종목명 · 시가총액 · 현재가 · 비중 변경 전 · 변경 후 · 비중 · 매입가 · 수익률 · 편입가능 · 현보유 · 편입비 · 증감 · 평가액(억) · 투자사유
-//   기준가 = 순자산 ÷ 원본좌수 × 1000 · 비중 = 평가액 ÷ 순자산 · 편입가능 = 순자산 × 목표비중(IRP는 변경 후) ÷ 현재가
-//   편입비 = 현보유 ÷ 편입가능 · 증감 = 편입가능 − 현보유 · 원화 원금은 환율로 나눠 달러로(원본 K2 = K1 ÷ 1400)
-// [원본과 다른 점] 순자산 = Σ(현보유 × 현재가) + 현금으로 자동, 좌수는 입출금 때만 바뀜(국내 표와 같은 10-04 사용자 결정)
-//   · 현재가는 자동(원본 미장은 손으로 적음) · 원본 IRP의 PER · 산업구분 칸은 비어 있어(#N/A) 뺌
-// 데이터: note_items · note_flows · note_cash · note_nav(sql/note_books.sql), market_snapshot(kind = 'us_list' · 'kr_etf_list')
-//         — 백엔드 collect_note_books.py(미국 07:50 · 09:20, IRP 16:30)
-// 의존: config.js, detail.js(openFormSheet · askInput · askConfirm), watchlist.js(WL · _wlNum · _wlPct · _wlAmt · _wlCellInput · _wlRecordClose …)
+// [원본] 태린이아빠 「포트폴리오 관리샘플」의 '미장' · 'IRP' 시트 — 보이는 칸 · 순서 · 식 · 표시 자릿수까지 그대로.
+//   🔴 12-29 사용자: "마음대로 하지말고 원본하고 항상 똑같이해" — 편해 보인다는 이유로 원본과 다르게 바꾸지 말 것
+//   미장  원금(K1) ÷ 1400 = 원본좌수(L3) · 순자산(L4)은 직접 적음, 적기 전에는 원본좌수 · 현재가(F)도 직접 적음
+//   IRP   원본좌수(U3) · 순자산(U4) 직접 적음 · 종목명 · 시가총액 · 현재가는 ETF 목록에서
+//   기준가 = 순자산 ÷ 원본좌수 × 1000 · 주식평가액 = 평가액 합 · 현금잔고 = 순자산 − 주식평가액 · 편입비 = 주식평가액 ÷ 순자산
+//   비중 = 평가액 ÷ 순자산 · 매입가는 적기 전까지 현재가 · 편입가능 = 순자산 × 목표비중(IRP는 변경후) ÷ 현재가
+//   편입비 = 현보유 ÷ 편입가능 · 증감 = 편입가능 − 현보유 · 평가액 = 현보유 × 현재가
+//   원본 IRP의 평가액 합계(Z9)는 #REF!라 주식평가액 · 현금잔고 · 편입비도 #REF!, BM대비는 #DIV/0! → '—'
+//   원본 IRP의 현보유 합계(W9)는 종목 아래 빈 줄(24~38행)을 더해 늘 '-' · 코드 · 주요생산제품 · PER 칸은 원본에서 숨긴 칸
+// 원본에 없는 것: 종목 찾기(적는 것을 돕는 창), 전량 매도 때 청산 기록(10-04 사용자 결정), 줄 빼기 단추, 휴대폰 카드
+// 저장(sql/note_books.sql): note_items 종목 줄 · note_flows 원금 한 줄(amount = 적은 금액, units = 원본좌수)
+//   · note_nav nav = 적은 순자산, detail = {종목: [수량, 현재가]} — 미국은 사람이, IRP는 백엔드 collect_note_books.py(16:30)가 적는다
+// 의존: config.js, detail.js(openFormSheet · askInput · askConfirm), watchlist.js(WL · _wlNum · _wlAmt · _wlCellInput · _wlRecordClose …)
 
 const NB = { d: {}, list: {} };
+const NB_FX = 1400;               // 원본 K2 = K1 ÷ 1400
 const NB_BOOKS = {
   us:  { name: '미국 주식', list: 'us_list', nd: 2, w1: '선호비중', w2: '목표비중', q: '종목 이름이나 티커 (예: 엔비디아, NVDA)' },
-  irp: { name: 'IRP', list: 'kr_etf_list', nd: 0, w1: '변경 전', w2: '변경 후', q: 'ETF 이름이나 코드' },
+  irp: { name: 'IRP', list: 'kr_etf_list', nd: 0, w1: '변경전', w2: '변경후', q: 'ETF 이름이나 코드' },
 };
 // 원본 '미장' 시트 메모(E24~E81) 그대로
 const NB_RULES = [
-  ['조건에 맞춰 10개(확장 시 20개 또는 30개) 종목 포트폴리오를 뽑아줘', [
+  ['조건에 맞춰 10개(확장 시 20개 또는 30개) 종목 포트폴리오를 뽑아줘:', [
     '1. 입력 데이터',
     '오늘자 52주 신고가 종목 리스트',
     'ETF 단위의 RS 및 변동성 조정 모멘텀 지표',
@@ -40,7 +44,7 @@ const NB_RULES = [
     '표로 정리:',
     'Ticker | Company | Sector/Theme | ETF 시그널 매핑 | RS/모멘텀 근거 | 컨센 동향 코멘트',
     '마지막에 가로로 티커 리스트 제시',
-    'ETF 자체는 결과 표에 포함하지 않는다',
+    '🚫 ETF 자체는 결과 표에 포함하지 않는다',
     '5번에서 거래대금 강도가 위로 오를 룸이 있는 것을 선택한다. 거래대금 강도가 과열이면 투자하지 않는다.',
     '투자하다보면 섹터가 몰릴 수 있는데 한섹터로 40% 이상 투자하지 않는다.',
   ]],
@@ -69,18 +73,25 @@ const NB_RULES = [
     '시장이 하락추세 200일선 이하의 경우는 MDD -15% 부터 고민필요',
   ]],
 ];
-const _nbMoney = (b, v) => v == null ? '—' : b === 'us' ? _wlNum(v, Math.abs(v) < 1000 ? 2 : 0) + '달러' : fmtWon(v);
-const _nbQty = v => v == null ? '' : Number(v).toLocaleString(undefined, { maximumFractionDigits: 4 });
-const _nbSg = v => (v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+const NB_IRP_MEMO = '1년 불입중에 공제 받을수 있는 한도가 900이라서 900기준으로 만듬';   // 원본 IRP U1
 const _nbNoTable = e => ['PGRST205', '42P01'].includes(e?.code);
+
+// ── 원본 칸의 표시 형식 ────────────────────────────────────────────────
+const _nbOk = v => v != null && isFinite(v);
+const _nbC = (v, d = 0) => _nbOk(v) ? Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '';   // #,##0
+const _nbD = (v, d = 0) => _nbOk(v) ? +v === 0 ? '-' : _nbC(v, d) : '';                                  // 0은 '-'
+const _nbI = v => _nbOk(v) ? v < 0 ? `(${Math.round(-v)})` : String(Math.round(v)) : '';                 // 0_);(0)
+const _nbCP = v => _nbOk(v) ? v < 0 ? `(${_nbC(-v)})` : _nbC(v) : '—';                                   // #,##0_);(#,##0)
+const _nbP = (v, d = 1) => _nbOk(v) ? (v * 100).toFixed(d) + '%' : '';
+const _nbW = v => v == null ? '' : _nbP(v / 100);                                                        // 적은 비중(%)
 
 // ── 자료 ──────────────────────────────────────────────────────────────
 async function _nbList(b) {
   if (!NB.list[b]) {
     const { data, error } = await sb.from('market_snapshot').select('payload').eq('kind', NB_BOOKS[b].list).order('base_date', { ascending: false }).limit(1);
     if (error) throw error;
-    const p = data?.[0]?.payload || { rows: [] };
-    NB.list[b] = { asof: p.asof, rows: p.rows, by: new Map(p.rows.map(r => [r[0], r])) };
+    const rows = data?.[0]?.payload?.rows || [];
+    NB.list[b] = { rows, by: new Map(rows.map(r => [r[0], r])) };
   }
   return NB.list[b];
 }
@@ -90,16 +101,14 @@ async function nbLoad(b) {
   if (!body) return;
   if (!NB.d[b]) { document.getElementById('pb-summary').innerHTML = ''; body.innerHTML = loadingHTML('불러오는 중...'); }
   try {
-    const at = t => sb.from(t).select('*').eq('book', b);
-    const res = await Promise.all([at('note_items').eq('closed', false).order('id'), at('note_flows').order('flow_date').order('id'), at('note_cash').limit(1),
-      at('note_nav').order('base_date', { ascending: false }).limit(1)]);
+    const at = (t, c = '*') => sb.from(t).select(c).eq('book', b), last = q => q.order('base_date', { ascending: false }).limit(1);
+    const res = await Promise.all([at('note_items').eq('closed', false).order('id'), at('note_flows').order('id').limit(1),
+      last(at('note_nav', 'base_date,nav').not('nav', 'is', null)), last(at('note_nav', 'base_date,detail').not('detail', 'is', null))]);
     const bad = res.find(r => r.error)?.error;
     if (bad && !_nbNoTable(bad)) throw bad;
-    const [items, flows, cash, nav] = res.map(r => r.data || []);
-    const d = { ready: !bad, items, flows, cash: +cash[0]?.cash || 0, nav: nav[0] || null };
-    // 시가총액(IRP)과 아직 종가가 기록되지 않은 새 종목의 가격은 종목 목록에서
-    if (items.length && (b === 'irp' || items.some(r => !d.nav?.detail?.[r.code]?.[1]))) await _nbList(b);
-    NB.d[b] = d;
+    const [items, fund, nav, px] = res.map(r => r.data || []);
+    if (b === 'irp' && items.length) await _nbList(b);
+    NB.d[b] = { ready: !bad, items, fund: fund[0] || null, nav: nav[0]?.nav ?? null, detail: px[0]?.detail || {}, pxDate: px[0]?.base_date };
     if (WL.tab === b) nbRender(b);
   } catch (e) {
     console.error('[투자노트]', b, e);
@@ -107,28 +116,45 @@ async function nbLoad(b) {
   }
 }
 
-// 원본 식 — d {items, flows, cash, nav}, list 종목 목록(Map)
-function nbCompute(d, list) {
-  const rows = d.items.map(r => {
-    const day = d.nav?.detail?.[r.code]?.[1], ref = list?.get(r.code);
-    const price = day || ref?.[2] || null, qty = +r.quantity || 0;
-    return { r, price, fresh: !day && !!price, cap: ref?.[3], qty, value: price ? qty * price : 0 };
+// 원본 식 — d {items, fund, nav, detail}, list 종목 목록(Map, IRP만). 원본에서 오류가 나는 자리는 null
+function nbCompute(b, d, list) {
+  const irp = b === 'irp', units = d.fund ? +d.fund.units : null, nav = d.nav != null ? +d.nav : units;
+  const div = (a, z) => a != null && z ? a / z : null;
+  const rows = d.items.map((r, i) => {
+    const ref = irp ? list?.get(r.code) : null;
+    const price = +(d.detail?.[r.code]?.[1] ?? ref?.[2] ?? 0) || null, qty = +r.quantity || 0;
+    const x = { r, price, cap: ref?.[3], qty, no: irp ? Math.max(1, i - 1) : i + 1, buy: +r.avg_price || price, value: qty * (price || 0) };
+    x.weight = div(x.value, nav);
+    x.ret = price ? div(price - x.buy, x.buy) : null;
+    x.can = nav == null ? null : div(nav * (+r.target_weight || 0) / 100, price);
+    x.fill = div(qty, x.can);
+    x.delta = x.can != null ? x.can - qty : null;
+    return x;
   });
-  const stock = rows.reduce((s, x) => s + x.value, 0), nav = stock + d.cash;
-  const units = d.flows.reduce((s, f) => s + (+f.units || 0), 0);
-  rows.forEach(x => {
-    const tw = x.r.target_weight, buy = +x.r.avg_price || 0;
-    x.weight = nav > 0 ? x.value / nav : null;
-    x.ret = x.price && buy ? (x.price - buy) / buy : null;
-    x.can = tw != null && x.price && nav > 0 ? nav * tw / 100 / x.price : null;
-    x.fill = x.can ? x.qty / x.can : null;
-    x.delta = x.can != null ? x.can - x.qty : null;
-  });
-  const sum = f => rows.reduce((s, x) => s + (+f(x) || 0), 0);
-  return { rows, stock, nav, units, cash: d.cash, bp: units > 0 ? nav / units * 1000 : null,
-    pw: sum(x => x.r.pref_weight), tw: sum(x => x.r.target_weight), w: sum(x => x.weight) };
+  const sum = f => rows.reduce((s, x) => s + (+f(x) || 0), 0), total = sum(x => x.value), stock = irp ? null : total;
+  return { rows, units, nav, bp: div(nav, units) != null ? nav / units * 1000 : null, stock,
+    cash: stock != null && nav != null ? nav - stock : null, fill: div(stock, nav),
+    pw: sum(x => x.r.pref_weight) / 100, tw: sum(x => x.r.target_weight) / 100, w: sum(x => x.weight), qty: irp ? 0 : sum(x => x.qty) };
 }
-const _nbNow = b => nbCompute(NB.d[b], NB.list[b]?.by);
+const _nbNow = b => nbCompute(b, NB.d[b], NB.list[b]?.by);
+
+// 원본의 보이는 칸 차례대로 — [머리글 윗줄, 머리글, 값, {ed 적는 칸, t 글자 칸, sum · sum2 위 합계 두 줄}]
+function nbCols(b) {
+  const us = b === 'us', B = NB_BOOKS[b];
+  const w1 = ['', B.w1, x => _nbW(x.r.pref_weight), { ed: 'pref_weight', sum: k => _nbP(k.pw), sum2: us ? null : k => _nbP(k.pw) }];
+  const w2 = ['', B.w2, x => _nbW(x.r.target_weight), { ed: 'target_weight', sum: k => _nbP(k.tw), sum2: k => _nbP(k.tw) }];
+  const head = us
+    ? [['', 'NO', x => x.no], ['', 'NO', x => x.r.bucket || '', { ed: 'bucket', t: 1 }], ['', 'CODE', x => x.r.code, { t: 1 }], ['', '종목명', x => x.r.name || x.r.code, { name: 1, t: 1 }],
+      ['주가', '현재가', x => _nbD(x.price, 2), { ed: 'price' }]]
+    : [['', 'NO', x => x.no], ['', 'NO', x => x.no], ['', 'CODE', x => 'A' + x.r.code, { t: 1 }], ['', '시장', () => '', { t: 1 }], ['', '산업구분', () => '', { t: 1 }],
+      ['', '종목명', x => x.r.name || x.r.code, { name: 1, t: 1 }], ['현재가', '시가총액', x => _nbD(x.cap)], ['주가', '현재가', x => _nbD(x.price)]];
+  return [...head, w1, w2, ['보유', '비중(%)', x => _nbP(x.weight), { sum: k => _nbP(k.w), sum2: k => _nbP(k.w) }],
+    ['편입', '매입가', x => x.buy ? String(Math.round(x.buy)) : '', { ed: 'avg_price' }], ['편입', '수익률', x => _nbP(x.ret), { sg: x => x.ret }],
+    ['', '편입가능', x => _nbI(x.can)], ['', '현보유', x => _nbI(x.qty), { ed: 'quantity', sum: k => _nbD(k.qty) }], ['', '편입비(%)', x => _nbP(x.fill, 0)],
+    ['', '증감(수량)', x => _nbI(x.delta), { sg: x => Math.round(x.delta) }],
+    ['평가액', us ? '달러' : '(억)', x => _nbC(us ? x.value : x.value / 1e8), { sum: k => us ? _nbC(k.stock) : '—' }],
+    ['', '투자사유', x => x.r.reason || '', { ed: 'reason', t: 1, why: 1 }]];
+}
 
 // ── 그리기 ────────────────────────────────────────────────────────────
 function nbRender(b) {
@@ -144,117 +170,114 @@ function nbRender(b) {
   }
   const k = _nbNow(b);
   sum.innerHTML = _nbSummary(b, d, k);
-  body.innerHTML = (k.rows.length ? _nbBook(b, d, k) : emptyHTML('종목이 없습니다', "'+ 종목 추가'로 종목을 넣으세요")) + (b === 'us' ? _nbRules() : '');
+  body.innerHTML = (k.rows.length ? _nbBook(b, k) : emptyHTML('종목이 없습니다', "'+ 종목 추가'로 종목을 넣으세요")) + (b === 'us' ? _nbRules() : '');
 }
 
 function _nbSummary(b, d, k) {
-  const M = v => _nbMoney(b, v), ret = k.bp != null ? k.bp / 1000 - 1 : null;
-  const retS = ret != null ? `<span style="color:${chgColor(ret)}">${ret >= 0 ? '+' : ''}${(ret * 100).toFixed(2)}%</span>` : '';
+  const us = b === 'us', none = '—', C = v => _nbOk(v) ? _nbC(v) : none;
+  const on = (fn, t) => `onclick="${fn}('${b}')" style="cursor:pointer" title="눌러서 ${t} 입력"`;
   const cell = (l, v, s = '', x = '') => `<div class="pb-kpi" ${x}><div class="pb-kpi-l">${l}</div><div class="pb-kpi-v">${v}</div>${s ? `<div class="pb-kpi-s">${s}</div>` : ''}</div>`;
   const mc = (l, v, x = '') => `<div class="pb-ms-c" ${x}><div class="pb-kpi-l">${l}</div><div class="pb-ms-v">${v}</div></div>`;
-  const fill = k.nav > 0 ? _wlPct(k.stock / k.nav) : '—', edit = `onclick="nbEditCash('${b}')" style="cursor:pointer" title="눌러서 현금잔고 입력"`;
-  const start = k.units > 0 ? '' : `<div class="pb-note">좌수가 없습니다. ${k.nav > 0
-    ? `<button class="chip chip-sm" onclick="nbStart('${b}')">기준가 시작</button> 지금 순자산 ${M(k.nav)}을 원본(기준가 1,000)으로 삼습니다.`
-    : "'입출금'으로 첫 입금을 기록하면 기준가가 1,000에서 시작합니다."}</div>`;
-  const how = `순자산 = Σ(현보유 × 현재가) + 현금 · 기준가 = 순자산 ÷ 좌수 × 1000 · 좌수는 입출금 때만 바뀝니다${d.nav ? ` · 현재가는 ${d.nav.base_date} 종가` : ''}.`
-    + (b === 'irp' ? ' 원본 메모: 한 해에 넣는 돈 가운데 900만 원까지 세액공제를 받을 수 있습니다.' : '');
+  const ret = k.bp != null ? (k.bp - 1000) / 1000 : null, bp = k.bp != null ? _nbC(k.bp, 2) : none;
+  const retS = ret != null ? `<span style="color:${chgColor(ret)}">${_nbP(ret, 2)}</span>` : '';
+  const fund = us ? ['원금(원)', d.fund ? _nbC(d.fund.amount) : none] : ['원본좌수', C(k.units)], fOn = on('nbEditFund', us ? '원금' : '원본좌수'), nOn = on('nbEditNav', '순자산');
+  const how = us
+    ? `원본좌수 = 원금 ÷ ${_nbC(NB_FX)} · 기준가 = 순자산 ÷ 원본좌수 × 1000 · 현금잔고 = 순자산 − 주식평가액 · 편입비 = 주식평가액 ÷ 순자산 · 원금 · 순자산 · 현재가는 직접 적습니다(순자산은 적기 전까지 원본좌수).`
+    : `기준가 = 순자산 ÷ 원본좌수 × 1000 · 원본좌수 · 순자산은 직접 적습니다(순자산은 적기 전까지 원본좌수) · 주식평가액 · 현금잔고 · 편입비 · BM대비는 원본 식이 오류라 값이 없습니다${d.pxDate ? ` · 현재가는 ${d.pxDate} 종가` : ''}.`;
   return `<div class="card pb-sum">
     <div class="pb-msum"><div class="pb-ms-top">
-        <div><div class="pb-kpi-l">순자산</div><div class="pb-ms-big">${M(k.nav)}</div></div>
-        <div><div class="pb-kpi-l">기준가</div><div class="pb-ms-big">${k.bp != null ? _wlNum(k.bp, 2) : '—'}</div>${retS ? `<div class="pb-kpi-s">${retS} (1,000 대비)</div>` : ''}</div></div>
-      <div class="pb-ms-row nb-ms-row">${mc('주식', M(k.stock))}${mc('현금 ✎', M(k.cash), edit)}${mc('편입비', fill)}</div></div>
-    <div class="pb-kpis">${cell('원본좌수', k.units > 0 ? _wlNum(k.units) : '—')}${cell('순자산', M(k.nav), `주식 ${M(k.stock)} + 현금`)}
-      ${cell('기준가', k.bp != null ? _wlNum(k.bp, 2) : '—', retS ? `${retS} (1,000 대비)` : '')}${cell('주식평가액', M(k.stock))}
-      ${cell('현금잔고', `<span class="pb-edit-cash">${M(k.cash)} ✎</span>`, '', edit)}${cell('편입비', fill, '주식평가액 ÷ 순자산')}</div>
-    ${start}
+        <div ${nOn}><div class="pb-kpi-l">순자산 ✎</div><div class="pb-ms-big">${C(k.nav)}</div></div>
+        <div><div class="pb-kpi-l">기준가</div><div class="pb-ms-big">${bp}</div>${retS || !us ? `<div class="pb-kpi-s">${retS}${us ? '' : ` BM대비 ${none}`}</div>` : ''}</div></div>
+      <div class="pb-ms-row nb-ms-row">${mc(fund[0] + ' ✎', fund[1], fOn)}${us ? mc('원본좌수', C(k.units)) : ''}${mc('주식평가액', _nbCP(k.stock))}${mc('현금잔고', _nbCP(k.cash))}${mc('편입비', _nbP(k.fill) || none)}</div></div>
+    <div class="pb-kpis">${cell(fund[0], `<span class="pb-edit-cash">${fund[1]} ✎</span>`, '', fOn)}${us ? cell('원본좌수', C(k.units)) : ''}
+      ${cell('순자산', `<span class="pb-edit-cash">${C(k.nav)} ✎</span>`, '', nOn)}${cell('기준가', bp, retS)}${us ? '' : cell('BM대비', none)}
+      ${cell('주식평가액', _nbCP(k.stock))}${cell('현금잔고', _nbCP(k.cash))}${cell('편입비', _nbP(k.fill) || none)}</div>
+    ${us ? '' : `<div class="pb-note">${escapeHtml(NB_IRP_MEMO)}</div>`}
     <div class="pb-note pb-note-f" style="color:var(--text3)">${how}</div>
-    <div class="pb-fold-m">${noteFold('nb-sum-' + b, '순자산·기준가 계산', how + (k.units > 0 ? ` 지금 좌수 ${_wlNum(k.units)}.` : ''))}</div></div>`;
+    <div class="pb-fold-m">${noteFold('nb-sum-' + b, '계산 방법', how)}</div></div>`;
 }
 
-const _NB_NOTE = w2 => `편입가능 = 순자산 × ${w2} ÷ 현재가 · 편입비 = 현보유 ÷ 편입가능 · 증감 = 편입가능 − 현보유(+ 더 살 수량, − 줄일 수량) · 수익률 = 현재가 ÷ 매입가 − 1`;
+const _NB_NOTE = w2 => `비중 = 평가액 ÷ 순자산 · 편입가능 = 순자산 × ${w2} ÷ 현재가 · 편입비 = 현보유 ÷ 편입가능 · 증감 = 편입가능 − 현보유 · 매입가는 적기 전까지 현재가입니다.`;
 
-function _nbBook(b, d, k) {
-  const B = NB_BOOKS[b], us = b === 'us', nd = B.nd;
-  const ed = (x, f, txt, l, c = '') => `<td class="pb-ed${c}" data-nb-edit="${f}" data-nb-id="${x.r.id}" title="${l} — 눌러서 입력">${txt}</td>`;
-  const n = (v, dd = 0, t = '') => `<td class="ae-num"${t ? ` title="${escAttr(t)}"` : ''}>${_wlNum(v, dd)}</td>`;
-  const sg = (v, f) => v == null || !isFinite(v) ? '<td></td>' : `<td class="ae-num" style="color:${chgColor(v)}">${f(v)}</td>`;
-  const pc = v => v != null ? +v + '%' : '', px = x => x.fresh ? `새로 넣은 종목 — ${NB.list[b]?.asof || '마지막'} 종가. 다음 기록 때 바뀝니다` : '';
-  const body = k.rows.map((x, i) => `<tr><td class="ae-num">${i + 1}</td><td class="pb-name" title="${escAttr(x.r.name || '')}">${escapeHtml(x.r.name || x.r.code)}</td><td style="color:var(--text3)">${escapeHtml(x.r.code)}</td>
-      ${us ? ed(x, 'bucket', escapeHtml(x.r.bucket || ''), '묶음', ' nb-l') : n(x.cap)}${n(x.price, nd, px(x))}
-      ${ed(x, 'pref_weight', pc(x.r.pref_weight), B.w1 + '(%)')}${ed(x, 'target_weight', pc(x.r.target_weight), B.w2 + '(%)')}<td class="ae-num">${_wlPct(x.weight, 1)}</td>
-      ${ed(x, 'avg_price', x.r.avg_price ? _wlNum(+x.r.avg_price, nd) : '', '매입가')}${sg(x.ret, _nbSg)}${n(x.can)}${ed(x, 'quantity', x.qty ? _nbQty(x.qty) : '', '현보유(수량)')}
-      <td class="ae-num">${_wlPct(x.fill, 0)}</td>${sg(x.delta == null ? null : Math.round(x.delta), v => (v > 0 ? '+' : '') + _wlNum(v))}
-      ${us ? n(x.value || null) : n(x.value ? x.value / 1e8 : null, 2)}${ed(x, 'reason', escapeHtml(x.r.reason || ''), '투자사유', ' nb-l nb-why')}
-      <td><button class="pb-del" title="표에서 빼기" aria-label="${escAttr((x.r.name || x.r.code) + ' 빼기')}" onclick="nbRemove('${b}',${x.r.id})">×</button></td></tr>`).join('');
-  const h = s => `<th class="ae-num">${s}</th>`;
-  const note = _NB_NOTE(B.w2) + (d.nav ? ` · 현재가는 ${d.nav.base_date} 종가입니다.` : '.');
+function _nbBook(b, k) {
+  const cols = nbCols(b), note = _NB_NOTE(NB_BOOKS[b].w2);
+  const cls = (o, x) => [o?.name ? 'pb-name' : '', o?.t || o?.name ? '' : 'ae-num', x && o?.ed ? 'pb-ed' : '', x && o?.ed && o.t ? 'nb-l' : '', x && o?.why ? 'nb-why' : ''].filter(Boolean).join(' ');
+  const td = (x, [, h, f, o]) => `<td class="${cls(o, x)}"${o?.ed ? ` data-nb-edit="${o.ed}" data-nb-id="${x.r.id}" title="${h} — 눌러서 입력"` : o?.name ? ` title="${escAttr(f(x))}"` : ''}${o?.sg ? ` style="color:${chgColor(o.sg(x))}"` : ''}>${escapeHtml(String(f(x)))}</td>`;
+  const total = key => `<tr class="pb-total">${cols.map(c => `<td class="${cls(c[3])}">${c[3]?.[key] ? c[3][key](k) : ''}</td>`).join('')}<td></td></tr>`;
   return `
   <div class="pb-view-bar"><span>종목 ${k.rows.length}개 · 눌러서 입력</span><button type="button" id="pb-view-btn" class="pb-view-btn" onclick="wlPhoneView()">${_wlViewLabel()}</button></div>
   ${_nbCards(b, k)}
   <div class="card pb-tblcard" style="margin-bottom:1rem"><div class="table-wrap pb-wrap"><table class="pb-tbl nb-tbl">
-    <thead><tr class="pb-grp"><th colspan="5"></th><th colspan="3">포트</th><th colspan="7">편입</th><th colspan="2"></th></tr>
-      <tr><th class="ae-num">NO</th><th class="pb-name">종목명</th><th>CODE</th>${us ? '<th>묶음</th>' : h('시가총액(억)')}${h(us ? '현재가(달러)' : '현재가')}${h(B.w1)}${h(B.w2)}${h('비중')}
-        ${h('매입가')}${h('수익률')}${h('편입가능')}${h('현보유')}${h('편입비')}${h('증감(수량)')}${h(us ? '평가액(달러)' : '평가액(억)')}<th>투자사유</th><th></th></tr></thead>
-    <tbody>${body}</tbody>
-    <tfoot><tr class="pb-total"><td></td><td class="pb-name">합계</td><td colspan="3"></td><td class="ae-num">${k.pw.toFixed(1)}%</td><td class="ae-num">${k.tw.toFixed(1)}%</td><td class="ae-num">${_wlPct(k.w, 1)}</td>
-      <td colspan="6"></td><td class="ae-num">${us ? _wlNum(k.stock) : _wlNum(k.stock / 1e8, 2)}</td><td colspan="2"></td></tr></tfoot></table></div>
+    <thead><tr class="pb-grp">${cols.map(c => `<th>${c[0]}</th>`).join('')}<th></th></tr><tr>${cols.map(c => `<th class="${cls(c[3])}">${c[1]}</th>`).join('')}<th></th></tr></thead>
+    <tbody>${total('sum')}${total('sum2')}${k.rows.map(x => `<tr>${cols.map(c => td(x, c)).join('')}
+      <td><button class="pb-del" title="표에서 빼기" aria-label="${escAttr((x.r.name || x.r.code) + ' 빼기')}" onclick="nbRemove('${b}',${x.r.id})">×</button></td></tr>`).join('')}</tbody></table></div>
     <div class="pb-note pb-note-f" style="padding:6px 12px 8px;color:var(--text3)">${note}</div>
     <div class="pb-fold-m">${noteFold('nb-tbl-' + b, '표 계산', note)}</div></div>`;
 }
 
 function _nbCards(b, k) {
-  const B = NB_BOOKS[b], c = (v, s) => `<span style="color:${chgColor(v)}">${s}</span>`;
+  const B = NB_BOOKS[b], us = b === 'us', c = (v, s) => `<span style="color:${chgColor(v)}">${s}</span>`;
   return `<div class="card pb-cards">${k.rows.map(x => {
-    const dl = x.delta == null ? 0 : Math.round(x.delta), nm = x.r.name || x.r.code;
+    const nm = x.r.name || x.r.code;
     return `<div class="pb-crow pb-crow-ed" onclick="nbEditSheet('${b}',${x.r.id},this)" aria-label="${escAttr(nm + ' 입력')}">
-      <div class="pb-cl"><span class="pb-c-name">${escapeHtml(nm)}<span class="pb-c-mkt">${[x.r.code, x.r.bucket].filter(Boolean).map(escapeHtml).join(' · ')}</span></span>
-        <span class="pb-c-px">${x.price ? _wlNum(x.price, B.nd) : '—'}${x.ret != null ? c(x.ret, _nbSg(x.ret)) : ''}</span></div>
-      <div class="pb-cl"><span>${x.qty ? `보유 ${_nbQty(x.qty)}주` : '보유 없음'} · 비중 ${_wlPct(x.weight, 1) || '—'} / ${b === 'us' ? '목표' : B.w2} ${x.r.target_weight != null ? +x.r.target_weight + '%' : '—'}</span>
-        <span>${dl ? `목표까지 ${c(dl, (dl > 0 ? '+' : '') + _wlNum(dl) + '주')}` : ''}</span></div>
+      <div class="pb-cl"><span class="pb-c-name">${escapeHtml(nm)}<span class="pb-c-mkt">${[us ? x.r.code : 'A' + x.r.code, x.r.bucket].filter(Boolean).map(escapeHtml).join(' · ')}</span></span>
+        <span class="pb-c-px">${_nbD(x.price, B.nd) || '현재가 —'}${x.ret != null ? c(x.ret, _nbP(x.ret)) : ''}</span></div>
+      <div class="pb-cl"><span>현보유 ${_nbI(x.qty)} · 비중 ${_nbP(x.weight) || '—'} / ${B.w2} ${_nbW(x.r.target_weight) || '—'}</span><span>${x.delta != null ? `증감 ${c(Math.round(x.delta), _nbI(x.delta))}` : ''}</span></div>
       ${x.r.reason ? `<div class="pb-cl"><span>${escapeHtml(x.r.reason)}</span></div>` : ''}</div>`;
   }).join('')}
-    <div class="pb-crow pb-c-total"><div class="pb-cl"><span>합계</span><span>평가액 ${_nbMoney(b, k.stock)}</span></div>
-      <div class="pb-cl"><span>${B.w1} ${k.pw.toFixed(1)}% · ${B.w2} ${k.tw.toFixed(1)}%</span><span>비중 ${_wlPct(k.w, 1) || '—'}</span></div></div></div>`;
+    <div class="pb-crow pb-c-total"><div class="pb-cl"><span>합계</span><span>${us ? `평가액 ${_nbC(k.stock)}` : ''}</span></div>
+      <div class="pb-cl"><span>${B.w1} ${_nbP(k.pw)} · ${B.w2} ${_nbP(k.tw)}</span><span>비중 ${_nbP(k.w)}</span></div></div></div>`;
 }
 
 const _nbRules = () => `<div class="card pb-rules-card${_wlRulesOpen() ? ' open' : ''}" style="margin-top:1rem"><div class="card-header"><span class="card-title">운용 규칙</span><span class="card-sub">원본 메모 그대로</span></div>
   <div class="pb-rules">${_wlRulesText(NB_RULES)}</div>${_wlRulesBtn(NB_RULES.length)}</div>`;
 
 // ── 입력 ──────────────────────────────────────────────────────────────
+const _nbText = f => f === 'bucket' || f === 'reason';
+const _nbVal = (b, r, f) => f === 'price' ? NB.d[b].detail[r.code]?.[1] ?? null : r[f] ?? null;      // 지금 적혀 있는 값
+
 document.addEventListener('click', e => {
   const td = e.target.closest('td[data-nb-edit]');
   if (!td || td.querySelector('input')) return;
   const b = WL.tab, id = +td.dataset.nbId, f = td.dataset.nbEdit, r = NB.d[b]?.items.find(x => x.id === id);
-  if (r) _wlCellInput(td, r[f], f === 'bucket' || f === 'reason', v => nbSave(b, id, { [f]: v }), () => nbRender(b));
+  if (r) _wlCellInput(td, _nbVal(b, r, f), _nbText(f), v => nbSave(b, id, { [f]: v }), () => nbRender(b));
 });
 
-// 글자 → 저장 값. 빈칸 = 없음, 숫자가 아니거나 0보다 작으면 NaN. IRP 수량은 정수
-function _nbParse(b, f, raw) {
+// 글자 → 저장 값. 빈칸 = 없음, 숫자가 아니거나 0보다 작으면 NaN
+function _nbParse(f, raw) {
   const t = String(raw ?? '').trim();
-  if (f === 'bucket' || f === 'reason') return t || null;
   if (t === '') return null;
+  if (_nbText(f)) return t;
   const v = Number(t.replace(/[,\s%]/g, ''));
-  return !isFinite(v) || v < 0 ? NaN : f === 'quantity' && b === 'irp' ? Math.round(v) : v;
+  return !isFinite(v) || v < 0 ? NaN : v;
 }
 
+const _nbPut = (b, row) => sbMust(sb.from('note_nav').upsert({ book: b, base_date: kstToday(), ...row, updated_at: new Date().toISOString() }, { onConflict: 'book,base_date' }));
+
 async function nbSave(b, id, vals) {
-  const r = NB.d[b].items.find(x => x.id === id);
+  const d = NB.d[b], r = d.items.find(x => x.id === id);
   if (!r) return;
   const upd = {};
   for (const [f, raw] of Object.entries(vals)) {
-    const v = _nbParse(b, f, raw);
+    const v = _nbParse(f, raw);
     if (Number.isNaN(v)) { toast('숫자만 넣을 수 있어요', 'error'); nbRender(b); return; }
-    if ((r[f] ?? null) !== v) upd[f] = v;
+    if (_nbVal(b, r, f) !== v) upd[f] = v;
   }
   if (!Object.keys(upd).length) { nbRender(b); return; }
   let closed = false;
   try {
+    if ('price' in upd) {                                  // 미국 현재가 — 그날 적은 값으로
+      const detail = { ...d.detail, [r.code]: [+r.quantity || 0, upd.price] };
+      delete upd.price;
+      await _nbPut(b, { detail });
+      d.detail = detail;
+    }
     if ('quantity' in upd) {
       const prev = +r.quantity || 0, now = upd.quantity || 0;
       if (prev <= 0 && now > 0) upd.opened_at = r.opened_at || kstToday();
       if (prev > 0 && now <= 0) {
         const nd = NB_BOOKS[b].nd, px = _nbNow(b).rows.find(x => x.r === r)?.price, buy = +r.avg_price || 0;
-        const sell = await askInput({ title: `${r.name || r.code} 현보유 ${_nbQty(prev)}주를 0으로 바꿉니다`, text: '전량 매도했으면 청산으로 기록해 두세요. 나중에 복기를 적을 수 있습니다.',
+        const sell = await askInput({ title: `${r.name || r.code} 현보유 ${_nbC(prev, prev % 1 ? 2 : 0)}주를 0으로 바꿉니다`, text: '전량 매도했으면 청산으로 기록해 두세요. 나중에 복기를 적을 수 있습니다.',
           label: `매도가(${b === 'us' ? '달러' : '원'})`, value: px ? _wlNum(px, nd) : '', num: true, ok: '청산으로 기록', alt: { label: '기록 없이 수량만 0으로', value: '' },
           check: s => _wlAmt(s) > 0 ? '' : '매도가를 숫자로 넣어 주세요', hint: s => buy && _wlAmt(s) > 0 ? `매입가 ${_wlNum(buy, nd)} 대비 ${fmtPct((_wlAmt(s) / buy - 1) * 100)}` : '' });
         if (sell === null) { nbRender(b); toast('저장하지 않았습니다', 'info'); return; }
@@ -265,7 +288,7 @@ async function nbSave(b, id, vals) {
         upd.opened_at = null;
       }
     }
-    await sbMust(sb.from('note_items').update({ ...upd, updated_at: new Date().toISOString() }).eq('id', id));
+    if (Object.keys(upd).length) await sbMust(sb.from('note_items').update({ ...upd, updated_at: new Date().toISOString() }).eq('id', id));
   } catch (e) { toast('저장 실패: ' + (e.message || e), 'error'); }
   if (closed) loadWatchlist(); else nbLoad(b);          // 청산했으면 청산 기록까지 새로(그 안에서 이 표도)
 }
@@ -273,13 +296,13 @@ async function nbSave(b, id, vals) {
 function nbEditSheet(b, id, opener) {
   const x = _nbNow(b).rows.find(z => z.r.id === id);
   if (!x) return;
-  const { r } = x, B = NB_BOOKS[b];
-  const fld = (f, l, hint = '', mode = 'decimal') => `<label class="pb-f"><span class="pb-f-l">${l}${hint ? `<small>${hint}</small>` : ''}</span>
-      <input class="form-input pb-f-in" data-f="${f}" type="text" ${mode ? `inputmode="${mode}"` : ''} autocomplete="off" value="${escAttr(r[f] == null ? '' : String(r[f]))}"></label>`;
+  const { r } = x, B = NB_BOOKS[b], us = b === 'us';
+  const fld = (f, l, hint = '') => `<label class="pb-f"><span class="pb-f-l">${l}${hint ? `<small>${hint}</small>` : ''}</span>
+      <input class="form-input pb-f-in" data-f="${f}" type="text" ${_nbText(f) ? '' : 'inputmode="decimal"'} autocomplete="off" value="${escAttr(String(_nbVal(b, r, f) ?? ''))}"></label>`;
   const sh = openFormSheet(`${r.name || r.code} 입력`, `
-    <div class="pb-f-grid">${fld('quantity', '현보유(주)', x.can ? `편입가능 ${_wlNum(x.can)}주` : '')}${fld('avg_price', `매입가${b === 'us' ? '(달러)' : ''}`, x.price ? `현재가 ${_wlNum(x.price, B.nd)}` : '')}
-      ${fld('target_weight', B.w2 + '(%)', x.weight != null ? `지금 비중 ${_wlPct(x.weight, 1)}` : '')}${fld('pref_weight', B.w1 + '(%)')}
-      ${b === 'us' ? fld('bucket', '묶음', '', '') : ''}${fld('reason', '투자사유', '', '')}</div>
+    <div class="pb-f-grid">${us ? fld('price', '현재가') : ''}${fld('avg_price', '매입가', x.price ? `현재가 ${_nbD(x.price, B.nd)}` : '')}${fld('quantity', '현보유', x.can ? `편입가능 ${_nbI(x.can)}` : '')}
+      ${fld('target_weight', B.w2 + '(%)', x.weight != null ? `지금 비중 ${_nbP(x.weight)}` : '')}${fld('pref_weight', B.w1 + '(%)')}
+      ${us ? fld('bucket', 'NO(묶음)') : ''}${fld('reason', '투자사유')}</div>
     <div class="pb-f-err" role="alert"></div>
     <div class="pb-f-acts"><button type="button" class="btn pb-f-del">표에서 빼기</button><button type="button" class="btn btn-primary pb-f-save">저장</button></div>`, opener);
   const err = sh.querySelector('.pb-f-err');
@@ -287,7 +310,7 @@ function nbEditSheet(b, id, opener) {
     const vals = {};
     for (const el of sh.querySelectorAll('[data-f]')) {
       vals[el.dataset.f] = el.value;
-      if (Number.isNaN(_nbParse(b, el.dataset.f, el.value))) { err.textContent = '숫자만 넣을 수 있어요'; el.focus(); return; }
+      if (Number.isNaN(_nbParse(el.dataset.f, el.value))) { err.textContent = '숫자만 넣을 수 있어요'; el.focus(); return; }
     }
     closeActSheet();
     nbSave(b, id, vals);
@@ -303,89 +326,33 @@ function nbEditSheet(b, id, opener) {
 async function nbRemove(b, id) {
   const r = NB.d[b].items.find(x => x.id === id);
   if (!r || !(await askConfirm({ title: `${r.name || r.code} 종목을 표에서 뺄까요?`, ok: '빼기', danger: true,
-    text: +r.quantity > 0 ? `현보유 ${_nbQty(r.quantity)}주가 있습니다. 이대로 빼면 청산 기록은 남지 않습니다.` : '넣어 둔 비중과 투자사유도 함께 지워집니다.' }))) return;
+    text: +r.quantity > 0 ? `현보유 ${_nbI(+r.quantity)}주가 있습니다. 이대로 빼면 청산 기록은 남지 않습니다.` : '넣어 둔 비중과 투자사유도 함께 지워집니다.' }))) return;
   try { await sbMust(sb.from('note_items').delete().eq('id', id)); } catch (e) { toast('빼지 못했습니다: ' + e.message, 'error'); }
   nbLoad(b);
 }
 
-// ── 현금 · 좌수 ────────────────────────────────────────────────────────
-const _nbSetCash = (b, v) => sbMust(sb.from('note_cash').upsert({ book: b, cash: b === 'us' ? Math.round(v * 100) / 100 : Math.round(v), updated_at: new Date().toISOString() }, { onConflict: 'book' }));
+// ── 원금(원본좌수) · 순자산 ─────────────────────────────────────────────
+const _nbPos = s => _wlAmt(s) > 0 ? '' : '금액을 숫자로 넣어 주세요';
 
-async function nbEditCash(b) {
-  const raw = await askInput({ title: '현금잔고', text: '사고팔 때 현금도 함께 고쳐야 기준가가 맞습니다.\n입금·출금은 여기 말고 ‘입출금’에 기록하세요(좌수가 바뀝니다).',
-    label: `금액(${b === 'us' ? '달러' : '원'})`, value: _wlNum(NB.d[b].cash, b === 'us' ? 2 : 0), num: true, ok: '저장', check: s => isFinite(_wlAmt(s)) ? '' : '숫자를 넣어 주세요' });
+async function nbEditFund(b) {
+  const us = b === 'us', f = NB.d[b].fund;
+  const raw = await askInput({ title: us ? '원금(원)' : '원본좌수', label: us ? '원' : '좌수(원금과 같은 수)', value: f ? _nbC(us ? f.amount : f.units) : '', num: true, ok: '저장', check: _nbPos,
+    hint: s => us && _wlAmt(s) > 0 ? `원본좌수 ${_nbC(_wlAmt(s) / NB_FX)} (÷ ${_nbC(NB_FX)})` : '' });
   if (raw === null) return;
-  try { await _nbSetCash(b, _wlAmt(raw)); } catch (e) { toast('현금 저장 실패: ' + (e.message || e), 'error'); }
+  const v = _wlAmt(raw), row = { amount: v, units: us ? v / NB_FX : v, price: 1000, fx: us ? NB_FX : null };
+  try { await sbMust(f ? sb.from('note_flows').update(row).eq('id', f.id) : sb.from('note_flows').insert({ book: b, flow_date: kstToday(), ...row })); }
+  catch (e) { toast('저장 실패: ' + (e.message || e), 'error'); }
   nbLoad(b);
 }
 
-async function nbStart(b) {
+async function nbEditNav(b) {
   const k = _nbNow(b);
-  if (k.units > 0 || !(k.nav > 0)) return;
-  if (!(await askConfirm({ title: '기준가를 1,000에서 시작할까요?', rows: [['원본(지금 순자산)', _nbMoney(b, k.nav)], ['좌수', _wlNum(k.nav)]], text: '현금은 바뀌지 않습니다.', ok: '시작' }))) return;
-  try { await sbMust(sb.from('note_flows').insert({ book: b, flow_date: kstToday(), amount: k.nav, units: k.nav, price: 1000, memo: '기준가 시작(그때 순자산)' })); }
-  catch (e) { toast('저장 실패: ' + e.message, 'error'); }
-  nbLoad(b);
-}
-
-async function nbFlow(b) {
-  if (!NB.d[b]?.ready) { toast('sql/note_books.sql을 먼저 실행해야 합니다', 'error'); return; }
-  closeModal('m-flow');
-  const k = _nbNow(b), us = b === 'us';
-  let fx = null;
-  if (us) fx = (await sb.from('macro_data').select('usd_krw').not('usd_krw', 'is', null).order('base_date', { ascending: false }).limit(1)).data?.[0]?.usd_krw;
-  const ov = document.createElement('div');
-  ov.id = 'm-flow';
-  ov.className = 'modal-overlay open';
-  ov.innerHTML = `
-    <div class="modal" style="width:520px;max-width:95vw;max-height:90vh;overflow-y:auto">
-      <div class="modal-header"><span class="modal-title">${NB_BOOKS[b].name} 입출금</span><button class="modal-close" onclick="closeModal('m-flow')">×</button></div>
-      <div style="padding:1.1rem;display:flex;flex-direction:column;gap:10px">
-        <div style="${_wlFs};color:var(--text2);line-height:1.6">지금 기준가 <b style="color:var(--text1)">${k.bp != null ? _wlNum(k.bp, 2) : '1,000 (시작)'}</b> · 좌수 ${_wlNum(k.units)} · 순자산 ${_nbMoney(b, k.nav)}<br>입금하면 지금 기준가로 좌수가 늘고 현금잔고에 더해집니다(출금은 반대).</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <input type="date" id="fl-date" class="form-input" aria-label="날짜" value="${kstToday()}" style="width:150px">
-          <select id="fl-kind" class="form-select" aria-label="입금 · 출금" style="width:90px"><option value="1">입금</option><option value="-1">출금</option></select>
-          ${us ? '<select id="fl-cur" class="form-select" aria-label="통화" style="width:90px" onchange="nbFlowHint()"><option value="usd">달러</option><option value="krw">원</option></select>' : ''}
-          <input type="text" id="fl-amt" class="form-input" inputmode="decimal" placeholder="금액" oninput="nbFlowHint()" style="flex:1;min-width:120px">
-        </div>
-        ${us ? `<label id="fl-fx-row" style="display:none;align-items:center;gap:8px;${_wlFs};color:var(--text2)">환율(원) <input type="text" id="fl-fx" class="form-input" inputmode="decimal" value="${fx ? _wlNum(fx, 1) : ''}" oninput="nbFlowHint()" style="width:110px"><span id="fl-hint"></span></label>` : ''}
-        <input type="text" id="fl-memo" class="form-input" placeholder="메모(선택)">
-        <div class="pb-f-err" id="fl-err" role="alert"></div>
-        <div style="display:flex;justify-content:flex-end;gap:6px"><button class="btn" onclick="closeModal('m-flow')">취소</button><button class="btn btn-primary" onclick="nbSaveFlow('${b}')">기록</button></div>
-        ${NB.d[b].flows.length ? `<div class="table-wrap"><table class="pb-mini"><thead><tr><th>날짜</th><th class="ae-num">금액</th><th class="ae-num">기준가</th><th class="ae-num">좌수 변화</th><th>메모</th></tr></thead><tbody>
-          ${NB.d[b].flows.slice().reverse().map(f => `<tr><td>${f.flow_date}</td><td class="ae-num" style="color:${chgColor(f.amount)}">${_nbMoney(b, +f.amount)}</td><td class="ae-num">${_wlNum(+f.price, 2)}</td>
-            <td class="ae-num">${_wlNum(+f.units)}</td><td>${escapeHtml([f.fx ? `환율 ${_wlNum(+f.fx, 1)}` : '', f.memo].filter(Boolean).join(' · '))}</td></tr>`).join('')}</tbody></table></div>` : ''}
-      </div></div>`;
-  openModalEl(ov);
-}
-
-// 입금 창의 값 → {amt(그 표의 돈), fx} — 원으로 넣으면 환율로 나눠 달러로
-function _nbFlowAmt() {
-  const g = id => document.getElementById(id)?.value, krw = g('fl-cur') === 'krw', fx = krw ? _wlAmt(g('fl-fx')) : null;
-  return { amt: krw ? _wlAmt(g('fl-amt')) / fx : _wlAmt(g('fl-amt')), fx };
-}
-function nbFlowHint() {
-  const row = document.getElementById('fl-fx-row');
-  document.getElementById('fl-err').textContent = '';
-  if (!row) return;
-  const { amt, fx } = _nbFlowAmt();
-  row.style.display = document.getElementById('fl-cur').value === 'krw' ? 'flex' : 'none';
-  document.getElementById('fl-hint').textContent = fx > 0 && amt > 0 ? `= ${_wlNum(amt, 2)}달러` : '';
-}
-
-async function nbSaveFlow(b) {
-  const k = _nbNow(b), { amt: raw, fx } = _nbFlowAmt(), g = id => document.getElementById(id);
-  const v = b === 'us' ? Math.round(raw * 100) / 100 : Math.round(raw), amt = v * Number(g('fl-kind').value);
-  const bad = fx !== null && !(fx > 0) ? '환율을 숫자로 넣어 주세요' : !isFinite(v) || !(v > 0) ? '금액을 숫자로 넣어 주세요' : amt < 0 && v > k.nav ? `출금이 순자산(${_nbMoney(b, k.nav)})보다 큽니다` : '';
-  g('fl-err').textContent = bad;
-  if (bad) { g('fl-amt').focus(); return; }
-  const price = k.units > 0 && k.bp ? k.bp : 1000;            // 좌수가 없으면 이 입금이 원본(기준가 1,000)
-  try {
-    await sbMust(sb.from('note_flows').insert({ book: b, flow_date: g('fl-date').value || kstToday(), amount: amt, units: amt / (price / 1000), price: Math.round(price * 10000) / 10000,
-      fx, memo: g('fl-memo').value.trim() || null }));
-    await _nbSetCash(b, NB.d[b].cash + amt);
-  } catch (e) { toast('저장 실패: ' + (e.message || e), 'error'); return; }
-  closeModal('m-flow');
+  if (!k.units) { toast(`${b === 'us' ? '원금을' : '원본좌수를'} 먼저 적어 주세요`, 'info'); return; }
+  const raw = await askInput({ title: '순자산', label: b === 'us' ? '달러' : '원', value: _nbC(k.nav, b === 'us' ? 2 : 0), num: true, ok: '저장', check: _nbPos,
+    hint: s => _wlAmt(s) > 0 ? `기준가 ${_nbC(_wlAmt(s) / k.units * 1000, 2)}` : '' });
+  if (raw === null) return;
+  const v = _wlAmt(raw);
+  try { await _nbPut(b, { nav: v, units: k.units, price: v / k.units * 1000 }); } catch (e) { toast('저장 실패: ' + (e.message || e), 'error'); }
   nbLoad(b);
 }
 
@@ -427,7 +394,7 @@ async function nbSearch(b, q) {
   if (!NB.list[b]) { msg('종목 목록을 받는 중입니다'); return; }
   const have = new Set(NB.d[b].items.map(r => r.code)), found = nbFind(NB.list[b].rows, q);
   if (!found.length) { msg('찾는 종목이 없습니다'); return; }
-  el.innerHTML = found.map(([c, n, p]) => `<div class="pb-sr"><span>${escapeHtml(n)} <span style="color:var(--text2)">${escapeHtml(c)}${p ? ' · ' + _wlNum(p, NB_BOOKS[b].nd) : ''}</span></span>
+  el.innerHTML = found.map(([c, n]) => `<div class="pb-sr"><span>${escapeHtml(n)} <span style="color:var(--text2)">${escapeHtml(c)}</span></span>
       ${have.has(c) ? '<span style="color:var(--text2)">표에 있음</span>' : `<button class="chip chip-sm" onclick="nbAddItem('${b}','${escJsStr(c)}','${escJsStr(n)}')">추가</button>`}</div>`).join('');
 }
 

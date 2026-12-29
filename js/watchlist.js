@@ -81,7 +81,7 @@ function pWatchlist() {
       ${Object.entries(WL_TABS).map(([k, l]) => `<button type="button" class="tab ${WL.tab === k ? 'active' : ''}" role="tab" aria-selected="${WL.tab === k}" data-wl-tab="${k}" onclick="setWlTab('${k}')">${l}</button>`).join('')}
     </div>
     <div style="display:flex;gap:6px">
-      <button class="btn" onclick="NB_BOOKS[WL.tab] ? nbFlow(WL.tab) : openFlowModal()">입출금</button>
+      <button class="btn" id="wl-flow-btn"${NB_BOOKS[WL.tab] ? ' style="display:none"' : ''} onclick="openFlowModal()">입출금</button>
       <button class="btn btn-primary" onclick="NB_BOOKS[WL.tab] ? nbAdd(WL.tab) : openWatchlistModal(null)">+ 종목 추가</button>
     </div>
   </div>
@@ -92,6 +92,8 @@ function pWatchlist() {
 function setWlTab(t) {
   WL.tab = t;
   document.querySelectorAll('[data-wl-tab]').forEach(b => { b.classList.toggle('active', b.dataset.wlTab === t); b.setAttribute('aria-selected', b.dataset.wlTab === t); });
+  const fb = document.getElementById('wl-flow-btn');
+  if (fb) fb.style.display = NB_BOOKS[t] ? 'none' : '';            // 원본 미장 · IRP에는 입출금이 없다
   _wlRender();
   if (NB_BOOKS[t]) nbLoad(t);
 }
@@ -251,7 +253,8 @@ function _wlCompute() {
     const { r, m, price } = x;
     const tw = r.target_weight != null ? r.target_weight / 100 : null;
     x.weight = nav > 0 ? x.value / nav : null;
-    x.ret = price && r.avg_price ? (price - r.avg_price) / r.avg_price : null;
+    x.buy = +r.avg_price || price || null;                                       // 매입가는 적기 전까지 현재가(원본 AF = L)
+    x.ret = price && x.buy ? (price - x.buy) / x.buy : null;
     x.can = tw != null && price && nav > 0 ? nav * tw / price : null;            // 편입가능(수량)
     x.fill = x.can ? x.qty / x.can : null;                                       // 편입비
     x.delta = x.can != null ? x.can - x.qty : null;                              // 증감(수량)
@@ -448,7 +451,7 @@ function _wlBookHTML(k) {
       ${ed(x, 'cur_port', r.cur_port != null ? r.cur_port + '%' : '', '현재포트(%) — 눌러서 입력')}
       ${ed(x, 'target_weight', r.target_weight != null ? r.target_weight + '%' : '', '목표비중(%) — 눌러서 입력')}
       <td class="ae-num">${_wlPct(x.weight, 1)}</td>
-      ${ed(x, 'avg_price', r.avg_price ? _wlNum(r.avg_price) : '', '매입가 — 눌러서 입력')}
+      ${ed(x, 'avg_price', _wlNum(x.buy), '매입가 — 눌러서 입력')}
       ${sg(x.ret, v => (v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%')}
       ${num(x.can, 0)}
       ${ed(x, 'quantity', x.qty ? _wlNum(x.qty) : '', '현보유(수량) — 눌러서 입력. 0으로 바꾸면 청산 기록을 남길 수 있습니다')}

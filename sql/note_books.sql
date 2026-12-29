@@ -2,7 +2,7 @@
 --  투자노트 — 미국 주식 표 · IRP 표 (원본 「포트폴리오 관리샘플」의 '미장' · 'IRP' 시트) — 2026-12-29
 --  Supabase SQL Editor에서 한 번 실행하세요. 다시 실행해도 괜찮습니다. 국내 표(watchlist · portfolio_*)는 건드리지 않습니다.
 --
---  읽기 · 쓰기 모두 관리자(app_users.role = admin · editor)만. 시세와 일별 기준가는 백엔드 collect_note_books.py가 넣습니다.
+--  읽기 · 쓰기 모두 관리자(app_users.role = admin · editor)만. IRP 현재가는 백엔드 collect_note_books.py가 넣습니다.
 -- =====================================================================
 
 -- 역할 판별 (app_config_rls.sql과 같은 정의 — 이미 있으면 그대로 덮어씀)
@@ -32,15 +32,15 @@ create table if not exists public.note_items (
   unique (book, code)
 );
 
--- 입출금 — 좌수 변화 (국내 표의 portfolio_flows와 같은 규칙)
+-- 원금 — 표마다 한 줄 (원본 미장 K1 · L3, IRP U3)
 create table if not exists public.note_flows (
   id         bigserial primary key,
   book       text not null check (book in ('us', 'irp')),
   flow_date  date not null default current_date,
-  amount     numeric not null,              -- 미국 = 달러, IRP = 원 (입금 +, 출금 −)
-  units      numeric not null,
-  price      numeric,                       -- 그때 기준가
-  fx         numeric,                       -- 원화로 넣었을 때 쓴 환율
+  amount     numeric not null,              -- 적은 원금 (미국 표도 원)
+  units      numeric not null,              -- 원본좌수 (미국 = 원금 ÷ 1400)
+  price      numeric,                       -- 1000
+  fx         numeric,                       -- 미국 = 1400
   memo       text,
   created_at timestamptz not null default now()
 );
@@ -51,7 +51,7 @@ create table if not exists public.note_cash (
   updated_at timestamptz not null default now()
 );
 
--- 일별 종가 · 기준가 (백엔드만 씀)
+-- 적은 순자산(nav)과 현재가(detail) — 미국은 사람이, IRP 현재가는 백엔드가. note_cash는 쓰지 않음(현금 = 순자산 − 주식평가액)
 create table if not exists public.note_nav (
   book        text not null check (book in ('us', 'irp')),
   base_date   date not null,
@@ -60,7 +60,7 @@ create table if not exists public.note_nav (
   nav         numeric,
   units       numeric,
   price       numeric,
-  detail      jsonb,                        -- {종목: [수량, 종가]}
+  detail      jsonb,                        -- {종목: [수량, 현재가]}
   updated_at  timestamptz not null default now(),
   primary key (book, base_date)
 );

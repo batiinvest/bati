@@ -3716,5 +3716,6 @@ body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:n
 .pb-tbl td.pb-ed.nb-l { text-align:left; min-width:84px; }
 .pb-tbl td.nb-why { min-width:170px; max-width:260px; white-space:normal; word-break:keep-all; }
 @media (min-width:901px) { .pb-tbl.nb-tbl .pb-name { max-width:230px; } }   /* ETF 이름은 뒤쪽이 달라 잘리면 못 가린다 */
+.pb-tbl.nb-tbl tr.pb-total td { font-weight:700; }   /* 합계 두 줄은 원본처럼 종목 위 */
 .nb-l .pb-input { width:150px; text-align:left; }
-@media (max-width:768px) { .pb-ms-row.nb-ms-row { grid-template-columns:repeat(3, minmax(0,1fr)); } }
+@media (max-width:768px) { .pb-ms-row.nb-ms-row { grid-template-columns:repeat(2, minmax(0,1fr)); } }
