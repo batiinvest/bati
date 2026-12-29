@@ -2,17 +2,18 @@
 // [원본] 태린이아빠 「일정 및 수주잔고」의 'OECD YOY'(경기선행지수)와 「특정업종 쏠림지수 국내」의 계절성 그래프 36개
 //   경기선행지수 — 나라 · 지역 22곳의 지수와 전년비(G7 · G20 · 미국 · 한국) · 전월비(미국 · 한국). 원본은 2025-03에서 멈춰 있어 OECD 공개 자료로 이었다
 //   계절성 — 지수 9개의 달마다 · 분기마다 '오른 해의 비율'과 '평균 등락'(2000년부터)
-// 데이터: market_snapshot(kind = 'cycle') — 백엔드 collect_cycle.py
-// 의존: config.js (sb, escapeHtml, escAttr, chartTheme, textA, dateTick, noteFold, loadingHTML, SERIES_PAL), Chart.js, us-etf.js의 ue-* 꾸밈
+//   코랩 코드 셋 — '대통령 임기별, 년도별 패턴' · '하이닉스 주가와 매크로 사이클' · 'FRED 생산자 물가지수 추적관찰'
+// 데이터: market_snapshot(kind = 'cycle' · 'cycle_us') — 백엔드 collect_cycle.py · collect_cycle_us.py(아침 08:25)
+// 의존: config.js (sb, escapeHtml, escAttr, chartTheme, textA, dateTick, noteFold, loadingHTML, SERIES_PAL), Chart.js, us-etf.js의 ue-* 꾸밈, market-check.js(mcLine · mcCard …)
 
-const CYC = { tab: 'cli', all: false, idx: 0, p: null, base: '', charts: [] };
-const CYC_TABS = { cli: '경기선행지수', season: '계절성' };
+const CYC = { tab: 'cli', all: false, idx: 0, ppi: 0, yoy: false, p: null, u: null, base: '', charts: [] };
+const CYC_TABS = { cli: '경기선행지수', season: '계절성', term: '미국 대통령 임기', semi: '반도체 사이클', ppi: '생산자 물가' };
 const _cycPct = (v, nd = 1) => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(nd) + '%';
 const _cycYm = m => `${m.slice(0, 4)}년 ${+m.slice(5)}월`;
 
 function pCycle() {
   return `
-  <div class="ctas-bar"><div role="group" aria-label="보기">${Object.entries(CYC_TABS).map(([k, l]) =>
+  <div class="ctas-bar"><div role="group" aria-label="보기" style="flex-wrap:wrap">${Object.entries(CYC_TABS).map(([k, l]) =>
     `<button class="chip${CYC.tab === k ? ' active' : ''}" data-cyc-tab="${k}" onclick="setCycTab('${k}')">${l}</button>`).join('')}</div></div>
   <div id="cyc-body">${loadingHTML()}</div>`;
 }
@@ -21,8 +22,10 @@ async function loadCycle() {
   const body = document.getElementById('cyc-body');
   if (!body) return;
   try {
-    const { data, error } = await sb.from('market_snapshot').select('base_date,payload').eq('kind', 'cycle').order('base_date', { ascending: false }).limit(1);
-    if (error) throw error;
+    const one = kind => sb.from('market_snapshot').select('base_date,payload').eq('kind', kind).order('base_date', { ascending: false }).limit(1);
+    const [{ data, error }, us] = await Promise.all([one('cycle'), one('cycle_us')]);
+    if (error || us.error) throw error || us.error;
+    CYC.u = us.data?.[0]?.payload || null;
     if (!document.getElementById('cyc-body')) return;
     if (!data?.[0]) { body.innerHTML = '<div class="ue-msg">아직 계산된 자료가 없습니다.</div>'; return; }
     CYC.p = data[0].payload; CYC.base = data[0].base_date;
@@ -36,6 +39,7 @@ function unloadCycle() { CYC.charts.forEach(c => c.destroy()); CYC.charts = []; 
 
 function setCycTab(k) { CYC.tab = k; chipOn('cyc-tab', k); if (CYC.p) _cycDraw(); }
 function setCycAll(v) { CYC.all = v; _cycDraw(); }
+function cycSet(k, v) { CYC[k] = v; _cycDraw(); }
 function setCycIdx(i) { CYC.idx = i; _cycDraw(); }
 
 function _cycDraw() {
@@ -43,6 +47,8 @@ function _cycDraw() {
   if (!body) return;
   unloadCycle();
   if (CYC.tab === 'season') { body.innerHTML = _cycSeason(CYC.p.season); return; }
+  const us = { term: _cycTerm, semi: _cycSemi, ppi: _cycPpi }[CYC.tab];
+  if (us) { if (CYC.u) us(body, CYC.u[CYC.tab]); else body.innerHTML = '<div class="ue-msg">아직 계산된 자료가 없습니다.</div>'; return; }
   body.innerHTML = _cycCli(CYC.p.cli);
   const c = CYC.p.cli, name = Object.fromEntries(c.areas), cut = v => CYC.all ? v.slice(12) : v.slice(-60);     // 전체 = 전년비가 생기는 2018년부터
   _cycChart('cyc-yoy', cut(c.months), [['KOR', 0], ['USA', 1], ['G7', 2], ['G20', 4]].map(([a, i]) => [name[a], cut(c.yoy[a]), SERIES_PAL[i]]), 2);
@@ -117,4 +123,71 @@ function _cycSeason(s) {
     아직 끝나지 않은 달과 분기는 넣지 않습니다.<br>
     자료는 한국투자증권 지수 월봉입니다. 태린이아빠의 그래프와 맞춰 보니 3월과 1분기는 지수 9개 모두 같았고, 나머지 달은 센 해의 수는 같은데 평균이 0.0~1%p 다릅니다.
     원본에는 그림의 숫자만 있고 바탕 자료가 없어 까닭은 확인하지 못했습니다.`)}</div>`;
+}
+
+// ── 미국 대통령 임기 ──────────────────────────────────────────
+function _cycTerm(body, s) {
+  const C = SERIES_PAL, cur = s.cyc.find(x => x.k === s.k), next = s.cyc.find(x => x.k === s.k % 4 + 1), days = Array.from({ length: 252 }, (_, i) => String(i));
+  const mon = v => `${Math.min(12, Math.floor(+v / 21) + 1)}월`, now = s.ytd[s.ytd.length - 1], end = x => x.c[x.c.length - 1];
+  const opt = { title: v => `${mon(v)}쯤 (${+v + 1}번째 거래일)`, every: 42, tick: mon, fmt: v => _mcS(v, 0, '%'), mark: 0 };
+  const k1 = [[`${s.year}년`, C[1]], [`${s.k}년차 평균`, C[0]]], k2 = s.cyc.map((x, i) => [`${x.k}년차`, C[[0, 2, 1, 4][i]]]), k3 = s.digit.map((x, i) => [`끝자리 ${x.d}`, C[[0, 1][i]]]);
+  body.innerHTML = `
+  ${mcHead(`나스닥이 <b>대통령 임기 몇 년차에 어떻게 움직였는지</b>를 1971년부터 평균했습니다. ${s.year}년은 ${s.k}년차입니다. 지난 기록일 뿐, 올해도 그렇다는 뜻은 아닙니다.`, `${s.to}까지`)}
+  <div class="ue-grid2">
+    ${mcCard('cyc-t1', `${s.year}년과 ${s.k}년차 평균`, `올해 ${_mcS(now, 1, '%')}`, '', mcKey(k1))}
+    ${mcCard('cyc-t2', '임기 네 해의 평균', '한 해 동안 쌓인 수익', '', mcKey(k2))}
+    <div class="card"><div class="card-header"><span class="card-title">한 해를 마쳤을 때</span></div>
+      <table class="ue-tbl"><thead><tr><th>해</th><th class="ue-n">오른 해</th><th class="ue-n">평균 수익</th></tr></thead><tbody>
+        ${s.cyc.map(x => `<tr${x.k === s.k ? ' class="cyc-on"' : ''}><td>${x.k}년차${x.k === 4 ? ' (선거)' : x.k === 2 ? ' (중간선거)' : ''}</td><td class="ue-n">${x.n}번 가운데 ${x.up}번</td><td class="ue-n" style="color:${_mcCol(end(x))}">${_mcS(end(x), 1, '%')}</td></tr>`).join('')}
+        ${s.digit.map(x => `<tr><td>끝자리가 ${x.d}인 해</td><td class="ue-n">${x.n}번 가운데 ${x.up}번</td><td class="ue-n" style="color:${_mcCol(end(x))}">${_mcS(end(x), 1, '%')}</td></tr>`).join('')}</tbody></table></div>
+    ${mcCard('cyc-t3', '끝자리가 같은 해의 평균', '올해와 내년', '', mcKey(k3))}
+  </div>
+  <div class="ctas-foot">${noteFold('cyc-term', '계산 방법 · 자료', `
+    해마다 첫 거래일을 0%로 놓고 쌓인 수익을 252칸에 맞춰, 임기 연차가 같은 해끼리 평균합니다. 거래일이 200일을 넘은 해만 넣으므로 연말이 되면 올해도 평균에 들어갑니다. 첫해는 1961년, 1965년처럼 취임한 해입니다.
+    연차마다 열네 번 안팎, 끝자리마다 대여섯 번뿐이라 한두 해가 평균을 크게 흔듭니다. 내년은 ${next.k}년차입니다.<br>식은 태린이아빠의 코드 그대로이고 자료는 FRED의 나스닥 종합지수입니다.`)}</div>`;
+  mcLine(CYC.charts, 'cyc-t1', days, [[k1[0][0], days.map((_, i) => s.ytd[i] ?? null), C[1]], [k1[1][0], cur.c, C[0]]], opt);
+  mcLine(CYC.charts, 'cyc-t2', days, s.cyc.map((x, i) => [k2[i][0], x.c, k2[i][1]]), opt);
+  mcLine(CYC.charts, 'cyc-t3', days, s.digit.map((x, i) => [k3[i][0], x.c, k3[i][1]]), opt);
+}
+
+// ── 반도체 사이클 ─────────────────────────────────────────────
+function _cycSemi(body, s) {
+  const C = SERIES_PAL, n = s.m.length - 1, L = mcMon(s.m), key = [['반도체', C[1]], ['경기만', C[0]]];
+  body.innerHTML = `
+  ${mcHead('주문 · 생산 · 금리 차이 · 반도체 주가 · 구리 · 환율을 섞어 <b>반도체 경기가 어디쯤인지</b> 봅니다. 50이 지난 10년의 보통이고, 60 위는 뜨거운 때, 40 아래는 식은 때입니다.', `${_cycYm(s.m[n])}까지`)}
+  <div class="ue-grid2">
+    <div class="card"><div class="card-header"><span class="card-title">지금</span></div>
+      ${mcBig(_mcN(s.semi[n]), '', posRuler(s.semi[n], { ticks: [40, 50, 60], past: [[s.semi[n - 1], '한 달 전'], [s.semi[n - 12], '1년 전']], aria: `반도체 사이클 ${_mcN(s.semi[n])}` }),
+        `한 달 전 ${_mcN(s.semi[n - 1])}, 1년 전 ${_mcN(s.semi[n - 12])}입니다. 반도체 주가를 뺀 경기만은 ${_mcN(s.macro[n])}입니다.`)}</div>
+    <div class="card"><div class="card-header"><span class="card-title">재료</span><span class="card-sub ph-on">0이 보통, 플러스가 좋은 쪽</span></div>
+      <table class="ue-tbl"><tbody>${s.z.map(([nm, w, z, m]) => `<tr><td>${escapeHtml(nm)}</td><td class="ue-n mc-dim">${_cycYm(m).slice(2)}</td><td class="ue-n"><b>${_mcS(z, 1)}</b></td></tr>`).join('')}</tbody></table></div>
+    ${mcCard('cyc-s1', '사이클', '', '반도체 사이클 지수', mcKey(key))}
+    <div class="card"><div class="card-header"><span class="card-title">SK하이닉스</span>
+        <span class="card-sub ph-on">${[[false, '주가'], [true, '1년 수익률']].map(([v, l]) => `<button class="chip chip-sm${CYC.yoy === v ? ' active' : ''}" aria-pressed="${CYC.yoy === v}" onclick="cycSet('yoy',${v})">${l}</button>`).join(' ')}</span></div>
+      <div class="ue-chart ue-chart-sm"><canvas id="cyc-s2" role="img" aria-label="SK하이닉스 월말 ${CYC.yoy ? '1년 수익률' : '주가'}"></canvas></div><div class="mc-gap"></div></div>
+  </div>
+  <div class="ctas-foot">${noteFold('cyc-semi', '계산 방법 · 자료', `
+    재료마다 1년 전보다 얼마나 늘었는지(금리 차이는 값 그대로)를 지난 10년과 견준 표준점수로 바꿉니다. 금리 차이와 원달러는 오르면 나쁜 쪽이라 뒤집습니다. 무게는 ${s.z.map(([nm, w]) => `${nm} ${Math.round(w * 100)}`).join(', ')}입니다. 석 달 평균을 내고 20~80으로 자릅니다.<br>
+    주문과 생산은 한두 달 늦게 나와, 아직 안 나온 달은 마지막 값으로 셈합니다. 금리 차이는 FRED가 최근 3년치만 주어 이제 막 셈에 들어왔고, 그 앞 달들은 나머지 재료로 셈했습니다.<br>식과 무게는 태린이아빠의 코드 그대로이고 자료는 FRED와 야후 파이낸스입니다.`)}</div>`;
+  mcLine(CYC.charts, 'cyc-s1', L, [['반도체', s.semi, C[1]], ['경기만', s.macro, C[0]]], { title: _cycYm, min: 20, max: 80, mark: 50, step: 10, fmt: v => _mcN(v, 0) });
+  mcLine(CYC.charts, 'cyc-s2', L, [['SK하이닉스', CYC.yoy ? s.yoy : s.hynix, C[2]]], CYC.yoy ? { title: _cycYm, mark: 0, fmt: v => _mcS(v, 0, '%') }
+    : { title: _cycYm, log: true, fmt: (v, axis) => axis && v >= 10000 ? _mcN(v / 10000, 0) + '만' : _mcN(v, 0) + '원' });
+}
+
+// ── 생산자 물가 ────────────────────────────────────────────────
+function _cycPpi(body, list) {
+  const it = list[CYC.ppi] || list[0], C = SERIES_PAL, y0 = +it.from.slice(0, 4), m0 = +it.from.slice(5) - 1;
+  const L = it.s.map((_, i) => { const k = m0 + i; return `${y0 + Math.floor(k / 12)}-${String(k % 12 + 1).padStart(2, '0')}-01`; });
+  body.innerHTML = `
+  ${mcHead('미국 공장에서 나가는 <b>제품 값이 오르는지</b>를 업종마다 봅니다. 값이 오르면 그 업종의 벌이에 도움이 될 때가 많습니다.', `${_cycYm(list[0].m)}까지`)}
+  <div class="ue-grid2">
+    <div class="card"><div class="card-header"><span class="card-title">업종 ${list.length}가지</span><span class="card-sub">누르면 그림이 바뀝니다</span></div>
+      <table class="ue-tbl"><thead><tr><th>업종</th><th class="ue-n">지수</th><th class="ue-n">한 달 전 대비</th></tr></thead><tbody>${list.map((x, i) =>
+        `<tr class="cyc-row${x === it ? ' cyc-on' : ''}" onclick="cycSet('ppi',${i})"><td>${escapeHtml(x.n)}</td><td class="ue-n">${_mcN(x.v)}</td><td class="ue-n" style="color:${_mcCol(x.ch)}">${_mcS(x.ch, 2, '%')}</td></tr>`).join('')}</tbody></table></div>
+    ${mcCard('cyc-p1', escapeHtml(it.n), `${it.from.slice(0, 4)}년부터`)}
+  </div>
+  <div class="ctas-foot">${noteFold('cyc-ppi', '계산 방법 · 자료', `
+    미국 노동통계국의 생산자 물가 지수를 FRED에서 받습니다. 새 차는 소비자 물가입니다. 업종마다 기준 해가 달라 지수의 크기는 서로 견줄 수 없고, 변화만 보면 됩니다. 계절 요인을 빼지 않은 값이 섞여 있습니다.<br>
+    목록은 태린이아빠의 코드 그대로입니다. 열 가지 가운데 승용차 제조는 FRED에서 자료가 없어져 뺐습니다. 매달 중순에 새 달이 나옵니다.`)}</div>`;
+  mcLine(CYC.charts, 'cyc-p1', L, [[it.n, it.s, C[1]]], { title: _cycYm, fmt: v => _mcN(v, 0) });
 }

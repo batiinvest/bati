@@ -3678,3 +3678,37 @@ body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:n
   .fc-tbl .fc-nm { white-space:normal; }
   .fc-tbl .fc-first { display:inline; margin-left:6px; }
 }
+/* 자산배분 전략(alloc.js) · 시장 점검(market-check.js) */
+.al-can { margin-bottom:1rem; }
+.al-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1rem; align-items:start; }
+.al-rule { margin:0; padding:10px 14px 0; font-size:calc(12px*var(--m-sub)); line-height:1.6; color:var(--text1); word-break:keep-all; }
+.al-cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 18px; padding:10px 14px 4px; }
+.al-cols h4 { display:flex; align-items:center; gap:6px; margin:0 0 6px; font-size:calc(12px*var(--m-sub)); font-weight:600; color:var(--text); }
+.al-same { margin:0; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.al-w { list-style:none; margin:0; padding:0; font-size:calc(12px*var(--m-sub)); }
+.al-w li { position:relative; display:flex; justify-content:space-between; gap:8px; margin-bottom:3px; padding:4px 8px; border-radius:var(--radius-xs); background:var(--bg3); overflow:hidden; }
+.al-w i { position:absolute; left:0; top:0; bottom:0; background:color-mix(in srgb, var(--fcb-blue) 45%, transparent); }
+.al-w span, .al-w b { position:relative; color:var(--text); }
+.al-w span { min-width:0; word-break:keep-all; overflow-wrap:anywhere; }
+.al-w b { font-weight:600; font-variant-numeric:tabular-nums; }
+.al-more { margin:8px 14px 12px; }
+.al-hist .al-what { white-space:normal; word-break:keep-all; line-height:1.5; color:var(--text1); }
+.mc-now { padding:12px 14px 10px; }
+.mc-now p { margin:9px 0 0; font-size:calc(12px*var(--m-sub)); line-height:1.6; color:var(--text1); word-break:keep-all; }
+.mc-big { margin-bottom:9px; font-size:calc(26px*var(--m-body)); font-weight:700; line-height:1.1; color:var(--text); font-variant-numeric:tabular-nums; }
+.mc-big small { font-size:calc(12px*var(--m-sub)); font-weight:400; color:var(--text2); }
+.mc-gap { height:12px; }
+.mc-dim, .mc-dir { color:var(--text2); }
+.mc-dir { margin-left:4px; font-size:calc(11px*var(--m-label)); }
+.mc-pick { margin-top:1rem; }
+.ue-tbl td.mc-wrap { white-space:normal; word-break:keep-all; }
+.ue-tbl tr.cyc-on td { background:color-mix(in srgb, var(--text) 8%, transparent); }
+.cyc-row { cursor:pointer; }
+@media (max-width:768px) {
+  .al-pc, .mc-pc { display:none; }
+  .al-grid, .al-cols { grid-template-columns:minmax(0,1fr); }
+  .al-cols > div + div { margin-top:10px; }
+  .card-header .card-sub.ph-on { display:inline; }          /* 설명이 아니라 결과라 휴대폰에서도 보인다 */
+  .card-header:has(.ph-on) { flex-wrap:wrap; gap:2px 10px; }
+  .mc-dir { display:block; margin-left:0; }
+}
