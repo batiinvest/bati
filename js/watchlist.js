@@ -31,6 +31,7 @@
 //       emptyHTML, errorHTML, kstToday, offsetDate, getLatestMarketDate, CACHE, _ICO)
 
 const WL = { tab: 'book', prefill: null, data: null };
+const WL_TABS = { book: '국내 주식', us: '미국 주식', irp: 'IRP', closed: '청산 기록' };   // us · irp는 note-book.js
 // 휴대폰 보기(12-21): 'card' = 종목 카드(기본), 'table' = 원본 36칸 표 — 넓은 화면은 늘 표(style.css .pb-cards)
 const WL_VIEW_KEY = 'bati-wl-view';
 let _wlView = (() => { try { return localStorage.getItem(WL_VIEW_KEY) === 'table' ? 'table' : 'card'; } catch (e) { return 'card'; } })();
@@ -77,12 +78,11 @@ function pWatchlist() {
   <div class="pb-head">
     <!-- 화면 바꾸기 = 밑줄 탭(12-22 점수: 파란 칩은 '거르기'에만 — 탭 모양을 앱 전체 하나로) -->
     <div class="tabs pb-tabs" role="tablist" aria-label="투자노트 보기">
-      <button type="button" class="tab ${WL.tab === 'book' ? 'active' : ''}" role="tab" aria-selected="${WL.tab === 'book'}" data-wl-tab="book" onclick="setWlTab('book')">포트폴리오</button>
-      <button type="button" class="tab ${WL.tab === 'closed' ? 'active' : ''}" role="tab" aria-selected="${WL.tab === 'closed'}" data-wl-tab="closed" onclick="setWlTab('closed')">청산 기록</button>
+      ${Object.entries(WL_TABS).map(([k, l]) => `<button type="button" class="tab ${WL.tab === k ? 'active' : ''}" role="tab" aria-selected="${WL.tab === k}" data-wl-tab="${k}" onclick="setWlTab('${k}')">${l}</button>`).join('')}
     </div>
     <div style="display:flex;gap:6px">
-      <button class="btn" onclick="openFlowModal()">입출금</button>
-      <button class="btn btn-primary" onclick="openWatchlistModal(null)">+ 종목 추가</button>
+      <button class="btn" onclick="NB_BOOKS[WL.tab] ? nbFlow(WL.tab) : openFlowModal()">입출금</button>
+      <button class="btn btn-primary" onclick="NB_BOOKS[WL.tab] ? nbAdd(WL.tab) : openWatchlistModal(null)">+ 종목 추가</button>
     </div>
   </div>
   <div id="pb-summary"></div>
@@ -93,6 +93,7 @@ function setWlTab(t) {
   WL.tab = t;
   document.querySelectorAll('[data-wl-tab]').forEach(b => { b.classList.toggle('active', b.dataset.wlTab === t); b.setAttribute('aria-selected', b.dataset.wlTab === t); });
   _wlRender();
+  if (NB_BOOKS[t]) nbLoad(t);
 }
 
 // ── 데이터 ───────────────────────────────────────────────────────────────
@@ -124,6 +125,7 @@ async function _wlTotalCap(date) {
 async function loadWatchlist() {
   const body = document.getElementById('wl-body');
   if (!body) return;
+  if (NB_BOOKS[WL.tab]) nbLoad(WL.tab);
   try {
     const [rowsRes, cash, flowsRes, navRes, jrRes, date] = await Promise.all([
       sb.from('watchlist').select('*').order('id'),
@@ -162,11 +164,13 @@ async function loadWatchlist() {
       est: _wlEstByCode(est.data || []),
       tp: _wlTargetPrice(ops.data || []),
     };
-    _wlRender();
+    WL.err = null;
   } catch (e) {
     console.error('[투자노트]', e);
-    body.innerHTML = errorHTML('투자노트 로드 실패: ' + (e.message || e));
+    WL.err = '투자노트 로드 실패: ' + (e.message || e);
+    if (!NB_BOOKS[WL.tab] && document.contains(body)) { body.innerHTML = errorHTML(WL.err); return; }
   }
+  if (!NB_BOOKS[WL.tab]) _wlRender();       // 미국 · IRP 표는 nbLoad가 그린다 — 여기서 다시 그리면 입력하던 칸이 사라진다
 }
 
 // KIS 추정실적 → {code: {연도: {eps, per, roe, e}}} (연도마다 가장 최근 수집분)
@@ -298,7 +302,9 @@ const _WL_TBL_NOTE = `편입가능 = 순자산 × 목표비중 ÷ 현재가 · �
 
 function _wlRender() {
   const body = document.getElementById('wl-body'), sum = document.getElementById('pb-summary');
-  if (!body || !WL.data) return;
+  if (!body) return;
+  if (NB_BOOKS[WL.tab]) { nbRender(WL.tab); return; }
+  if (!WL.data) { document.getElementById('pb-summary').innerHTML = ''; body.innerHTML = WL.err ? errorHTML(WL.err) : loadingHTML('불러오는 중...'); return; }
   if (!WL.data.schemaOk) {
     sum.innerHTML = '';
     body.innerHTML = emptyHTML('준비 중 — sql/portfolio_book.sql을 Supabase에서 실행해야 합니다',
@@ -313,16 +319,17 @@ function _wlRender() {
 
 // 휴대폰 운용 규칙 접기(12-21) — 1,000px 메모라 휴대폰은 접어 두고 단추로(모양은 시황 .inv-fold-btn, 넓은 화면은 단추 없이 늘 보임)
 const _wlRulesOpen = () => { try { return localStorage.getItem(WL_RULES_KEY) === '1'; } catch (e) { return false; } };
-const _wlRulesBtn = () => {
+const _wlRulesBtn = (n = WL_RULES.length) => {
   const open = _wlRulesOpen();
-  return `<button type="button" class="inv-fold-btn" aria-expanded="${open}" onclick="wlRulesFold(this)"><span>${open ? '운용 규칙 접기' : `운용 규칙 펼치기 (${WL_RULES.length}묶음)`}</span>${_ICO.chev}</button>`;
+  return `<button type="button" class="inv-fold-btn" data-n="${n}" aria-expanded="${open}" onclick="wlRulesFold(this)"><span>${open ? '운용 규칙 접기' : `운용 규칙 펼치기 (${n}묶음)`}</span>${_ICO.chev}</button>`;
 };
 function wlRulesFold(btn) {
   const open = !_wlRulesOpen();
   try { localStorage.setItem(WL_RULES_KEY, open ? '1' : ''); } catch (e) {}
   btn.closest('.pb-rules-card')?.classList.toggle('open', open);
-  btn.outerHTML = _wlRulesBtn();
+  btn.outerHTML = _wlRulesBtn(+btn.dataset.n);
 }
+const _wlRulesText = rules => rules.map(([h, lines]) => `<div class="pb-rule-h">${escapeHtml(h)}</div>` + lines.map(l => `<div>${escapeHtml(l)}</div>`).join('')).join('');
 
 // 휴대폰 '원본 표로 보기' ↔ '카드로 보기' — 다시 그리지 않고 #wl-body 표시만 바꿈(고르던 값 기억)
 function wlPhoneView() {
@@ -486,8 +493,7 @@ function _wlBookHTML(k) {
         ${bucketRows}
       </tbody></table></div>
     <div class="card pb-rules-card${_wlRulesOpen() ? ' open' : ''}"><div class="card-header"><span class="card-title">운용 규칙</span><span class="card-sub">원본 메모 그대로</span></div>
-      <div class="pb-rules">${WL_RULES.map(([h, lines]) => `<div class="pb-rule-h">${escapeHtml(h)}</div>`
-        + lines.map(l => `<div>${escapeHtml(l)}</div>`).join('')).join('')}</div>
+      <div class="pb-rules">${_wlRulesText(WL_RULES)}</div>
       ${_wlRulesBtn()}</div>
   </div>`;
 }
@@ -500,15 +506,19 @@ document.addEventListener('click', e => {
   const id = +td.dataset.wlId, f = td.dataset.wlEdit;
   const r = WL.data?.rows.find(x => x.id === id);
   if (!r) return;
-  const cur = r[f] ?? '';
-  td.innerHTML = `<input class="pb-input" ${f === 'bucket' ? 'type="text"' : 'type="number" step="any"'} value="${escAttr(String(cur))}">`;
+  _wlCellInput(td, r[f], f === 'bucket', v => _wlSave(id, f, v), _wlRender);
+});
+
+// 표 칸을 입력 칸으로 — Enter·칸 밖 누르기 = 저장, Esc = 되돌리기 (국내 표와 note-book.js가 함께 씀)
+function _wlCellInput(td, cur, text, save, cancel) {
+  td.innerHTML = `<input class="pb-input" ${text ? 'type="text"' : 'type="number" step="any"'} value="${escAttr(String(cur ?? ''))}">`;
   const inp = td.querySelector('input');
   inp.focus(); inp.select();
   let done = false;
-  const finish = save => { if (done) return; done = true; save ? _wlSave(id, f, inp.value) : _wlRender(); };
+  const finish = ok => { if (done) return; done = true; ok ? save(inp.value) : cancel(); };
   inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') finish(true); if (ev.key === 'Escape') finish(false); });
   inp.addEventListener('blur', () => finish(true));
-});
+}
 
 // 입력 글자 → 저장 값: 묶음은 글자(빈칸 = 없음), 헤지는 참/거짓, 나머지는 숫자(쉼표·빈칸 무시, 빈칸 = 없음, 숫자 아니면 NaN), 현보유는 정수
 function _wlParse(f, raw) {
@@ -706,13 +716,17 @@ async function wlSaveFlow() {
 
 // ── 청산 기록 · 매매 복기 (원본에 없는 기능 중 남긴 것) ─────────────────────
 
-async function _wlRecordClose(r, qty, sell) {
+// 표마다 돈의 단위 — 미국은 달러, 나머지는 원
+const _jrMoney = (j, v) => j.book === 'us' ? (v > 0 ? '+' : '') + _wlNum(v, 2) + '달러' : fmtWon(v, true);
+const _jrPx = (j, v) => _wlNum(v, j.book === 'us' ? 2 : 0);
+
+async function _wlRecordClose(r, qty, sell, book) {
   const buy = r.avg_price || null;
   const days = r.opened_at ? Math.round((new Date(kstToday()) - new Date(r.opened_at)) / 86400000) : null;
   const { error } = await sb.from('trade_journal').insert({
     stock_code: r.stock_code, corp_name: r.corp_name, watchlist_id: r.id, closed_date: kstToday(),
-    avg_buy: buy, avg_sell: sell, realized: buy ? Math.round((sell - buy) * qty) : null,
-    return_pct: buy ? Math.round((sell / buy - 1) * 1000) / 10 : null, hold_days: days,
+    avg_buy: buy, avg_sell: sell, realized: buy ? (book === 'us' ? Math.round((sell - buy) * qty * 100) / 100 : Math.round((sell - buy) * qty)) : null,
+    return_pct: buy ? Math.round((sell / buy - 1) * 1000) / 10 : null, hold_days: days, ...(book ? { book } : {}),
     updated_at: new Date().toISOString() });
   if (error) throw error;
 }
@@ -725,14 +739,14 @@ function _wlClosedHTML() {
     <thead><tr><th>종목</th><th>청산일</th><th class="ae-num">매입가 → 매도가</th><th class="ae-num">수익률</th>
       <th class="ae-num">실현손익</th><th class="ae-num">보유</th><th>매도 사유</th><th>교훈</th><th></th></tr></thead>
     <tbody>${js.map(j => `<tr>
-      <td>${escapeHtml(j.corp_name || j.stock_code)}</td><td>${j.closed_date || ''}</td>
-      <td class="ae-num">${_wlNum(j.avg_buy)} → ${_wlNum(j.avg_sell)}</td>
+      <td>${escapeHtml(j.corp_name || j.stock_code)}${NB_BOOKS[j.book] ? ` <span class="tag-q">${NB_BOOKS[j.book].name}</span>` : ''}</td><td>${j.closed_date || ''}</td>
+      <td class="ae-num">${_jrPx(j, j.avg_buy)} → ${_jrPx(j, j.avg_sell)}</td>
       <td class="ae-num" style="color:${chgColor(j.return_pct)}">${j.return_pct != null ? (j.return_pct > 0 ? '+' : '') + j.return_pct + '%' : ''}</td>
-      <td class="ae-num" style="color:${chgColor(j.realized)}">${j.realized != null ? fmtWon(j.realized, true) : ''}</td>
+      <td class="ae-num" style="color:${chgColor(j.realized)}">${j.realized != null ? _jrMoney(j, j.realized) : ''}</td>
       <td class="ae-num">${j.hold_days != null ? j.hold_days + '일' : ''}</td>
       <td>${escapeHtml(j.sell_reason || '')}</td><td class="pb-txt" title="${escAttr(j.lesson || '')}">${escapeHtml(j.lesson || '')}</td>
       <td style="white-space:nowrap"><button class="chip chip-sm" onclick="openJournalModal(${j.id})">${j.sell_reason || j.lesson ? '복기 수정' : '복기'}</button>
-        <button class="chip chip-sm" title="원본 표로 다시 담기(관심)" onclick="wlReopen('${escJsStr(j.stock_code)}')">다시 담기</button></td>
+        <button class="chip chip-sm" title="원본 표로 다시 담기(관심)" onclick="${NB_BOOKS[j.book] ? `setWlTab('${j.book}');nbAddItem('${j.book}','${escJsStr(j.stock_code)}','${escJsStr(j.corp_name || j.stock_code)}')` : `wlReopen('${escJsStr(j.stock_code)}')`}">다시 담기</button></td>
     </tr>`).join('')}</tbody></table></div></div>`;
 }
 
@@ -768,10 +782,10 @@ function openJournalModal(id) {
         <button class="modal-close" onclick="closeModal('m-journal')">×</button></div>
       <div style="padding:1.25rem;display:flex;flex-direction:column;gap:14px">
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          ${auto('실현손익', j.realized != null ? fmtWon(j.realized, true) : '—', chgColor(j.realized))}
+          ${auto('실현손익', j.realized != null ? _jrMoney(j, j.realized) : '—', chgColor(j.realized))}
           ${auto('수익률', j.return_pct != null ? `${j.return_pct > 0 ? '+' : ''}${j.return_pct}%` : '—', chgColor(j.return_pct))}
           ${auto('보유기간', j.hold_days != null ? `${j.hold_days}일` : '—')}
-          ${auto('매입가 → 매도가', `${_wlNum(j.avg_buy) || '—'} → ${_wlNum(j.avg_sell) || '—'}`)}
+          ${auto('매입가 → 매도가', `${_jrPx(j, j.avg_buy) || '—'} → ${_jrPx(j, j.avg_sell) || '—'}`)}
         </div>
         <div><div style="font-size:calc(12px*var(--m-sub));color:var(--text1);margin-bottom:4px">매도 사유</div>
           <select class="form-select" id="j-reason" style="width:100%"><option value="">선택…</option>

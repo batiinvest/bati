@@ -3712,3 +3712,9 @@ body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:n
   .card-header:has(.ph-on) { flex-wrap:wrap; gap:2px 10px; }
   .mc-dir { display:block; margin-left:0; }
 }
+/* 투자노트 미국 주식 · IRP (note-book.js) */
+.pb-tbl td.pb-ed.nb-l { text-align:left; min-width:84px; }
+.pb-tbl td.nb-why { min-width:170px; max-width:260px; white-space:normal; word-break:keep-all; }
+@media (min-width:901px) { .pb-tbl.nb-tbl .pb-name { max-width:230px; } }   /* ETF 이름은 뒤쪽이 달라 잘리면 못 가린다 */
+.nb-l .pb-input { width:150px; text-align:left; }
+@media (max-width:768px) { .pb-ms-row.nb-ms-row { grid-template-columns:repeat(3, minmax(0,1fr)); } }
