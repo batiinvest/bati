@@ -2204,22 +2204,23 @@ textarea.nt-textarea-sm { min-height:240px; }
 .fr-dates { display:flex; align-items:center; gap:4px; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
 .fr-dates label { margin-right:2px; }
 .fr-dates select { background:var(--bg2); color:var(--text1); border:1px solid var(--border); border-radius:var(--radius-sm); padding:4px 6px; font-size:calc(12px*var(--m-sub)); font-family:inherit; }
-.fr-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(430px, 100%), 1fr)); gap:1rem; align-items:start; margin-bottom:1rem; }
+.fr-count { margin-bottom:.6rem; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.fr-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(620px, 100%), 1fr)); gap:1rem; align-items:start; margin-bottom:1rem; }
 .fr-card { margin-bottom:0; min-width:0; }
 .fr-cell { min-width:0; }
 .fr-scroll { max-height:58vh; overflow:auto; }
 .fr-tbl th, .fr-tbl td { padding-left:6px; padding-right:6px; }
 .fr-tbl .ae-name { max-width:150px; font-weight:600; }
 .fr-tbl .ae-name .fr-nm { margin-right:5px; }
-.fr-tbl .fr-ind { max-width:104px; overflow:hidden; text-overflow:ellipsis; color:var(--text1); }
+.fr-tbl th { white-space:normal; word-break:keep-all; vertical-align:bottom; line-height:1.35; }
+.fr-tbl .fr-ind { color:var(--text1); white-space:nowrap; }
+.fr-tbl .fr-code { color:var(--text2); font-variant-numeric:tabular-nums; }
+.fr-tbl .fr-sub { display:none; }
 .fr-tbl .fr-rank { text-align:center; font-variant-numeric:tabular-nums; min-width:36px; color:var(--text); }
 .fr-tbl th.fr-rank { color:var(--text2); }
-.fr-tbl .fr-key { color:var(--text); font-weight:600; }
-.fr-sec { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; padding:7px 12px; border-bottom:1px solid var(--border); font-size:calc(12px*var(--m-sub)); color:var(--text1); }
-.fr-sec-k { color:var(--text2); font-size:calc(11px*var(--m-label)); }
-.fr-sec-i b { color:var(--text); font-variant-numeric:tabular-nums; }
+.fr-by { display:flex; flex-wrap:wrap; gap:6px 18px; padding:8px 12px; border-bottom:1px solid var(--border); }
 .fr-chips { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
-.fr-sep { width:1px; height:14px; background:var(--border2); margin:0 6px; }
+.fr-chips em { font-style:normal; margin-right:4px; font-size:calc(11px*var(--m-label)); color:var(--text2); }
 .fr-foot { font-size:calc(11px*var(--m-label)); color:var(--text2); line-height:1.7; }
 /* 보기 '거래대금 변화'(.frt) — 페이지와 함께 스크롤하고 두 줄 머리글을 화면 위에 붙인다. 휴대폰은 한 종목 세 줄(.ph-rows) */
 .fr-views { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:.75rem; }
@@ -2248,12 +2249,13 @@ textarea.nt-textarea-sm { min-height:240px; }
   .frt td.fr-key { color:var(--text); }
 }
 @media(max-width:600px) {
-  .fr-tbl .fr-ind { display:none; }
-  .fr-tbl .ae-name { max-width:118px; white-space:normal; overflow:visible; line-height:1.35; }
-  /* 투자자별 50위는 칸이 여섯이라 등락률이 화면 밖이었음(12-24) */
-  #fr-by .fr-tbl :is(th, td) { padding-left:4px; padding-right:4px; }
-  #fr-by .fr-tbl .fr-rank { min-width:28px; }
-  #fr-by .fr-tbl .ae-name { max-width:84px; }
+  /* 종목코드 · 업종 · 시가총액은 종목명 아래 작은 줄로 — 나머지 칸이 한 화면에 든다(12-29) */
+  .fr-tbl :is(.fr-ind, .fr-code, .fr-cap) { display:none; }
+  .fr-tbl .ae-name { max-width:none; min-width:72px; white-space:normal; overflow:visible; line-height:1.35; }
+  .fr-tbl .fr-sub { display:block; font-weight:400; font-size:calc(11px*var(--m-label)); color:var(--text2); }
+  .fr-tbl .fr-sub span { display:inline-block; }
+  .fr-tbl :is(th, td) { padding-left:4px; padding-right:4px; }
+  .fr-tbl .fr-rank { min-width:30px; }
 }
 
 /* ── 과매도·과매수 SIO (sio.js) — 오늘 세 칸 + 날짜가 가로인 띠. 색은 원본 표(과매도 파랑·과매수 빨강·강한 과매수 진빨강) ── */
@@ -3700,6 +3702,8 @@ body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:n
 .mc-big { margin-bottom:9px; font-size:calc(26px*var(--m-body)); font-weight:700; line-height:1.1; color:var(--text); font-variant-numeric:tabular-nums; }
 .mc-big small { font-size:calc(12px*var(--m-sub)); font-weight:400; color:var(--text2); }
 .mc-gap { height:12px; }
+.mc-per { width:84px; padding:5px 8px; text-align:right; font:inherit; font-size:calc(14px*var(--m-body)); color:var(--text); background:var(--bg3); border:1px solid var(--border2); border-radius:var(--radius-sm); }
+@media(max-width:900px) { .mc-per { min-height:36px; font-size:16px; } }   /* 16px — 아이폰이 입력할 때 화면을 키우지 않게 */
 .mc-dim, .mc-dir { color:var(--text2); }
 .mc-dir { margin-left:4px; font-size:calc(11px*var(--m-label)); }
 .mc-pick { margin-top:1rem; }

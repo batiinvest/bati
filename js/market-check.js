@@ -1,6 +1,6 @@
 // market-check.js — MARKET '시장 점검' 페이지 (12-29)
 // [원본] 태린이아빠 코랩 코드 다섯 — 'BOFA 열화판'(과열도) · '코포크지표 중장기추세' 둘(장기 추세) · '피어앤그리드 월간'(월간 심리)
-//   · '주도업종의 힘이 빠지는지를 체크하는 방법'(반도체 힘) · '톰리 시장 형세 판단'(바닥 확인 — 손으로 넣는 선행 PER은 뺌)
+//   · '주도업종의 힘이 빠지는지를 체크하는 방법'(반도체 힘) · '톰리 시장 형세 판단'(바닥 확인 — 선행 PER은 원본처럼 손으로 넣는다)
 // 데이터: market_snapshot(kind = 'mcheck') — 백엔드 collect_market_check.py(아침 07:50 · 09:20)
 // 의존: config.js(chartTheme, textA, gridMark, dateTick, posRuler, noteFold, SERIES_PAL), Chart.js, us-etf.js의 ue-* 꾸밈
 // mcLine은 cycle.js(임기 · 반도체 사이클 · 생산자 물가)도 쓴다
@@ -177,18 +177,36 @@ function _mcSemi(body, p) {
 }
 
 // ── 바닥 확인 ─────────────────────────────────────────────────
+// 선행 PER은 원본처럼 손으로 넣는다(이 기기에 기억). 판정 차례도 원본 그대로 — 20 이상이면 위험 지표를 함께 보고, 17 아래면 싸다고 본다
+const MC_PER = 'bati-mc-forward-per';
+function _mcPer() { try { const v = parseFloat(localStorage.getItem(MC_PER)); return v > 0 ? v : null; } catch (e) { return MC.per ?? null; } }
+function setMcPer(v) {
+  const n = parseFloat(v); MC.per = n > 0 ? n : null;
+  try { MC.per == null ? localStorage.removeItem(MC_PER) : localStorage.setItem(MC_PER, String(MC.per)); } catch (e) { /* 저장소 차단 — 이번 화면에만 */ }
+  mcSet('per', MC.per);
+}
+function mcPerRead(per, f) {
+  if (per == null) return ['값을 넣으면 보입니다', false];
+  if (per >= 20) return !f.hy_ok || !f.vix_ok ? ['비싸고 위험 지표도 높음 (고점 경고)', false] : ['비싸지만 하이일드 · VIX는 안정 (강세 여지)', false];
+  return per < 17 ? ['싼 편 (저점 매력)', true] : ['중간', false];
+}
+
 function _mcFloor(body, p) {
-  const f = p.floor, ok = [f.zbt, f.vix_ok, f.hy_ok].filter(Boolean).length;
-  const row = (n, now, need, y) => `<tr><td class="mc-wrap"><b>${n}</b></td><td class="ue-n">${now}</td><td class="mc-wrap ue-n">${need}</td><td class="ue-n"><span class="tag-q${y ? ' on' : ''}">${y ? '맞음' : '아직'}</span></td></tr>`;
+  const f = p.floor, C = SERIES_PAL, per = _mcPer(), [say, good] = mcPerRead(per, f);
+  const row = (n, now, need, [t, y]) => `<tr><td class="mc-wrap"><b>${n}</b></td><td class="ue-n">${now}</td><td class="mc-wrap ue-n">${need}</td><td class="mc-wrap ue-n"><span class="tag-q${y ? ' on' : ''}">${t}</span></td></tr>`;
   body.innerHTML = `
-  ${mcHead('많이 내린 뒤 <b>바닥이 확인됐는지</b>를 세 가지로 봅니다. 셋이 함께 맞을 때 뜻이 있습니다.', `${p.asof} 종가 기준`)}
-  <div class="card"><div class="card-header"><span class="card-title">세 가지 가운데 ${ok}가지 맞음</span></div>
-    <table class="ue-tbl"><thead><tr><th>보는 것</th><th class="ue-n">지금</th><th class="ue-n">맞는 조건</th><th class="ue-n">결과</th></tr></thead><tbody>
-      ${row('열흘 평균 오른 종목 비율', `${_mcN(f.z * 100)}%`, '61.5% 위, 앞 아흐레 안에 40% 아래였을 것', f.zbt)}
-      ${row('VIX', _mcN(f.vix), '20 아래', f.vix_ok)}
-      ${row('하이일드 금리 차이', `${_mcN(f.hy, 2)}%p`, '3.5%p 아래', f.hy_ok)}</tbody></table>
-    <div class="ctas-cap" style="padding-bottom:12px">오른 종목 비율은 앞 아흐레 가운데 가장 낮을 때 ${_mcN(f.low * 100)}%였습니다.</div></div>
+  ${mcHead('많이 내린 뒤 <b>바닥에서 되돌아서는 힘</b>이 있는지를 네 가지로 봅니다.', `${p.asof} 종가 기준`)}
+  <div class="card"><div class="card-header"><span class="card-title">시장 형세</span>${f.spx == null ? '' : `<span class="card-sub ph-on">S&P500 <b>${_mcN(f.spx, 2)}</b></span>`}</div>
+    <table class="ue-tbl"><thead><tr><th>보는 것</th><th class="ue-n">지금</th><th class="ue-n">기준</th><th class="ue-n">판단</th></tr></thead><tbody>
+      ${row('열흘 평균 오른 종목 비율', `${_mcN(f.z * 100)}%<br><small class="mc-dim">최근 최저 ${_mcN(f.low * 100)}%</small>`, '61.5% 위, 최근 최저는 40% 아래', f.zbt ? ['바닥 신호 발생', true] : ['조건 못 채움', false])}
+      ${row('VIX', _mcN(f.vix, 2), '20 아래', f.vix_ok ? ['안정 (공포 완화)', true] : ['높음 (시장 불안정)', false])}
+      ${row('하이일드 금리 차이', `${_mcN(f.hy, 2)}%`, '3.5% 아래', f.hy_ok ? ['좁음 (위험자산 선호)', true] : ['벌어짐 (위험 경계)', false])}
+      ${row('<label for="mc-per">선행 PER</label>', `<input class="mc-per" id="mc-per" type="number" inputmode="decimal" step="0.1" min="0" placeholder="예: 21.3" value="${per ?? ''}" onchange="setMcPer(this.value)">`, '17 아래면 쌈, 20 이상이면 비쌈', [say, good])}</tbody></table></div>
+  ${f.s?.length ? mcCard('mc-c1', '열흘 평균 오른 종목 비율', '', '', mcKey([['열흘 평균', C[0]], ['바닥 신호 61.5%', C[2]], ['바닥 40%', C[3]]])) : ''}
   <div class="ctas-foot">${noteFold('mc-floor', '계산 방법 · 자료', `
-    나스닥100과 S&P100의 ${f.n}종목 가운데 그날 오른 종목의 비율을 열흘 평균합니다. 40% 아래에 있다가 61.5% 위로 빠르게 올라오면 사는 힘이 한꺼번에 몰렸다는 뜻으로 봅니다(츠바이크의 폭 넓은 상승 신호).
-    하이일드 금리 차이는 FRED 값이고 하루 이틀 늦습니다(${f.hy_d}). 태린이아빠의 코드는 여기에 손으로 넣는 선행 PER을 하나 더 봅니다. 무료로 이어 받을 자료가 없어 뺐습니다.`)}</div>`;
+    <b>열흘 평균 오른 종목 비율</b> — 나스닥100과 S&P100의 ${f.n}종목 가운데 그날 오른 종목의 비율을 열흘 평균합니다. 40% 아래에 있다가 61.5% 위로 빠르게 올라오면 사는 힘이 한꺼번에 몰렸다는 뜻으로 봅니다(츠바이크의 폭 넓은 상승 신호). 저점에서 되돌아설 때 보는 지표이고, 고점을 알려 주지는 않습니다.<br>
+    <b>하이일드 금리 차이</b> — FRED 값이고 하루 이틀 늦습니다(${f.hy_d}).<br>
+    <b>선행 PER</b> — S&P500의 앞으로 12개월 이익 기준 PER입니다. 태린이아빠의 코드처럼 손으로 넣습니다. 넣은 값은 이 기기에만 남으니, 새 값이 나오면 고쳐 넣으세요.
+    20 이상이면 VIX나 하이일드가 기준을 넘었는지 함께 보고 판단합니다. 매수 추천이 아닙니다.`)}</div>`;
+  if (f.s?.length) mcLine(MC.charts, 'mc-c1', f.d, [['열흘 평균', f.s.map(v => v * 100), C[0]], ['바닥 신호', f.s.map(() => 61.5), C[2]], ['바닥', f.s.map(() => 40), C[3]]], { fmt: v => `${_mcN(+v)}%` });
 }

@@ -7,15 +7,17 @@
 //   기관 평균순위 = 사모·투신·연기금 세 순위의 산술평균(다시 순위 매기지 않음) → 평균이 작은 순, 같으면 시총 큰 순으로 50개.
 //   나머지 표는 그 순위가 50위 안인 종목(같은 순위가 걸치면 50개를 넘을 수 있다 — 원본과 같다).
 //   표 10개: ① 외국인 금액 ② 기관 시총 대비 평균 ③ 기관 금액 평균 / 사모·투신·연기금·외국인 시총 대비 4 + 사모·투신·연기금 금액 3.
-// [원본과 다른 점] 업종 = WICS 업종(원본은 KRX 업종분류). 외국인 = 외국인 + 기타외국인(KIS와 같은 범위 —
-//   원본은 KRX '외국인'만. 11-11 금액 50위 구성 같음, 시총 대비 50위 49 / 50). 원본은 장 마감 직후(16:20) 잠정치를
-//   올리고, 우리는 다음 날 아침 6시에 받아 시간외·대량매매까지 든 값이다(12-24까지는 KRX에서 당일 저녁에 받았다).
+//   칸 · 칸 차례 · 머리글 · 소수 자릿수도 원본 표 그대로다(12-29). 휴대폰은 종목코드 · 업종 · 시가총액을 종목명 아래 작은 줄로 옮긴다.
+//   업종 = KRX 업종 이름(market_snapshot 'krx_industry'), 외국인 = 투자등록 외국인(기타외국인 뺌), 시가총액 = 종가 × 상장주식수.
+// [원본과 다른 점] 원본은 장 마감 직후(16:20) 잠정치를 올리고, 우리는 다음 날 아침 6시에 받아 시간외·대량매매까지 든 값이다.
+//   매수 금액이 백만원 단위로 온다(원본 KRX는 원 단위) — 산 금액이 아주 작은 종목은 같은 순위가 더 많다.
+//   업종 이름이 오지 않는 종목이 스물 남짓 있다('업종 미매칭'으로 센다, 다른 분류로 채우지 말 것).
 // [보기 '거래대금 변화' 12-28] 원본 「외국인기관수급오실레이터 (700)」의 '거래비중' 시트 — 시가총액 상위 700종목, 네 칸, 첫 칸이 큰 차례.
 //   거래대금 오늘 − 5거래일 평균 · 오늘 − 20거래일 평균 / 연기금 · 사모 · 투신이 산 금액(하루 전 거래일) · 그 금액 − 15칸(셋 × 5일) 평균.
 //   ⚠ 마지막 칸은 하루 합의 평균이 아니라 15칸 평균을 뺀다 — 원본 식 그대로이니 고치지 말 것. 백엔드 trading_change.py가
 //   저녁 · 다음 날 아침 적는다(market_snapshot kind 'stock_tv', 금액은 억원).
-// [추가 — 원본에 없음] 등락률 열, 표마다 '50위 안 업종' 한 줄(같은 표의 업종 개수를 센 것뿐), 날짜 고르기.
-// 데이터: market_data(pef/trust/pension/foreign_buy_amt 백만원, market_cap 원, price_change_rate) ·
+// [추가 — 원본에 없음] 날짜 고르기. (등락률 칸과 '이 표에 많은 업종' 줄은 원본에 없어 12-29에 뺐다)
+// 데이터: market_data(pef/trust/pension/foreign_buy_amt 백만원, price, listing_shares, market_cap 원) ·
 //   companies(name, market, wics_industry). 백엔드 collect_flow_empty.finish_day · sync_buy(KIS, 다음 날 아침).
 // 의존: config.js (sb, fetchAllPages, escapeHtml, escAttr, loadingHTML, emptyHTML, errorHTML, fmtCap, chgColor,
 //   wlBadge, loadWatchlistCodes, setAsOf)
@@ -25,8 +27,7 @@ const FR = {
   date: null,
   comp: null,     // code → {name, market, ind}
   byDate: {},     // 날짜 → 계산 결과(Promise)
-  who: 'pef',     // 투자자별 표: pef · trust · pension · foreign
-  basis: 'cap',   // cap 시총 대비 · amt 매수 금액
+  by: 'pef-cap',  // 개별 수급 동향 표 — FR_BY의 하나
   view: 'buy',    // buy 많이 산 종목 · tv 거래대금 변화
   tv: null,       // 거래대금 변화 {date, buy_date, rows: [[코드, 5일, 20일, 산 금액, 평균 뺀 값, 등락률] …]}
   tvSort: ['d5', -1],
@@ -39,6 +40,8 @@ const FR_WHO = {
   foreign: { label: '외국인', col: 'foreign_buy_amt' },
 };
 const FR_INST = ['pef', 'trust', 'pension'];
+// 원본 '개별 수급 동향 체크' 일곱 표, 그 차례대로 (외국인 금액은 첫 표에 있다)
+const FR_BY = ['pef-cap', 'trust-cap', 'pension-cap', 'foreign-cap', 'pef-amt', 'trust-amt', 'pension-amt'];
 const FR_TOP = 50;
 const FR_PROBE = '005930';   // 날짜 목록용 — 매수대금이 늘 있는 종목
 const FR_EXCLUDED = new Set(['KB발해인프라', '맥쿼리인프라', '맵스리얼티', '이리츠코크렙']);   // 원본 excluded_funds
@@ -92,16 +95,19 @@ async function loadFlowRank() {
   chipOn('fr-view', view);
   try {
     if (!FR.comp) {
-      const [ds, comp] = await Promise.all([
+      const [ds, comp, krx] = await Promise.all([
         sb.from('market_data').select('base_date').eq('stock_code', FR_PROBE)
           .not('foreign_buy_amt', 'is', null).order('base_date', { ascending: false }).limit(120),
         fetchAllPages((a, b) => sb.from('companies').select('code,name,market,wics_industry')
           .eq('active', true).order('code').range(a, b)),
+        sb.from('market_snapshot').select('payload').eq('kind', 'krx_industry').order('base_date', { ascending: false }).limit(1),
         loadWatchlistCodes(),
       ]);
       if (ds.error) throw ds.error;
       FR.dates = (ds.data || []).map(r => r.base_date);
-      FR.comp = Object.fromEntries(comp.map(c => [c.code, { name: c.name, market: c.market, ind: c.wics_industry || '' }]));
+      FR.comp = Object.fromEntries(comp.map(c => [c.code, { name: c.name, market: c.market, ind: c.wics_industry || '', krx: '' }]));
+      if (krx.error) console.warn('[일별 수급] KRX 업종', krx.error);                    // 업종 이름만 비고 표는 그대로 나온다
+      Object.entries(krx.data?.[0]?.payload?.of || {}).forEach(([n, codes]) => codes.forEach(c => { if (FR.comp[c]) FR.comp[c].krx = n; }));
     }
     if (view !== FR.view) return;                      // 그사이 다른 보기를 눌렀음
     if (view === 'tv') { await _frLoadTv(); return; }
@@ -124,8 +130,7 @@ function stepFrDate(step) {
   const i = FR.dates.indexOf(FR.date) + step;   // dates는 최신 → 과거
   if (i >= 0 && i < FR.dates.length) setFrDate(FR.dates[i]);
 }
-function setFrWho(w) { FR.who = w; _frRenderBy(); }
-function setFrBasis(b) { FR.basis = b; _frRenderBy(); }
+function setFrBy(k) { FR.by = k; _frRenderBy(); }
 
 function _frDateUi() {
   const sel = document.getElementById('fr-date');
@@ -141,7 +146,7 @@ function _frDateUi() {
 function _frLoadDate(date) {
   if (!FR.byDate[date]) {
     FR.byDate[date] = fetchAllPages((a, b) => sb.from('market_data')
-      .select('stock_code,market_cap,price_change_rate,pef_buy_amt,trust_buy_amt,pension_buy_amt,foreign_buy_amt')
+      .select('stock_code,price,listing_shares,market_cap,pef_buy_amt,trust_buy_amt,pension_buy_amt,foreign_buy_amt')
       .eq('base_date', date).order('stock_code').range(a, b))
       .then(rows => frCompute(rows, FR.comp))
       .catch(e => { delete FR.byDate[date]; throw e; });
@@ -164,20 +169,19 @@ function _frRankMap(vals) {
   return m;
 }
 
-// rows: market_data 한 날짜 전 종목, comp: code → {name, market, ind}
-// 반환: { n, stocks: [{code, name, ind, cap, chg, buy:{who: 원}, pct:{who: %}, rc:{who}, ra:{who}, avgCap, avgAmt}] }
+// rows: market_data 한 날짜 전 종목, comp: code → {name, market, krx}
+// 반환: { n, miss, stocks: [{code, name, ind, cap, buy:{who: 원}, pct:{who: %}, rc:{who}, ra:{who}, avgCap, avgAmt}] }
 function frCompute(rows, comp) {
   const st = [];
   for (const r of rows) {
-    const c = comp[r.stock_code], cap = +r.market_cap;
+    const c = comp[r.stock_code], cap = +r.price * +r.listing_shares || +r.market_cap;   // market_cap은 억원에서 반올림된 값이라 작은 종목의 순위가 달라질 수 있다
     if (!c || !(cap > 0) || !_frKeep(r.stock_code, c.name || '', c.market)) continue;
     const buy = {}, pct = {};
     for (const w in FR_WHO) {
       buy[w] = (+r[FR_WHO[w].col] || 0) * 1e6;   // 백만원 → 원
       pct[w] = buy[w] / cap * 100;
     }
-    st.push({ code: r.stock_code, name: c.name, ind: c.ind, cap, chg: r.price_change_rate == null ? null : +r.price_change_rate,
-              buy, pct, rc: {}, ra: {} });
+    st.push({ code: r.stock_code, name: c.name, ind: c.krx, cap, buy, pct, rc: {}, ra: {} });
   }
   for (const w in FR_WHO) {
     const rc = _frRankMap(st.map(s => s.pct[w])), ra = _frRankMap(st.map(s => s.buy[w]));
@@ -187,7 +191,7 @@ function frCompute(rows, comp) {
     s.avgCap = FR_INST.reduce((a, w) => a + s.rc[w], 0) / FR_INST.length;
     s.avgAmt = FR_INST.reduce((a, w) => a + s.ra[w], 0) / FR_INST.length;
   });
-  return { n: st.length, stocks: st };
+  return { n: st.length, miss: st.filter(s => !s.ind).length, stocks: st };
 }
 
 // 표에 올릴 종목 — 원본 top_avg_cap · top_avg_amt · top_ratio · top_amount
@@ -200,10 +204,9 @@ function frTopBy(stocks, who, basis) {
 }
 
 // ── 그리기 ──────────────────────────────────────────────────────────────────
-const _frEok = won => (won / 1e8).toLocaleString('ko-KR', { maximumFractionDigits: won >= 1e10 ? 0 : 1 });
-// 시가총액 — 표 네 개가 나란히 놓여 칸이 좁다. 1조 이상은 '932.8조', 아래는 '9,270억'
-const _frCap = won => won >= 1e12 ? (won / 1e12).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '조'
-  : Math.round(won / 1e8).toLocaleString('ko-KR') + '억';
+const FR_TH = '<th class="fr-code">종목코드</th><th>종목명</th><th class="fr-ind">업종</th><th class="ae-num fr-cap">시가총액(억원)</th>';
+const _fr2 = v => v.toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ',');      // 원본(파이썬 ',.2f')과 같은 반올림 — toLocaleString은 끝자리 5를 늘 올린다
+const _frEok = won => _fr2(won / 1e8);
 const _frChg = v => v == null ? '<td class="ae-num">—</td>'
   : `<td class="ae-num" style="color:${chgColor(v)}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</td>`;
 // 순위 칸 — 1위가 가장 진하고 100위에서 사라진다. 원본은 붉은 농도지만 옆 등락률의 빨강(오름)과 섞여 글자색 농도로,
@@ -211,30 +214,20 @@ const _frChg = v => v == null ? '<td class="ae-num">—</td>'
 function _frRankTd(rank, digits = 0) {
   const a = rank <= 100 ? Math.round(3 + 27 * (1 - (rank - 1) / 99) ** 1.7) : 0;
   const bg = a ? `background:color-mix(in srgb, var(--text) ${a}%, transparent)` : '';
-  return `<td class="fr-rank" style="${bg}">${digits ? rank.toFixed(digits) : rank}</td>`;
+  return `<td class="fr-rank" style="${bg}">${digits ? rank.toFixed(digits) : rank.toLocaleString('ko-KR')}</td>`;
 }
 function _frNameTds(s) {
-  return `<td class="ae-name" title="${escAttr(s.name)}"><span class="fr-nm">${escapeHtml(s.name)}</span>${wlBadge(s.code)}</td>
-    <td class="fr-ind" title="${escAttr(s.ind)}">${escapeHtml(s.ind || '—')}</td>
-    <td class="ae-num" title="${escAttr(fmtCap(s.cap))}">${_frCap(s.cap)}</td>`;
+  return `<td class="fr-code">${escapeHtml(s.code)}</td>
+    <td class="ae-name" title="${escAttr(s.name)}"><span class="fr-nm">${escapeHtml(s.name)}</span>${wlBadge(s.code)}<small class="fr-sub">${escapeHtml(s.code)}${s.ind ? ` <span>${escapeHtml(s.ind)}</span>` : ''} <span>시총 ${_frEok(s.cap)}억</span></small></td>
+    <td class="fr-ind">${escapeHtml(s.ind || '—')}</td>
+    <td class="ae-num fr-cap">${_frEok(s.cap)}</td>`;
 }
 const _frTr = (s, cells) =>
   `<tr class="stock-row" data-stock-open="${escAttr(s.code)}" data-stock-name="${escAttr(s.name)}" data-stock-tab="market">${cells}</tr>`;
 
-// 표에 오른 종목의 업종 개수 — 많은 순 5개
-function _frSectors(list) {
-  const cnt = {};
-  list.forEach(s => { if (s.ind) cnt[s.ind] = (cnt[s.ind] || 0) + 1; });
-  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).slice(0, 5);
-  if (!top.length) return '';
-  return `<div class="fr-sec"><span class="fr-sec-k">이 표에 많은 업종</span>${top.map(([k, n]) =>
-    `<span class="fr-sec-i">${escapeHtml(k)} <b>${n}</b></span>`).join('')}</div>`;
-}
-
-function _frCard(key, title, sub, list, head, row) {
+function _frCard(key, title, list, head, row) {
   return `<div class="card fr-card">
-    <div class="card-header"><span class="card-title">${title}</span><span class="card-sub">${sub}</span></div>
-    ${_frSectors(list)}
+    <div class="card-header"><span class="card-title">${title}</span></div>
     ${tblFold(key, list.length, `<div class="fr-scroll"><table class="ae-tbl fr-tbl"><thead><tr>${head}</tr></thead>
       <tbody>${list.map(row).join('')}</tbody></table></div>`)}
   </div>`;
@@ -246,52 +239,43 @@ function _frRender(res) {
   FR.res = res;
   if (!res.n) { body.innerHTML = emptyHTML('이 날짜의 수급 데이터가 없습니다'); return; }
   const st = res.stocks;
-  const TH = '<th>종목명</th><th class="fr-ind">업종</th><th class="ae-num">시가총액</th>';
   const fAmt = frTopBy(st, 'foreign', 'amt');
-  const avgHead = TH + FR_INST.map(w => `<th class="fr-rank">${FR_WHO[w].label}</th>`).join('') + '<th class="fr-rank">평균</th>';
+  const avgHead = word => FR_TH + FR_INST.map(w => `<th class="fr-rank">${FR_WHO[w].label} ${word} 순위</th>`).join('');
   const avgRow = (rk, key) => s => _frTr(s, _frNameTds(s) + FR_INST.map(w => _frRankTd(s[rk][w])).join('') + _frRankTd(s[key], 2));
   body.innerHTML = `
+    <div class="fr-count">분석대상 보통주 ${res.n.toLocaleString()}개 · 업종 미매칭 ${res.miss.toLocaleString()}개</div>
     <div class="fr-grid">
-      ${_frCard('fr-frgn', '외국인 매수 금액', '절대 금액 50위', fAmt,
-        '<th class="fr-rank">순위</th>' + TH + '<th class="ae-num">매수(억)</th><th class="ae-num">등락률</th>',
-        s => _frTr(s, _frRankTd(s.ra.foreign) + _frNameTds(s) + `<td class="ae-num">${_frEok(s.buy.foreign)}</td>` + _frChg(s.chg)))}
-      ${_frCard('fr-cap', '기관 시총 대비 평균 순위', '사모·투신·연기금 세 순위의 평균', frTopAvg(st, 'avgCap'), avgHead, avgRow('rc', 'avgCap'))}
-      ${_frCard('fr-amt', '기관 매수 금액 평균 순위', '사모·투신·연기금 세 순위의 평균', frTopAvg(st, 'avgAmt'), avgHead, avgRow('ra', 'avgAmt'))}
+      ${_frCard('fr-frgn', '외국인 금액대비 매수 50등', fAmt, FR_TH + '<th class="ae-num">외국인 매수(억원)</th><th class="fr-rank">외국인 절대매수 순위</th>',
+        s => _frTr(s, _frNameTds(s) + `<td class="ae-num">${_frEok(s.buy.foreign)}</td>` + _frRankTd(s.ra.foreign)))}
+      ${_frCard('fr-cap', '사모·투신·연기금 시총대비 평균 매수대비 상위 50개', frTopAvg(st, 'avgCap'), avgHead('시총대비') + '<th class="fr-rank">기관 시총대비 평균순위</th>', avgRow('rc', 'avgCap'))}
+      ${_frCard('fr-amt', '사모·투신·연기금 절대매수금액 평균 등수 대비 상위 50개', frTopAvg(st, 'avgAmt'), avgHead('절대매수') + '<th class="fr-rank">기관 절대매수금액 평균순위</th>', avgRow('ra', 'avgAmt'))}
       <div id="fr-by" class="fr-cell"></div>
     </div>
     <div class="fr-foot">
       매수대금 = 그날 그 투자자가 산 금액(판 금액은 빼지 않음). 시총 대비 = 매수대금 ÷ 시가총액. 순위는 코스피·코스닥 보통주
       ${res.n.toLocaleString()}종목(스팩·리츠·우선주 제외) 전체에서 매기고, 같은 값은 같은 순위입니다.
       기관 평균 순위는 사모·투신·연기금 세 순위를 그대로 평균한 값이라 소수가 나옵니다. 순위 칸은 1위에 가까울수록 진합니다.
-      외국인 = 외국인 + 기타외국인. 출처 한국투자증권. 그날 값은 다음 날 아침 6시쯤 들어오고, 이후 거래소가 고친 값은 날마다 다시 맞춥니다.
-      계산은 태린이아빠 대시보드 '한국 일별 수급 동향 점검'과 같습니다(업종만 WICS 분류).
+      외국인은 투자등록을 한 외국인입니다(기타외국인은 뺍니다). 업종은 한국거래소 업종 이름이고, 이름이 오지 않는 종목은 '—'로 둡니다.
+      출처 한국투자증권. 그날 값은 다음 날 아침 6시쯤 들어오고, 이후 거래소가 고친 값은 날마다 다시 맞춥니다.
+      계산과 표는 태린이아빠 대시보드 '한국 일별 수급 동향 점검'과 같습니다.
     </div>`;
   _frRenderBy();
 }
 
-// 투자자별 표 — 투자자 × 기준 고르기
+// 개별 수급 동향 — 원본의 일곱 표를 단추로 고른다
 function _frRenderBy() {
   const el = document.getElementById('fr-by');
   if (!el || !FR.res) return;
-  const who = FR.who, basis = FR.basis;
-  const rk = basis === 'cap' ? 'rc' : 'ra';
+  const [who, basis] = FR.by.split('-'), cap = basis === 'cap', w = FR_WHO[who].label;
   const list = frTopBy(FR.res.stocks, who, basis);
-  const chips = Object.keys(FR_WHO).map(w =>
-    `<button class="chip chip-sm${w === who ? ' active' : ''}" onclick="setFrWho('${w}')">${FR_WHO[w].label}</button>`).join('');
-  const bchips = [['cap', '시총 대비'], ['amt', '매수 금액']].map(([b, l]) =>
-    `<button class="chip chip-sm${b === basis ? ' active' : ''}" onclick="setFrBasis('${b}')">${l}</button>`).join('');
+  const chips = b => FR_BY.filter(k => k.endsWith(b)).map(k => `<button class="chip chip-sm${k === FR.by ? ' active' : ''}" aria-pressed="${k === FR.by}" onclick="setFrBy('${k}')">${FR_WHO[k.split('-')[0]].label}</button>`).join('');
   el.innerHTML = `<div class="card fr-card">
-    <div class="card-header" style="flex-wrap:wrap;gap:6px 8px">
-      <span class="card-title">투자자별 50위</span>
-      <span class="fr-chips">${chips}<i class="fr-sep"></i>${bchips}</span>
-    </div>
-    ${_frSectors(list)}
-    ${tblFold('fr-by', list.length, `<div class="fr-scroll"><table class="ae-tbl fr-tbl"><thead><tr>
-      <th class="fr-rank">순위</th><th>종목명</th><th class="fr-ind">업종</th><th class="ae-num">시가총액</th>
-      <th class="ae-num">매수(억)</th><th class="ae-num">시총 대비</th><th class="ae-num">등락률</th></tr></thead>
-      <tbody>${list.map(s => _frTr(s, _frRankTd(s[rk][who]) + _frNameTds(s)
-        + `<td class="ae-num${basis === 'amt' ? ' fr-key' : ''}">${_frEok(s.buy[who])}</td>`
-        + `<td class="ae-num${basis === 'cap' ? ' fr-key' : ''}">${s.pct[who].toFixed(3)}%</td>` + _frChg(s.chg))).join('')}</tbody>
+    <div class="card-header"><span class="card-title">${w} ${cap ? '시가총액대비' : '절대매수금액 대비'} 매수 50등</span></div>
+    <div class="fr-by"><span class="fr-chips"><em>시총대비</em>${chips('-cap')}</span><span class="fr-chips"><em>매수금액</em>${chips('-amt')}</span></div>
+    ${tblFold('fr-by', list.length, `<div class="fr-scroll"><table class="ae-tbl fr-tbl"><thead><tr>${FR_TH}
+      <th class="ae-num">${w} 매수(억원)</th>${cap ? `<th class="ae-num">${w} 시총대비(%)</th>` : ''}<th class="fr-rank">${w} ${cap ? '시총대비' : '절대매수'} 순위</th></tr></thead>
+      <tbody>${list.map(s => _frTr(s, _frNameTds(s) + `<td class="ae-num">${_frEok(s.buy[who])}</td>`
+        + (cap ? `<td class="ae-num">${s.pct[who].toFixed(5)}</td>` : '') + _frRankTd(s[cap ? 'rc' : 'ra'][who]))).join('')}</tbody>
     </table></div>`)}
   </div>`;
   tblFoldFit();
