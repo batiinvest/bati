@@ -36,12 +36,14 @@ async function _rwFetchFin(build) {
 
 // 한 종목의 분기 행들(정리 전) → 버티기 계산 결과. 연결(CFS) 우선이지만, 연결이 최근 분기에만 있고
 // 그 전은 별도(OFS)뿐이라 연속 4분기가 안 되면 별도로 계산한다(알지노믹스 2026: 3분기만 연결).
+// 연결을 더 내지 않는 회사(별도가 더 최근)도 별도로 — 옛 연결 분기의 현금으로 계산하지 않게(12-29).
 // 그때 보유현금은 별도에 없으면 연결 최근 분기 값을 쓴다.
 function runwayCalc(rawRows) {
   const rows = rawRows || [];
   const cfs = _rwCalcOne(rows.filter(r => r.fs_div === 'CFS'));
-  if (cfs && cfs.burn != null) return cfs;
   const ofs = _rwCalcOne(rows.filter(r => r.fs_div !== 'CFS'));
+  const stale = cfs && ofs && _rwPos(ofs.last) > _rwPos(cfs.last);
+  if (cfs && cfs.burn != null && !(stale && ofs.burn != null)) return cfs;
   if (!ofs || ofs.burn == null) return cfs || ofs;
   if (ofs.liquid == null && cfs?.liquid != null) {
     const { cashRow, liquid, cash, lt } = cfs;

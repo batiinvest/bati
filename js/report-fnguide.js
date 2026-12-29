@@ -460,7 +460,7 @@ function _rpAnnualTable(annual, latest, cons) {
   const num = (v, digits = 2) => v == null ? '—' : v.toFixed(digits);
 
   return `<div class="card" style="padding:16px">
-    ${_rpSecT('연간 실적 요약', '* 단위: 억원, %, 배 · IFRS 연결')}
+    ${_rpSecT('연간 실적 요약', `* 단위: 억원, %, 배 · IFRS ${finBasisLabel(_rpData.fin) || '연결'}`)}
     <div style="overflow-x:auto">
       <table style="width:100%;border-collapse:collapse;font-size:calc(12px*var(--m-sub));white-space:nowrap">
         <thead><tr style="background:var(--bg3)">
@@ -672,7 +672,7 @@ async function _rpLoadAndRenderFinAnalysis(body, opts = {}) {
       .select('fs_div,is_cumulative,bsns_year,quarter,revenue,cogs,gross_profit,sga,rd_expense,operating_profit,other_operating_income,other_operating_expense,pretax_income,net_income,total_assets,current_assets,non_current_assets,total_liabilities,current_liabilities,total_equity,capital_stock,retained_earnings,operating_cashflow,investing_cashflow,financing_cashflow,capex,capex_intangible,capex_total,da,ebitda,fcf,operating_margin,net_margin,debt_ratio,current_ratio')
       .eq('stock_code', _rpStock.code)
       .order('bsns_year', { ascending: true }).order('quarter', { ascending: true }));
-    RPF.rows = finNormalizeQuarters(finPreferFs(data));   // 연결 우선 + 4분기 연간값 행 정리
+    RPF.rows = finPreferFs(finNormalizeQuarters(data));   // 분기마다 연결 우선 + 4분기 연간값 행 정리
     RPF._annual = null; // 연간 합산 캐시 무효화
     RPF.stmt = 'is'; RPF.view = opts.view === 'quarter' ? 'quarter' : 'annual'; RPF.sel = _rpfDefaultSel('is');
     if (!RPF.rows.length) {
@@ -688,7 +688,7 @@ async function _rpLoadAndRenderFinAnalysis(body, opts = {}) {
         <div style="margin-left:auto;display:flex;gap:4px;align-items:center">
           <button id="rpf-vw-annual"  class="chip chip-sm${RPF.view === 'annual' ? ' active' : ''}" onclick="rpfSet('view','annual')">연간</button>
           <button id="rpf-vw-quarter" class="chip chip-sm${RPF.view === 'quarter' ? ' active' : ''}" onclick="rpfSet('view','quarter')">분기</button>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-left:6px">* 단위: 억원, % · IFRS연결</span>
+          <span style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-left:6px">* 단위: 억원, % · IFRS ${finBasisLabel(RPF.rows) || '연결'}</span>
         </div>
       </div>
       <div id="rpf-body"></div>`;
@@ -1207,7 +1207,7 @@ async function _rpLoadAndRenderInvMetrics(body) {
       .select('fs_div,is_cumulative,bsns_year,quarter,revenue,cogs,gross_profit,operating_profit,net_income,total_assets,total_equity,capital_stock,retained_earnings,operating_cashflow,ebitda,operating_margin,net_margin,gross_margin,roe,roa,debt_ratio,current_ratio')
       .eq('stock_code', _rpStock.code)
       .order('bsns_year', { ascending: true }).order('quarter', { ascending: true }));
-    RPI.rows = finNormalizeQuarters(finPreferFs(data));   // 연결 우선 + 4분기 연간값 행 정리
+    RPI.rows = finPreferFs(finNormalizeQuarters(data));   // 분기마다 연결 우선 + 4분기 연간값 행 정리
     RPI._annual = null; // 연간 합산 캐시 무효화
     RPI.shares = _rpShares(_rpData.price?.[0]);
     RPI.cat = 'profit'; RPI.view = 'annual';
@@ -1225,7 +1225,7 @@ async function _rpLoadAndRenderInvMetrics(body) {
         <div style="margin-left:auto;display:flex;gap:4px;align-items:center">
           <button id="rpi-vw-annual"  class="chip chip-sm active" onclick="rpiSet('view','annual')">연간</button>
           <button id="rpi-vw-quarter" class="chip chip-sm"        onclick="rpiSet('view','quarter')">분기</button>
-          <span style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-left:6px">* 단위: %, %p, 원, 배 · IFRS연결</span>
+          <span style="font-size:calc(11px*var(--m-label));color:var(--text3);margin-left:6px">* 단위: %, %p, 원, 배 · IFRS ${finBasisLabel(RPI.rows) || '연결'}</span>
         </div>
       </div>
       <div id="rpi-ratio-body"></div>

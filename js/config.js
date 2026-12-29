@@ -55,18 +55,26 @@ function lastClear() {
 }
 
 // ══════════════════════════════════════════
-//  재무제표 연결/별도 선택 — CFS(연결) 우선, 없으면 OFS(별도) 폴백
-//  financials는 종목마다 CFS만/OFS만/둘다가 섞임(연결대상 없는 단일법인은 OFS만).
-//  fs_div='CFS' 하드코딩 시 OFS-only 종목(약 17%)이 빈 화면 → 종목별 우선 fs_div만 남김.
+//  재무제표 연결/별도 선택 — 분기마다 CFS(연결)가 있으면 연결, 없으면 OFS(별도). 원본·백엔드 earnings_stage.prefer_fs와 같음.
+//  financials는 종목마다 CFS만/OFS만/둘다가 섞임(연결대상 없는 단일법인은 OFS만). 12-29 전에는 종목마다 하나로 고정해서
+//  자회사를 정리하고 별도만 내는 회사(120곳)가 옛 연결 분기에서 멈춰 보였다. 행에 bsns_year·quarter가 있어야 한다.
+//  finNormalizeQuarters 다음에 건다: 연결을 사업보고서에서 처음 낸 해의 4분기는 연결 연간값이 빠지고 별도 4분기가 남는다.
 // ══════════════════════════════════════════
 function finPreferFs(rows) {
   if (!rows || !rows.length) return rows || [];
-  const hasCfs = {};
-  for (const r of rows) if (r.fs_div === 'CFS' && r.stock_code != null) hasCfs[r.stock_code] = true;
-  const anyCfs = rows.some(r => r.fs_div === 'CFS');   // stock_code 미포함(단일종목) 폴백
-  return rows.filter(r => r.stock_code != null
-    ? (hasCfs[r.stock_code] ? r.fs_div === 'CFS' : r.fs_div === 'OFS')
-    : (anyCfs ? r.fs_div === 'CFS' : r.fs_div === 'OFS'));
+  const key = r => `${r.stock_code ?? ''}|${r.bsns_year}|${r.quarter}`;   // stock_code가 없으면 한 종목의 행
+  const cfs = new Set(rows.filter(r => r.fs_div === 'CFS').map(key));
+  return rows.filter(r => r.fs_div === 'CFS' || (r.fs_div === 'OFS' && !cfs.has(key(r))));
+}
+
+// finPreferFs를 거친 한 종목의 행 → 화면에 적을 기준: '연결' · '별도' · '별도, 2023 Q3까지 연결'(가장 최근 분기의 기준이 앞).
+function finBasisLabel(rows) {
+  const nm = r => r.fs_div === 'CFS' ? '연결' : '별도';
+  const s = (rows || []).filter(r => r.fs_div)
+    .sort((a, b) => `${a.bsns_year}${a.quarter}`.localeCompare(`${b.bsns_year}${b.quarter}`));
+  if (!s.length) return '';
+  const last = s[s.length - 1], old = s.filter(r => r.fs_div !== last.fs_div).pop();
+  return nm(last) + (old ? `, ${old.bsns_year} ${old.quarter}까지 ${nm(old)}` : '');
 }
 
 // ── financials 누적 행 정규화 — 백엔드 fin_rules.is_annual_q4와 같은 규칙 (2026-10-03 DART 대조) ──
@@ -120,7 +128,7 @@ function finNormalizeQuarters(rows, { keepAnnualQ4 = false } = {}) {
 }
 
 // 단일 종목 재무 로드 (CFS 우선·OFS 폴백 + 누적 행 정규화). cols에 fs_div·is_cumulative 자동 포함,
-// limit*2 fetch 후 우선 fs만.
+// limit*2 fetch 후 분기마다 하나만.
 async function loadFinPreferred(code, cols, { limit = 24, asc = false } = {}) {
   let sel = /(^|,)\s*fs_div\s*(,|$)/.test(cols) ? cols : cols + ',fs_div';
   if (!/(^|,)\s*is_cumulative\s*(,|$)/.test(sel)) sel += ',is_cumulative';
@@ -128,7 +136,7 @@ async function loadFinPreferred(code, cols, { limit = 24, asc = false } = {}) {
     .eq('stock_code', code)
     .order('bsns_year', { ascending: asc }).order('quarter', { ascending: asc })
     .limit(limit * 2);
-  return { data: finNormalizeQuarters(finPreferFs(data)).slice(0, limit) };
+  return { data: finPreferFs(finNormalizeQuarters(data)).slice(0, limit) };
 }
 
 // ══════════════════════════════════════════

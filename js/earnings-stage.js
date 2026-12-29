@@ -8,9 +8,8 @@
 //     3   = P≠4 ∧ 매출g>영업g · 4 = 매출g<0 · 그 밖 NA   (P가 3이면 2·2.5로 바로 못 간다 — 원본 수식 그대로)
 //   원본 '실적확인' 표시: 0<국면<2.6 → 매수, 국면>2.9 → 매도.
 // 계산은 백엔드 earnings_stage.py(매일 20:10·07:40) — 원본 입력으로 '데이터정리' 51,100칸 전부 재현.
-//   입력은 DataGuide 대신 financials(DART, 연결 우선) → 2026Q2 같은 종목 기준 90% 일치(차이 이유는 백엔드 머리말).
-//   국면은 재무 이력 첫해 다음 해 1분기부터 — 이력 2023년~에 2021~2022 백필 중(10-12~, scripts/backfill_fin_range.py).
-//   앞쪽 분기는 직전 국면을 몰라 원본과 덜 맞는다.
+//   입력은 DataGuide 대신 financials(DART). 원본처럼 분기마다 연결을 쓰고 없으면 별도, 분기는 모두 달력 기준(12-29).
+//   원본과 견준 숫자와 남은 차이는 백엔드 docs/original_logic.md · earnings_stage.py 머리말.
 // 원본에서 뺀 것: 주가 선(원본은 분기와 주가 날짜가 한두 분기 어긋나 있고, 우리는 분기별 장기 주가가 없음) · 컨센 추정 분기.
 // 의존: config.js (sb, fetchAllPages, getLatestMarketDate, escapeHtml, escAttr, loadingHTML, emptyHTML, errorHTML, fmtCap), Chart.js
 
@@ -200,8 +199,8 @@ function _esRender() {
     ${!list.length ? emptyHTML('조건에 맞는 종목이 없습니다') : ''}
     ${list.length > shown.length ? `<div class="es-more"><button class="chip chip-sm" onclick="showEsAll()">전부 보기 (${list.length}종목)</button></div>` : ''}
     <div class="es-foot">${list.length}종목 · ${escapeHtml(ES.period || '')} 기준(그 분기가 최근 실적인 종목) · 전년비 빨강 = 증가 · 파랑 = 감소 ·
-      입력은 DART 정기보고서(연결 우선, 없으면 별도). 원본(DataGuide) 결과와 2026Q2 같은 종목 90% 일치 — 다른 이유: 지주사 등 원본과 수치가 다름 · 직전 국면 차이.
-      보험·증권 등은 DART 매출액 칸이 없어, 2025년 이후 상장사는 전년 실적이 없어 국면이 비어 있습니다.</div></div>`;
+      입력은 DART 정기보고서(분기마다 연결, 없으면 별도). 2026년 2분기는 원본(DataGuide)에 국면이 있는 2,510종목 가운데 2,379종목이 같습니다.
+      나머지는 원본과 매출·영업이익 수치가 다르거나 앞 분기 국면이 갈린 곳입니다. 은행·증권·카드사는 DART에 매출액이 없어 대부분 비어 있습니다.</div></div>`;
 }
 
 const _esPct = (v, plain) => v == null ? '<span class="es-dim">—</span>'
@@ -226,6 +225,12 @@ async function openEsStock(ev, code) {
   _esDetail(data);
 }
 
+// '연결' · '별도' · '별도, 2023Q3까지 연결' — 기준이 바뀐 분기에만 history에 fs가 있다
+const _esBasis = d => {
+  const nm = f => f === 'OFS' ? '별도' : '연결', old = (d.history || []).filter(x => x.fs).pop();
+  return nm(d.fs_div) + (old ? `, ${escapeHtml(old.p)}까지 ${nm(old.fs)}` : '');
+};
+
 function _esDetail(d) {
   const el = document.getElementById('es-detail');
   const c = ES.comp[d.stock_code] || {};
@@ -236,7 +241,7 @@ function _esDetail(d) {
   <div class="card es-card">
     <div class="card-header card-header--wrap">
       <span class="card-title">${escapeHtml(c.name || d.stock_code)}</span>
-      <span class="card-sub" style="margin-right:auto">${escapeHtml(d.stock_code)} · ${escapeHtml(c.wics || '')} · ${d.fs_div === 'OFS' ? '별도' : '연결'} · 최근 ${escapeHtml(d.period || '')} 국면 ${_esChip(d.stage, d.period, true)}</span>
+      <span class="card-sub" style="margin-right:auto">${escapeHtml(d.stock_code)} · ${escapeHtml(c.wics || '')} · ${_esBasis(d)} · 최근 ${escapeHtml(d.period || '')} 국면 ${_esChip(d.stage, d.period, true)}</span>
       <button class="chip chip-sm" data-stock-open="${escAttr(d.stock_code)}" data-stock-name="${escAttr(c.name || '')}">종목 상세</button>
       <button class="chip chip-sm" onclick="openEsStock(null,'${escAttr(d.stock_code)}')">닫기</button>
     </div>

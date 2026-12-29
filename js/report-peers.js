@@ -103,7 +103,7 @@ async function _rpPeerFetch(codes) {
   for (const c of comp) {
     if (c.industry === RPPEER_BL_SECTOR.industry && RPPEER_BL_SECTOR.subs.includes(c.sub_industry)) D.blCovered.add(c.code);
   }
-  for (const r of finNormalizeQuarters(finPreferFs(fin))) {           // 종목별 CFS 우선 + 4분기 연간값 행 정리
+  for (const r of finPreferFs(finNormalizeQuarters(fin))) {           // 분기마다 CFS 우선 + 4분기 연간값 행 정리
     (D.fin[r.stock_code] = D.fin[r.stock_code] || {})[`${r.bsns_year} ${r.quarter}`] = r;
   }
   for (const r of bl) (D.bl[r.stock_code] = D.bl[r.stock_code] || {})[`${r.bsns_year} ${r.quarter}`] = r.revenue * 1e6;

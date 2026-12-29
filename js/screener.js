@@ -300,7 +300,7 @@ async function _runScreenerInner(el) {
     const finRows = (await Promise.all(chunks.map(c => fetchAllPages(finQuery(c))))).flat();
 
     // 4분기 누적 행 정규화(1~3분기 없으면 '연간'으로 남김) → 종목별 최신 분기, 같은 분기면 연결(CFS) 우선.
-    // finPreferFs를 먼저 걸면 연결 → 별도로 바뀐 종목이 옛 연결 분기로 걸러짐(financials.js _pickLatestFin과 같은 이유)
+    // 연결 → 별도로 바뀐 종목도 최신 분기로 본다. finPreferFs를 쓰지 않는 까닭: 아래 4분기 합을 같은 기준끼리만 내려고
     const byCode = {};
     for (const r of finNormalizeQuarters(finRows, { keepAnnualQ4: true }))
       (byCode[r.stock_code] = byCode[r.stock_code] || []).push(r);
@@ -308,7 +308,7 @@ async function _runScreenerInner(el) {
     const inRange = (v, lo, hi) => (lo == null || (v != null && v >= lo)) && (hi == null || (v != null && v <= hi));
     for (const [code, all] of Object.entries(byCode)) {
       all.sort((a, b) => (+b.bsns_year - +a.bsns_year) || String(b.quarter).localeCompare(String(a.quarter))
-        || ((b.fs_div === 'CFS') - (a.fs_div === 'CFS')));
+        || (!!a._annual - !!b._annual) || ((b.fs_div === 'CFS') - (a.fs_div === 'CFS')));   // 4분기를 못 떼어 낸 연간 행은 뒤로
       const r = all[0];
       const rows = all.filter(x => x.fs_div === r.fs_div);   // 4분기 합은 최신 행과 같은 기준(연결/별도)으로만
       if (!inRange(r.operating_margin, f.marginMin, f.marginMax)

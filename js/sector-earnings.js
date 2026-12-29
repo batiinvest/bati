@@ -97,7 +97,7 @@ async function loadSectorEarn() {
         .catch(e => { console.warn('[SectorEarn] market_data', e); return []; });
       const [rawRows, mdRes] = await Promise.all([finP, mdP]);
       // 4분기 연간값 행이 남으면 분기 YoY가 튀고 TTM(4분기 합)이 부풀려진다 → 정리
-      const rows = finNormalizeQuarters(finPreferFs(rawRows));
+      const rows = finPreferFs(finNormalizeQuarters(rawRows));
       if (!rows.length) { body.innerHTML = emptyHTML(ind + ' 산업 재무데이터 없음'); return; }
       const mdOf = {};
       for (const r of mdRes) for (const m of (r.data || [])) mdOf[m.stock_code] = m;

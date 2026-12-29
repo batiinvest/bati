@@ -23,14 +23,15 @@ function reloadFinancials() {
 
 /** 종목별 최신 분기 데이터 1건 추출 — { stock_code: row } 맵 반환
  *  같은 분기에 연결·별도가 둘 다 있으면 연결(CFS) 우선(예전엔 받은 순서대로라 임의).
- *  finPreferFs를 먼저 걸지 않는 이유: 연결 → 별도로 바뀐 종목(10-28 실측 43곳)이 옛 연결 분기로 보이게 됨 */
+ *  (분기마다 연결 우선 — finPreferFs와 같은 규칙) */
 function _pickLatestFin(rows) {
   const map = {};
   (rows || []).forEach(r => {
     const cur = map[r.stock_code];
     if (!cur || r.bsns_year > cur.bsns_year ||
        (r.bsns_year === cur.bsns_year && r.quarter > cur.quarter) ||
-       (r.bsns_year === cur.bsns_year && r.quarter === cur.quarter && r.fs_div === 'CFS' && cur.fs_div !== 'CFS'))
+       (r.bsns_year === cur.bsns_year && r.quarter === cur.quarter
+         && (cur._annual || (r.fs_div === 'CFS' && cur.fs_div !== 'CFS' && !r._annual))))   // 4분기를 못 떼어 낸 연간 행은 뒤로
       map[r.stock_code] = r;
   });
   return map;

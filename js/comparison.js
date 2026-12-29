@@ -501,7 +501,7 @@ async function runComparison() {
     // 종목별 데이터 구성
     const stockDataMap = {};
     codes.forEach(code => { stockDataMap[code] = []; });
-    finNormalizeQuarters(finPreferFs(finRows)).forEach(r => {   // 종목별 CFS 우선·OFS 폴백 + 4분기 연간값 행 정리
+    finPreferFs(finNormalizeQuarters(finRows)).forEach(r => {   // 분기마다 CFS 우선 + 4분기 연간값 행 정리
       // FCF 근사: 영업현금흐름 (capex 데이터 없으므로 보수적 근사)
       // fcf: DB 컬럼에서 직접 가져옴 (collect_financials.py에서 계산)
       if (stockDataMap[r.stock_code]) {
@@ -1146,7 +1146,7 @@ async function fetchCmpMetricAndRender(metricKey, canvas, labels, metaDef) {
 
   const stockMap = {};
   codes.forEach(c => { stockMap[c] = {}; });
-  (metaDef.src ? rows : finNormalizeQuarters(finPreferFs(rows))).forEach(r => {   // 종목별 CFS 우선·OFS 폴백 + 4분기 연간값 행 정리
+  (metaDef.src ? rows : finPreferFs(finNormalizeQuarters(rows))).forEach(r => {   // 분기마다 CFS 우선 + 4분기 연간값 행 정리
     if (stockMap[r.stock_code]) {
       stockMap[r.stock_code][`${r.bsns_year} ${r.quarter}`] = r[metricKey];
     }

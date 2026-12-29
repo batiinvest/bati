@@ -277,9 +277,9 @@ async function _rpLoadPeerStats() {
   for (const r of (mktRes.data || [])) {
     if (!latestMkt[r.stock_code]) latestMkt[r.stock_code] = r;
   }
-  // 종목별 CFS 우선·OFS 폴백 + 4분기 연간값 행 정리 → 최신 행(영업이익률)·최근 4분기 ROE·ROA·순이익(이 종목과 같은 기준)
+  // 분기마다 CFS 우선 + 4분기 연간값 행 정리 → 최신 행(영업이익률)·최근 4분기 ROE·ROA·순이익(이 종목과 같은 기준)
   const finBy = {};
-  for (const r of finNormalizeQuarters(finPreferFs(finRows))) (finBy[r.stock_code] ||= []).push(r);
+  for (const r of finPreferFs(finNormalizeQuarters(finRows))) (finBy[r.stock_code] ||= []).push(r);
   for (const [c, rows] of Object.entries(finBy)) {
     rows.sort((x, y) => String(y.bsns_year).localeCompare(String(x.bsns_year)) || String(y.quarter).localeCompare(String(x.quarter)));
     latestFin[c] = { ...rows[0], ..._rpTtmRatios(rows), niTtm: _rpTtmSum(rows, 'net_income') };
