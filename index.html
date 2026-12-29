@@ -35,7 +35,7 @@
   <script>try{var k='bati-auth-v2',s=JSON.parse(localStorage.getItem(k)||sessionStorage.getItem(k)||'null');if(s&&s.refresh_token)document.documentElement.dataset.auth='restore'}catch(e){}</script>
 
   <!-- ── 스타일 ── -->
-  <link rel="stylesheet" href="css/style.css?v=190">
+  <link rel="stylesheet" href="css/style.css?v=191">
 
   <!-- (구 인라인 스타일 — --blue·#sidebar-overlay는 style.css로 이동) -->
 </head>
@@ -177,6 +177,10 @@
           <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M2 6.2h12M5.2 1.8v2.6M10.8 1.8v2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M4.6 9h1.6M4.6 11.6h1.6M8 9h3.4M8 11.6h3.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
           주요일정
         </div>
+        <div class="nav-item" data-page="cycle" onclick="go('cycle')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M1.8 8c1.6-4.6 4.6-4.6 6.2 0s4.6 4.6 6.2 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.8 13.4h12.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          경기 · 계절성
+        </div>
       </div>
 
       <div class="nav-sec nav-sec-fold" data-sec="flow" role="button" tabindex="0" aria-expanded="true" onclick="navToggleSec('flow')">수급</div>
@@ -219,7 +223,11 @@
         </div>
         <div class="nav-item" data-page="warnrelease" onclick="go('warnrelease')">
           <svg viewBox="0 0 16 16" fill="none"><path d="M8 2l6.5 11.5h-13L8 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.5v3.2M8 11.6v.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          투자경고 해제
+          투자경고
+        </div>
+        <div class="nav-item" data-page="accel" onclick="go('accel')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2 13c5 0 8.5-2.5 11-9.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.8 4.6L13 3.4l1 3.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          가속화 모멘텀
         </div>
       </div>
 
@@ -236,6 +244,10 @@
         <div class="nav-item" data-page="krbacklog" onclick="go('krbacklog')">
           <svg viewBox="0 0 16 16" fill="none"><rect x="2.5" y="2" width="11" height="12" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5.2 11V9M8 11V6M10.8 11V7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           주요 수주잔고
+        </div>
+        <div class="nav-item" data-page="facility" onclick="go('facility')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2 13.5V7l3.6 2.4V7l3.6 2.4V3h3.4l1.2 10.5H2z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11.4h1M8.6 11.4h1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          신규 시설투자
         </div>
       </div>
 
@@ -296,6 +308,10 @@
         <div class="nav-item" data-page="usflow" onclick="go('usflow')">
           <svg viewBox="0 0 16 16" fill="none"><path d="M2 8.5h12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M3.5 8.5V11M6.5 8.5v4.3M9.5 8.5V5.2M12.5 8.5V2.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           미국 가격 압력
+        </div>
+        <div class="nav-item" data-page="usrank" onclick="go('usrank')">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2.4 13V9.5h3.4V13M6.3 13V4h3.4v9M10.2 13V7h3.4v6M1.5 13.2h13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          미국 종목 순위
         </div>
         <div class="nav-item" data-page="usinverse" onclick="go('usinverse')">
           <svg viewBox="0 0 16 16" fill="none"><path d="M5 2.8v10.4M2.6 10.8L5 13.2l2.4-2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 13.2V2.8M8.6 5.2L11 2.8l2.4 2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -648,7 +664,7 @@
 ════════════════════════════════════════════ -->
 <script src="js/config.js?v=88"></script>
 <script src="js/auth.js?v=17"></script>
-<script src="js/pages.js?v=62"></script>
+<script src="js/pages.js?v=63"></script>
 <script src="js/nav.js?v=31"></script>
 <script src="js/detail.js?v=16"></script>
 <script src="js/telegram.js?v=9"></script>
@@ -680,7 +696,7 @@
 <script src="js/flow-rank.js?v=8"></script>
 <script src="js/active-etf.js?v=16"></script>
 <script src="js/etf-shares.js?v=11"></script>
-<script src="js/warn-release.js?v=5"></script>
+<script src="js/warn-release.js?v=6"></script>
 <script src="js/earnings-stage.js?v=8"></script>
 <script src="js/disclosure.js?v=15"></script>
 <script src="js/sector-earnings.js?v=16"></script>
@@ -707,6 +723,10 @@
 <script src="js/us-inverse.js?v=5"></script>
 <script src="js/cta-score.js?v=3"></script>
 <script src="js/us-flow.js?v=2"></script>
+<script src="js/us-rank.js?v=2"></script>
+<script src="js/cycle.js?v=2"></script>
+<script src="js/accel.js?v=2"></script>
+<script src="js/facility.js?v=2"></script>
 <script src="js/sector-lead.js?v=44"></script>
 <script src="js/sector-osc.js?v=14"></script>
 <script src="js/sector-tv.js?v=2"></script>

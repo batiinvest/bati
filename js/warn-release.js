@@ -1,4 +1,5 @@
-// warn-release.js — DISCOVER '투자경고 해제' 페이지 (10-05)
+// warn-release.js — DISCOVER '투자경고' 페이지 (10-05 해제, 12-29 지정예고)
+// 지정예고 = 원본 「일정 및 수주잔고」의 '투경지정예고'(종목 · 유형 · 공시일 · 지정일 · 판단 마지막날) — market_snapshot(kind 'warn_notice', 백엔드 collect_warn_notice.py)
 // [원본] 태린이아빠 「투경해제 공식.xlsx」 — 판단일(T) 종가로 세 가지를 보고, 모두 1이면 '다음날 해제 가능',
 //   하나라도 아니면 '다음날로 이연'(원본 메모: "3가지 다 1 이어야 다음날 해제가능 이번에 안되면 다음날로 이연")
 //     ① T 종가 < T−5 종가 × 1.45(코스피 시트) / 1.6(코스닥 시트)
@@ -33,12 +34,32 @@ function pWarnRelease() {
   </div>
   <div class="card m-fold-src" style="margin-bottom:.75rem"><div class="card-body" style="font-size:calc(11px*var(--m-label));color:var(--text2);line-height:1.7">${WR_DESC}</div></div>
   <div class="m-fold" style="margin-bottom:.5rem">${noteFold('wr-desc', '해제 요건 세 가지', WR_DESC)}</div>
-  <div id="wr-body">${loadingHTML('불러오는 중...')}</div>`;
+  <div id="wr-body">${loadingHTML('불러오는 중...')}</div>
+  <div id="wr-notice" style="margin-top:1rem"></div>`;
+}
+
+// 지정예고 — 해제 표와 따로 불러온다(한쪽이 늦거나 끊겨도 다른 쪽은 보이게)
+async function _wrNotice() {
+  const { data, error } = await sb.from('market_snapshot').select('base_date,payload').eq('kind', 'warn_notice').order('base_date', { ascending: false }).limit(1);
+  const box = document.getElementById('wr-notice');
+  if (error) { console.warn('[투자경고 지정예고]', error); return; }
+  if (!box || !data?.[0]) return;
+  const p = data[0].payload, md = d => d.slice(5).replace('-', '/'), now = x => x.w === '03' ? '투자위험 지정됨' : x.w === '02' && !x.t.startsWith('투자위험') ? '투자경고 지정됨' : '판단 중';
+  box.innerHTML = `<div class="card"><div class="card-header card-header--wrap"><span class="card-title">지정예고 ${p.items.length}종목</span><span class="ctas-cnt">${escapeHtml(p.asof)} 아침 기준</span></div>
+    ${p.items.length ? `<table class="pb-mini tg-stack ph-rows"><thead><tr><th style="text-align:left">종목명</th><th style="text-align:left">유형</th><th class="ae-num">공시일</th><th class="ae-num">지정일</th><th class="ae-num">판단 마지막날</th><th class="ae-num">지금</th></tr></thead>
+    <tbody>${p.items.map(x => `<tr class="stock-row" data-stock-open="${escAttr(x.c)}" data-stock-name="${escAttr(x.n)}" data-stock-tab="market">
+      <td class="ph-1 ph-grow" style="font-weight:600;color:var(--text1)">${escapeHtml(x.n)}</td><td class="ph-2">${escapeHtml(x.t)}</td>
+      <td class="ae-num ph-x">${md(x.d0)}</td><td class="ae-num ph-2" data-label="지정">${md(x.d1)}</td><td class="ae-num ph-2r" data-label="마지막날">${md(x.d2)}</td>
+      <td class="ae-num ph-1r" style="font-weight:600;color:${now(x) === '판단 중' ? 'var(--text2)' : 'var(--warn)'}">${now(x)}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="ue-msg">지금 판단 중인 지정예고 종목이 없습니다.</div>'}
+    <div style="padding:6px 12px 8px;font-size:calc(11px*var(--m-label));color:var(--text3);line-height:1.6;border-top:1px solid var(--border)">
+      지정예고된 날부터 10거래일 안에 급등 요건을 다시 채우면 투자경고(투자위험)로 지정됩니다. 마지막날까지 채우지 않으면 끝납니다. ${escapeHtml(p.since)}부터 모으고 있습니다.</div></div>`;
 }
 
 async function loadWarnRelease() {
   const body = document.getElementById('wr-body');
   if (!body) return;
+  _wrNotice();
   try {
     const { data: cal } = await sb.from('fear_greed_daily').select('base_date')
       .gte('base_date', offsetDate(-200)).order('base_date');
