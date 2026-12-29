@@ -3690,7 +3690,10 @@ body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:n
 .al-w span, .al-w b { position:relative; color:var(--text); }
 .al-w span { min-width:0; word-break:keep-all; overflow-wrap:anywhere; }
 .al-w b { font-weight:600; font-variant-numeric:tabular-nums; }
+.al-w small { color:var(--text2); font-size:calc(11px*var(--m-label)); }
 .al-more { margin:8px 14px 12px; }
+.al-hist + .al-hist { margin-top:10px; border-top:1px solid var(--border); }
+.ue-tbl td.al-gap { text-align:center; color:var(--text2); }
 .al-hist .al-what { white-space:normal; word-break:keep-all; line-height:1.5; color:var(--text1); }
 .mc-now { padding:12px 14px 10px; }
 .mc-now p { margin:9px 0 0; font-size:calc(12px*var(--m-sub)); line-height:1.6; color:var(--text1); word-break:keep-all; }

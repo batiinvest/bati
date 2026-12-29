@@ -49,7 +49,7 @@ const PAGE_META = {
   usflow:     { title: '미국 가격 압력', fn: 'pUsFlow',     onLoad: 'loadUsFlow', onUnload: 'unloadUsFlow' },
   usrank:     { title: '미국 종목 순위', fn: 'pUsRank',     onLoad: 'loadUsRank' },
   usinverse:  { title: '미국 인버스 혼용', fn: 'pUsInverse', onLoad: 'loadUsInverse', onUnload: 'unloadUsInverse' },
-  alloc:      { title: '자산배분 전략', fn: 'pAlloc',       onLoad: 'loadAlloc' },
+  alloc:      { title: '자산배분 전략', fn: 'pAlloc',       onLoad: 'loadAlloc', onUnload: 'unloadAlloc' },
   kretf:      { title: '한국 ETF',      fn: 'pKrEtf',       onLoad: 'loadKrEtf', onUnload: 'unloadUsEtf' },
   krmonth:    { title: '국내 월 리밸런싱', fn: 'pKrMonthly', onLoad: 'loadKrMonthly', onUnload: 'unloadKrMonthly' },
   usmonth:    { title: '미국 월 리밸런싱', fn: 'pUsMonthly', onLoad: 'loadUsMonthly', onUnload: 'unloadUsMonthly' },
