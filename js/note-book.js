@@ -178,9 +178,9 @@ function _nbSummary(b, d, k) {
   const on = (fn, t) => `onclick="${fn}('${b}')" style="cursor:pointer" title="눌러서 ${t} 입력"`;
   const cell = (l, v, s = '', x = '') => `<div class="pb-kpi" ${x}><div class="pb-kpi-l">${l}</div><div class="pb-kpi-v">${v}</div>${s ? `<div class="pb-kpi-s">${s}</div>` : ''}</div>`;
   const mc = (l, v, x = '') => `<div class="pb-ms-c" ${x}><div class="pb-kpi-l">${l}</div><div class="pb-ms-v">${v}</div></div>`;
-  const ret = k.bp != null ? (k.bp - 1000) / 1000 : null, bp = k.bp != null ? _nbC(k.bp, 2) : none;
+  const ret = k.bp != null ? (k.bp - 1000) / 1000 : null, bp = k.bp != null ? k.bp.toFixed(2) : none;
   const retS = ret != null ? `<span style="color:${chgColor(ret)}">${_nbP(ret, 2)}</span>` : '';
-  const fund = us ? ['원금(원)', d.fund ? _nbC(d.fund.amount) : none] : ['원본좌수', C(k.units)], fOn = on('nbEditFund', us ? '원금' : '원본좌수'), nOn = on('nbEditNav', '순자산');
+  const fund = us ? ['원금(원)', d.fund ? String(+d.fund.amount) : none] : ['원본좌수', C(k.units)], fOn = on('nbEditFund', us ? '원금' : '원본좌수'), nOn = on('nbEditNav', '순자산');
   const how = us
     ? `원본좌수 = 원금 ÷ ${_nbC(NB_FX)} · 기준가 = 순자산 ÷ 원본좌수 × 1000 · 현금잔고 = 순자산 − 주식평가액 · 편입비 = 주식평가액 ÷ 순자산 · 원금 · 순자산 · 현재가는 직접 적습니다(순자산은 적기 전까지 원본좌수).`
     : `기준가 = 순자산 ÷ 원본좌수 × 1000 · 원본좌수 · 순자산은 직접 적습니다(순자산은 적기 전까지 원본좌수) · 주식평가액 · 현금잔고 · 편입비 · BM대비는 원본 식이 오류라 값이 없습니다${d.pxDate ? ` · 현재가는 ${d.pxDate} 종가` : ''}.`;
@@ -349,7 +349,7 @@ async function nbEditNav(b) {
   const k = _nbNow(b);
   if (!k.units) { toast(`${b === 'us' ? '원금을' : '원본좌수를'} 먼저 적어 주세요`, 'info'); return; }
   const raw = await askInput({ title: '순자산', label: b === 'us' ? '달러' : '원', value: _nbC(k.nav, b === 'us' ? 2 : 0), num: true, ok: '저장', check: _nbPos,
-    hint: s => _wlAmt(s) > 0 ? `기준가 ${_nbC(_wlAmt(s) / k.units * 1000, 2)}` : '' });
+    hint: s => _wlAmt(s) > 0 ? `기준가 ${(_wlAmt(s) / k.units * 1000).toFixed(2)}` : '' });
   if (raw === null) return;
   const v = _wlAmt(raw);
   try { await _nbPut(b, { nav: v, units: k.units, price: v / k.units * 1000 }); } catch (e) { toast('저장 실패: ' + (e.message || e), 'error'); }

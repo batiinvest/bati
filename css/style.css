@@ -1989,7 +1989,6 @@ textarea.nt-textarea-sm { min-height:240px; }
 .pb-tbl tr.pb-hedge td.pb-name { background:var(--bg2); }
 .pb-tbl td.pb-ed { cursor:pointer; text-align:right; background:rgba(245,158,11,.07); min-width:56px; }
 .pb-tbl td.pb-ed:hover { box-shadow:inset 0 0 0 1px var(--border2); }
-.pb-tbl tfoot td { font-weight:700; border-top:2px solid var(--border); }
 .pb-input { width:80px; background:var(--bg); color:var(--text1); border:1px solid var(--tg); border-radius:var(--radius-tag); padding:2px 4px; font-size:inherit; text-align:right; }
 .pb-del { background:none; border:none; color:var(--text3); cursor:pointer; font-size:calc(13px*var(--m-body)); }
 .pb-del:hover { color:var(--down); }
@@ -3718,4 +3717,5 @@ body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:n
 @media (min-width:901px) { .pb-tbl.nb-tbl .pb-name { max-width:230px; } }   /* ETF 이름은 뒤쪽이 달라 잘리면 못 가린다 */
 .pb-tbl.nb-tbl tr.pb-total td { font-weight:700; }   /* 합계 두 줄은 원본처럼 종목 위 */
 .nb-l .pb-input { width:150px; text-align:left; }
+.pb-tbl .nb-aid { padding-left:4px; padding-right:2px; }   /* 국내 표 맨 앞 두 칸(원본 A · B열) */
 @media (max-width:768px) { .pb-ms-row.nb-ms-row { grid-template-columns:repeat(2, minmax(0,1fr)); } }
