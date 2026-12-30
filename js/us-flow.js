@@ -10,6 +10,7 @@
 //       us-etf.js의 ue-*(머리 · 표 · 범례) · cta-score.js의 ctas-*(표 + 그래프 배치) 꾸밈
 
 const UF = {
+  view: 'flow',         // flow = 가격 압력 | high = 업종별 신고가(us-high.js)
   zone: 'all',          // all | rev | low | high
   nh: false,            // 52주 신고가만
   sec: '',
@@ -32,25 +33,44 @@ const UF_ZONES = {
   high: ['차 있음', x => x.q >= 75],
 };
 
+function setUfView(v) {
+  if (v === UF.view) return;
+  UF.view = v;
+  unloadUsFlow();
+  document.getElementById('uf-body').parentElement.innerHTML = pUsFlow();
+  loadUsFlow();
+}
+const _ufViews = () => `<div class="ue-tabs" role="tablist">${[['flow', '가격 압력'], ['high', '업종별 52주 신고가']].map(([k, n]) =>
+  `<button class="chip${UF.view === k ? ' active' : ''}" role="tab" aria-selected="${UF.view === k}" onclick="setUfView('${k}')">${n}</button>`).join('')}</div>`;
+
 function pUsFlow() {
+  if (UF.view === 'high') return `
+  <div class="ue-head">
+    <div class="ue-lede ctas-lede">S&amp;P500과 나스닥100에서 <b>오늘 52주 신고가를 낸 종목</b>을 업종별로 모았습니다. 종목을 누르면 회사 소개가 펼쳐집니다.</div>
+    <div id="uf-asof" class="ue-asof"></div>
+  </div>
+  ${_ufViews()}
+  <div id="uf-body">${loadingHTML()}</div>`;
   return `
   <div class="ue-head">
     <div class="ue-lede ctas-lede">미국은 기관 · 외국인 순매수가 나오지 않아 <b>가격이 눌린 방향과 거래량</b>으로 수급을 짐작합니다.
       위치는 최근 1년(252거래일) 가운데 지금이 어디쯤인지이고, <b>25 이하면 빈집</b>입니다. 빈집이면서 전 거래일보다 오르면 <b>돌아섬</b>으로 표시합니다.</div>
     <div id="uf-asof" class="ue-asof"></div>
   </div>
+  ${_ufViews()}
   <div id="uf-body">${loadingHTML()}</div>`;
 }
 
 async function loadUsFlow() {
   const body = document.getElementById('uf-body');
   if (!body) return;
+  if (UF.view === 'high') return uhLoad();
   try {
     const { data, error } = await sb.from('market_snapshot')
       .select('base_date,asof:payload->>asof,dates:payload->dates,items:payload->items,skipped:payload->skipped')
       .eq('kind', 'us_flow').order('base_date', { ascending: false }).limit(1);
     if (error) throw error;
-    if (!document.getElementById('uf-body')) return;
+    if (!document.getElementById('uf-body') || UF.view !== 'flow') return;
     const r = data?.[0];
     if (!r) { body.innerHTML = '<div class="ue-msg">아직 계산된 날이 없습니다 — 매일 아침 7시 50분에 채워집니다.</div>'; return; }
     if (UF.snap?.base !== r.base_date) UF.series = {};

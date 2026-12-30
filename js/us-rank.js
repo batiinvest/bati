@@ -56,11 +56,11 @@ function _urRs(p) {
   const it = p.rs.items, rows = UR.all ? it : it.slice(0, UR_SHOW);
   return [`S&amp;P500 종목을 <b>S&amp;P500 ETF(SPY)와 견준 힘</b>입니다. 점수가 50이면 지수와 같고, ${p.rs.strong ? '<b>70 이상</b>만 모았습니다' : '오늘은 70 이상이 없어 상위 10종목을 보입니다'}.`, `
     <div class="card"><div class="card-header card-header--wrap"><span class="card-title">${p.rs.strong ? '70 이상 ' : '상위 '}${it.length}종목</span><span class="ctas-cnt">${p.rs.n}종목 가운데</span></div>
-    <table class="ue-tbl ur-tbl"><thead><tr><th class="ue-rk"></th><th class="ue-l">종목</th><th class="ue-n">점수</th><th class="ue-n">평균</th><th class="ue-n ur-pc">60일</th><th class="ue-n ur-pc">120일</th><th class="ue-n ur-pc">250일</th></tr></thead>
+    <table class="ue-tbl ur-tbl"><thead><tr><th class="ue-rk"></th><th class="ue-l">종목</th><th class="ue-n">점수</th><th class="ue-n">평균</th><th class="ue-n ur-pc">60일</th><th class="ue-n ur-pc">120일</th><th class="ue-n ur-pc">250일</th>${[60, 120, 250].map(d => `<th class="ue-n ur-pc">${d}일 점수</th>`).join('')}</tr></thead>
     <tbody>${rows.map((r, i) => `<tr><td class="ue-rk">${i + 1}</td><td class="ue-name">${_urName(r[0])}</td><td class="ue-n"><b>${r[5].toFixed(1)}</b></td>
-      <td class="ue-n">${_urN(r[4])}</td>${[1, 2, 3].map(k => `<td class="ue-n ur-pc">${_urN(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <td class="ue-n">${_urN(r[4])}</td>${[1, 2, 3].map(k => `<td class="ue-n ur-pc">${_urN(r[k])}</td>`).join('')}${[6, 7, 8].map(k => `<td class="ue-n ur-pc">${r[k] == null ? '—' : r[k].toFixed(1)}</td>`).join('')}</tr>`).join('')}</tbody></table>
     ${it.length > rows.length ? `<div class="uf-more"><button class="chip" onclick="urMore()">전부 보기 (+${it.length - rows.length})</button></div>` : ''}</div>`, `
-    종목 종가 ÷ SPY 종가를 날마다 구하고, 오늘 값이 그 60 · 120 · 250일 평균보다 몇 % 위에 있는지를 셉니다. <b>평균</b>은 셋의 평균, <b>점수</b>는 그 평균을 0~100으로 바꾼 값(100 ÷ (1 + e<sup>−평균÷12</sup>))입니다.
+    종목 종가 ÷ SPY 종가를 날마다 구하고, 오늘 값이 그 60 · 120 · 250일 평균보다 몇 % 위에 있는지를 셉니다. <b>평균</b>은 셋의 평균, <b>점수</b>는 그 평균을 0~100으로 바꾼 값(100 ÷ (1 + e<sup>−평균÷12</sup>))입니다. 기간마다의 점수도 같은 식입니다.
     태린이아빠의 '미국 S&amp;P500 상대강도' 코드와 같은 식입니다.`];
 }
 

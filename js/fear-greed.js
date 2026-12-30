@@ -422,6 +422,7 @@ function renderFearGreed() {
   }
 
   _fgDrawKr();
+  fxRender('kr');
 }
 
 // 구성 요소 막대 — items: [{k, name}], comp: {키: 0~100}

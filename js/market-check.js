@@ -128,13 +128,14 @@ function _mcCop(body, p) {
 // ── 월간 심리 ─────────────────────────────────────────────────
 function _mcMood(body, p) {
   const s = p.mfg[MC.mood], C = SERIES_PAL, n = s.f.length - 1, name = MC.mood === 'spx' ? 'S&P500' : '나스닥';
+  const f = s.f.map(v => v / 100), osc = s.osc.map(v => v == null ? null : v / 100);     // 원본처럼 0~1로 보인다(저장은 ×100)
   body.innerHTML = `
-  ${mcHead('날마다가 아니라 <b>달마다</b> 보는 미국 시장 심리입니다. 0에 가까우면 겁먹은 때, 100에 가까우면 욕심이 큰 때입니다.', `${mcYm(s.m[n])}까지`)}
+  ${mcHead('날마다가 아니라 <b>달마다</b> 보는 미국 시장 심리입니다. 0에 가까우면 겁먹은 때, 1에 가까우면 욕심이 큰 때입니다.', `${mcYm(s.m[n])}까지`)}
   ${mcChips('지수', [['spx', 'S&P500'], ['ndx', '나스닥']], MC.mood, k => `mcSet('mood','${k}')`)}
   <div class="ue-grid2">
     <div class="card"><div class="card-header"><span class="card-title">지금</span></div>
-      ${mcBig(_mcN(s.f[n], 0), ' / 100', posRuler(s.f[n], { ticks: [25, 50, 75], past: [[s.f[n - 1], '한 달 전'], [s.f[n - 12], '1년 전']], aria: `월간 심리 ${_mcN(s.f[n], 0)}` }),
-        `한 달 전 ${_mcN(s.f[n - 1], 0)}, 1년 전 ${_mcN(s.f[n - 12], 0)}입니다. 2017년 8월부터의 범위는 ${_mcN(Math.min(...s.f), 0)}~${_mcN(Math.max(...s.f), 0)}입니다.`)}</div>
+      ${mcBig(_mcN(f[n], 2), ' / 1', posRuler(s.f[n], { ticks: [25, 50, 75], past: [[s.f[n - 1], '한 달 전'], [s.f[n - 12], '1년 전']], aria: `월간 심리 ${_mcN(f[n], 2)}` }),
+        `한 달 전 ${_mcN(f[n - 1], 2)}, 1년 전 ${_mcN(f[n - 12], 2)}입니다. 2017년 8월부터의 범위는 ${_mcN(Math.min(...f), 2)}~${_mcN(Math.max(...f), 2)}입니다.`)}</div>
     ${mcCard('mc-c1', name, '달마다 마지막 값')}
     ${mcCard('mc-c2', '월간 심리')}
     ${mcCard('mc-c3', '심리의 힘', '0 위면 좋아지는 중')}
@@ -144,8 +145,8 @@ function _mcMood(body, p) {
     심리의 힘은 여섯 달과 열아홉 달 지수평균의 차이에서 그 여섯 달 평균을 뺀 값입니다. 식은 태린이아빠의 코드 그대로이고 자료는 야후 파이낸스입니다.`)}</div>`;
   const L = mcMon(s.m), t = { title: mcYm };
   mcLine(MC.charts, 'mc-c1', L, [[name, s.px, C[0]]], { ...t, fmt: x => _mcN(x, 0), log: true });
-  mcLine(MC.charts, 'mc-c2', L, [['심리', s.f, C[1]]], { ...t, fmt: x => _mcN(x, 0), min: 0, max: 100, mark: 50, step: 25 });
-  mcLine(MC.charts, 'mc-c3', L, [['힘', s.osc, C[4]]], { ...t, mark: 0 });
+  mcLine(MC.charts, 'mc-c2', L, [['심리', f, C[1]]], { ...t, fmt: x => _mcN(x, 2), min: 0, max: 1, mark: .5, step: .25 });
+  mcLine(MC.charts, 'mc-c3', L, [['힘', osc, C[4]]], { ...t, fmt: x => _mcN(x, 3), mark: 0 });
 }
 
 // ── 반도체 힘 ─────────────────────────────────────────────────

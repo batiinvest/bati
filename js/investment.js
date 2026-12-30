@@ -99,6 +99,7 @@ function pInvestment() {
         </div>
       </div>
     </div>
+    <div id="fg-extra" class="inv-more"></div>
   </div>
 
   <!-- 과매도·과매수(SIO) — 종목군 안의 투매·추격매수 쏠림 (sio.js, 11-12 태린이아빠 대시보드 이식) -->

@@ -47,7 +47,7 @@ const UE_MARKET = {
   kr: {
     kind: 'kr_etf', bench: '코스피', unit: '종목', groups: false, wait: '평일 16시 50분',
     lede: '한국 업종 ETF 38개와 대형주 4종목(삼성전자 · SK하이닉스 · 파마리서치 · 에이피알)이 <b>코스피보다 얼마나 강한지</b>, <b>시장 안에서 힘이 몰렸는지 퍼졌는지</b>를 봅니다.',
-    tabs: [...UE_BASE_TABS, ['breadth', '시장 폭 · 쏠림'], ['bt', '52주 전략']],
+    tabs: [...UE_BASE_TABS, ['breadth', '시장 폭 · 쏠림'], ['bt', '52주 전략'], ['lists', '해외 · 전체 ETF 순위']],
     lists: [['mom', '모멘텀', '필터 없음'], ['sor10', '소르티노', '10일선 이상'], ['sor20', '소르티노', '20일선 이상'], ['sor50', '소르티노', '50일선 이상'],
             ['etr10', 'ETR', '10일선 이상'], ['etr20', 'ETR', '20일선 이상'], ['etr50', 'ETR', '50일선 이상']],
     heatSub: '소르티노(50일선 이상) 상위',
@@ -145,7 +145,7 @@ function ueRender() {
   const c = _ueCfg();
   const asof = document.getElementById('ue-asof');
   if (asof) asof.innerHTML = `<b>${escapeHtml(p.asof)} 기준</b> · ${c.unit} ${p.n}${p.total !== p.n ? ` / ${p.total}` : ''} · ${c.bench} 6개월 ${_ueSigned(p.spy?.ret6m, 1, '%')}`;
-  ({ rs: ueRenderRs, rank: ueRenderRank, heat: ueRenderHeat, align: ueRenderAlign, breadth: ueRenderBreadth, bt: ueRenderBt }[USE.tab] || ueRenderRs)(body, p);
+  ({ rs: ueRenderRs, rank: ueRenderRank, heat: ueRenderHeat, align: ueRenderAlign, breadth: ueRenderBreadth, bt: ueRenderBt, lists: elRender }[USE.tab] || ueRenderRs)(body, p);
 }
 
 // ── ① 상대강도 ─────────────────────────────────────────────────────────

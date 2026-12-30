@@ -14,6 +14,7 @@
 // 의존: config.js (sb, escapeHtml, escAttr, chartTheme, SERIES_PAL), Chart.js
 
 const U52 = {
+  view: '52w',     // 52w = 지금 전략 | 126 = 126일 보유 전략(us-126.js)
   p: null,
   range: 0,        // 그림 범위(거래일): 126 | 252 | 0(전체)
   charts: [],
@@ -27,24 +28,45 @@ const U52_REGIME = {
 };
 const U52_SERIES = [['final', '최종 전략 (52W + 약세 교체)', 1], ['base', '순수 52W', 0], ['spy', 'SPY 보유', 9]];
 
+function setU52View(v) {
+  if (v === U52.view) return;
+  U52.view = v;
+  unloadUs52w();
+  const page = document.getElementById('u5-body').parentElement;
+  page.innerHTML = pUs52w();
+  loadUs52w();
+}
+const _u5Views = () => `<div class="ue-tabs" role="tablist">${[['52w', '52주 신고가 + 성장 ETF'], ['126', '126일 보유']].map(([k, n]) =>
+  `<button class="chip${U52.view === k ? ' active' : ''}" role="tab" aria-selected="${U52.view === k}" onclick="setU52View('${k}')">${n}</button>`).join('')}</div>`;
+
 function pUs52w() {
+  if (U52.view === '126') return `
+  <div class="u5-head">
+    <div class="u5-lede">미국 업종 ETF를 최대 4개 사서 <b>126거래일(약 6개월)을 그대로 들고 가는</b> 규칙입니다. 자주 사고팔지 않아 매매 횟수가 적습니다.
+      시장이 강하면 52주 신고가를 넘은 ETF를, 아니면 순위가 갑자기 오른 ETF를 삽니다.</div>
+    <div id="u5-asof" class="u5-asof"></div>
+  </div>
+  ${_u5Views()}
+  <div id="u5-body">${loadingHTML()}</div>`;
   return `
   <div class="u5-head">
     <div class="u5-lede">평소에는 미국 업종 ETF 가운데 <b>SPY보다 강하면서 52주 신고가를 뚫은 것</b>을 최대 4개 들고(20일선이 깨지면 매도) 남는 돈은 QQQ로 채우고,
       시장이 <b>성장주 쪽으로 쏠리면</b> QQQ · SOXX · XLK · XLC 중 하나로 갈아타는 규칙입니다. 지금 모드와 다음 거래일 목표, 과거 성과를 봅니다.</div>
     <div id="u5-asof" class="u5-asof"></div>
   </div>
+  ${_u5Views()}
   <div id="u5-body"><div class="u5-msg">불러오는 중...</div></div>`;
 }
 
 async function loadUs52w() {
   const body = document.getElementById('u5-body');
   if (!body) return;
+  if (U52.view === '126') return u126Load();
   try {
     const { data, error } = await sb.from('market_snapshot').select('base_date,payload')
       .eq('kind', 'us_52w').order('base_date', { ascending: false }).limit(1);
     if (error) throw error;
-    if (!document.getElementById('u5-body')) return;
+    if (!document.getElementById('u5-body') || U52.view !== '52w') return;
     U52.p = data?.[0]?.payload || null;
     if (!U52.p) { body.innerHTML = '<div class="u5-msg">아직 계산된 날이 없습니다 — 매일 아침 7시 30분에 채워집니다.</div>'; return; }
     u5Render();
@@ -57,6 +79,7 @@ async function loadUs52w() {
 }
 
 function unloadUs52w() {
+  u126Unload();
   U52.charts.forEach(c => c.destroy());
   U52.charts = [];
 }

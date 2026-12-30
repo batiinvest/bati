@@ -74,6 +74,7 @@ function pUsMarket() {
         </div>
       </div>
     </div>
+    <div id="usfg-extra"></div>
   </div>
 
   <div class="card" id="usm-liq">
@@ -134,6 +135,7 @@ async function loadUsMarket() {
 
 function unloadUsMarket() {
   ['chart', 'oscChart'].forEach(k => { if (USM[k]) { USM[k].destroy(); USM[k] = null; } });
+  fxUnload('us');
 }
 
 const _usmPct = (v, d = 2) => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d) + '%';
@@ -234,6 +236,7 @@ function renderUsFg() {
   cut.setUTCMonth(cut.getUTCMonth() - USM_FG_MONTHS);
   const from = cut.toISOString().slice(0, 10);
   fgDrawCharts(USM, canvas, el('usfg-osc-chart'), res.filter(r => r.date >= from), name);
+  fxRender('us');
 }
 
 // ── ③ 유동성 체크 — 백엔드 판정 코드 → 문장(원본 판정을 줄여 옮김) ──────────────
@@ -301,6 +304,31 @@ const USL_CARRY = {
   high:      ['warn', '높음', '엔화 강세 + 금리차 축소 + 위험자산 스트레스가 확인됩니다.'],
   very_high: ['warn', '매우 높음', '엔화 급등 + 금리차 축소 + VIX·일본 증시 스트레스가 동시에 나타납니다.'],
 };
+// 고용 · 금리하락의 성격 · 금융 충격(12-30) — 같은 원저자의 낱개 코드 '유동성 환경 판정'에만 있는 판정 셋. 계산은 collect_us_liquidity.py extra()
+const USL_LABOR = {
+  calm:      ['', '안정', '고용이 나빠지는 신호가 없습니다.'],
+  early:     ['soft', '초기 냉각', '다섯 신호 가운데 하나가 켜졌습니다.'],
+  slow:      ['soft', '둔화 확인', '고용이 식는 신호가 둘입니다.'],
+  rising:    ['warn', '높아지는 중', '고용이 식는 신호가 셋입니다.'],
+  very_high: ['warn', '매우 높음', '고용이 식는 신호가 넷 이상입니다.'],
+  recession: ['warn', '경기침체 경고', 'Sahm 지표가 침체 기준인 0.50을 넘었습니다.'],
+};
+const USL_EASING = {
+  good:      ['', '좋은 금리하락 가능성', '금리는 내리는데 고용은 버티고 있습니다.'],
+  mixed:     ['soft', '혼합형 금리하락', '완화 기대와 고용 둔화가 함께 있습니다.'],
+  bad:       ['warn', '나쁜 금리하락 위험', '고용이 나빠져서 내리는 금리일 수 있습니다.'],
+  dilemma:   ['warn', '정책 딜레마', '고용이 나빠지는데 금리는 내리지 않고 있습니다.'],
+  burden:    ['soft', '금리 부담과 고용 냉각', '금리가 내리지 않는 가운데 고용이 조금씩 식고 있습니다.'],
+  inflation: ['', '물가 · 금리가 더 중요한 국면', '지금은 고용보다 물가와 금리를 볼 때입니다.'],
+};
+const USL_SHOCK = {
+  calm:   ['', '안정', '회사채 · 단기자금 · 금융 스트레스가 모두 조용합니다.'],
+  mostly: ['', '대체로 안정', '한 곳에서 주의 신호가 나왔습니다.'],
+  early:  ['soft', '조기경보', '강한 충격은 없지만 주의 신호가 둘 이상입니다.'],
+  local:  ['soft', '국지적 충격', '한 곳에서 강한 충격이 나왔습니다.'],
+  spread: ['warn', '충격 확산', '두 곳에서 강한 충격이 나왔습니다.'],
+  system: ['warn', '시스템 스트레스', '세 곳 모두에서 강한 충격이 나왔습니다.'],
+};
 const USL_SIM = { very: '2024년 8월 청산 국면과 매우 비슷', rising: '2024년 8월과 유사성 상승', some: '일부 비슷한 신호', low: '2024년 8월과 유사성 낮음' };
 
 function usLiqRender() {
@@ -346,6 +374,19 @@ function usLiqRender() {
         <div class="usm-sum-v"><b>${p.credit}</b><small>/ 2</small></div><div class="usm-tile-s">${USL_STARS(crdStar)} ${crdName}</div></div>
       <div><div class="usm-tile-n">엔캐리 청산 위험</div>
         <div class="usm-sum-v"><b>${cy.score}</b><small>/ 6</small></div><div class="usm-tile-s">${tag(carCls, carName)} 2024-08 유사도 ${f(cy.similarity, 0)}%</div></div>
+    </div>`;
+
+  const lb = p.labor, sh = p.shock, ez = USL_EASING[p.easing];
+  const [lbCls, lbName, lbDesc] = USL_LABOR[lb?.regime] || ['', '—', '자료를 받지 못했습니다.'];
+  const [shCls, shName, shDesc] = USL_SHOCK[sh?.regime] || ['', '—', '자료를 받지 못했습니다.'];
+  const summary2 = lb === undefined ? '' : `
+    <div class="usm-sum usm-sum2">
+      <div class="usm-sum-main"><div class="usm-tile-n">금리하락의 성격</div>
+        <div class="usm-sum-v"><b>${ez ? ez[1] : '—'}</b></div><div class="usm-tile-s">${ez ? ez[2] : '자료를 받지 못했습니다.'}</div></div>
+      <div><div class="usm-tile-n">고용 스트레스</div>
+        <div class="usm-sum-v"><b>${lb ? lb.score : '—'}</b><small>/ 5</small></div><div class="usm-tile-s">${tag(lbCls, lbName)}</div></div>
+      <div><div class="usm-tile-n">금융 충격</div>
+        <div class="usm-sum-v"><b>${sh ? sh.score : '—'}</b><small>/ 3</small></div><div class="usm-tile-s">${tag(shCls, shName)}</div></div>
     </div>`;
 
   // 점검 목록 한 줄: 점수 · 항목 · 판정 문장 · 수치
@@ -434,11 +475,42 @@ function usLiqRender() {
         유사도는 '당시 대비' 다섯 칸을 엔 30 · 미 2년 25 · VIX 20 · 닛케이 15 · Sahm 10의 비중으로 더한 값입니다(VIX는 15를 넘는 만큼만 셉니다).</div>
     </div>`;
 
+  const man = v => v == null ? '—' : `${(v / 1e4).toFixed(1)}만 건`;
+  const jobs = v => v == null ? '—' : `${v < 0 ? '−' : ''}${Math.abs(v / 10).toFixed(1)}만 명`;      // 천 명 → 만 명
+  const mm = d => d ? `${+d.slice(5, 7)}월` : '—';
+  const laborBlock = !lb ? '' : `
+    <div class="usm-block">
+      <div class="usm-block-h"><b>고용 스트레스</b><span>${tag(lbCls, lbName)} ${lbDesc}</span></div>
+      ${row(pt(lb.trig.sahm), `Sahm 지표 <small>${mm(lb.asof.sahm)}</small>`, '0.30 이상이면 1점, 0.50 이상이면 침체 경고', `${f(lb.sahm)}%p`)}
+      ${row(pt(lb.trig.unrate), `실업률 <small>${mm(lb.asof.unrate)}</small>`, '여섯 달 사이 0.40%p 이상 오르면 1점',
+        `${f(lb.unrate)}% <small>6달 ${sg(lb.unrate_6m, 2, '%p')} · 1년 ${sg(lb.unrate_yoy, 2, '%p')} · 3달 평균 ${f(lb.unrate_3m)}%</small>`)}
+      ${row(pt(lb.trig.icsa), '새로 청구한 실업수당', '4주 평균이 1년 저점보다 20% 이상 많으면 1점',
+        `${man(lb.icsa)} <small>저점 대비 ${sg(lb.icsa_low, 1, '%')} · 13주 ${sg(lb.icsa_13w, 1, '%')}</small>`)}
+      ${row(pt(lb.trig.ccsa), '계속 받는 실업수당', '1년 저점보다 15% 이상 많고 13주 전보다도 늘면 1점',
+        `${man(lb.ccsa)} <small>저점 대비 ${sg(lb.ccsa_low, 1, '%')} · 13주 ${sg(lb.ccsa_13w, 1, '%')}</small>`)}
+      ${row(pt(lb.trig.payroll), `늘어난 일자리 <small>${mm(lb.asof.pay)}</small>`, '3달 평균이 7.5만 명보다 적고 12달 평균의 60%에도 못 미치면 1점',
+        `${jobs(lb.pay)} <small>3달 평균 ${jobs(lb.pay_3m)} · 12달 평균 ${jobs(lb.pay_12m)}</small>`)}
+      ${ez ? `<div class="usm-say">2년 금리가 4주 사이 ${sg(c.y2, 2, '%p')} 움직였고 고용 점수는 ${lb.score}점입니다. ${ez[2]}</div>` : ''}
+    </div>`;
+  const lvTag = v => tag(['', 'soft', 'warn'][v], ['안정', '주의', '충격'][v]);
+  const shockBlock = !sh ? '' : `
+    <div class="usm-block">
+      <div class="usm-block-h"><b>금융 충격</b><span>${tag(shCls, shName)} ${shDesc}</span></div>
+      ${row(lvTag(sh.lv.hy), '하이일드 회사채 가산금리', '1주 +0.50%p, 4주 +0.75%p, 5% 이상 가운데 하나면 충격',
+        `${f(sh.hy)}% <small>1주 ${sg(sh.hy_1w, 2, '%p')} · 4주 ${sg(sh.hy_4w, 2, '%p')}</small>`)}
+      ${row(lvTag(sh.lv.repo), '단기자금 금리 (SOFR − IORB)', '3일 평균이 10bp 이상이거나, 7.5bp 이상이면서 20일 평균보다 7.5bp 이상 높으면 충격',
+        `${f(sh.repo, 1)}bp <small>3일 ${f(sh.repo_3d, 1)} · 20일 ${f(sh.repo_20d, 1)}</small>`)}
+      ${row(lvTag(sh.lv.stl), '금융 스트레스 지수 (STLFSI)', '0.50 이상이거나 4주 사이 0.75 이상 오르면 충격',
+        `${f(sh.stl)} <small>4주 ${sg(sh.stl_4w, 2)}</small>`)}
+      <div class="usm-sub">회사채 ${_usmMD(sh.asof.hy)} · 단기자금 ${_usmMD(sh.asof.repo)} · 스트레스 지수 ${_usmMD(sh.asof.stl)}(주간)</div>
+      <div class="usm-say">함께 볼 것 — VIX ${f(cn.VIX)}, 은행 지급준비금 4주 ${sg(c.reserve_4w_pct, 2, '%')}. 둘은 점수에 넣지 않습니다.</div>
+    </div>`;
+
   const a = p.asof || {};
-  body.innerHTML = `${summary}
-    <div class="usm-grid">${fedBlock}${creditBlock}${rateBlock}${assetBlock}${carryBlock}</div>
+  body.innerHTML = `${summary}${summary2}
+    <div class="usm-grid">${fedBlock}${creditBlock}${rateBlock}${assetBlock}${laborBlock}${shockBlock}${carryBlock}</div>
     <div class="usm-foot"><div class="usm-note">자료 FRED — 금리 ${_usmMD(a.Treasury2Y)} · Fed 자산·TGA·지급준비금 ${_usmMD(a.FedAssets)}(주간) · RRP ${_usmMD(a.RRP)} ·
       은행대출 ${_usmMD(a.BankLoans)}(주간) · 달러/엔 ${_usmMD(a.USDJPY)} · VIX ${_usmMD(a.VIX)} · 닛케이 ${_usmMD(a.Nikkei225)} · Sahm ${a.Sahm ? +a.Sahm.slice(5, 7) + '월' : '—'} ·
       일본 단기금리 ${a.JapanCall ? +a.JapanCall.slice(5, 7) + '월' : '—'}. 주간 값은 금요일로 끝나는 주의 마지막 값, 4주 변화는 4주 전 주와 비교합니다.
-      계산은 태린이아빠 '미국 유동성 체크'와 같습니다(${escapeHtml(USM.liq.base_date)} 계산).</div></div>`;
+      고용 · 금융 충격은 태린이아빠의 '유동성 환경 판정' 코드, 나머지는 '미국 유동성 체크'와 같은 계산입니다(${escapeHtml(USM.liq.base_date)} 계산).</div></div>`;
 }
