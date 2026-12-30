@@ -30,6 +30,7 @@ const PAGE_META = {
   etfshares:  { title: 'ETF 좌수증가',  fn: 'pEtfShares',   onLoad: 'loadEtfShares' },
   warnrelease:{ title: '투자경고',      fn: 'pWarnRelease', onLoad: 'loadWarnRelease' },
   accel:      { title: '가속화 모멘텀', fn: 'pAccel',       onLoad: 'loadAccel' },
+  allstocks:  { title: '전 종목 표',    fn: 'pAllStocks',   onLoad: 'loadAllStocks' },
   estage:     { title: '실적 국면',     fn: 'pEarnStage',   onLoad: 'loadEarnStage', onUnload: 'unloadEarnStage' },
   runway:     { title: '현금 버티기',   fn: 'pCashRunway',  onLoad: 'loadCashRunway' },
   financials: { title: '기업 분석',     fn: 'pFinancials',  onLoad: 'initFinancials', keep: 'finKeep' },

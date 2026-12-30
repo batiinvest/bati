@@ -3753,3 +3753,45 @@ body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:n
 .nb-l .pb-input { width:150px; text-align:left; }
 .pb-tbl .nb-aid { padding-left:4px; padding-right:2px; }   /* 국내 표 맨 앞 두 칸(원본 A · B열) */
 @media (max-width:768px) { .pb-ms-row.nb-ms-row { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+/* 전 종목 표 (all-stocks.js) */
+.als-find { flex-wrap:wrap; }
+.als-ph { display:none; }
+.als-scroll { max-height:calc(100vh - 250px); min-height:360px; overflow:auto; }
+.als-tbl { border-collapse:separate; border-spacing:0; width:max-content; min-width:100%; font-size:calc(12px*var(--m-sub)); }
+.als-tbl th { position:sticky; z-index:2; padding:0 7px; height:26px; background:var(--bg2); border-bottom:1px solid var(--border); color:var(--text2); font-weight:600; text-transform:none; letter-spacing:0; white-space:nowrap; }
+.als-tbl tr.als-g th { top:0; }
+.als-tbl tr.als-g th[colspan] { text-align:center; border-bottom:none; }
+.als-tbl tr:not(.als-g) th { top:26px; }
+.als-tbl td { padding:5px 7px; border-bottom:1px solid var(--border); white-space:nowrap; color:var(--text1); }
+.als-tbl .als-n { text-align:right; font-variant-numeric:tabular-nums; }
+.als-tbl .als-s { max-width:150px; overflow:hidden; text-overflow:ellipsis; color:var(--text2); text-align:left; }
+.als-tbl .als-nm { position:sticky; left:0; z-index:1; min-width:112px; max-width:170px; background:var(--bg2); color:var(--text); font-weight:600; text-align:left; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; line-height:1.35; }
+.als-tbl th.als-nm { z-index:3; }
+.als-tbl .als-tot td { font-weight:700; background:var(--bg3); }
+.als-sort { padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer; }
+.als-tbl .als-up, .als-list .als-up { color:var(--up); }
+.als-tbl .als-dn, .als-list .als-dn { color:var(--down); }
+.als-more { padding:12px; text-align:center; }
+.als-row { border-bottom:1px solid var(--border); }
+.als-row > summary { display:grid; gap:4px; padding:10px 12px; cursor:pointer; list-style:none; }
+.als-row > summary::-webkit-details-marker { display:none; }
+.als-t { position:relative; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; padding-right:22px; }
+.als-t::after { content:''; position:absolute; right:4px; top:5px; width:7px; height:7px; border:solid var(--text2); border-width:0 1.5px 1.5px 0; transform:rotate(45deg); }
+.als-row[open] .als-t::after { top:9px; transform:rotate(225deg); }
+.als-t b { font-size:calc(13px*var(--m-body)); color:var(--text); font-weight:600; }
+.als-t small { font-size:calc(11px*var(--m-label)); color:var(--text2); }
+.als-k { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; }
+.als-kv { display:grid; gap:1px; min-width:0; align-content:space-between; }
+.als-kv small { font-size:calc(11px*var(--m-label)); color:var(--text2); word-break:keep-all; overflow-wrap:anywhere; }
+.als-kv b { font-size:calc(12px*var(--m-sub)); font-weight:600; color:var(--text1); font-variant-numeric:tabular-nums; word-break:keep-all; overflow-wrap:anywhere; }
+.als-all { padding:0 12px 12px; }
+.als-h { margin-top:10px; padding-bottom:3px; font-size:calc(11px*var(--m-label)); color:var(--text2); border-bottom:1px solid var(--border); }
+.als-l { display:flex; justify-content:space-between; gap:12px; padding:4px 0; font-size:calc(12px*var(--m-sub)); color:var(--text2); }
+.als-l b { font-weight:600; color:var(--text1); text-align:right; font-variant-numeric:tabular-nums; }
+.als-go { margin-top:10px; width:100%; }
+@media (max-width:768px) {
+  .als-ph { display:block; }
+  .als-find { width:100%; }
+  .als-find .ue-select { min-height:36px; min-width:0; flex:1 1 30%; }
+  .als-find input.ue-select { flex-basis:100%; font-size:16px; }
+}
