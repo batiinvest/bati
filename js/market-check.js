@@ -80,27 +80,54 @@ const mcBig = (v, unit, ruler, text) => `<div class="mc-now"><div class="mc-big"
 
 // ── 과열도 ───────────────────────────────────────────────────
 function _mcHeat(body, p) {
-  const h = p.heat, v = h.heat[h.heat.length - 1], C = SERIES_PAL, at = Object.fromEntries(h.shock.map(d => [d, 1]));
+  const h = p.heat, v = h.heat[h.heat.length - 1], C = SERIES_PAL, gap = h.gap || [];
+  const why = gap.length
+    ? `<b>시장이 식었다는 뜻이 아니라 셈하지 못했다는 뜻입니다.</b> 야후가 미국 휴장일(${gap.join(' · ')})에 VIX 값만 보내 1년 평균과 200일 평균이 끊겼습니다.`
+    : h.trend && h.raw < 2.5 ? `S&P500이 200일 평균 위에 있고 그 평균도 오르는 중이라 2.5보다 낮게는 적지 않습니다. 그대로 셈하면 ${_mcN(h.raw)}입니다.`
+    : h.trend ? 'S&P500이 200일 평균 위에 있고 그 평균도 오르는 중입니다.' : 'S&P500이 200일 평균 아래이거나 그 평균이 내려가는 중입니다.';
   body.innerHTML = `
   ${mcHead('미국 시장에 돈이 얼마나 들떠 있는지를 0~10으로 봅니다. <b>7.5 위는 과열</b>, <b>2 아래는 식은 상태</b>입니다.', `${p.asof} 종가 기준`)}
   <div class="ue-grid2">
     <div class="card"><div class="card-header"><span class="card-title">지금</span></div>
       ${mcBig(_mcN(v), ' / 10', posRuler(v * 10, { ticks: [20, 75], aria: `과열도 10점 가운데 ${_mcN(v)}` }),
-        h.trend && h.raw < 2.5 ? `S&P500이 200일 평균 위에 있고 그 평균도 오르는 중이라 2.5보다 낮게는 적지 않습니다. 그대로 셈하면 ${_mcN(h.raw)}입니다.` : h.trend ? 'S&P500이 200일 평균 위에 있고 그 평균도 오르는 중입니다.' : 'S&P500이 200일 평균 아래이거나 그 평균이 내려가는 중입니다.')}
+        why)}
       <table class="ue-tbl"><tbody>${Object.entries(MC_PART).map(([k, [n, w]]) => `<tr><td>${n}</td><td class="ue-n">${_mcN(h.parts[k])}</td></tr>`).join('')}</tbody></table></div>
     <div class="card"><div class="card-header"><span class="card-title">충격 신호</span><span class="card-sub ph-on">${h.on ? '켜짐' : '꺼짐'}</span></div>
       <table class="ue-tbl"><thead><tr><th>보는 것</th><th class="ue-n">지금</th><th class="ue-n">켜지는 값</th></tr></thead><tbody>
         <tr><td>VIX 사흘 변화</td><td class="ue-n">${_mcS(h.vix3, 1, '%')}</td><td class="ue-n">+30% 이상</td></tr>
         <tr><td>하이일드 ÷ 우량 회사채 닷새 변화</td><td class="ue-n">${_mcS(h.cr5, 1, '%')}</td><td class="ue-n">−2% 이하</td></tr></tbody></table>
-      <div class="ctas-cap" style="padding-bottom:12px">지난 3년 동안 켜진 날은 ${h.shock.length}일입니다.${h.shock.length ? ` 마지막은 ${h.shock[h.shock.length - 1]}입니다.` : ''} 앞날을 맞히는 신호가 아니라, 이미 충격이 왔다는 표시입니다.</div></div>
-    ${mcCard('mc-c1', '과열도', '', '과열도 3년', mcKey([['과열도', C[1]], ['충격 신호가 켜진 날', C[3]]]))}
-    ${mcCard('mc-c2', 'S&P500 · 나스닥100', '3년 전 = 100', '', mcKey([['S&P500', C[0]], ['나스닥100', C[2]]]))}
+      <div class="ctas-cap" style="padding-bottom:12px">${h.d[0].slice(0, 4)}년부터 켜진 날은 ${h.shock.length}일입니다.${h.shock.length ? ` 마지막은 ${h.shock[h.shock.length - 1]}입니다.` : ''} 앞날을 맞히는 신호가 아니라, 이미 충격이 왔다는 표시입니다.</div></div>
   </div>
+  <div class="card mc-pick"><div class="card-header"><span class="card-title">S&amp;P500 · 나스닥100과 과열도</span><span class="card-sub ph-on">${h.d[0].slice(0, 4)}년 첫날 = 100</span></div>
+    <div class="ue-chart"><canvas id="mc-c1" role="img" aria-label="${h.d[0].slice(0, 4)}년부터 S&P500 · 나스닥100과 과열도"></canvas></div>
+    ${mcKey([['S&P500', C[0]], ['나스닥100', C[2]], ['과열도(오른쪽 눈금)', C[1]], ['충격 신호가 켜진 날', C[3]]])}</div>
   <div class="ctas-foot">${noteFold('mc-heat', '계산 방법 · 자료', `
     다섯 가지를 저마다 지난 1년과 견준 표준점수로 바꿔 0~10으로 만들고, 1.2 · 1.0 · 0.8 · 0.8 · 0.8의 무게로 섞어 열흘 평균을 냅니다. 대형주 쏠림은 S&P500 종목을 똑같이 담은 ETF(RSP)가 보통 S&P500보다 처질수록 커집니다.<br>
-    S&P500이 200일 평균 위이고 그 평균이 20일 전보다 높으면 2.5를 바닥으로 둡니다. 식과 숫자는 태린이아빠의 코드 그대로입니다. 자료는 야후 파이낸스 일봉(배당 반영)입니다.`)}</div>`;
-  mcLine(MC.charts, 'mc-c1', h.d, [['충격', h.d.map((d, i) => at[d] ? h.heat[i] : null), C[3], true], ['과열도', h.heat, C[1]]], { min: 0, max: 10, mark: 7.5, step: 2.5 });
-  mcLine(MC.charts, 'mc-c2', h.d, [['S&P500', h.spy, C[0]], ['나스닥100', h.qqq, C[2]]], { fmt: v => _mcN(v, 0) });
+    S&P500이 200일 평균 위이고 그 평균이 20일 전보다 높으면 2.5를 바닥으로 둡니다. 가로 점선은 7.5와 2.0입니다. 처음 1년은 견줄 지난 값이 없어 0입니다.<br>
+    평균을 낼 날 가운데 하루라도 값이 비면 그 평균은 셈하지 않고, 과열도는 0으로 적힙니다. 식과 숫자는 이런 점까지 태린이아빠의 코드 그대로입니다. 자료는 야후 파이낸스 일봉(배당 반영)입니다.`)}</div>`;
+  _mcHeatChart(h);
+}
+
+// 원본처럼 한 장 — 왼쪽 눈금은 두 지수(첫날 = 100), 오른쪽 눈금은 과열도(점선) · 충격(점) · 7.5와 2.0 선
+function _mcHeatChart(h) {
+  const cv = document.getElementById('mc-c1'), t = chartTheme(), C = SERIES_PAL, on = new Set(h.shock), tick = { color: t.tick, font: { size: 11 }, maxTicksLimit: 6 };
+  if (!cv) return;
+  const line = (label, data, col, x = {}) => ({ label, data, borderColor: col, backgroundColor: col, borderWidth: 1.4, pointRadius: 0, pointHoverRadius: 3, order: 2, ...x });
+  const right = { yAxisID: 'y1' }, bar = v => line('_' + v, h.d.map(() => v), textA(.5), { ...right, borderWidth: 1, borderDash: [5, 4], pointHoverRadius: 0, order: 3 });
+  MC.charts.push(new Chart(cv.getContext('2d'), {
+    type: 'line',
+    data: { labels: h.d, datasets: [line('S&P500', h.spy, C[0]), line('나스닥100', h.qqq, C[2]), line('과열도', h.heat, C[1], { ...right, borderWidth: 1.2, borderDash: [4, 2], order: 1 }),
+      line('충격', h.d.map((d, i) => on.has(d) ? h.heat[i] : null), C[3], { ...right, showLine: false, pointRadius: innerWidth < 760 ? 1.8 : 2.6, order: 0 }), bar(7.5), bar(2)] },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: t.tooltipBg, titleColor: t.title, bodyColor: t.body, borderColor: textA(.2), borderWidth: 1, padding: 8,
+        filter: c => c.dataset.label[0] !== '_' && c.parsed.y != null,
+        callbacks: { label: c => c.dataset.label === '충격' ? ' 충격 신호 켜짐' : ` ${c.dataset.label} ${_mcN(c.parsed.y, c.dataset.yAxisID ? 1 : 0)}` } } },
+      scales: { x: { grid: { color: t.grid }, ticks: { ...tick, maxTicksLimit: 7, maxRotation: 0, callback: dateTick(h.d) } },
+        y: { grid: { color: t.grid }, ticks: { ...tick, callback: v => _mcN(v, 0) } },
+        y1: { position: 'right', min: 0, max: 10, grid: { drawOnChartArea: false }, ticks: { ...tick, stepSize: 2.5, callback: v => _mcN(v) } } },
+    },
+  }));
 }
 
 // ── 장기 추세(코포크) ──────────────────────────────────────────
