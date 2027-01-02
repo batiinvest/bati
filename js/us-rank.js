@@ -40,7 +40,7 @@ function urPick(t) {      // 표에서 티커를 누르면 날마다 그 종목 
 }
 
 const _urUsd = m => m == null ? '—' : `${m < 0 ? '−' : ''}${Math.abs(m) >= 1000 ? Math.round(Math.abs(m) / 100).toLocaleString('ko-KR') + '억' : Math.abs(m) >= 100 ? (Math.abs(m) / 100).toFixed(1) + '억' : Math.round(Math.abs(m) * 100).toLocaleString('ko-KR') + '만'} 달러`;   // m = 백만 달러
-const _urN = v => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
+const _urN = v => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
 const _urName = t => { const n = UR.p.names[t]; return `<b>${escapeHtml(n?.[0] || t)}</b> <small>${escapeHtml(t)}${n?.[1] ? ' · ' + escapeHtml(n[1]) : ''}</small>`; };
 
 function _urDraw() {
@@ -48,8 +48,7 @@ function _urDraw() {
   if (!body) return;
   const [lede, html, note] = { rs: _urRs, vam: _urVam, ndx: _urNdx, dv: _urDv }[UR.tab](p);
   body.innerHTML = `<div class="ue-head"><div class="ue-lede ctas-lede">${lede}</div><div class="ue-asof"><b>${escapeHtml(p.asof)} 종가 기준</b></div></div>${html}
-    <div class="ctas-foot">${noteFold('ur-' + UR.tab, '계산 방법 · 자료', note + `<br>자료는 야후 일봉입니다. S&amp;P500 명단은 위키백과의 지금 구성종목입니다.
-      매수 추천이 아닙니다.`)}</div>`;
+    <div class="ctas-foot">${noteFold('ur-' + UR.tab, '계산 방법 · 자료', note + `<br>자료는 야후 일봉입니다.${UR.tab === 'rs' || UR.tab === 'vam' ? ' S&amp;P500 명단은 위키백과의 지금 구성종목입니다.' : ''} 매수 추천이 아닙니다.`)}</div>`;
 }
 
 function _urRs(p) {
@@ -57,8 +56,8 @@ function _urRs(p) {
   return [`S&amp;P500 종목을 <b>S&amp;P500 ETF(SPY)와 견준 힘</b>입니다. 점수가 50이면 지수와 같고, ${p.rs.strong ? '<b>70 이상</b>만 모았습니다' : '오늘은 70 이상이 없어 상위 10종목을 보입니다'}.`, `
     <div class="card"><div class="card-header card-header--wrap"><span class="card-title">${p.rs.strong ? '70 이상 ' : '상위 '}${it.length}종목</span><span class="ctas-cnt">${p.rs.n}종목 가운데</span></div>
     <table class="ue-tbl ur-tbl"><thead><tr><th class="ue-rk"></th><th class="ue-l">종목</th><th class="ue-n">점수</th><th class="ue-n">평균</th><th class="ue-n ur-pc">60일</th><th class="ue-n ur-pc">120일</th><th class="ue-n ur-pc">250일</th>${[60, 120, 250].map(d => `<th class="ue-n ur-pc">${d}일 점수</th>`).join('')}</tr></thead>
-    <tbody>${rows.map((r, i) => `<tr><td class="ue-rk">${i + 1}</td><td class="ue-name">${_urName(r[0])}</td><td class="ue-n"><b>${r[5].toFixed(1)}</b></td>
-      <td class="ue-n">${_urN(r[4])}</td>${[1, 2, 3].map(k => `<td class="ue-n ur-pc">${_urN(r[k])}</td>`).join('')}${[6, 7, 8].map(k => `<td class="ue-n ur-pc">${r[k] == null ? '—' : r[k].toFixed(1)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <tbody>${rows.map((r, i) => `<tr><td class="ue-rk">${i + 1}</td><td class="ue-name">${_urName(r[0])}</td><td class="ue-n"><b>${r[5].toFixed(2)}</b></td>
+      <td class="ue-n">${_urN(r[4])}</td>${[1, 2, 3].map(k => `<td class="ue-n ur-pc">${_urN(r[k])}</td>`).join('')}${[6, 7, 8].map(k => `<td class="ue-n ur-pc">${r[k] == null ? '—' : r[k].toFixed(2)}</td>`).join('')}</tr>`).join('')}</tbody></table>
     ${it.length > rows.length ? `<div class="uf-more"><button class="chip" onclick="urMore()">전부 보기 (+${it.length - rows.length})</button></div>` : ''}</div>`, `
     종목 종가 ÷ SPY 종가를 날마다 구하고, 오늘 값이 그 60 · 120 · 250일 평균보다 몇 % 위에 있는지를 셉니다. <b>평균</b>은 셋의 평균, <b>점수</b>는 그 평균을 0~100으로 바꾼 값(100 ÷ (1 + e<sup>−평균÷12</sup>))입니다. 기간마다의 점수도 같은 식입니다.
     태린이아빠의 '미국 S&amp;P500 상대강도' 코드와 같은 식입니다.`];
@@ -97,8 +96,8 @@ function _urDv(p) {
   return [`마지막 날 거래대금이 <b>그 앞 닷새 평균보다 얼마나 늘었는지</b>입니다. 늘어난 금액이 큰 차례로 30개입니다.${rows.some(r => r[3] < 0) ? ` 이날은 늘어난 것이 30개가 안 돼 줄어든 것도 섞여 있습니다.` : ''}`, `
     <div class="ue-tabs" role="group" aria-label="대상">${[['sp', 'S&amp;P500 종목'], ['etf', '업종 ETF']].map(([k, l]) => `<button class="chip${UR.dv === k ? ' active' : ''}" aria-pressed="${UR.dv === k}" onclick="setUrDv('${k}')">${l}</button>`).join('')}</div>
     <div class="card"><table class="ue-tbl ur-tbl"><thead><tr><th class="ue-rk"></th><th class="ue-l">${etf ? 'ETF' : '종목'}</th><th class="ue-n">늘어난 금액</th><th class="ue-n">비율</th><th class="ue-n ur-pc">마지막 날</th><th class="ue-n ur-pc">앞 닷새 평균</th></tr></thead>
-    <tbody>${rows.map((r, i) => `<tr><td class="ue-rk">${i + 1}</td><td class="ue-name">${nm(r[0])}</td><td class="ue-n"><b>${_urUsd(r[3])}</b></td><td class="ue-n">${r[4] == null ? '—' : _urN(r[4] * 100).replace(/\.\d$/, '') + '%'}</td>
+    <tbody>${rows.map((r, i) => `<tr><td class="ue-rk">${i + 1}</td><td class="ue-name">${nm(r[0])}</td><td class="ue-n"><b>${_urUsd(r[3])}</b></td><td class="ue-n">${r[4] == null ? '—' : _urN(r[4] * 100) + '%'}</td>
       <td class="ue-n ur-pc">${_urUsd(r[1])}</td><td class="ue-n ur-pc">${_urUsd(r[2])}</td></tr>`).join('')}</tbody></table></div>`, `
-    거래대금 = 종가 × 거래량. 늘어난 금액 = 마지막 날 − 그 앞 5거래일 평균. 값이 오른 날인지 내린 날인지는 가리지 않습니다. 업종 ETF는 원본 코드에 적힌 170개를 봅니다.
+    거래대금 = 종가 × 거래량. 늘어난 금액 = 마지막 날 − 그 앞 5거래일 평균. 값이 오른 날인지 내린 날인지는 가리지 않습니다. ${p.dv.n ? `S&amp;P500 명단은 원본처럼 한국경제의 S&amp;P500 페이지에서 그날그날 가져와 ${p.dv.n}종목을 봅니다. 그 페이지에 없거나 시세가 없는 종목은 빠집니다. ` : ''}업종 ETF는 원본 코드에 적힌 170개를 봅니다.
     태린이아빠의 '미국 S&amp;P500과 업종 거래대금 분석' 코드와 같은 식입니다.`];
 }

@@ -6,7 +6,7 @@
 // 데이터: market_snapshot(kind = 'cycle' · 'cycle_us') — 백엔드 collect_cycle.py · collect_cycle_us.py(아침 08:25)
 // 의존: config.js (sb, escapeHtml, escAttr, chartTheme, textA, dateTick, noteFold, loadingHTML, SERIES_PAL), Chart.js, us-etf.js의 ue-* 꾸밈, market-check.js(mcLine · mcCard …)
 
-const CYC = { tab: 'cli', all: false, idx: 0, ppi: 0, yoy: false, p: null, u: null, base: '', charts: [] };
+const CYC = { tab: 'cli', all: false, idx: 0, ppi: 0, yoy: false, part: 'got', p: null, u: null, base: '', charts: [] };
 const CYC_TABS = { cli: '경기선행지수', season: '계절성', term: '미국 대통령 임기', semi: '반도체 사이클', ppi: '생산자 물가' };
 const _cycPct = (v, nd = 1) => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(nd) + '%';
 const _cycYm = m => `${m.slice(0, 4)}년 ${+m.slice(5)}월`;
@@ -160,18 +160,36 @@ function _cycSemi(body, s) {
       ${mcBig(_mcN(s.semi[n]), '', posRuler(s.semi[n], { ticks: [40, 50, 60], past: [[s.semi[n - 1], '한 달 전'], [s.semi[n - 12], '1년 전']], aria: `반도체 사이클 ${_mcN(s.semi[n])}` }),
         `한 달 전 ${_mcN(s.semi[n - 1])}, 1년 전 ${_mcN(s.semi[n - 12])}입니다. 반도체 주가를 뺀 경기만은 ${_mcN(s.macro[n])}입니다.`)}</div>
     <div class="card"><div class="card-header"><span class="card-title">재료</span><span class="card-sub ph-on">0이 보통, 플러스가 좋은 쪽</span></div>
-      <table class="ue-tbl"><tbody>${s.z.map(([nm, w, z, m]) => `<tr><td>${escapeHtml(nm)}</td><td class="ue-n mc-dim">${_cycYm(m).slice(2)}</td><td class="ue-n"><b>${_mcS(z, 1)}</b></td></tr>`).join('')}</tbody></table></div>
+      <table class="ue-tbl"><tbody>${s.z.map(([nm, w, z, m]) => `<tr><td>${escapeHtml(nm)}</td><td class="ue-n mc-dim">${_cycYm(m).slice(2)}</td><td class="ue-n"><b>${_mcS(z, 2)}</b></td></tr>`).join('')}</tbody></table></div>
     ${mcCard('cyc-s1', '사이클', '', '반도체 사이클 지수', mcKey(key))}
     <div class="card"><div class="card-header"><span class="card-title">SK하이닉스</span>
         <span class="card-sub ph-on">${[[false, '주가'], [true, '1년 수익률']].map(([v, l]) => `<button class="chip chip-sm${CYC.yoy === v ? ' active' : ''}" aria-pressed="${CYC.yoy === v}" onclick="cycSet('yoy',${v})">${l}</button>`).join(' ')}</span></div>
       <div class="ue-chart ue-chart-sm"><canvas id="cyc-s2" role="img" aria-label="SK하이닉스 월말 ${CYC.yoy ? '1년 수익률' : '주가'}"></canvas></div><div class="mc-gap"></div></div>
   </div>
+  ${_cycSemiTables(s)}
   <div class="ctas-foot">${noteFold('cyc-semi', '계산 방법 · 자료', `
     재료마다 1년 전보다 얼마나 늘었는지(금리 차이는 값 그대로)를 지난 10년과 견준 표준점수로 바꿉니다. 금리 차이와 원달러는 오르면 나쁜 쪽이라 뒤집습니다. 무게는 ${s.z.map(([nm, w]) => `${nm} ${Math.round(w * 100)}`).join(', ')}입니다. 석 달 평균을 내고 20~80으로 자릅니다.<br>
-    주문과 생산은 한두 달 늦게 나와, 아직 안 나온 달은 마지막 값으로 셈합니다. 금리 차이는 FRED가 최근 3년치만 주어 이제 막 셈에 들어왔고, 그 앞 달들은 나머지 재료로 셈했습니다.<br>식과 무게는 태린이아빠의 코드 그대로이고 자료는 FRED와 야후 파이낸스입니다.`)}</div>`;
+    주문과 생산은 한두 달 늦게 나와, 아직 안 나온 달은 마지막 값으로 셈합니다. ${s.z[2][2] == null ? '금리 차이는 FRED가 최근 3년치만 주는 데다 달마다 첫날 값만 쓰여, 견줄 달이 아직 서른여섯이 안 됩니다. 그래서 셈에서 빠져 있고 나머지 재료로만 셈했습니다.' : '금리 차이는 FRED가 최근 3년치만 주어 최근 몇 달에만 들어가고, 그 앞 달들은 나머지 재료로 셈했습니다.'}<br>
+    표의 구리는 파운드당 달러, 지수화는 첫 달을 100으로 둔 값입니다. 식과 무게는 태린이아빠의 코드 그대로이고 자료는 FRED와 야후 파이낸스입니다.`)}</div>`;
   mcLine(CYC.charts, 'cyc-s1', L, [['반도체', s.semi, C[1]], ['경기만', s.macro, C[0]]], { title: _cycYm, min: 20, max: 80, mark: 50, step: 10, fmt: v => _mcN(v, 0) });
   mcLine(CYC.charts, 'cyc-s2', L, [['SK하이닉스', CYC.yoy ? s.yoy : s.hynix, C[2]]], CYC.yoy ? { title: _cycYm, mark: 0, fmt: v => _mcS(v, 0, '%') }
     : { title: _cycYm, log: true, fmt: (v, axis) => axis && v >= 10000 ? _mcN(v / 10000, 0) + '만' : _mcN(v, 0) + '원' });
+}
+
+// 원본이 화면에 내는 표 — 최근 24개월 · 최종 결과(최근 12달) · 재료의 최근 다섯 달(받은 값 · 바꾼 값 · 표준점수)
+const CYC_PART = { got: '받은 값', raw: '바꾼 값', z: '표준점수' };
+function _cycSemiTables(s) {
+  const ym = m => m.replace('-', '.'), F = ['미국 제조업 신규 주문', '미국 산업생산', '하이일드 스프레드'], Y = ['필라델피아 반도체', '구리', '원달러'];
+  const two = r => [ym(r[0]), ...r.slice(1).map(v => _mcN(v, 2))], won = (r, i) => { const o = two(r); o[i] = _mcN(r[i], 0); return o; };
+  const part = { got: () => mcStack('cyc-got1', ['달', ...F], s.parts.got[0][1].map(two)) + mcStack('cyc-got2', ['달', ...Y, 'SK하이닉스'], s.parts.got[1][1].map(r => won(r, 4))),
+    raw: () => mcStack('cyc-raw', ['달', ...F, ...Y], s.parts.raw.map(two)), z: () => mcStack('cyc-z', ['달', ...F, ...Y], s.parts.z.map(two)) }[CYC.part];
+  return `
+  <div class="card mc-pick"><div class="card-header"><span class="card-title">최근 24개월</span></div>
+    ${mcStack('cyc-24', ['달', '순수 매크로', '반도체 복합', 'SK하이닉스 주가', 'SK하이닉스 12개월 수익률'], s.last24.map(r => won(r, 3)))}</div>
+  <div class="card mc-pick"><div class="card-header"><span class="card-title">최종 결과</span><span class="card-sub ph-on">최근 12달</span></div>
+    ${mcStack('cyc-12', ['달', '순수 매크로', '반도체 복합', 'SK하이닉스 주가', ...Y, 'SK하이닉스 지수화', 'SK하이닉스 12개월 수익률'], s.last12.map(r => won(r, 3)))}</div>
+  <div class="card mc-pick"><div class="card-header"><span class="card-title">재료</span><span class="card-sub ph-on">최근 다섯 달</span></div>
+    ${mcChips('재료 보기', Object.entries(CYC_PART), CYC.part, k => `cycSet('part','${k}')`)}${part()}</div>`;
 }
 
 // ── 생산자 물가 ────────────────────────────────────────────────

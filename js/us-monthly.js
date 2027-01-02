@@ -116,11 +116,11 @@ function _kmuCard(s, title, sub, isPreview, p) {
   const prm = p.param || {};
   const hold = (s.sel || []).length ? s.sel.map(t => `<b class="km-chip${t === 'SPY' || t === 'QQQ' ? ' kospi' : ''}" title="${escAttr(KMU_NAME[t] || '')}">${escapeHtml(t)}<small style="font-weight:400"> ${escapeHtml(KMU_NAME[t] || '')}</small></b>`).join('') : '<em>없음 — 현금</em>';
   const rows = [
-    ['Breadth', `${_kmPct(s.breadth)} <small>${s.above ?? '—'}/${s.valid ?? '—'}</small>`, '업종 ETF 가운데 120일선 위 비율'],
+    ['Breadth', `${_kmPct(s.breadth, 2)} <small>${s.above ?? '—'}/${s.valid ?? '—'}</small>`, '업종 ETF 가운데 120일선 위 비율'],
     ['QQQ/SPY 6개월 RS', `<span style="color:${_kmColor(s.ndx_rs)}">${_kmSignedPct(s.ndx_rs, 2)}</span>`, `${_kmPct(prm.nasdaq_rs ?? 0.05, 0)} 넘고 QQQ가 200일선 위면 나스닥 독주`],
     ['QQQ 200일선 대비', `<span style="color:${_kmColor(s.ndx_gap)}">${_kmSignedPct(s.ndx_gap)}</span>`, '나스닥 독주 조건 하나'],
     ['나스닥 독주', s.strong ? '<b class="km-on">켜짐</b>' : '<span class="km-off">꺼짐</span>', '켜지면 Breadth 구간보다 먼저 적용'],
-    ['SPY 252일 고점 대비', `<span style="color:${_kmColor(s.dd)}">${_kmSignedPct(s.dd)}</span>`, 'Breadth 30% 미만일 때 −12 · −18 · −24% 이하면 SPY 50 · 75 · 100%'],
+    ['SPY 252일 고점 대비', `<span style="color:${_kmColor(s.dd)}">${_kmSignedPct(s.dd, 2)}</span>`, 'Breadth 30% 미만일 때 −12 · −18 · −24% 이하면 SPY 50 · 75 · 100%'],
     ['1·3·6개월 평균 SPY / QQQ', `<span style="color:${_kmColor(s.sp_mom)}">${_kmSignedPct(s.sp_mom)}</span> / <span style="color:${_kmColor(s.ndx_mom)}">${_kmSignedPct(s.ndx_mom)}</span>`, 'Breadth 70% 이상이면 더 높은 쪽 100%'],
   ];
   if ((s.mode || '').startsWith('NON_TREND')) rows.push(['상위 3 6개월 RS 평균', `<span style="color:${_kmColor(s.avg_rs)}">${_kmSignedPct(s.avg_rs)}</span>`, `<5 · 5~12 · 12~22 · ≥22% → 25 · 50 · 75 · 100%(최대 ${_kmPct(prm.nontrend_max ?? 0.5, 0)})`]);
@@ -139,7 +139,7 @@ function _kmuComments(c, v) {
   const out = [a === b ? `투자 대상은 지금(${escapeHtml(a)})과 다음 달 예상이 같습니다.` : `포지션이 <b>${escapeHtml(a)}</b>에서 <b>${escapeHtml(b)}</b>(으)로 바뀌는 신호입니다.`];
   const de = (v.exp ?? 0) - (c.exp ?? 0);
   out.push(Math.abs(de) < 1e-9 ? `투자비중은 ${_kmPct(v.exp, 0)}로 지금과 같습니다.` : `투자비중은 ${_kmPct(c.exp, 0)}에서 <b>${_kmPct(v.exp, 0)}</b>로 ${de > 0 ? '늘어납니다' : '줄어듭니다'}(${de > 0 ? '+' : '−'}${Math.abs(de * 100).toFixed(0)}%p).`);
-  out.push(`Breadth는 ${_kmPct(c.breadth)}에서 ${_kmPct(v.breadth)}로 ${(v.breadth ?? 0) >= (c.breadth ?? 0) ? '넓어졌습니다' : '좁아졌습니다'}(${_kmSignedPct((v.breadth ?? 0) - (c.breadth ?? 0), 1, '%p')}).`);
+  out.push(`Breadth는 ${_kmPct(c.breadth, 2)}에서 ${_kmPct(v.breadth, 2)}로 ${(v.breadth ?? 0) >= (c.breadth ?? 0) ? '넓어졌습니다' : '좁아졌습니다'}(${_kmSignedPct((v.breadth ?? 0) - (c.breadth ?? 0), 2, '%p')}).`);
   out.push(`QQQ/SPY 6개월 RS는 ${_kmSignedPct(c.ndx_rs, 2)}에서 ${_kmSignedPct(v.ndx_rs, 2)}로 ${_kmSignedPct((v.ndx_rs ?? 0) - (c.ndx_rs ?? 0), 2, '%p')} 움직였습니다.`);
   out.push(c.strong === v.strong ? `나스닥 독주 조건은 ${v.strong ? '켜진' : '꺼진'} 상태 그대로입니다.` : `나스닥 독주 조건이 <b>${v.strong ? '켜졌습니다' : '꺼졌습니다'}</b>.`);
   return out;
@@ -191,7 +191,7 @@ function kmuRender() {
           <tbody>
             <tr><td class="u5-name"><b>QQQ/SPY 6개월 RS</b></td><td class="u5-n" style="color:${_kmColor(ix.ndx_rs)}">${_kmSignedPct(ix.ndx_rs, 2)}</td><td class="u5-why">${_kmPct(p.param?.nasdaq_rs ?? 0.05, 0)} 넘어야 독주</td></tr>
             <tr><td class="u5-name"><b>QQQ 200일선 대비</b></td><td class="u5-n" style="color:${_kmColor(ix.ndx_gap)}">${_kmSignedPct(ix.ndx_gap)}</td><td class="u5-why">0 넘어야 독주</td></tr>
-            <tr><td class="u5-name"><b>SPY 252일 고점 대비</b></td><td class="u5-n" style="color:${_kmColor(ix.spy_dd)}">${_kmSignedPct(ix.spy_dd)}</td><td class="u5-why">깊은 약세 비중 단계</td></tr>
+            <tr><td class="u5-name"><b>SPY 252일 고점 대비</b></td><td class="u5-n" style="color:${_kmColor(ix.spy_dd)}">${_kmSignedPct(ix.spy_dd, 2)}</td><td class="u5-why">깊은 약세 비중 단계</td></tr>
             <tr><td class="u5-name"><b>1·3·6개월 평균 SPY · QQQ</b></td><td class="u5-n"><span style="color:${_kmColor(ix.sp_mom)}">${_kmSignedPct(ix.sp_mom)}</span> · <span style="color:${_kmColor(ix.ndx_mom)}">${_kmSignedPct(ix.ndx_mom)}</span></td><td class="u5-why">초광범위 강세에서 고르는 기준</td></tr>
           </tbody>
         </table>
@@ -222,14 +222,14 @@ function kmuRender() {
           <thead><tr><th>전략</th><th>연수익</th><th>최대 낙폭</th><th>Sharpe</th><th>Sortino</th><th title="연수익 ÷ |최대 낙폭|">Calmar</th><th title="1년 동안 사고판 비중의 합">회전율</th><th>배수</th></tr></thead>
           <tbody>${SER.map(([k, n]) => { const s = pf[k] || {}; return `<tr class="${k === 'strat' ? 'u5-hl' : ''}">
             <td class="u5-name"><b>${n}</b></td><td class="u5-n" style="color:${_kmColor(s.cagr)}">${_kmSignedPct(s.cagr, 2)}</td>
-            <td class="u5-n" style="color:var(--down)">${_kmPct(s.mdd, 2)}</td><td class="u5-n">${_kmNum(s.sharpe)}</td><td class="u5-n">${_kmNum(s.sortino)}</td>
-            <td class="u5-n">${_kmNum(s.calmar)}</td><td class="u5-n">${k === 'strat' ? _kmNum(s.turnover, 1) + '배' : '—'}</td><td class="u5-n"><b>${_kmNum(s.mult, 2)}x</b></td></tr>`; }).join('')}</tbody>
+            <td class="u5-n" style="color:var(--down)">${_kmPct(s.mdd, 2)}</td><td class="u5-n">${_kmNum(s.sharpe, 3)}</td><td class="u5-n">${_kmNum(s.sortino, 3)}</td>
+            <td class="u5-n">${_kmNum(s.calmar, 3)}</td><td class="u5-n">${k === 'strat' ? _kmNum(s.turnover, 2) + '배' : '—'}</td><td class="u5-n"><b>${_kmNum(s.mult, 2)}x</b></td></tr>`; }).join('')}</tbody>
         </table>
         <div class="u5-side">
           <table class="u5-tbl">
             <thead><tr><th>연도</th><th>${ver}</th><th>SPY</th><th>QQQ</th><th title="SPY · QQQ보다 높았나">앞섬</th></tr></thead>
             <tbody>${(yr.years || []).map((y, i) => { const a = yr.strat?.[i], b = yr.spy?.[i], q = yr.qqq?.[i]; return `<tr><td>${y}${i === 0 ? '<small> (일부)</small>' : i === yr.years.length - 1 ? '<small> (연중)</small>' : ''}</td>
-              <td class="u5-n" style="color:${_kmColor(a)}">${_kmSignedPct(a, 1)}</td><td class="u5-n" style="color:${_kmColor(b)}">${_kmSignedPct(b, 1)}</td><td class="u5-n" style="color:${_kmColor(q)}">${_kmSignedPct(q, 1)}</td>
+              <td class="u5-n" style="color:${_kmColor(a)}">${_kmSignedPct(a, 2)}</td><td class="u5-n" style="color:${_kmColor(b)}">${_kmSignedPct(b, 2)}</td><td class="u5-n" style="color:${_kmColor(q)}">${_kmSignedPct(q, 2)}</td>
               <td class="u5-n">${a == null ? '—' : `${a > b ? 'O' : 'X'} · ${a > q ? 'O' : 'X'}`}</td></tr>`; }).join('')}</tbody>
           </table>
           <div class="u5-note">신호는 ${escapeHtml(p.start)}부터의 자료 전체로 만들고${full ? '(첫 200거래일은 준비 기간), 성과는 원본처럼 첫 투자 체결 전날부터 전체 기간을 봅니다' : ', 성과는 원본처럼 최근 2년만 봅니다'}. 표본 안의 결과이며, 원본 작성자도 '최근 수익률은 같은 자료로 수치를 찾은 표본 내 결과'라고 적어 두었습니다.</div>
@@ -244,8 +244,8 @@ function kmuRender() {
         <tbody>${[...(p.signals || [])].reverse().map(s => { const [n, cls] = _kmuMode(s.mode); return `<tr${s.ed ? '' : ' class="u5-hl"'}>
           <td class="u5-n u5-rk">${escapeHtml(s.sd.slice(2).replace(/-/g, '.'))}${s.ed ? '' : '<small>예상</small>'}</td>
           <td><span class="km-mode ${cls}">${escapeHtml(n)}</span></td>
-          <td class="u5-n">${_kmPct(s.breadth)}</td><td class="u5-n" style="color:${_kmColor(s.ndx_rs)}">${_kmSignedPct(s.ndx_rs, 2)}${s.strong ? ' <b style="color:var(--up)" title="나스닥 독주">●</b>' : ''}</td>
-          <td class="u5-n" style="color:${_kmColor(s.dd)}">${_kmSignedPct(s.dd)}</td><td class="u5-n"><b>${_kmPct(s.exp, 0)}</b></td>
+          <td class="u5-n">${_kmPct(s.breadth, 2)}</td><td class="u5-n" style="color:${_kmColor(s.ndx_rs)}">${_kmSignedPct(s.ndx_rs, 2)}${s.strong ? ' <b style="color:var(--up)" title="나스닥 독주">●</b>' : ''}</td>
+          <td class="u5-n" style="color:${_kmColor(s.dd)}">${_kmSignedPct(s.dd, 2)}</td><td class="u5-n"><b>${_kmPct(s.exp, 0)}</b></td>
           <td class="u5-why"><b>${escapeHtml((s.sel || []).join(', ') || '현금')}</b></td>
           <td class="u5-why">${escapeHtml((s.top2_3m || []).join(', '))}</td><td class="u5-why">${escapeHtml((s.top3_nt || []).join(', '))}</td></tr>`; }).join('')}</tbody>
       </table></div>

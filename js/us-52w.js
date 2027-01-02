@@ -142,7 +142,7 @@ function u5RenderEnh(p, body) {
       <div class="card u5-port">
         <div class="card-header card-header--wrap">
           <span class="card-title">현재 보유 · 다음 거래일 목표</span><span class="card-sub">현재 = 마지막 종가까지 체결된 가상 포트 · 실행 예정 = 오늘 종가 신호로 다음 거래일 종가 주문</span>
-          <span class="u5-cash">지금 현금 <b>${_u5Num(cashNow, 1)}%</b> · 다음 <b>${_u5Num(cashNext, 1)}%</b></span>
+          <span class="u5-cash">지금 현금 <b>${_u5Num(cashNow, 2)}%</b> · 다음 <b>${_u5Num(cashNext, 2)}%</b></span>
         </div>
         ${(e.positions || []).length ? `<div class="u5-scroll"><table class="u5-tbl u5-fit">
           <thead><tr><th>ETF</th><th>성격</th><th>현재</th><th title="규칙대로라면 목표 비중">신호 목표</th><th title="목표와 차이가 1.5%p 미만이면 매매하지 않음">실행 예정</th></tr></thead>
@@ -175,7 +175,7 @@ function u5RenderEnh(p, body) {
         <div class="u5-side">
           <table class="u5-tbl">
             <thead><tr><th>연도</th>${U5E_SERIES.map(([, n]) => `<th>${n.replace(' 보유', '')}</th>`).join('')}</tr></thead>
-            <tbody>${(yr.years || []).map((y, i) => `<tr><td>${y}${i === 0 ? '<small> (일부)</small>' : i === yr.years.length - 1 ? '<small> (연중)</small>' : ''}</td>${U5E_SERIES.map(([k]) => `<td class="u5-n" style="color:${_u5Color(yr[k]?.[i])}">${_u5Signed(yr[k]?.[i], 1, '%')}</td>`).join('')}</tr>`).join('')}</tbody>
+            <tbody>${(yr.years || []).map((y, i) => `<tr><td>${y}${i === 0 ? '<small> (일부)</small>' : i === yr.years.length - 1 ? '<small> (연중)</small>' : ''}</td>${U5E_SERIES.map(([k]) => `<td class="u5-n" style="color:${_u5Color(yr[k]?.[i])}">${_u5Signed(yr[k]?.[i], 2, '%')}</td>`).join('')}</tr>`).join('')}</tbody>
           </table>
           <div class="u5-share">
             <div class="u5-share-bar"><i class="n" style="flex:${md['52W'] || 0}"></i><i class="w" style="flex:${md.GROWTH || 0}"></i></div>
@@ -198,12 +198,12 @@ function u5RenderEnh(p, body) {
             <td class="u5-n" style="color:${_u5Color(x.ma60)}">${_u5Signed(x.ma60, 2, '%')}</td><td class="u5-n" style="color:${_u5Color(x.ma40)}">${_u5Signed(x.ma40, 2, '%')}</td>
             <td class="u5-n" style="color:${(x.shock ?? 0) >= 2 ? 'var(--down)' : 'var(--text1)'}">${_u5Num(x.shock, 2)}배</td></tr>`; }).join(''); })()}</tbody>
         </table></div>
-        <div class="card-header" style="flex-wrap:wrap;gap:6px;border-top:1px solid var(--border)"><span class="card-title">52W 부분 — 오늘 판정 근거</span><span class="card-sub">6개월 SPY 대비 RS 상위 20 중 52주 고점을 뚫은 것이 52W 매수 후보 · 그림자 포트 ${(e.shadow || []).length ? e.shadow.map(x => `${escapeHtml(x.t)} ${_u5Num(x.w, 0)}%`).join(', ') : '비어 있음(남는 비중은 QQQ)'}</span></div>
+        <div class="card-header" style="flex-wrap:wrap;gap:6px;border-top:1px solid var(--border)"><span class="card-title">52W 부분 — 오늘 판정 근거</span><span class="card-sub">6개월 SPY 대비 RS 상위 20 중 52주 고점을 뚫은 것이 52W 매수 후보 · 그림자 포트 ${(e.shadow || []).length ? e.shadow.map(x => `${escapeHtml(x.t)} ${_u5Num(x.w, 2)}%`).join(', ') : '비어 있음(남는 비중은 QQQ)'}</span></div>
         <div class="u5-scroll"><table class="u5-tbl">
           <thead><tr><th>순위</th><th>ETF</th><th title="(ETF÷SPY)가 126거래일 전보다 몇 % 올랐나">RS 6개월</th><th title="종가 ÷ 직전 252거래일 최고 − 1">52주 고점 대비</th><th>돌파</th><th></th></tr></thead>
           <tbody>${(p.rs_top || []).map(x => `<tr class="${shadowSet.has(x.t) ? 'u5-held' : ''}">
             <td class="u5-n u5-rk">${x.rank}</td><td class="u5-name">${_u5Etf(x.t)}${x.g ? `<em title="같은 묶음은 하나만 보유">${escapeHtml(x.g === 'Mining' ? '광산 묶음' : x.g === 'Clean_Energy' ? '클린에너지 묶음' : x.g)}</em>` : ''}</td>
-            <td class="u5-n" style="color:${_u5Color(x.rs)}">${_u5Signed(x.rs, 1, '%')}</td>
+            <td class="u5-n" style="color:${_u5Color(x.rs)}">${_u5Signed(x.rs, 2, '%')}</td>
             <td class="u5-n" style="color:${_u5Color(x.to_high)}">${_u5Signed(x.to_high, 2, '%')}</td>
             <td class="u5-n u5-dot" style="color:${x.brk ? 'var(--up)' : 'var(--text3)'}">${x.brk ? '●' : '○'}</td>
             <td>${shadowSet.has(x.t) ? '<span class="u5-tag u5-o-held">보유</span>' : ''}</td></tr>`).join('')}</tbody>
@@ -332,13 +332,13 @@ function u5Render() {
       <div class="card u5-port">
         <div class="card-header card-header--wrap">
           <span class="card-title">현재 포트</span><span class="card-sub">최대 4종목 · 종목당 25%</span>
-          <span class="u5-cash">투자 <b>${_u5Num(p.invested, 1)}%</b> · 현금 <b>${_u5Num(p.cash, 1)}%</b></span>
+          <span class="u5-cash">투자 <b>${_u5Num(p.invested, 2)}%</b> · 현금 <b>${_u5Num(p.cash, 2)}%</b></span>
         </div>
         ${p.portfolio?.length ? `<div class="u5-scroll"><table class="u5-tbl u5-fit">
           <thead><tr><th>ETF</th><th>들어온 이유</th><th>비중</th><th title="종가가 20일선보다 몇 % 위 — 0 아래로 내려가면 판다">20일선 위</th><th title="6개월 SPY 대비 RS 순위">RS 순위</th></tr></thead>
           <tbody>${p.portfolio.map(x => `<tr>
             <td class="u5-name">${_u5Etf(x.t)}</td><td>${_u5Origin(x.o)}</td>
-            <td class="u5-n"><b>${_u5Num(x.w, 1)}%</b></td>
+            <td class="u5-n"><b>${_u5Num(x.w, 2)}%</b></td>
             <td class="u5-n" style="color:${_u5Color(x.ma_gap)}">${_u5Signed(x.ma_gap, 2, '%')}</td>
             <td class="u5-n">${x.rs_rank ?? '—'}위</td></tr>`).join('')}</tbody></table></div>`
           : '<div class="u5-msg">보유 종목이 없습니다 — 현금 100%.</div>'}
@@ -367,7 +367,7 @@ function u5Render() {
         <div class="u5-side">
           <table class="u5-tbl">
             <thead><tr><th>연도</th>${U52_SERIES.map(([, n]) => `<th>${n.replace(' (52W + 약세 교체)', '')}</th>`).join('')}</tr></thead>
-            <tbody>${(p.yearly?.years || []).map((y, i) => `<tr><td>${y}${i === 0 ? '<small> (일부)</small>' : i === p.yearly.years.length - 1 ? '<small> (연중)</small>' : ''}</td>${U52_SERIES.map(([k]) => `<td class="u5-n" style="color:${_u5Color(p.yearly[k][i])}">${_u5Signed(p.yearly[k][i], 1, '%')}</td>`).join('')}</tr>`).join('')}</tbody>
+            <tbody>${(p.yearly?.years || []).map((y, i) => `<tr><td>${y}${i === 0 ? '<small> (일부)</small>' : i === p.yearly.years.length - 1 ? '<small> (연중)</small>' : ''}</td>${U52_SERIES.map(([k]) => `<td class="u5-n" style="color:${_u5Color(p.yearly[k][i])}">${_u5Signed(p.yearly[k][i], 2, '%')}</td>`).join('')}</tr>`).join('')}</tbody>
           </table>
           ${(() => { const r = p.regime_days || {}, tot = (r.NORMAL_52W || 0) + (r.WEAK_ROTATION || 0) || 1; return `<div class="u5-share">
             <div class="u5-share-bar"><i class="n" style="flex:${r.NORMAL_52W || 0}"></i><i class="w" style="flex:${r.WEAK_ROTATION || 0}"></i></div>
@@ -387,7 +387,7 @@ function u5Render() {
           <thead><tr><th>순위</th><th>ETF</th><th title="(ETF÷SPY)가 126거래일 전보다 몇 % 올랐나">RS 6개월</th><th title="종가 ÷ 직전 252거래일 최고 − 1">52주 고점 대비</th><th>돌파</th><th></th></tr></thead>
           <tbody>${(p.rs_top || []).map(x => `<tr class="${x.held ? 'u5-held' : ''}">
             <td class="u5-n u5-rk">${x.rank}</td><td class="u5-name">${_u5Etf(x.t)}${x.g ? `<em title="같은 묶음은 하나만 보유">${escapeHtml(x.g === 'Mining' ? '광산 묶음' : x.g === 'Clean_Energy' ? '클린에너지 묶음' : x.g)}</em>` : ''}</td>
-            <td class="u5-n" style="color:${_u5Color(x.rs)}">${_u5Signed(x.rs, 1, '%')}</td>
+            <td class="u5-n" style="color:${_u5Color(x.rs)}">${_u5Signed(x.rs, 2, '%')}</td>
             <td class="u5-n" style="color:${_u5Color(x.to_high)}">${_u5Signed(x.to_high, 2, '%')}</td>
             <td class="u5-n u5-dot" style="color:${x.brk ? 'var(--up)' : 'var(--text3)'}">${x.brk ? '●' : '○'}</td>
             <td>${x.held ? '<span class="u5-tag u5-o-held">보유</span>' : ''}</td></tr>`).join('')}</tbody>

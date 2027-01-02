@@ -98,7 +98,7 @@ function u126Render(body, p) {
     <div class="card" style="margin-top:1rem">
       <div class="card-header card-header--wrap"><span class="card-title">오늘 처음 시작한다면</span><span class="card-sub ph-on">${p.fresh.items.length ? `투자 ${p.fresh.items.length * 25}% · 현금 ${100 - p.fresh.items.length * 25}%` : '현금 100%'}</span></div>
       ${p.fresh.items.length ? `<div class="u5-scroll u126-s"><table class="u5-tbl tg-stack ph-rows"><thead><tr><th>ETF</th><th style="text-align:left">산 이유</th><th>비중</th><th>종가</th>${head}</tr></thead><tbody>${p.fresh.items.map(x => `<tr>
-        <td class="u5-name ph-1">${_u126Etf(x)}</td><td class="ph-2">${_u126Tag(p.fresh.o)}</td><td class="u5-n ph-2r" data-label="비중">${_u5Num(x.w, 0)}%</td><td class="u5-n ph-3" data-label="종가">${_u5Num(x.c)}</td>${cells(x)}</tr>`).join('')}</tbody></table></div>`
+        <td class="u5-name ph-1">${_u126Etf(x)}</td><td class="ph-2">${_u126Tag(p.fresh.o)}</td><td class="u5-n ph-2r" data-label="비중">${_u5Num(x.w)}%</td><td class="u5-n ph-3" data-label="종가">${_u5Num(x.c)}</td>${cells(x)}</tr>`).join('')}</tbody></table></div>`
         : '<div class="u5-msg">오늘 조건에 맞는 ETF가 없습니다.</div>'}
     </div>
 

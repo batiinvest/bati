@@ -1,6 +1,6 @@
 // etf-lists.js — '한국 ETF' 페이지의 '해외 · 전체 ETF 순위' 탭 (12-30)
 // [원본] 태린이아빠 코랩 코드 둘 — '해외 etf(한국상장) 활용한 상대강도 추출(야후용)'(38개, 날짜마다 상위 15) · '상대강도 코드(etf)'(국내외 101개, 끝 순위까지)
-//   점수 = 126거래일 수익률 ÷ 같은 기간 하루 수익률의 표준편차. 최근 10거래일.
+//   해외 점수 = 63 · 126 · 252거래일마다 (하루 수익률 평균 ÷ 표준편차)를 구해 셋의 평균. 전체 점수 = 200거래일 수익률 ÷ 하루 수익률의 표준편차. 최근 10거래일.
 // [원본과 다른 점] 원본 표는 날짜가 세로, 순위가 가로인데 여기는 같은 페이지의 순위 표처럼 날짜를 가로에 둔다. 칸을 누르면 그 ETF를 따라 본다.
 //   원본 101개 가운데 상장이 끝난 둘(TIGER 방송통신 · KOSEF Fn유전자혁신기술)은 시세가 없어 뺐다.
 // 데이터: market_snapshot(kind = 'kr_etf_ranks') — 백엔드 collect_kr_etf_ranks.py, 평일 16:50
@@ -54,9 +54,9 @@ function _elDraw(body) {
             ? `<td class="${row[r] === EL.pick[k] ? 'on' : ''}${i === last ? ' last' : ''}" data-el="${escAttr(row[r])}" title="${escAttr(`${name(row[r])} (${row[r]})`)}">${escapeHtml(_elShort(name(row[r])))}</td>` : '<td class="none">·</td>').join('')}</tr>`).join('')}</tbody></table></div>
       </div>
     </div>
-    <div class="ue-foot">${noteFold('etf-lists', '계산 방법', `126거래일 수익률을 같은 기간 하루 수익률의 표준편차로 나눈 값이 높은 순서입니다. 많이 올랐고 덜 흔들렸을수록 위로 갑니다.
+    <div class="ue-foot">${noteFold('etf-lists', '계산 방법', `${k === 'over' ? '63 · 126 · 252거래일마다 하루 수익률의 평균을 표준편차로 나누고, 그 셋을 평균한 값이 높은 순서입니다. 1년치 시세만 받으므로 252거래일 칸은 받은 기간 전부입니다.' : '200거래일 수익률을 같은 기간 하루 수익률의 표준편차로 나눈 값이 높은 순서입니다.'} 많이 올랐고 덜 흔들렸을수록 위로 갑니다.
       분배금을 반영한 야후 종가를 씁니다.${p.missing.length ? ` 시세를 받지 못해 빠진 ETF는 ${escapeHtml(p.missing.map(name).join(', '))}입니다.` : ''}
-      태린이아빠의 '해외 ETF 상대강도'와 '상대강도 코드(ETF)'와 같은 계산입니다. 원본 101개 가운데 상장이 끝난 두 개는 뺐습니다.`)}</div>`;
+      태린이아빠의 ${k === 'over' ? "'해외 ETF 상대강도' 코드와 같은 계산입니다." : "'상대강도 코드(ETF)'와 같은 계산입니다. 원본 101개 가운데 상장이 끝난 두 개는 뺐습니다."}`)}</div>`;
   body.querySelectorAll('[data-el]').forEach(el => el.addEventListener('click', () => {
     EL.pick[k] = el.dataset.el;
     body.querySelectorAll('[data-el]').forEach(x => x.classList.toggle('on', x.dataset.el === EL.pick[k]));

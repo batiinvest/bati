@@ -8,8 +8,11 @@
 const MC = { tab: 'heat', idx: 0, speed: 'slow', view: 'cop', mood: 'spx', all: false, p: null, charts: [] };
 const MC_TABS = { heat: '과열도', cop: '장기 추세', mfg: '월간 심리', semi: '반도체 힘', floor: '바닥 확인' };
 const MC_VIEW = { cop: '코포크', rsi: 'RSI', sto: '스토캐스틱', osc: 'MACD' };
-const MC_LV = { strong: '강함', peak: '높지만 꺾이는 중', normal: '보통보다 좋음', careful: '주의', neutral: '중간', risk: '약해지는 중', weak_up: '약하지만 나아지는 중',
-  dump: '크게 약하고 더 내려가는 중', dump_up: '크게 약했다가 나아지는 중', fade1: '지수는 높은데 힘이 빠짐', fade2: '지수는 높은데 힘이 크게 빠짐', none: '자료 부족' };
+const MC_LV = { strong: '강세', peak: '고점 경계', normal: '정상', careful: '주의', neutral: '중립', risk: '위험', weak_up: '약세 반등',
+  dump: '투매 진행', dump_up: '투매 후 반등', fade1: '피크아웃 경고', fade2: '피크아웃 강경고', none: '데이터 부족' };      // 원본 단계 이름 그대로
+const MC_NOW = ['20일선 위 종목 비율', '60일선 위 종목 비율', '200일선 위 종목 비율', '60일 수익률 플러스 비율', 'Breadth Score', 'Breadth Score MA5', 'Breadth Diff',
+  '3일 기울기', '5일 기울기', '10일 기울기', '최근 10일 하락 일수', '20일 고점 대비 Breadth'];                           // 원본 '현재값' 12줄의 이름과 차례
+const MC_DAY = ['20일선 위', '60일선 위', '200일선 위', '60일 플러스', 'Breadth Score MA5', 'Breadth Diff', '5일 기울기', '10일 기울기', '20일 고점 대비', 'Bearish Divergence', 'Strong Bearish Divergence'];
 const MC_PART = { risk: ['하이일드 ÷ 국채', 1.2], credit: ['하이일드 ÷ 우량 회사채', 1.0], style: ['대형주 쏠림', .8], spy: ['S&P500의 200일선 거리', .8], qqq: ['나스닥100의 200일선 거리', .8] };
 const _mcN = (v, nd = 1) => v == null ? '—' : (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('ko-KR', { minimumFractionDigits: nd, maximumFractionDigits: nd });
 const _mcS = (v, nd = 1, u = '') => v == null ? '—' : (v > 0 ? '+' : '') + _mcN(v, nd) + u;
@@ -49,7 +52,7 @@ function _mcDraw() {
   ({ heat: _mcHeat, cop: _mcCop, mfg: _mcMood, semi: _mcSemi, floor: _mcFloor })[MC.tab](body, MC.p);
 }
 
-// 선 차트 하나 — sets [[이름, 값[], 색, 점만?]…] · o { fmt, title, min, max, mark(진한 눈금), log, tick(가로 글자), every(몇 칸마다 눈금), step }
+// 선 차트 하나 — sets [[이름, 값[], 색, 점만?]…] · o { fmt, title, min, max, mark(진한 눈금), marks(더 그을 눈금), ticks(눈금을 이 값들로만), log, tick(가로 글자), every(몇 칸마다 눈금), step }
 function mcLine(store, id, labels, sets, o = {}) {
   const cv = document.getElementById(id), t = chartTheme();
   if (!cv) return;
@@ -63,14 +66,20 @@ function mcLine(store, id, labels, sets, o = {}) {
       plugins: { legend: { display: false }, tooltip: { backgroundColor: t.tooltipBg, titleColor: t.title, bodyColor: t.body, borderColor: textA(.2), borderWidth: 1, padding: 8, callbacks: {
         title: a => o.title ? o.title(a[0].label) : a[0].label, label: c => c.parsed.y == null ? null : ` ${c.dataset.label} ${fmt(c.parsed.y)}` } } },
       scales: { x: { grid: { color: t.grid }, ...(o.every ? { afterBuildTicks: ax => { ax.ticks = ax.ticks.filter(k => k.value % o.every === 0); } } : {}), ticks: { color: t.tick, font: { size: 11 }, maxTicksLimit: 7, maxRotation: 0, callback: o.tick || dateTick(labels) } },
-        y: { type: o.log ? 'logarithmic' : 'linear', min: o.min, max: o.max, grid: { color: o.mark == null ? t.grid : gridMark(o.mark, textA(.45)) },
-          ticks: { color: t.tick, font: { size: 11 }, maxTicksLimit: 6, stepSize: o.step, callback: v => fmt(v, true) } } },
+        y: { type: o.log ? 'logarithmic' : 'linear', min: o.min, max: o.max,
+          ...(o.ticks || o.marks ? { afterBuildTicks: ax => { ax.ticks = (o.ticks || [...new Set([...ax.ticks.map(k => k.value), ...o.marks])].sort((a, b) => a - b)).map(value => ({ value })); } } : {}), grid: { color: o.mark == null ? t.grid : gridMark(o.mark, textA(.45)) },
+          ticks: { color: t.tick, font: { size: 11 }, maxTicksLimit: 6, autoSkip: !o.ticks, stepSize: o.step, callback: v => o.marks && !v ? '' : fmt(v, true) } } },
     },
   }));
 }
 const mcKey = sets => `<div class="ue-legend">${sets.map(([n, c]) => `<span><i style="background:${c}"></i>${escapeHtml(n)}</span>`).join('')}</div>`;
 const mcCard = (id, title, sub, aria, key = '') => `<div class="card"><div class="card-header"><span class="card-title">${title}</span>${sub ? `<span class="card-sub ph-on">${sub}</span>` : ''}</div>
     <div class="ue-chart ue-chart-sm"><canvas id="${id}" role="img" aria-label="${escAttr(aria || title)}"></canvas></div>${key || '<div class="mc-gap"></div>'}</div>`;
+// 칸이 많은 표 — 넓은 화면은 표 그대로, 휴대폰은 한 줄을 칸 이름과 함께 네 칸씩 쌓는다(첫 칸 왼쪽 · tail이면 끝 칸이 첫 줄 오른쪽). 칸은 이미 만든 HTML
+const mcStack = (key, head, rows, tail) => `<div class="tbl-fold mc-fold${TBL_OPEN.has(key) ? ' all' : ''}" data-fold="${key}"><div class="mc-scroll"><table class="ue-tbl tg-stack mc-stack${tail ? ' mc-tail' : ''}">
+    <thead><tr>${head.map((h, i) => `<th${i ? ' class="ue-n"' : ''}>${h}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${i ? ` class="ue-n" data-label="${escAttr(head[i])}"` : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    ${rows.length > 8 ? `<div class="tbl-fold-b"><button class="chip chip-sm" aria-expanded="${TBL_OPEN.has(key)}" onclick="toggleTblFold(this)" data-more="${rows.length - 5}">${_tblFoldLabel(TBL_OPEN.has(key), rows.length - 5)}</button></div>` : ''}</div>`;
 const mcChips = (label, pairs, on, fn) => `<div class="ue-tabs" role="group" aria-label="${label}">${pairs.map(([k, l]) =>
   `<button class="chip chip-sm${k === on ? ' active' : ''}" aria-pressed="${k === on}" onclick="${fn(k)}">${escapeHtml(l)}</button>`).join('')}</div>`;
 const mcYm = m => `${m.slice(0, 4)}년 ${+m.slice(5, 7)}월`;
@@ -178,30 +187,71 @@ function _mcMood(body, p) {
 
 // ── 반도체 힘 ─────────────────────────────────────────────────
 function _mcSemi(body, p) {
-  const s = p.semi, C = SERIES_PAL, v = s.score[s.score.length - 1], rows = MC.all ? s.items : s.items.slice(0, 15);
-  const on = x => x == null ? '—' : x ? '위' : '<span class="mc-dim">아래</span>';
+  const s = p.semi, C = SERIES_PAL, t = chartTheme(), v = s.score[s.score.length - 1], rows = MC.all ? s.items : s.items.slice(0, 15);
+  const on = x => x == null ? '—' : x ? '위' : '<span class="mc-dim">아래</span>', yes = x => x ? '<b>해당</b>' : '<span class="mc-dim">아님</span>';
+  const pct = (a, n) => n ? _mcN(a / n * 100) + '%' : '—';
   body.innerHTML = `
   ${mcHead(`주도 업종의 힘이 빠지는지를 <b>몇 종목이 함께 오르는지</b>로 봅니다. 미국 · 한국 · 일본 · 대만의 반도체 · AI 하드웨어 ${s.n}종목입니다.`, `${p.asof} 종가 기준`)}
   <div class="ue-grid2">
     <div class="card"><div class="card-header"><span class="card-title">지금</span><span class="card-sub ph-on">${MC_LV[s.lv] || ''}</span></div>
-      ${mcBig(_mcN(v, 0), ' / 100', posRuler(v, { ticks: [35, 50, 60, 70], aria: `반도체 힘 ${_mcN(v, 0)}` }), `닷새 전보다 ${_mcS(s.s5, 0)}, 열흘 전보다 ${_mcS(s.s10, 0)}입니다.`)}
-      <table class="ue-tbl"><tbody><tr><td>20일 평균 위</td><td class="ue-n">${_mcN(s.a20, 0)}%</td></tr><tr><td>60일 평균 위</td><td class="ue-n">${_mcN(s.a60, 0)}%</td></tr>
-        <tr><td>200일 평균 위</td><td class="ue-n">${_mcN(s.a200, 0)}%</td></tr><tr><td>60일 전보다 오름</td><td class="ue-n">${_mcN(s.pos, 0)}%</td></tr></tbody></table></div>
+      ${mcBig(_mcN(v), ' / 100', posRuler(v, { ticks: [35, 50, 60, 70], aria: `Breadth Score 5일 평균 ${_mcN(v)}` }), `5일 전보다 ${_mcS(s.now[8])}, 10일 전보다 ${_mcS(s.now[9])}입니다.`)}
+      <table class="ue-tbl"><tbody>${MC_NOW.map((n, i) => `<tr><td>${n}</td><td class="ue-n">${_mcN(s.now[i])}</td></tr>`).join('')}
+        <tr><td>Bearish Divergence</td><td class="ue-n">${yes(s.div[0])}</td></tr><tr><td>Strong Bearish Divergence</td><td class="ue-n">${yes(s.div[1])}</td></tr></tbody></table></div>
     <div class="card"><div class="card-header"><span class="card-title">오른 종목과 내린 종목</span></div>
-      <table class="ue-tbl"><thead><tr><th>기간</th><th class="ue-n">오름</th><th class="ue-n">내림</th></tr></thead><tbody>${s.cnt.map(([l, a, b]) => `<tr><td>${l}</td><td class="ue-n">${a}</td><td class="ue-n">${b}</td></tr>`).join('')}</tbody></table></div>
-    ${mcCard('mc-c1', '힘', '닷새 평균')}
-    ${mcCard('mc-c2', `${s.n}종목 평균 주가`, '3년 전 = 100')}
+      <table class="ue-tbl mc-cnt"><thead><tr><th>기간</th>${['오름', '내림', '보합', '전체', '오름 비율', '내림 비율'].map(h => `<th class="ue-n">${h}</th>`).join('')}</tr></thead>
+        <tbody>${s.cnt.map(([l, a, b, z, n]) => `<tr><td>${l}</td>${[a, b, z, n, pct(a, n), pct(b, n)].map(x => `<td class="ue-n">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <div class="ue-chart ue-chart-sm"><canvas id="mc-c0" role="img" aria-label="기간마다 오른 종목 수와 내린 종목 수"></canvas></div>${mcKey([['오름', t.up], ['내림', t.down]])}</div>
+    ${mcCard('mc-c1', '이동평균 위 종목 비율', '%', '', mcKey([['20일선', C[0]], ['60일선', C[1]], ['200일선', C[2]]]))}
+    ${mcCard('mc-c2', 'Breadth Score', '', '', mcKey([['그날', C[1] + '66'], ['5일 평균', C[1]]]))}
+    ${mcCard('mc-c3', 'Breadth 기울기', '점수 변화', '', mcKey([['5일', C[0]], ['10일', C[1]]]))}
+    ${mcCard('mc-c4', `${s.n}종목 동일 비중 지수와 Breadth`, `${s.d[0].slice(0, 7).replace('-', '.')} = 100`, '', mcKey([['동일 비중 지수', C[0]], ['Breadth Score 5일 평균(오른쪽 눈금)', C[1]], [`Strong Bearish Divergence ${s.strong.length}일`, C[3]]]))}
   </div>
-  <div class="card" style="margin-top:1rem"><div class="card-header"><span class="card-title">종목</span><span class="card-sub">1달 수익 큰 순</span></div>
+  <div class="card mc-pick"><div class="card-header"><span class="card-title">최근 ${s.recent.length}거래일</span></div>
+    ${mcStack('semi-days', ['날짜', ...MC_DAY, '위험 단계'], s.recent.map(r => [r[0].slice(2).replaceAll('-', '.'), ...r.slice(1, 6).map(x => _mcN(x)), ...r.slice(6, 10).map(x => _mcS(x)), yes(r[10]), yes(r[11]), `<b>${MC_LV[r[12]]}</b>`]), true)}</div>
+  <div class="card mc-pick"><div class="card-header"><span class="card-title">종목</span><span class="card-sub">1달 수익 큰 순</span></div>
     <table class="ue-tbl"><thead><tr><th>종목</th><th class="ue-n">1달</th><th class="ue-n">3달</th><th class="ue-n mc-pc">6달</th><th class="ue-n mc-pc">20일선</th><th class="ue-n">60일선</th><th class="ue-n">200일선</th></tr></thead>
     <tbody>${rows.map(r => `<tr><td class="ue-name"><b>${escapeHtml(r[1])}</b></td><td class="ue-n" style="color:${_mcCol(r[2])}">${_mcS(r[2], 1, '%')}</td><td class="ue-n">${_mcS(r[3], 1, '%')}</td><td class="ue-n mc-pc">${_mcS(r[4], 1, '%')}</td>
       <td class="ue-n mc-pc">${on(r[5])}</td><td class="ue-n">${on(r[6])}</td><td class="ue-n">${on(r[7])}</td></tr>`).join('')}</tbody></table>
     <button class="btn btn-sm al-more" aria-expanded="${MC.all}" onclick="mcSet('all',${!MC.all})">${MC.all ? '접기' : `${s.items.length}종목 모두 보기`}</button></div>
   <div class="ctas-foot">${noteFold('mc-semi', '계산 방법 · 자료', `
-    20일 · 60일 · 200일 평균 위에 있는 종목의 비율과 60일 전보다 오른 종목의 비율을 20 · 35 · 25 · 20으로 섞어 닷새 평균을 냅니다. 70 위면 강함, 50 아래면 약함입니다.
-    평균 주가는 스무 날 최고 근처인데 힘은 10 넘게 내려와 있으면 '힘이 빠짐'으로 봅니다. 종목 목록과 식은 태린이아빠의 코드 그대로이고 자료는 야후 파이낸스(배당 반영)입니다.`)}</div>`;
-  mcLine(MC.charts, 'mc-c1', s.d, [['힘', s.score, C[1]]], { fmt: x => _mcN(x, 0), min: 0, max: 100, mark: 50, step: 25 });
-  mcLine(MC.charts, 'mc-c2', s.d, [['평균 주가', s.idx, C[0]]], { fmt: x => _mcN(x, 0) });
+    <b>Breadth Score</b>는 20일 · 60일 · 200일 평균 위에 있는 종목의 비율과 60일 전보다 오른 종목의 비율을 20 · 35 · 25 · 20으로 섞은 점수(0~100)입니다. <b>MA5</b>는 그 5일 평균, <b>Diff</b>는 그날 점수에서 5일 평균을 뺀 값, <b>기울기</b>는 5일 평균이 며칠 전보다 얼마나 달라졌는지입니다.<br>
+    <b>단계</b> — 70 이상은 기울기(5일)가 오르면 강세, 내리면 고점 경계. 60 이상은 정상. 50 이상은 기울기가 내리면 주의, 아니면 중립. 35 이상은 10일 기울기가 내리면 위험, 아니면 약세 반등. 35 아래는 기울기가 내리면 투매 진행, 아니면 투매 후 반등입니다.<br>
+    <b>Bearish Divergence</b>는 지수가 20일 최고의 1% 안에 있는데 점수(5일 평균)는 20일 최고보다 10 넘게 낮고 내려가는 때입니다. 20 넘게 낮으면 Strong이고, 그날을 그림에 세로줄로 적습니다.<br>
+    종목 목록과 식은 태린이아빠의 코드 그대로이고 자료는 야후 파이낸스 3년치(배당 반영)입니다.`)}</div>`;
+  const one = { fmt: x => _mcN(x) };
+  _mcSemiBars(s);
+  mcLine(MC.charts, 'mc-c1', s.d, [['20일선', s.ma['20'], C[0]], ['60일선', s.ma['60'], C[1]], ['200일선', s.ma['200'], C[2]]], { ...one, min: 0, max: 100, ticks: [0, 30, 50, 70, 100] });
+  mcLine(MC.charts, 'mc-c2', s.d, [['그날', s.day, C[1] + '66'], ['5일 평균', s.score, C[1]]], { ...one, min: 0, max: 100, ticks: [0, 35, 50, 60, 70, 100] });
+  mcLine(MC.charts, 'mc-c3', s.d, [['5일', s.sl5, C[0]], ['10일', s.sl10, C[1]]], { fmt: x => _mcS(x), mark: 0, marks: [-10, 10] });
+  _mcSemiOver(s);
+}
+
+function _mcSemiBars(s) {      // 원본 첫 그림 — 기간마다 오른 종목 수와 내린 종목 수
+  const cv = document.getElementById('mc-c0'), t = chartTheme(), tick = { color: t.tick, font: { size: 11 } };
+  if (cv) MC.charts.push(new Chart(cv.getContext('2d'), {
+    type: 'bar',
+    data: { labels: s.cnt.map(r => r[0]), datasets: [['오름', 1, t.up], ['내림', 2, t.down]].map(([label, i, c]) => ({ label, data: s.cnt.map(r => r[i]), backgroundColor: c, maxBarThickness: 34 })) },
+    options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: t.tooltipBg, titleColor: t.title, bodyColor: t.body, borderColor: textA(.2), borderWidth: 1, padding: 8, callbacks: { label: c => ` ${c.dataset.label} ${c.parsed.y}종목` } } },
+      scales: { x: { grid: { display: false }, ticks: tick }, y: { beginAtZero: true, grid: { color: t.grid }, ticks: { ...tick, maxTicksLimit: 6, precision: 0 } } } },
+  }));
+}
+
+function _mcSemiOver(s) {      // 원본 다섯째 그림 — 지수(왼쪽)와 점수(오른쪽), Strong Bearish Divergence 날은 세로줄
+  const cv = document.getElementById('mc-c4'), t = chartTheme(), C = SERIES_PAL, tick = { color: t.tick, font: { size: 11 }, maxTicksLimit: 6 };
+  if (!cv) return;
+  const at = s.strong.map(d => s.d.indexOf(d)), line = (label, data, col, x = {}) => ({ label, data, borderColor: col, backgroundColor: col, borderWidth: 1.6, pointRadius: 0, pointHoverRadius: 3, spanGaps: true, ...x });
+  MC.charts.push(new Chart(cv.getContext('2d'), {
+    type: 'line',
+    data: { labels: s.d, datasets: [line('동일 비중 지수', s.idx, C[0]), line('Breadth Score 5일 평균', s.score, C[1], { yAxisID: 'y1' })] },
+    plugins: [{ id: 'mcStrong', beforeDatasetsDraw: ({ ctx, chartArea: a, scales: { x } }) => {
+      ctx.save(); ctx.fillStyle = C[3]; ctx.globalAlpha = .55; at.forEach(i => ctx.fillRect(x.getPixelForValue(i) - 1, a.top, 2, a.bottom - a.top)); ctx.restore(); } }],
+    options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: t.tooltipBg, titleColor: t.title, bodyColor: t.body, borderColor: textA(.2), borderWidth: 1, padding: 8,
+        callbacks: { label: c => c.parsed.y == null ? null : ` ${c.dataset.label} ${_mcN(c.parsed.y)}`, footer: a => at.includes(a[0]?.dataIndex) ? 'Strong Bearish Divergence' : '' } } },
+      scales: { x: { grid: { color: t.grid }, ticks: { ...tick, maxTicksLimit: 7, maxRotation: 0, callback: dateTick(s.d) } }, y: { grid: { color: t.grid }, ticks: { ...tick, callback: v => _mcN(v, 0) } },
+        y1: { position: 'right', min: 0, max: 100, grid: { drawOnChartArea: false }, ticks: { ...tick, stepSize: 25 } } } },
+  }));
 }
 
 // ── 바닥 확인 ─────────────────────────────────────────────────

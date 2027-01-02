@@ -317,18 +317,18 @@ function kmRender() {
             <td class="u5-name"><b>${n}</b></td><td class="u5-n" style="color:${_kmColor(s.cagr)}">${_kmSignedPct(s.cagr, 2)}</td>
             <td class="u5-n" style="color:var(--down)">${_kmPct(s.mdd_all, 2)}</td><td class="u5-n" style="color:${_kmColor(s.cagr_old)}">${_kmSignedPct(s.cagr_old, 2)}</td>
             <td class="u5-n" style="color:${_kmColor(s.ytd)}">${_kmSignedPct(s.ytd, 2)}</td><td class="u5-n" style="color:var(--down)">${_kmPct(s.ytd_mdd, 2)}</td>
-            <td class="u5-n"><b>${_kmNum(s.mult_cmp, 2)}x</b></td><td class="u5-n">${k === 'kospi' ? '—' : _kmNum(s.turnover, 1) + '배'}</td><td class="u5-n">${_kmNum(s.sharpe)}</td></tr>`; }).join('')}</tbody>
+            <td class="u5-n"><b>${_kmNum(s.mult_cmp, 2)}x</b></td><td class="u5-n">${k === 'kospi' ? '—' : _kmNum(s.turnover, 2) + '배'}</td><td class="u5-n">${_kmNum(s.sharpe)}</td></tr>`; }).join('')}</tbody>
         </table>` : `<table class="u5-tbl">
           <thead><tr><th>전략</th><th title="운용 시작부터">연수익</th><th>최대 낙폭</th><th>Sharpe</th><th>Sortino</th><th title="월 단위로 오른 달 비율">월 승률</th><th title="1년 동안 사고판 비중의 합">회전율</th><th>배수</th></tr></thead>
           <tbody>${S.map(([k, n]) => { const s = pf[k] || {}; return `<tr class="${k === top ? 'u5-hl' : ''}">
             <td class="u5-name"><b>${n}</b></td><td class="u5-n" style="color:${_kmColor(s.live_cagr)}">${_kmSignedPct(s.live_cagr, 2)}</td>
             <td class="u5-n" style="color:var(--down)">${_kmPct(s.mdd, 2)}</td><td class="u5-n">${_kmNum(s.sharpe)}</td><td class="u5-n">${_kmNum(s.sortino)}</td>
-            <td class="u5-n">${_kmPct(s.win, 1)}</td><td class="u5-n">${k === 'kospi' ? '—' : _kmNum(s.turnover, 1) + '배'}</td><td class="u5-n"><b>${_kmNum(s.mult, 2)}x</b></td></tr>`; }).join('')}</tbody>
+            <td class="u5-n">${_kmPct(s.win, 1)}</td><td class="u5-n">${k === 'kospi' ? '—' : _kmNum(s.turnover, 2) + '배'}</td><td class="u5-n"><b>${_kmNum(s.mult, 2)}x</b></td></tr>`; }).join('')}</tbody>
         </table>`}
         <div class="u5-side">
           <table class="u5-tbl">
             <thead><tr><th>연도</th>${S.map(([, n]) => `<th>${n.replace(' (최종)', '')}</th>`).join('')}${NEW ? `<th title="${escAttr(topName)} − 코스피">코스피 대비</th>` : ''}</tr></thead>
-            <tbody>${(yr.years || []).map((y, i) => `<tr><td>${y}${i === 0 && !NEW ? '<small> (일부)</small>' : i === yr.years.length - 1 ? '<small> (연중)</small>' : ''}</td>${S.map(([k]) => `<td class="u5-n" style="color:${_kmColor(yr[k]?.[i])}">${_kmSignedPct(yr[k]?.[i], 1)}</td>`).join('')}${NEW ? (() => { const d = yr[top]?.[i] == null || yr.kospi?.[i] == null ? null : yr[top][i] - yr.kospi[i]; return `<td class="u5-n" style="color:${_kmColor(d)}">${_kmSignedPct(d, 1, '%p')}</td>`; })() : ''}</tr>`).join('')}</tbody>
+            <tbody>${(yr.years || []).map((y, i) => `<tr><td>${y}${i === 0 && !NEW ? '<small> (일부)</small>' : i === yr.years.length - 1 ? '<small> (연중)</small>' : ''}</td>${S.map(([k]) => `<td class="u5-n" style="color:${_kmColor(yr[k]?.[i])}">${_kmSignedPct(yr[k]?.[i], 2)}</td>`).join('')}${NEW ? (() => { const d = yr[top]?.[i] == null || yr.kospi?.[i] == null ? null : yr[top][i] - yr.kospi[i]; return `<td class="u5-n" style="color:${_kmColor(d)}">${_kmSignedPct(d, 2, '%p')}</td>`; })() : ''}</tr>`).join('')}</tbody>
           </table>
           <div class="u5-note">${V27
             ? `V2.6 = V2.3(비추세 약세 보정 · F&G 과매도 확대) + 주간 순위 가점(V2.4) + 역추세 고변동성 절반 제한(V2.5) + 추세 60~75%에서 3개월 RS 순,

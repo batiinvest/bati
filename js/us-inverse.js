@@ -84,10 +84,10 @@ function _uinvCard(s, title, sub, isPreview) {
     ['TIP 종가 / 6개월선', `${vs(s.tip, s.ma6_tip)} ${_uinvOk(s.up_tip, '상회', '이탈')}`, '물가연동 국채 — 둘 다 상회해야 공격'],
     ['QQQ 최근 3개월', `<span style="color:${_kmColor(s.qqq_3m)}">${_kmSignedPct(s.qqq_3m, 2)}</span> ${s.up ? _uinvOk(s.qld_ok, 'QLD 적격', 'QLD 제외') : ''}`, '0보다 크면 공격 국면에서 QLD 20%'],
     ['SOXX 종가 / 6개월선', `${vs(s.soxx, s.ma6_soxx)} ${s.up ? _uinvOk(s.soxx_ok, 'SOXX 적격', 'SOXX 제외') : ''}`, '6개월선 위면 공격 국면에서 SOXX 35%']);
-  if (v2) rows.push(['HYG / IEI · 4개월선', `${_kmNum(s.hyg_iei, 5)} <small>/ ${_kmNum(s.hyg_iei_ma4, 5)} · <i style="color:${_kmColor(s.credit_gap)}">${_kmSignedPct(s.credit_gap, 2)}</i></small> ${s.credit_ready ? _uinvOk(!s.credit_risk, '정상', '위험') : ''}`,
+  if (v2) rows.push(['HYG / IEI · 4개월선', `${_kmNum(s.hyg_iei, 6)} <small>/ ${_kmNum(s.hyg_iei_ma4, 6)} · <i style="color:${_kmColor(s.credit_gap)}">${_kmSignedPct(s.credit_gap, 2)}</i></small> ${s.credit_ready ? _uinvOk(!s.credit_risk, '정상', '위험') : ''}`,
     `신용 안전핀 ${_uinvPinTxt(s.credit_safety, s)} — 월말 비율이 4개월선 이하이면 공격 국면에서 QQQ50/현금50`]);
   rows.push(
-    ['QQQ 20일 변동성', `${_kmPct(s.vol, 1)} <small>3년 중앙값 ${_kmPct(s.vol_med, 1)} · <i style="color:${(s.vol_ratio ?? 0) >= 2 ? 'var(--down)' : 'var(--text2)'}">${_kmNum(s.vol_ratio, 2)}배</i></small>`,
+    ['QQQ 20일 변동성', `${_kmPct(s.vol, 2)} <small>3년 중앙값 ${_kmPct(s.vol_med, 2)} · <i style="color:${(s.vol_ratio ?? 0) >= 2 ? 'var(--down)' : 'var(--text2)'}">${_kmNum(s.vol_ratio, 2)}배</i></small>`,
       v2 ? `변동성 안전핀 ${s.vol_safety ? '발동 — QQQ50/현금50' : (!s.up && (s.vol_ratio ?? 0) >= 2) ? '2배이지만 공격 국면 외 비적용' : s.up ? '미발동(2배 이상이면 QQQ50/현금50)' : '공격 국면 외 비적용'}`
         : s.up ? (s.safety ? '안전핀 발동 — QQQ50/현금50' : '2배 이상이면 상승장 안전핀(QQQ50/현금50)') : '하락장에서는 안전핀을 쓰지 않음'],
     ['QQQ 252일 고점 대비', `<span style="color:${_kmColor(s.dd)}">${_kmSignedPct(s.dd)}</span> <small>직전 월말 변동성 ${_kmPct(s.prev_vol, 1)}</small>`,
@@ -178,15 +178,15 @@ function uinvRender() {
           <tbody>${SER.map(([k, n]) => { const s = pf[k] || {}; return `<tr class="${k === 'final' ? 'u5-hl' : ''}">
             <td class="u5-name"><b>${n}</b></td><td class="u5-n" style="color:${_kmColor(s.cagr)}">${_kmSignedPct(s.cagr, 2)}</td>
             <td class="u5-n" style="color:var(--down)">${_kmPct(s.mdd, 2)}</td><td class="u5-n">${_kmPct(s.vol, 2)}</td>
-            <td class="u5-n"><b>${_kmNum(s.mult, 2)}배</b></td><td class="u5-n">${_kmPct(s.win, 1)}</td>
+            <td class="u5-n"><b>${_kmNum(s.mult, 2)}배</b></td><td class="u5-n">${_kmPct(s.win, 2)}</td>
             <td class="u5-n" style="color:var(--down)">${s.dmdd == null ? '—' : _kmPct(s.dmdd, 2)}</td>${V2 ? `<td class="u5-n">${_kmNum(s.calmar, 2)}</td>` : ''}</tr>`; }).join('')}</tbody>
         </table>
         <div class="u5-side">
           <table class="u5-tbl">
             <thead><tr><th>연도</th><th>${V2 ? 'V2.0' : '최종'}</th>${V2 ? '' : '<th>원본</th>'}<th>QQQ</th><th title="${V2 ? 'V2.0' : '최종'} − QQQ">QQQ 대비</th></tr></thead>
             <tbody>${(yr.years || []).map((y, i) => { const a = yr.final?.[i], b = yr.orig?.[i], q = yr.qqq?.[i], d = a == null || q == null ? null : a - q; return `<tr><td>${y}${i === 0 ? '<small> (일부)</small>' : i === yr.years.length - 1 ? '<small> (연중)</small>' : ''}</td>
-              <td class="u5-n" style="color:${_kmColor(a)}">${_kmSignedPct(a, 1)}</td>${V2 ? '' : `<td class="u5-n" style="color:${_kmColor(b)}">${_kmSignedPct(b, 1)}</td>`}
-              <td class="u5-n" style="color:${_kmColor(q)}">${_kmSignedPct(q, 1)}</td><td class="u5-n" style="color:${_kmColor(d)}">${_kmSignedPct(d, 1, '%p')}</td></tr>`; }).join('')}</tbody>
+              <td class="u5-n" style="color:${_kmColor(a)}">${_kmSignedPct(a, 2)}</td>${V2 ? '' : `<td class="u5-n" style="color:${_kmColor(b)}">${_kmSignedPct(b, 2)}</td>`}
+              <td class="u5-n" style="color:${_kmColor(q)}">${_kmSignedPct(q, 2)}</td><td class="u5-n" style="color:${_kmColor(d)}">${_kmSignedPct(d, 2, '%p')}</td></tr>`; }).join('')}</tbody>
           </table>
           <div class="u5-note">${V2
             ? `원본처럼 첫 유효 신호(${escapeHtml(p.first_valid || '')}, QQQ · TIP 6개월선과 HYG/IEI 4개월선이 모두 준비된 달)의 다음 달부터 평가합니다.`

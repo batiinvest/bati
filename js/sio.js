@@ -5,7 +5,7 @@
 //     SIO = 상승평균이 크면 +상승평균, 아니면 −하락평균 (−100% ~ +100%)
 //   원본 색: ≤ −80% 과매도 파랑 · ≥ +80% 과매수 빨강 · ≥ +90% 강한 과매수 진빨강.
 //   Bottom 통과 = 과매도(≤ −80%) 뒤 1~5거래일 안에 +80% 이상 — 원본은 계산만 하고 표에는 안 보여 준다(여기선 ◆).
-// [원본과 다른 점] 원본은 날짜가 세로인 표, 여기는 날짜가 가로인 띠(최근 SIO_SHOW거래일) + 오늘 값 세 칸.
+// [원본과 다른 점] 원본은 날짜가 세로인 표, 여기는 날짜가 가로인 띠(최근 SIO_SHOW거래일) + 오늘 값 세 칸. 숫자는 원본처럼 소수 둘째 자리.
 //   계산은 백엔드 collect_sio.py — 원본 16거래일 × 3군 대조: 평균 오차 0.12%p, 판정 47 / 48칸 같음.
 // 데이터: sio_daily(base_date, grp, sio −1~+1, up_cnt, down_cnt, n, up_vol, up_pt) — 평일 16:02 · 18:46
 // 의존: config.js (sb, escapeHtml, escAttr, setAsOf, _ICO)
@@ -82,7 +82,7 @@ function sioRender(rows) {
   const show = dates.slice(-SIO_SHOW), last = dates[dates.length - 1];
   setAsOf('sio-date', last);
 
-  const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(1) + '%';
+  const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(2) + '%';   // 원본 {:.2%}
   const tip = (name, d, r, st) => !r || r.sio == null ? `${name} ${d} — 값 없음`
     : `${name} ${d} · ${pct(r.sio)} ${SIO_STATE_LABEL[st.state]}${st.bottom ? ' · Bottom 통과' : ''}`
       + ` — 오른 종목 ${r.up_cnt} · 내린 종목 ${r.down_cnt}`
@@ -117,7 +117,7 @@ function sioRender(rows) {
   const lines = groups.map(g => `<div class="sio-g">${g.name}</div>` + show.map(d => {
     const { r, st } = g.at(d);
     if (!r || r.sio == null) return `<div class="sio-c${d === last ? ' sio-last' : ''}">·</div>`;
-    const v = +r.sio, n = Math.round(Math.abs(v * 100));
+    const v = +r.sio, n = Math.abs(v * 100).toFixed(2);
     return `<div class="sio-c${st.state ? ' sio-' + st.state : v > 0 ? ' sio-up' : ' sio-dn'}${d === last ? ' sio-last' : ''}" title="${escAttr(tip(g.name, d, r, st))}">`
       + `${v < 0 ? '−' : ''}${n}${st.bottom ? '<i class="sio-b">◆</i>' : ''}</div>`;
   }).join('')).join('');
@@ -126,7 +126,7 @@ function sioRender(rows) {
     <div class="sio-tiles">${tiles}</div>
     ${typeof invFoldBtn === 'function' ? invFoldBtn('sio', `최근 ${show.length}거래일 표 · 계산 방법`) : ''}
     <div class="sio-strip-wrap inv-more" id="sio-strip-wrap">
-      <div class="sio-strip" style="grid-template-columns:auto repeat(${show.length}, minmax(34px, 1fr))">
+      <div class="sio-strip" style="grid-template-columns:auto repeat(${show.length}, minmax(calc(48px*var(--m-label)), 1fr))">
         <div class="sio-g sio-gh">최근 ${show.length}거래일</div>${head}${lines}
       </div>
     </div>

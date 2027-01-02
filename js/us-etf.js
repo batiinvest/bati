@@ -144,7 +144,7 @@ function ueRender() {
   unloadUsEtf();
   const c = _ueCfg();
   const asof = document.getElementById('ue-asof');
-  if (asof) asof.innerHTML = `<b>${escapeHtml(p.asof)} 기준</b> · ${c.unit} ${p.n}${p.total !== p.n ? ` / ${p.total}` : ''} · ${c.bench} 6개월 ${_ueSigned(p.spy?.ret6m, 1, '%')}`;
+  if (asof) asof.innerHTML = `<b>${escapeHtml(p.asof)} 기준</b> · ${c.unit} ${p.n}${p.total !== p.n ? ` / ${p.total}` : ''} · ${c.bench} 6개월 ${_ueSigned(p.spy?.ret6m, 2, '%')}`;
   ({ rs: ueRenderRs, rank: ueRenderRank, heat: ueRenderHeat, align: ueRenderAlign, breadth: ueRenderBreadth, bt: ueRenderBt, lists: elRender }[USE.tab] || ueRenderRs)(body, p);
 }
 
@@ -168,7 +168,7 @@ function ueRenderRs(body, p) {
         </div>
       </div>
       <div class="ue-strong">${strong.length
-        ? `<span>정규화 70 이상</span>${strong.map(e => `<b title="${escAttr(e.name)}">${escapeHtml(e.t)} <i>${_ueNum(e.norm, 1)}</i></b>`).join('')}`
+        ? `<span>정규화 70 이상</span>${strong.map(e => `<b title="${escAttr(e.name)}">${escapeHtml(e.t)} <i>${_ueNum(e.norm, 2)}</i></b>`).join('')}`
         : `<span>정규화 70 이상인 ${c.unit}이 없습니다 — ${B}를 뚜렷하게 앞서는 업종이 없는 구간입니다.</span>`}</div>
       <div class="ue-scroll"><table class="ue-tbl">
         <thead><tr><th>순위</th><th class="ue-l">${c.unit} ${rows.length}</th>${c.groups ? '<th class="ue-l ue-grp-h">묶음</th>' : ''}${th('rs', 'RS', `Mansfield RS — ${B} 대비 상대값이 126일 평균보다 몇 % 위인지`)}${th('norm', '정규화', `0~100, 50이 ${B}와 같은 흐름`)}<th class="ue-barcell"></th>${th('ret6m', '6개월')}${th('vs_spy', `${B} 대비`, `6개월 수익률 − ${B} 6개월 수익률`)}</tr></thead>
@@ -177,10 +177,10 @@ function ueRenderRs(body, p) {
           <td class="ue-name">${_ueCell(e.t)}</td>
           ${c.groups ? `<td class="ue-grp">${escapeHtml(e.g)}</td>` : ''}
           <td class="ue-n" style="color:${_ueColor(e.rs)}">${_ueSigned(e.rs)}</td>
-          <td class="ue-n"><b>${_ueNum(e.norm, 1)}</b></td>
+          <td class="ue-n"><b>${_ueNum(e.norm, 2)}</b></td>
           <td class="ue-barcell">${e.norm == null ? '' : `<span class="ue-meter"><i style="width:${Math.max(0, Math.min(100, e.norm)).toFixed(1)}%;background:${e.norm >= USE_STRONG ? 'var(--up)' : e.norm >= 50 ? 'var(--text2)' : 'var(--down)'}"></i><u style="left:${USE_STRONG}%"></u></span>`}</td>
-          <td class="ue-n" style="color:${_ueColor(e.ret6m)}">${_ueSigned(e.ret6m, 1, '%')}</td>
-          <td class="ue-n" style="color:${_ueColor(e.vs_spy)}">${_ueSigned(e.vs_spy, 1, '%p')}</td></tr>`).join('')}</tbody>
+          <td class="ue-n" style="color:${_ueColor(e.ret6m)}">${_ueSigned(e.ret6m, 2, '%')}</td>
+          <td class="ue-n" style="color:${_ueColor(e.vs_spy)}">${_ueSigned(e.vs_spy, 2, '%p')}</td></tr>`).join('')}</tbody>
       </table></div>
     </div>
     <div class="ue-foot">RS = (${c.unit} ÷ ${B})가 그 126거래일 평균보다 몇 % 위에 있는지. 정규화 = 100 ÷ (1 + e^(−RS ÷ 12)) — 50이면 ${B}와 같은 흐름, 70 이상이면 뚜렷하게 강함.
@@ -265,7 +265,7 @@ function ueRenderHeat(body, p) {
         <div class="card-header card-header--wrap">
           <span class="card-title">과열 점검</span><span class="card-sub">${escapeHtml(c.heatSub)} · 줄을 누르면 그림</span>
         </div>
-        <div class="ue-strong">${over.length ? `<span>97% 구간을 넘은 ${c.unit}</span>${over.map(h => `<b>${escapeHtml(h.t)} <i>${_ueNum(h.heat, 0)}</i></b>`).join('')}`
+        <div class="ue-strong">${over.length ? `<span>97% 구간을 넘은 ${c.unit}</span>${over.map(h => `<b>${escapeHtml(h.t)} <i>${_ueNum(h.heat, 1)}</i></b>`).join('')}`
           : `<span>지금 97% 구간(최근 1년 상위 3% 이격)을 넘은 ${c.unit}은 없습니다.</span>`}</div>
         <div class="ue-scroll"><table class="ue-tbl ue-pickable">
           <thead><tr><th>순위</th><th class="ue-l">${c.unit}</th><th title="(종가 ÷ 30일선 − 1) × 100">30일 이격도</th><th title="최근 247거래일 이격도의 97% 분위수">97% 구간</th><th class="ue-barcell"></th><th title="현재 이격도 ÷ 97% 구간 × 100 — 100을 넘으면 과열">위치</th></tr></thead>
@@ -274,7 +274,7 @@ function ueRenderHeat(body, p) {
             <td class="ue-n" style="color:${_ueColor(h.gap)}">${_ueSigned(h.gap, 2, '%')}</td>
             <td class="ue-n">${_ueNum(h.p97)}%</td>
             <td class="ue-barcell">${h.heat == null ? '' : `<span class="ue-meter"><i style="width:${(Math.max(0, Math.min(h.heat, maxHeat)) / maxHeat * 100).toFixed(1)}%;background:${h.heat >= 100 ? 'var(--warn)' : h.heat >= 0 ? 'var(--text2)' : 'transparent'}"></i><u style="left:${(100 / maxHeat * 100).toFixed(1)}%"></u></span>`}</td>
-            <td class="ue-n"><b style="color:${(h.heat ?? 0) >= 100 ? 'var(--warn)' : 'var(--text)'}">${_ueNum(h.heat, 0)}</b></td></tr>`).join('')}</tbody>
+            <td class="ue-n"><b style="color:${(h.heat ?? 0) >= 100 ? 'var(--warn)' : 'var(--text)'}">${_ueNum(h.heat, 1)}</b></td></tr>`).join('')}</tbody>
         </table></div>
       </div>
       <div class="card">
@@ -299,7 +299,7 @@ function ueDrawHeat() {
   unloadUsEtf();
   if (!h || !cv) return;
   document.getElementById('ue-heat-title').textContent = _ueName(h.t) ? `${h.t} · ${_ueName(h.t)}` : h.t;
-  document.getElementById('ue-heat-sub').textContent = `이격도 ${_ueSigned(h.gap, 2, '%')} · 97% 구간 ${_ueNum(h.p97)}% · 위치 ${_ueNum(h.heat, 0)}`;
+  document.getElementById('ue-heat-sub').textContent = `이격도 ${_ueSigned(h.gap, 2, '%')} · 97% 구간 ${_ueNum(h.p97)}% · 위치 ${_ueNum(h.heat, 1)}`;
   const t = chartTheme(), css = getComputedStyle(document.documentElement);
   const up = css.getPropertyValue('--up').trim() || '#f5365c', dn = css.getPropertyValue('--down').trim() || '#4a9eff';
   const labels = h.dates || p.heat_dates || [];
@@ -357,7 +357,7 @@ function ueRenderAlign(body, p) {
           <td class="ue-n">${since(a.full_start, a.full_days)}</td><td class="ue-n">${since(a.ma_start, a.ma_days)}</td>
           ${yes(a.above4w)}
           <td class="ue-n" style="color:${_ueColor(a.strength)}"><b>${_ueSigned(a.strength)}</b></td>
-          <td class="ue-n ue-gaps">${a.gaps.map(g => `<i style="color:${_ueColor(g)}">${_ueSigned(g, 1)}</i>`).join(' ')}</td></tr>`).join('')
+          <td class="ue-n ue-gaps">${a.gaps.map(g => `<i style="color:${_ueColor(g)}">${_ueSigned(g, 2)}</i>`).join(' ')}</td></tr>`).join('')
           : `<tr><td colspan="${c.groups ? 7 : 6}" class="ue-msg">해당하는 ${c.unit}이 없습니다.</td></tr>`}</tbody>
       </table></div>
     </div>
@@ -399,12 +399,12 @@ function ueRenderBreadth(body, p) {
     <div class="ue-grid2">
       <div class="card">
         <div class="card-header card-header--wrap"><span class="card-title">쏠림지수</span><span class="card-sub">6개월 수익률이 몇몇 업종에 몰렸나 · ${_ueMD(cr.date)}</span></div>
-        <div class="ue-big"><b style="color:${hot ? 'var(--warn)' : 'var(--text)'}">${_ueNum(cr.value, 1)}</b>
+        <div class="ue-big"><b style="color:${hot ? 'var(--warn)' : 'var(--text)'}">${_ueNum(cr.value, 2)}</b>
           <span class="ue-badge${hot ? ' warn' : ''}">${hot ? '과열 · 쏠림' : '비과열 · 확산'}</span><small>기준 ${cr.threshold ?? 35} 이상이면 과열</small></div>
         <div class="ue-chart ue-chart-sm"><canvas id="ue-c-crowd" role="img" aria-label="쏠림지수 추이"></canvas></div>
         <div class="ue-two">
-          <div><h4>6개월 수익률 상위 10</h4>${(cr.leaders || []).map(x => `<p><span>${escapeHtml(x.n)}</span><b style="color:${_ueColor(x.r6)}">${_ueSigned(x.r6, 1, '%')}</b></p>`).join('')}</div>
-          <div><h4>하위 10</h4>${(cr.laggards || []).map(x => `<p><span>${escapeHtml(x.n)}</span><b style="color:${_ueColor(x.r6)}">${_ueSigned(x.r6, 1, '%')}</b></p>`).join('')}</div>
+          <div><h4>6개월 수익률 상위 10</h4>${(cr.leaders || []).map(x => `<p><span>${escapeHtml(x.n)}</span><b style="color:${_ueColor(x.r6)}">${_ueSigned(x.r6, 2, '%')}</b></p>`).join('')}</div>
+          <div><h4>하위 10</h4>${(cr.laggards || []).map(x => `<p><span>${escapeHtml(x.n)}</span><b style="color:${_ueColor(x.r6)}">${_ueSigned(x.r6, 2, '%')}</b></p>`).join('')}</div>
         </div>
       </div>
       <div class="card">
@@ -461,7 +461,7 @@ function ueRenderBt(body, p) {
       <div class="card u5-port">
         <div class="card-header card-header--wrap">
           <span class="card-title">지금 들고 있는 것</span><span class="card-sub">최대 4종목 · 새로 살 때 25%</span>
-          <span class="u5-cash">투자 <b>${_ueNum(bt.invested, 1)}%</b> · 현금 <b>${_ueNum(100 - (bt.invested ?? 0), 1)}%</b></span>
+          <span class="u5-cash">투자 <b>${_ueNum(bt.invested, 2)}%</b> · 현금 <b>${_ueNum(100 - (bt.invested ?? 0), 2)}%</b></span>
         </div>
         ${held.length ? `<table class="u5-tbl">
           <thead><tr><th>종목</th><th style="text-align:right">비중</th><th title="종가가 10일선보다 몇 % 위 — 0 아래로 내려가면 판다">10일선 위</th></tr></thead>
@@ -476,7 +476,7 @@ function ueRenderBt(body, p) {
           <thead><tr><th>순위</th><th>종목</th><th title="6개월 수익률 − 코스피 6개월 수익률">RS 6개월</th><th>종가</th><th title="직전 252거래일 종가 최고">52주 최고</th><th>돌파</th><th></th></tr></thead>
           <tbody>${(bt.top12 || []).map(x => { const own = held.some(h => h.n === x.n); return `<tr class="${own ? 'u5-held' : ''}"${_ueStockAttr(x.n)}>
             <td class="u5-n u5-rk">${x.rank}</td><td class="u5-name"><b>${escapeHtml(x.n)}</b></td>
-            <td class="u5-n" style="color:${_ueColor(x.rs)}">${_ueSigned(x.rs, 1, '%p')}</td>
+            <td class="u5-n" style="color:${_ueColor(x.rs)}">${_ueSigned(x.rs, 2, '%p')}</td>
             <td class="u5-n">${_ueWon(x.close)}</td><td class="u5-n">${_ueWon(x.high)}</td>
             <td class="u5-n u5-dot" style="color:${x.brk ? 'var(--up)' : 'var(--text3)'}">${x.brk ? '●' : '○'}</td>
             <td>${own ? '<span class="u5-tag u5-o-held">보유</span>' : ''}</td></tr>`; }).join('')}</tbody>
@@ -496,17 +496,17 @@ function ueRenderBt(body, p) {
           <tbody>${[['52주 신고가 전략', S, true], ['코스피 보유', K, false]].map(([n, s, hl]) => `<tr class="${hl ? 'u5-hl' : ''}">
             <td class="u5-name"><b>${n}</b></td><td class="u5-n" style="color:${_ueColor(s.cagr)}">${_ueSigned(s.cagr, 2, '%')}</td>
             <td class="u5-n" style="color:var(--down)">${_ueNum(s.mdd, 2)}%</td><td class="u5-n">${_ueNum(s.sharpe)}</td><td class="u5-n">${_ueNum(s.sortino)}</td>
-            <td class="u5-n">${s.turnover == null ? '—' : _ueNum(s.turnover, 1) + '배'}</td><td class="u5-n"><b>${_ueNum(s.mult, 2)}x</b></td></tr>`).join('')}</tbody>
+            <td class="u5-n">${s.turnover == null ? '—' : _ueNum(s.turnover, 2) + '배'}</td><td class="u5-n"><b>${_ueNum(s.mult, 2)}x</b></td></tr>`).join('')}</tbody>
         </table>
         <div class="u5-side">
           <table class="u5-tbl">
             <thead><tr><th>연도</th><th>전략</th><th>코스피</th><th>차이</th></tr></thead>
             <tbody>${yrs.map((y, i) => { const a = bt.yearly.strategy[i], b = bt.yearly.kospi[i], d = a == null || b == null ? null : a - b;
               return `<tr><td>${y}${i === 0 ? '<small> (일부)</small>' : i === yrs.length - 1 ? '<small> (연중)</small>' : ''}</td>
-              <td class="u5-n" style="color:${_ueColor(a)}">${_ueSigned(a, 1, '%')}</td><td class="u5-n" style="color:${_ueColor(b)}">${_ueSigned(b, 1, '%')}</td>
-              <td class="u5-n" style="color:${_ueColor(d)}">${_ueSigned(d, 1, '%p')}</td></tr>`; }).join('')}</tbody>
+              <td class="u5-n" style="color:${_ueColor(a)}">${_ueSigned(a, 2, '%')}</td><td class="u5-n" style="color:${_ueColor(b)}">${_ueSigned(b, 2, '%')}</td>
+              <td class="u5-n" style="color:${_ueColor(d)}">${_ueSigned(d, 2, '%p')}</td></tr>`; }).join('')}</tbody>
           </table>
-          <div class="u5-note">매수 <b>${ts.buys ?? 0}</b>회 · 매도 <b>${ts.sells ?? 0}</b>회 · 평균 보유 <b>${_ueNum(ts.avg_hold, 2)}</b>종목(최대 ${ts.max_hold ?? 0}) · 평균 투자 비중 <b>${_ueNum(ts.avg_inv, 1)}%</b><br>
+          <div class="u5-note">매수 <b>${ts.buys ?? 0}</b>회 · 매도 <b>${ts.sells ?? 0}</b>회 · 평균 보유 <b>${_ueNum(ts.avg_hold, 2)}</b>종목(최대 ${ts.max_hold ?? 0}) · 평균 투자 비중 <b>${_ueNum(ts.avg_inv, 2)}%</b><br>
             전략이 코스피보다 ${(S.cagr ?? 0) >= (K.cagr ?? 0) ? '연수익이 높고' : '연수익이 낮고'} 최대 낙폭은 ${(S.mdd ?? 0) >= (K.mdd ?? 0) ? '얕았습니다' : '깊었습니다'}. 표본 안의 결과이며 거래비용 0.1%를 뺐습니다.</div>
         </div>
       </div>
