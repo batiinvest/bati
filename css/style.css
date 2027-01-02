@@ -3687,15 +3687,17 @@ body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:n
 .ac-tbl .ac-rk { width:30px; color:var(--text2); font-weight:400; }
 .ac-tbl .ac-nm { color:var(--text); font-weight:600; }
 .ac-tbl td.ae-num { color:var(--text1); }
-.fc-tbl td { vertical-align:top; }
-.fc-tbl .fc-nm { font-weight:600; color:var(--text); white-space:nowrap; }
-.fc-tbl .fc-nm small, .fc-tbl .fc-first { display:block; font-size:calc(11px*var(--m-label)); font-weight:400; color:var(--text2); }
-.fc-tbl .fc-what { white-space:normal; width:44%; word-break:keep-all; overflow-wrap:anywhere; line-height:1.55; color:var(--text1); }
-.fc-tbl .fc-what b { display:block; font-weight:600; color:var(--text); }
-.fc-tbl .fc-what span, .fc-tbl .fc-what em { display:block; font-style:normal; }
-.fc-tbl .fc-what em { color:var(--text2); font-size:calc(11px*var(--m-label)); }
-.fc-tbl td.ae-num { white-space:nowrap; color:var(--text1); }
-.fc-tbl td.ae-num b { color:var(--text); }
+.als-tbl.fc-tbl th { text-align:left; }
+.als-tbl.fc-tbl th.als-n { text-align:right; }
+.als-tbl.fc-tbl td { vertical-align:top; line-height:1.5; }
+.als-tbl.fc-tbl td.fc-t { white-space:pre-line; word-break:keep-all; overflow-wrap:anywhere; min-width:150px; max-width:230px; }
+.als-tbl.fc-tbl td.fc-u { max-width:170px; overflow:hidden; text-overflow:ellipsis; }
+.als-tbl.fc-tbl td b { color:var(--text); font-weight:600; }
+.fc-what { font-size:calc(12px*var(--m-sub)); color:var(--text1); white-space:pre-line; word-break:keep-all; overflow-wrap:anywhere; }
+.fc-hl-r > td, .fc-hl-r > .als-nm, details.fc-hl-r { background:color-mix(in srgb, var(--up) 16%, var(--bg2)) !important; }        /* 원본에서 색칠해 둔 줄 */
+.fc-hl-y > td, .fc-hl-y > .als-nm, details.fc-hl-y { background:color-mix(in srgb, #ffd400 24%, var(--bg2)) !important; }
+.fc-list .als-k { grid-template-columns:minmax(0,1.55fr) minmax(0,1.1fr) minmax(0,1fr); }
+.fc-list .als-go { display:block; box-sizing:border-box; text-align:center; text-decoration:none; }
 @media (max-width:768px) {
   .cyc-pc, .ur-pc { display:none; }
   .cyc-grid { grid-template-columns:minmax(0,1fr); }
@@ -3703,8 +3705,6 @@ body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:n
   .cyc-cols.many { grid-template-columns:repeat(6, minmax(0,1fr)); }   /* 열두 달은 두 줄로 */
   .cyc-bar { height:76px; }
   .ue-tbl.ur-tbl .ue-name small { max-width:none; white-space:normal; }
-  .fc-tbl .fc-nm { white-space:normal; }
-  .fc-tbl .fc-first { display:inline; margin-left:6px; }
 }
 /* 자산배분 전략(alloc.js) · 시장 점검(market-check.js) */
 .al-can { margin-bottom:1rem; }

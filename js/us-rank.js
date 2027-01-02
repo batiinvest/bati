@@ -48,7 +48,7 @@ function _urDraw() {
   if (!body) return;
   const [lede, html, note] = { rs: _urRs, vam: _urVam, ndx: _urNdx, dv: _urDv }[UR.tab](p);
   body.innerHTML = `<div class="ue-head"><div class="ue-lede ctas-lede">${lede}</div><div class="ue-asof"><b>${escapeHtml(p.asof)} 종가 기준</b></div></div>${html}
-    <div class="ctas-foot">${noteFold('ur-' + UR.tab, '계산 방법 · 자료', note + `<br>자료는 야후 일봉입니다. S&amp;P500 · 나스닥100 명단은 위키백과의 지금 구성종목이라, 원본 코드에 적힌 2025년판 명단과 몇 종목이 다릅니다.
+    <div class="ctas-foot">${noteFold('ur-' + UR.tab, '계산 방법 · 자료', note + `<br>자료는 야후 일봉입니다. S&amp;P500 명단은 위키백과의 지금 구성종목입니다.
       매수 추천이 아닙니다.`)}</div>`;
 }
 
@@ -87,6 +87,7 @@ function _urNdx(p) {
   return [`나스닥100에서 <b>최근 석 달 · 여섯 달 · 1년 수익률이 높은</b> 종목입니다.`,
     (p.ndx.neg?.length ? `<div class="ctas-cap">${p.ndx.neg.map(d => d.slice(5).replace('-', '/')).join(' · ')}은 SPY의 값이 0보다 작아 원본 식대로 나누면 차례가 거꾸로 됩니다.</div>` : '') + _urDays(p.ndx, '오늘'), `
     63 · 126 · 252거래일 하루 수익률의 평균에 0.5 · 0.3 · 0.2를 곱해 더하고, 같은 식으로 구한 SPY의 값으로 나눕니다. 날마다 상위 15종목입니다. 배당을 반영한 종가를 씁니다.
+    명단은 원본 코드에 적힌 101종목(2025년판) 그대로라 지금의 나스닥100 구성종목과 다릅니다. 그 가운데 ANSS는 상장폐지된 앤시스의 티커인데, 지금은 어떤 주식이 내리면 오르는 하루 −1배 ETF가 이 티커를 씁니다. 원본 코드가 그 ETF의 주가를 받으므로 여기서도 그대로 둡니다.
     태린이아빠의 '나스닥100 상대강도 상위' 코드와 같은 식입니다.`];
 }
 
